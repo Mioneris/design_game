@@ -570,10 +570,10 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
   });
   P.part('sofa-frame-loft', {
     zone: 'sofa', slot: 'frame', label: 'каркас: массивный, стёганая спинка',
-    provides: { seatH: 14, backW: 0.42, backH: 38, armW: 0.46, armH: 30 },
+    provides: { seatH: 14, backW: 0.42, backH: 40, armW: 0.46, armH: 24 },
     draw(A, g) {
       seat(A, g);
-      A.box(g.u0 + g.armW, g.v0, sofaTop(g), g.du - 2 * g.armW, g.backW, g.backH, 'sofa'); /* спинка между подлокотниками */
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa'); /* спинка на всю ширину, подлокотники стоят перед ней */
       /* пуговицы стяжки на лицевой грани спинки */
       const vf = g.v0 + g.backW;
       for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) {
@@ -634,8 +634,8 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     zone: 'sofa', slot: 'arms', label: 'подлокотники: толстые блоки со строчкой', passes: 2,
     draw(A, g, pass) {
       const u = armU(g, pass), z = g.legH;
-      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
-      const a = I(u + g.armW, g.v0 + 0.12, z + g.seatH + g.armH - 5), b = I(u + g.armW, g.v0 + g.dv - 0.1, z + g.seatH + g.armH - 5);
+      A.box(u, g.v0 + g.backW, z, g.armW, g.dv - g.backW, g.seatH + g.armH, 'sofa'); /* перед спинкой */
+      const a = I(u + g.armW, g.v0 + g.backW + 0.12, z + g.seatH + g.armH - 5), b = I(u + g.armW, g.v0 + g.dv - 0.1, z + g.seatH + g.armH - 5);
       A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'sofa', 'line', 1.2, { op: 0.6, dash: '3 2' });
     },
   });
