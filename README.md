@@ -47,19 +47,43 @@ npm run pack     # production-сборка и room-flip.zip
 
 Превью не для публикации: ZIP для Playables собирает только `npm run pack` (production-сборка без dev-панели).
 
+## Служебные страницы
+
+Адреса фиксированы (T21). `<IP>` — адрес из строки `Network` вывода `npm run dev`.
+
+| Адрес                                     | Что это                                                                                        | Где доступна                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- |
+| `http://<IP>:5173/`                       | игра                                                                                           | dev, превью, ZIP              |
+| `http://<IP>:5173/gallery/`               | галерея ассетов: все предметы × палитры × «до/после», фон, масштаб 1×/2×, сетка и футпринт     | dev и `build:preview`, не ZIP |
+| `http://<IP>:5173/spike/`                 | спайк Phaser 4: стирание на RenderTexture, шторка через фильтр Mask, канвас 360×640 / 720×1280 | только dev                    |
+| `http://<IP>:5173/prototypes/living.html` | утверждённый эталон гостиной от штаба (другие комнаты — `<room>.html`)                         | только dev                    |
+
+Галерея запоминает настройки в адресе: `/gallery/?palette=loft&state=before&bg=dark&scale=2&grid=0`.
+
+## Арт-пайплайн
+
+`art/src/<room>/*.svg` + `*.meta.json` и `art/palettes/*.json` собираются в атласы автоматически: в `npm run dev` (и пересборка при правке SVG или палитры), в `npm run build`. Отдельно — `npm run build-art`.
+
+- Хеш-кэш в `.cache/art/`: если исходники не менялись, ничего не растеризуется и не пакуется.
+- Атласы: `living` (при старте), `living-premium` (лениво, `dist/lazy/`), общий `ui` появится вместе с `art/src/ui/`. Для галереи собирается ещё один атлас «все ассеты × все палитры», он есть только в dev и превью.
+- Кадр называется `<room>/<asset>@<palette>`, например `living/sofa@loft`. Предметы вне зон и слой «до» есть только в палитре по умолчанию (`scandi`).
+- Манифест для Preload — `art/manifest.json` в сборке: атласы, палитры и поля `*.meta.json`, нужные сцене.
+- Ошибки исходников (не сошёлся `viewBox` и `meta`, цвет не из токенов, нет палитры для токена) валят сборку; отступления от `art/STYLE.md` печатаются предупреждениями.
+
 ## Команды
 
-| Команда                    | Что делает                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                       |
-| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                             |
-| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                           |
-| `npm run test`             | Vitest                                                                                   |
-| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                      |
-| `npm run format`           | Prettier `--write`                                                                       |
-| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                   |
-| `npm run check-urls`       | падает на внешних URL в `dist/`                                                          |
-| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)        |
-| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`) |
-| `npm run pack`             | `build`, затем `room-flip.zip`; отказывается упаковывать dev-панель и gallery            |
-| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                  |
+| Команда                    | Что делает                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                        |
+| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                              |
+| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                            |
+| `npm run test`             | Vitest                                                                                    |
+| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                       |
+| `npm run format`           | Prettier `--write`                                                                        |
+| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                    |
+| `npm run check-urls`       | падает на внешних URL в `dist/`                                                           |
+| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)         |
+| `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`) |
+| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)  |
+| `npm run pack`             | `build`, затем `room-flip.zip`; отказывается упаковывать dev-панель и gallery             |
+| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                   |

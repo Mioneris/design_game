@@ -1,0 +1,60 @@
+// Art pipeline settings (T6). Values that belong to the art style live in art/STYLE.md, not here.
+import { join } from 'node:path';
+
+export const ART_SRC_DIR = 'art/src';
+export const PALETTES_DIR = 'art/palettes';
+export const TOKENS_FILE = 'art/palettes/tokens.json';
+export const CACHE_DIR = join('.cache', 'art');
+
+/** Textures are drawn at 2x of the 360x640 base (T9). */
+export const TEXTURE_SCALE = 2;
+
+/** Colours that are literals, not tokens (STYLE §5). */
+export const LITERAL_COLORS = ['#ffffff'];
+
+/** Palette used for assets that do not change with the player's choice (non-zone items, "before" layer). */
+export const DEFAULT_PALETTE = 'scandi';
+
+/** Order in which palettes are listed (STYLE §5). */
+export const PALETTE_ORDER = ['scandi', 'loft', 'boho', 'premium'];
+
+/** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
+export const STARTUP_ROOMS = ['ui', 'living'];
+
+/** Packer options; page size 2048 is safe on old mobile GPUs. */
+export const PACK_OPTIONS = {
+  width: 2048,
+  height: 2048,
+  padding: 2,
+  // Extrude keeps edges clean when Scale.FIT samples the atlas at a non-integer ratio.
+  extrude: 1,
+  allowRotation: false,
+  allowTrim: true,
+  detectIdentical: true,
+  removeFileExtension: true,
+  prependFolderName: true,
+  exporter: 'Phaser3',
+  textureFormat: 'png',
+  // MaxRectsBin always fills the page to 2048; MaxRectsPacker shrinks the page to the content.
+  packer: 'MaxRectsPacker',
+};
+
+/** sharp WebP settings; chosen by measurement, see reports/F3.md. */
+export const WEBP_OPTIONS = { lossless: true, effort: 6 };
+
+/** SVG constraints from STYLE §3 and §6. */
+export const ALLOWED_TAGS = new Set(['svg', 'path', 'ellipse']);
+export const FORBIDDEN_ATTRS = [
+  'transform',
+  'style',
+  'class',
+  'href',
+  'xlink:href',
+  'filter',
+  'clip-path',
+  'mask',
+  'vector-effect',
+];
+
+/** Bump when the output format changes without a source change, to drop stale cache entries. */
+export const PIPELINE_VERSION = 1;

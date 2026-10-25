@@ -1,13 +1,25 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { artPlugin } from './tools/vite-plugin-art.mjs';
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  plugins: [artPlugin()],
   define: {
     // Dev panel ships in dev server and preview builds only (T17).
     __DEV_PANEL__: JSON.stringify(mode !== 'production'),
   },
   build: {
     target: 'es2022',
+    rollupOptions: {
+      // /gallery/ ships in the preview build only (T18, T21); /spike/ is dev-only and never built.
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        ...(mode === 'preview'
+          ? { gallery: resolve(import.meta.dirname, 'gallery/index.html') }
+          : {}),
+      },
+    },
     chunkSizeWarningLimit: 1500,
   },
   test: {

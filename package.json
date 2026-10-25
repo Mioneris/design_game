@@ -17,6 +17,7 @@
     "check-size": "node tools/check-size.mjs",
     "check-urls": "node tools/check-urls.mjs",
     "validate-content": "node tools/validate-content.mjs",
+    "build-art": "node tools/build-art/cli.mjs",
     "sim": "node tools/sim.mjs",
     "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls"
   },
@@ -25,12 +26,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.5",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "fflate": "^0.8.3",
+    "free-tex-packer-core": "^0.3.9",
     "globals": "^17.13.0",
     "prettier": "^3.9.10",
+    "sharp": "^0.35.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.0",
     "vite": "^8.3.5",

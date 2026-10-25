@@ -1,0 +1,236 @@
+// 3.2: art/src + art/palettes -> atlases + manifest. Pure function of the sources: returns the files to
+// emit, never writes outside the cache. The Vite plugin and the CLI decide where the files go.
+import {
+  DEFAULT_PALETTE,
+  PALETTE_ORDER,
+  PACK_OPTIONS,
+  PIPELINE_VERSION,
+  STARTUP_ROOMS,
+  TEXTURE_SCALE,
+  WEBP_OPTIONS,
+} from './config.mjs';
+import { packAtlas } from './atlas.mjs';
+import { Cache, sha1 } from './cache.mjs';
+import { applyPalette } from './palette.mjs';
+import { rasterize } from './raster.mjs';
+import { checkPalette, listRooms, loadPalettes, loadRoom, loadTokens } from './source.mjs';
+
+export class ArtBuildError extends Error {
+  constructor(errors) {
+    super(`art build failed:\n${errors.map((e) => `  - ${e}`).join('\n')}`);
+    this.errors = errors;
+  }
+}
+
+/** Frame name in the atlas, e.g. "living/sofa@loft" (PLAN Ф3.2). */
+export const frameName = (room, assetId, paletteId) => `${room}/${assetId}@${paletteId}`;
+
+/** Only zone items of the "after" state change with the player's choice; the rest uses the default palette. */
+export const variesByPalette = (meta) => meta.zone != null && meta.state !== 'before';
+
+const short = (data) => sha1(data).slice(0, 8);
+
+/** Which frames go to which atlas. Pure: no I/O, covered by tests. */
+export function planAtlases(room, assets, palettes, defaultPalette, { gallery = false } = {}) {
+  const game = palettes.filter((p) => !p.ad).map((p) => p.id);
+  const premium = palettes.filter((p) => p.ad).map((p) => p.id);
+  const startup = STARTUP_ROOMS.includes(room);
+  const atlas = (key, lazy, kind, pairs) => ({ key, room, lazy, kind, frames: pairs });
+  const pairsFor = (ids) =>
+    assets.flatMap((a) =>
+      variesByPalette(a.meta) ? ids.map((palette) => ({ asset: a, palette })) : [],
+    );
+
+  const fixed = assets
+    .filter((a) => !variesByPalette(a.meta))
+    .map((asset) => ({ asset, palette: defaultPalette }));
+  const plan = [atlas(room, !startup, 'game', [...fixed, ...pairsFor(game)])];
+  if (premium.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(premium)));
+
+  if (gallery) {
+    // The art check needs every item in every palette, including items the game never recolours.
+    const everything = assets.flatMap((a) =>
+      a.meta.state === 'before'
+        ? [{ asset: a, palette: defaultPalette }]
+        : palettes.map((p) => ({ asset: a, palette: p.id })),
+    );
+    plan.push(atlas(`gallery-${room}`, false, 'gallery', everything));
+  }
+  return plan.filter((a) => a.frames.length);
+}
+
+/**
+ * @param {object} [options]
+ * @param {boolean} [options.gallery] also build the all-assets x all-palettes atlas (dev and preview only)
+ * @param {Cache} [options.cache]
+ */
+export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
+  const started = Date.now();
+  const tokens = loadTokens();
+  // Order from STYLE §5; palettes that are not listed there follow alphabetically.
+  const rank = (id) =>
+    PALETTE_ORDER.includes(id) ? PALETTE_ORDER.indexOf(id) : PALETTE_ORDER.length;
+  const palettes = loadPalettes().sort(
+    (a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id),
+  );
+  const errors = [...tokens.errors];
+  for (const palette of palettes) errors.push(...checkPalette(palette, tokens));
+  if (!palettes.some((p) => p.id === DEFAULT_PALETTE)) {
+    errors.push(`default palette "${DEFAULT_PALETTE}" is not in art/palettes`);
+  }
+
+  const warnings = [];
+  const rooms = new Map();
+  for (const room of listRooms()) {
+    const loaded = loadRoom(room, tokens);
+    errors.push(...loaded.errors);
+    warnings.push(...loaded.warnings);
+    rooms.set(room, loaded.assets);
+  }
+  if (errors.length) throw new ArtBuildError(errors);
+
+  // STYLE §9: the "before" layer does not depend on the palette; it is drawn once, in the default one.
+  for (const [room, assets] of rooms) {
+    for (const { id, svg } of assets.filter((a) => a.meta.state === 'before')) {
+      const variants = new Set(palettes.map((p) => applyPalette(svg, tokens, p)));
+      if (variants.size > 1)
+        warnings.push(`${room}/${id}: "before" asset differs between palettes`);
+    }
+  }
+
+  const defaultPalette = palettes.find((p) => p.id === DEFAULT_PALETTE);
+  const rasterKeys = new Map();
+  const getRaster = async ({ asset, palette }) => {
+    const svg = applyPalette(
+      asset.svg,
+      tokens,
+      palettes.find((p) => p.id === palette),
+    );
+    const key = sha1(`${PIPELINE_VERSION}|${TEXTURE_SCALE}|${svg}`);
+    const png = await cache.getOrCreate('raster', key, 'png', () => {
+      const out = rasterize(svg);
+      const [w, h] = asset.meta.size;
+      if (out.width !== w * TEXTURE_SCALE || out.height !== h * TEXTURE_SCALE) {
+        throw new ArtBuildError([
+          `${asset.room}/${asset.id}: raster ${out.width}x${out.height}, expected ${w * TEXTURE_SCALE}x${h * TEXTURE_SCALE}`,
+        ]);
+      }
+      return out.png;
+    });
+    rasterKeys.set(frameName(asset.room, asset.id, palette), key);
+    return png;
+  };
+
+  const files = [];
+  const atlases = [];
+  for (const [room, assets] of rooms) {
+    for (const plan of planAtlases(room, assets, palettes, defaultPalette.id, { gallery })) {
+      const frames = [];
+      for (const pair of plan.frames) {
+        frames.push({
+          name: frameName(room, pair.asset.id, pair.palette),
+          png: await getRaster(pair),
+        });
+      }
+      const atlasKey = sha1(
+        JSON.stringify([
+          PIPELINE_VERSION,
+          PACK_OPTIONS,
+          WEBP_OPTIONS,
+          frames.map((f) => [f.name, rasterKeys.get(f.name)]),
+        ]),
+      );
+      const packed = JSON.parse(
+        (
+          await cache.getOrCreate('atlas', atlasKey, 'json', async () => {
+            const out = await packAtlas(plan.key, frames);
+            return Buffer.from(
+              JSON.stringify({
+                json: out.json,
+                pages: out.pages.map((p) => ({ name: p.name, webp: p.webp.toString('base64') })),
+              }),
+            );
+          })
+        ).toString('utf8'),
+      );
+
+      const dir = plan.lazy ? 'lazy/art' : 'art';
+      const pages = packed.pages.map((page, index) => {
+        const data = Buffer.from(page.webp, 'base64');
+        const file = `${plan.key}-${index}.${short(data)}.webp`;
+        files.push({ path: `${dir}/${file}`, data });
+        packed.json.textures[index].image = file;
+        return { file: `${dir}/${file}`, bytes: data.length };
+      });
+      const jsonData = Buffer.from(JSON.stringify(packed.json));
+      const jsonPath = `${dir}/${plan.key}.${short(jsonData)}.json`;
+      files.push({ path: jsonPath, data: jsonData });
+
+      const bytes = pages.reduce((sum, p) => sum + p.bytes, 0) + jsonData.length;
+      atlases.push({
+        key: plan.key,
+        room,
+        kind: plan.kind,
+        lazy: plan.lazy,
+        json: jsonPath,
+        pages: packed.json.textures.map((t, i) => ({
+          ...pages[i],
+          width: t.size.w,
+          height: t.size.h,
+        })),
+        frames: plan.frames.length,
+        palettes: [...new Set(plan.frames.map((f) => f.palette))],
+        bytes,
+      });
+    }
+  }
+
+  const manifest = {
+    version: 1,
+    textureScale: TEXTURE_SCALE,
+    palettes: palettes.map(({ id, name, ad }) => ({ id, name, ad })),
+    defaultPalette: defaultPalette.id,
+    rooms: Object.fromEntries(
+      [...rooms].map(([room, assets]) => [
+        room,
+        {
+          startup: STARTUP_ROOMS.includes(room),
+          assets: Object.fromEntries(assets.map((a) => [a.id, manifestAsset(a.meta)])),
+        },
+      ]),
+    ),
+    atlases: atlases.filter((a) => a.kind === 'game').map(stripKind),
+    ...(gallery ? { gallery: atlases.filter((a) => a.kind === 'gallery').map(stripKind) } : {}),
+  };
+  files.push({ path: 'art/manifest.json', data: Buffer.from(JSON.stringify(manifest)) });
+
+  return {
+    files,
+    manifest,
+    atlases,
+    warnings,
+    stats: { ms: Date.now() - started, cacheHits: cache.hits, cacheMisses: cache.misses },
+  };
+}
+
+// `kind` only routes an atlas into the game or gallery list of the manifest.
+const stripKind = (atlas) =>
+  Object.fromEntries(Object.entries(atlas).filter(([key]) => key !== 'kind'));
+
+/** What the runtime needs from a *.meta.json to build the scene; tokens and file names stay behind. */
+function manifestAsset(meta) {
+  return {
+    state: meta.state,
+    layer: meta.layer,
+    zone: meta.zone,
+    order: meta.order,
+    sortKey: meta.sortKey,
+    size: meta.size,
+    anchor: meta.anchor,
+    place: meta.place,
+    plane: meta.plane,
+    footprint: meta.footprint,
+    animation: meta.animation,
+    interaction: meta.interaction,
+  };
+}
