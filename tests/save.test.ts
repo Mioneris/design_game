@@ -8,7 +8,7 @@ import {
 } from '../src/application/save/migrations';
 import {
   CURRENT_SAVE_VERSION,
-  parseSaveV1,
+  parseSave,
   SaveFormatError,
 } from '../src/application/save/save-data';
 import { SaveService } from '../src/application/save/save-service';
@@ -16,13 +16,44 @@ import { MemorySaveStore } from './helpers/content';
 
 // Fixture is mutated by path to build broken saves.
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const Json1 = (v: Record<string, unknown>): Json => v;
 
-const fixture = (): Record<string, unknown> =>
+/** A save as v1 wrote it; the file is frozen, it is what a player's device may still hold. */
+const fixtureV1 = (): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
+
+/** The same save in the current format. */
+const fixture = (): Record<string, unknown> => migrate(fixtureV1(), CURRENT_SAVE_VERSION);
 
 describe('migration chain (T3)', () => {
   it('every version below the current one has a migration', () => {
     for (let v = 1; v < CURRENT_SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function');
+  });
+
+  describe('v1 -> v2 (orders gained guestSeed)', () => {
+    it("marks the active order as a named client's and keeps everything else", () => {
+      const v1 = fixtureV1();
+      const v2 = migrate(v1, 2) as Json;
+      expect(v2['version']).toBe(2);
+      expect(v2['activeOrder'].order).toEqual({ ...Json1(v1).activeOrder.order, guestSeed: null });
+      expect({ ...v2, version: 1, activeOrder: null }).toEqual({ ...v1, activeOrder: null });
+      expect(v2['activeOrder'].rooms).toEqual(Json1(v1).activeOrder.rooms);
+    });
+
+    it('does not mutate the v1 data and passes a save without an active order', () => {
+      const v1 = fixtureV1();
+      migrate(v1, 2);
+      expect(v1).toEqual(fixtureV1());
+      expect(migrate({ ...v1, activeOrder: null }, 2)).toEqual({
+        ...v1,
+        activeOrder: null,
+        version: 2,
+      });
+    });
+
+    it('yields a save the current parser accepts', () => {
+      expect(parseSave(migrate(fixtureV1(), 2)).activeOrder?.order.guestSeed).toBeNull();
+    });
   });
 
   it('leaves current-version data untouched', () => {
@@ -63,16 +94,26 @@ describe('migration chain (T3)', () => {
   );
 });
 
-describe('parseSaveV1', () => {
-  it('accepts the v1 fixture as is', () => {
-    const parsed = parseSaveV1(fixture());
+describe('parseSave', () => {
+  it('accepts the migrated v1 fixture as is', () => {
+    const parsed = parseSave(fixture());
     expect(parsed.wallet.coins).toBe(340);
     expect(parsed.activeOrder?.rooms[0]?.tasks).toHaveLength(2);
     expect(JSON.parse(JSON.stringify(parsed))).toEqual(fixture());
   });
 
+  it('keeps the seed of a generated client', () => {
+    const data = fixture() as Json;
+    data['activeOrder'].order.clientId = 'guest_7';
+    data['activeOrder'].order.guestSeed = 123456;
+    expect(parseSave(data).activeOrder?.order).toMatchObject({
+      clientId: 'guest_7',
+      guestSeed: 123456,
+    });
+  });
+
   it('accepts a save without an active order', () => {
-    expect(parseSaveV1({ ...fixture(), activeOrder: null }).activeOrder).toBeNull();
+    expect(parseSave({ ...fixture(), activeOrder: null }).activeOrder).toBeNull();
   });
 
   const broken: [string, (d: Json) => void][] = [
@@ -84,12 +125,14 @@ describe('parseSaveV1', () => {
     ['progress above 1', (d) => (d['activeOrder'].rooms[0].tasks[0].progress = 2)],
     ['selection not a pair', (d) => (d['activeOrder'].rooms[0].selections = [['z1']])],
     ['missing street', (d) => delete d['street']],
+    ['order without guestSeed', (d) => delete d['activeOrder'].order.guestSeed],
+    ['negative guestSeed', (d) => (d['activeOrder'].order.guestSeed = -1)],
     ['order counter negative', (d) => (d['ordersCompleted'] = -3)],
   ];
   it.each(broken)('rejects %s', (_name, mutate) => {
     const data = fixture() as Json;
     mutate(data);
-    expect(() => parseSaveV1(data)).toThrow(SaveFormatError);
+    expect(() => parseSave(data)).toThrow(SaveFormatError);
   });
 });
 
@@ -101,7 +144,7 @@ describe('SaveService over the SaveStore port', () => {
   it('round-trips a save through the store', async () => {
     const store = new MemorySaveStore();
     const service = new SaveService(store);
-    const data = parseSaveV1(fixture());
+    const data = parseSave(fixture());
     await service.save(data);
     expect(JSON.parse(store.raw!)).toEqual(fixture());
     expect(await service.load()).toEqual({ kind: 'loaded', data });
@@ -112,6 +155,7 @@ describe('SaveService over the SaveStore port', () => {
     ['not an object', '[1]'],
     ['newer version', JSON.stringify({ ...fixture(), version: 99 })],
     ['wrong shape', JSON.stringify({ version: 1 })],
+    ['wrong shape, current version', JSON.stringify({ version: 2 })],
   ])('discards %s instead of throwing', async (_name, raw) => {
     const outcome = await new SaveService(new MemorySaveStore(raw)).load();
     expect(outcome.kind).toBe('discarded');

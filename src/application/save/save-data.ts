@@ -17,11 +17,14 @@ import type { RoomStateSnapshot } from '../../domain/room-state';
 import type { StreetSnapshot } from '../../domain/street';
 import type { WalletSnapshot } from '../../domain/wallet';
 
-export const CURRENT_SAVE_VERSION = 1;
+export const CURRENT_SAVE_VERSION = 2;
 
-/** Save format v1 (T3). Any change to this shape needs a new version and a migration. */
-export interface SaveDataV1 {
-  readonly version: 1;
+/**
+ * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
+ * carries `guestSeed` (generated clients, Ф5.0c).
+ */
+export interface SaveData {
+  readonly version: 2;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -111,6 +114,7 @@ function parseOrder(value: unknown, path: string): Order {
   return {
     id: orderId(text(o['id'], `${path}.id`)),
     clientId: clientId(text(o['clientId'], `${path}.clientId`)),
+    guestSeed: o['guestSeed'] === null ? null : count(o['guestSeed'], `${path}.guestSeed`),
     rooms: list(o['rooms'], `${path}.rooms`).map((slot, i) => {
       const s = record(slot, `${path}.rooms[${i}]`);
       return {
@@ -126,9 +130,11 @@ function parseOrder(value: unknown, path: string): Order {
 }
 
 /** Validates data that already went through migrations; the cast is earned by the checks. */
-export function parseSaveV1(value: unknown): SaveDataV1 {
+export function parseSave(value: unknown): SaveData {
   const data = record(value, 'save');
-  if (data['version'] !== 1) throw new SaveFormatError('save.version: expected 1');
+  if (data['version'] !== CURRENT_SAVE_VERSION) {
+    throw new SaveFormatError(`save.version: expected ${CURRENT_SAVE_VERSION}`);
+  }
   const catalog = record(data['catalog'], 'save.catalog');
   const active = data['activeOrder'];
   let activeOrder: OrderSessionSnapshot | null = null;
@@ -143,7 +149,7 @@ export function parseSaveV1(value: unknown): SaveDataV1 {
     };
   }
   return {
-    version: 1,
+    version: CURRENT_SAVE_VERSION,
     wallet: { coins: count(record(data['wallet'], 'save.wallet')['coins'], 'save.wallet.coins') },
     catalog: {
       unlockedStyles: texts(catalog['unlockedStyles'], 'save.catalog.unlockedStyles', styleId),

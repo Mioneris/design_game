@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/domain/catalog';
+import { clientOf } from '../src/domain/guest';
 import { issueOrder } from '../src/domain/order-issuer';
 import { Street } from '../src/domain/street';
 import { S, SL, testContent } from './helpers/content';
@@ -48,7 +49,7 @@ describe('issueOrder: manual first, then the generator (T5)', () => {
     const c = ctx();
     for (let i = 1; i < 40; i++) {
       const order = issueOrder(i, c)!;
-      expect(order.wishStyleId).toBe(c.content.clients.get(order.clientId)!.favoriteStyleId);
+      expect(order.wishStyleId).toBe(clientOf(order, c.content).favoriteStyleId);
       const reward =
         order.rooms.length === 2
           ? [300, 400]
@@ -58,6 +59,30 @@ describe('issueOrder: manual first, then the generator (T5)', () => {
       expect(order.basePayout).toBeGreaterThanOrEqual(reward[0]!);
       expect(order.basePayout).toBeLessThanOrEqual(reward[1]!);
     }
+  });
+
+  it('namedClientChance 0 hands every generated order to a guest, 1 to a named client', () => {
+    const guests = ctx((raw) => void (raw.economy.generator.namedClientChance = 0));
+    const named = ctx((raw) => void (raw.economy.generator.namedClientChance = 1));
+    for (let i = 1; i < 40; i++) {
+      const guest = issueOrder(i, guests)!;
+      expect(guest.guestSeed).not.toBeNull();
+      expect(guest.clientId).toBe(`guest_${i}`);
+      expect(guests.content.clients.has(guest.clientId)).toBe(false);
+      const order = issueOrder(i, named)!;
+      expect(order.guestSeed).toBeNull();
+      expect(named.content.clients.get(order.clientId)?.favoriteStyleId).toBe(order.wishStyleId);
+    }
+  });
+
+  it('both kinds of client show up at the default chance, and the payout does not depend on it', () => {
+    const c = ctx();
+    const orders = Array.from({ length: 80 }, (_, i) => issueOrder(i + 1, c)!);
+    expect(orders.some((o) => o.guestSeed === null)).toBe(true);
+    expect(orders.some((o) => o.guestSeed !== null)).toBe(true);
+    const other = ctx((raw) => void (raw.economy.generator.namedClientChance = 0));
+    const payouts = (cx: typeof c) => orders.map((_, i) => issueOrder(i + 1, cx)!.basePayout);
+    expect(payouts(other)).toEqual(payouts(c));
   });
 
   it('uses the two-room template while the house has two rooms, single rooms afterwards', () => {

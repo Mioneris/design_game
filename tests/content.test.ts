@@ -154,6 +154,121 @@ describe('tools/validate-content catches broken content', () => {
       /single-room/,
     ],
     [
+      'recipe with an empty required slot',
+      'recipes.json',
+      (j: Json) => delete j[0].parts.pattern,
+      /living\/floor_scandi: required slot "pattern" is empty/,
+    ],
+    [
+      'recipe with a slot the zone does not have',
+      'recipes.json',
+      (j: Json) => (j[0].parts.bogus = 'floor-bogus-scandi'),
+      /slot "bogus" is not a slot of zone floor/,
+    ],
+    [
+      'recipe with a part of another style',
+      'recipes.json',
+      (j: Json) => (j[0].parts.pattern = 'floor-pattern-loft'),
+      /meta.style is "loft", expected "scandi"/,
+    ],
+    [
+      'recipe with a part that has no art',
+      'recipes.json',
+      (j: Json) => (j[0].parts.pattern = 'floor-pattern-nope'),
+      /no art\/src\/living\/floor-pattern-nope.meta.json/,
+    ],
+    [
+      'recipe with a part of another zone',
+      'recipes.json',
+      (j: Json) => (j[0].parts.pattern = 'walls-pattern-scandi'),
+      /meta.zone is "walls", expected "floor"/,
+    ],
+    [
+      'recipe that no variant uses',
+      'recipes.json',
+      (j: Json) => j.push({ ...j[0], id: 'living/floor_extra' }),
+      /living\/floor_extra: no variant uses this recipe/,
+    ],
+    [
+      'recipe for another zone than its variant',
+      'variants.json',
+      (j: Json) => (j[0].recipeId = 'living/walls_scandi'),
+      /recipe "living\/walls_scandi" is for living\/walls/,
+    ],
+    [
+      'variant with an unknown recipe',
+      'variants.json',
+      (j: Json) => (j[0].recipeId = 'living/nope'),
+      /unknown recipe "living\/nope"/,
+    ],
+    [
+      'part that is in no recipe',
+      'recipes.json',
+      (j: Json) => (j[1].parts.pattern = 'floor-pattern-scandi'),
+      /floor-pattern-loft: part is not in any recipe/,
+    ],
+    [
+      'client with a part the generator does not know',
+      'clients.json',
+      (j: Json) => (j[0].portrait.skin = 'skin_9'),
+      /clients.json: anna: skin "skin_9" is not in appearance.json/,
+    ],
+    [
+      'client with two accessories in one slot',
+      'clients.json',
+      (j: Json) => (j[0].portrait.accessories = ['glasses_round', 'glasses_sun']),
+      /anna: two accessories in slot "glasses"/,
+    ],
+    [
+      'client with an unknown accessory',
+      'clients.json',
+      (j: Json) => (j[0].portrait.accessories = ['monocle']),
+      /anna: unknown accessory "monocle"/,
+    ],
+    [
+      'accessory without art',
+      'appearance.json',
+      (j: Json) => j.accessories.push({ id: 'glasses_nope', slot: 'glasses', ownBy: [] }),
+      /accessories "glasses_nope": no art\/src\/portraits\/glasses-nope.meta.json/,
+    ],
+    [
+      'accessory of an unknown style',
+      'appearance.json',
+      (j: Json) => (j.accessories[0].ownBy = ['nope']),
+      /unknown style "nope"/,
+    ],
+    [
+      'accessory in a slot the generator does not roll',
+      'appearance.json',
+      (j: Json) => (j.slots = j.slots.filter((s: string) => s !== 'jewelry')),
+      /slot "jewelry" is not in slots/,
+    ],
+    [
+      'hair colour that is not a token',
+      'appearance.json',
+      (j: Json) => j.hairColors.push('hair9'),
+      /hairColors "hair9" is not a token material/,
+    ],
+    [
+      'hair that is not hair art',
+      'appearance.json',
+      (j: Json) => j.hairs.push('skin_1'),
+      /hairs "skin_1": meta.part is "skin", expected "hair"/,
+    ],
+    ['chance outside 0..1', 'appearance.json', (j: Json) => (j.slotChance = 1.5), /slotChance/],
+    [
+      'guest name without a translation',
+      'appearance.json',
+      (j: Json) => j.nameKeys.push('guest.name.99'),
+      /missing key "guest.name.99"/,
+    ],
+    [
+      'named client chance outside 0..1',
+      'economy.json',
+      (j: Json) => (j.generator.namedClientChance = 2),
+      /namedClientChance/,
+    ],
+    [
       'palette that is not in art/palettes',
       'variants.json',
       (j: Json) => (j[1].palette = 'nope'),
@@ -240,8 +355,23 @@ describe('tools/validate-content catches broken content', () => {
       if (meta.zone === 'sofa' || meta.id === 'pouf') rmSync(join(living, file), { force: true });
     }
     const errors = validateContent(undefined, join(dir, 'art')).errors;
-    expect(errors).toHaveLength(4); // sofa zone x (3 standard + 1 premium)
-    expect(errors.join('\n')).toMatch(/living\/sofa_scandi: no "after" asset of zone "sofa"/);
+    const zoneErrors = errors.filter((e) => /no "after" asset of zone "sofa"/.test(e));
+    expect(zoneErrors).toHaveLength(4); // sofa zone x (3 standard + 1 premium)
+    expect(zoneErrors.join('\n')).toMatch(/living\/sofa_scandi: no "after" asset of zone "sofa"/);
+    // The recipes cannot assemble either, and the parts are gone from the art side.
+    expect(errors.join('\n')).toMatch(/living\/sofa_loft: legs "sofa-legs-loft": no art\/src/);
+  });
+
+  it('reports a glowing zone whose parts lose their attachment points', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'content-'));
+    dirs.push(dir);
+    cpSync(new URL('../art', import.meta.url), join(dir, 'art'), { recursive: true });
+    const file = join(dir, 'art/src/living/light-stem-loft.meta.json');
+    const meta = JSON.parse(readFileSync(file, 'utf8')) as { provides?: unknown };
+    delete meta.provides;
+    writeFileSync(file, JSON.stringify(meta));
+    const errors = validateContent(undefined, join(dir, 'art')).errors;
+    expect(errors.join('\n')).toMatch(/living\/light_loft: slot "stem" does not provide .*shadeDX/);
   });
 
   it('reports a missing art folder instead of crashing', () => {

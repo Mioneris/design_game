@@ -7,10 +7,14 @@ import * as z from 'zod';
 const CONTENT_DIR = 'src/content';
 const ART_DIR = 'art';
 const PREMIUM_PALETTE = 'premium';
+/** Emotions a portrait has eyes, brows and a mouth for (STYLE §12, `Emotion` in src/domain/ids.ts). */
+const EMOTIONS = ['neutral', 'happy', 'doubtful', 'delighted', 'unhappy'];
 const ID = z.string().regex(/^[a-z][a-z0-9_]*$/, 'lowercase snake_case id');
 const SLASH_ID = z
   .string()
   .regex(/^[a-z][a-z0-9_]*(\/[a-z][a-z0-9_]*)*$/, 'id like room/zone_style');
+/** Asset id of a part: kebab-case file name from art/src (STYLE §13.1). */
+const PART_NAME = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, 'kebab-case part name');
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
 const range = z.strictObject({ min: z.number().int().min(0), max: z.number().int().min(0) });
@@ -20,7 +24,25 @@ const schemas = {
   rooms: z.array(
     z.strictObject({
       id: ID,
-      zones: z.array(z.strictObject({ id: ID, shared: z.boolean() })).min(1),
+      zones: z
+        .array(
+          z.strictObject({
+            id: ID,
+            shared: z.boolean(),
+            /** The item lights up: the game draws a glow from the attachment points of its parts. */
+            glow: z.boolean().optional(),
+            slots: z
+              .array(
+                z.strictObject({
+                  id: ID,
+                  optional: z.boolean().optional(),
+                  passes: z.array(ID).min(2).optional(),
+                }),
+              )
+              .min(1),
+          }),
+        )
+        .min(1),
       grid: z.strictObject({ width: z.number().int().min(1), height: z.number().int().min(1) }),
       dirtSpots: z.array(
         z.strictObject({
@@ -32,9 +54,18 @@ const schemas = {
       dirtCounts: z.strictObject({ trash: range, stain: range }),
     }),
   ),
+  recipes: z.array(
+    z.strictObject({
+      id: SLASH_ID,
+      roomTypeId: ID,
+      zoneId: ID,
+      parts: z.record(ID, PART_NAME),
+    }),
+  ),
   variants: z.array(
     z.strictObject({
       id: SLASH_ID,
+      recipeId: SLASH_ID,
       styleId: ID.optional(),
       zoneId: ID,
       roomTypeId: ID,
@@ -42,11 +73,29 @@ const schemas = {
       tier: z.enum(['standard', 'premium']),
     }),
   ),
+  appearance: z.strictObject({
+    todo: TODO,
+    slotChance: z.number().min(0).max(1),
+    ownShare: z.number().min(0).max(1),
+    skins: z.array(ID).min(1),
+    hairs: z.array(ID).min(1),
+    hairColors: z.array(ID).min(1),
+    outfits: z.array(ID).min(1),
+    slots: z.array(ID).min(1),
+    accessories: z.array(z.strictObject({ id: ID, slot: ID, ownBy: z.array(ID) })).min(1),
+    nameKeys: z.array(z.string().min(1)).min(1),
+  }),
   clients: z.array(
     z.strictObject({
       id: ID,
       nameKey: z.string().min(1),
-      portrait: z.strictObject({ skin: ID, hair: ID, outfit: ID }),
+      portrait: z.strictObject({
+        skin: ID,
+        hair: ID,
+        hairColor: ID,
+        outfit: ID,
+        accessories: z.array(ID),
+      }),
       favoriteStyleId: ID,
       secondaryStyleId: ID,
     }),
@@ -97,6 +146,7 @@ const schemas = {
       todo: TODO,
       baseSeed: UINT32,
       closedStyleChance: z.number().min(0).max(1),
+      namedClientChance: z.number().min(0).max(1),
     }),
     catalog: z.strictObject({
       todo: TODO,
@@ -110,7 +160,9 @@ const schemas = {
 const FILES = {
   styles: 'styles.json',
   rooms: 'rooms.json',
+  recipes: 'recipes.json',
   variants: 'variants.json',
+  appearance: 'appearance.json',
   clients: 'clients.json',
   orderTemplates: 'order-templates.json',
   manualOrders: 'orders.manual.json',
@@ -172,6 +224,11 @@ function crossChecks(c, artDir) {
     c.rooms.map((r) => r.id),
   );
   uniq(
+    'recipes.json',
+    'recipe',
+    c.recipes.map((r) => r.id),
+  );
+  uniq(
     'variants.json',
     'variant',
     c.variants.map((v) => v.id),
@@ -212,6 +269,17 @@ function crossChecks(c, artDir) {
       `zone of ${room.id}`,
       room.zones.map((z) => z.id),
     );
+    for (const zone of room.zones) {
+      uniq(
+        'rooms.json',
+        `slot of ${room.id}/${zone.id}`,
+        zone.slots.map((slot) => slot.id),
+      );
+      for (const slot of zone.slots) {
+        if (slot.passes && new Set(slot.passes).size !== slot.passes.length)
+          err(`rooms.json: ${room.id}/${zone.id}.${slot.id}: duplicate pass`);
+      }
+    }
     for (const kind of ['trash', 'stain']) {
       const { min, max } = room.dirtCounts[kind];
       if (min > max) err(`rooms.json: ${room.id}.dirtCounts.${kind}: min > max`);
@@ -238,9 +306,32 @@ function crossChecks(c, artDir) {
   const standard = new Map();
   const premium = new Map();
   const artCache = new Map();
-  const zonesInArt = (roomId) => {
-    if (!artCache.has(roomId)) artCache.set(roomId, readZonesInArt(artDir, roomId));
+  const metasInArt = (roomId) => {
+    if (!artCache.has(roomId)) artCache.set(roomId, readMetas(artDir, roomId));
     return artCache.get(roomId);
+  };
+  const zonesInArt = (roomId) =>
+    new Set(
+      [...metasInArt(roomId).values()]
+        .filter((m) => m.zone && m.state === 'after')
+        .map((m) => m.zone),
+    );
+  const recipesById = new Map(c.recipes.map((r) => [r.id, r]));
+  const usedRecipes = new Set();
+  const checkedRecipes = new Map();
+  const checkRecipe = (recipe, styleKey) => {
+    const seen = checkedRecipes.get(recipe.id);
+    if (seen !== undefined) {
+      if (seen !== styleKey)
+        err(
+          `recipes.json: ${recipe.id}: used by variants of different styles ("${seen}", "${styleKey}")`,
+        );
+      return;
+    }
+    checkedRecipes.set(recipe.id, styleKey);
+    errors.push(
+      ...checkRecipeParts(recipe, styleKey, roomsById.get(recipe.roomTypeId), metasInArt),
+    );
   };
   const palettes = new Map();
   const paletteFile = (id) => {
@@ -270,6 +361,17 @@ function crossChecks(c, artDir) {
     const expected = `${v.roomTypeId}/${v.zoneId}_${v.tier === 'premium' ? PREMIUM_PALETTE : v.styleId}`;
     if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
 
+    const recipe = recipesById.get(v.recipeId);
+    if (!recipe) err(`variants.json: ${v.id}: unknown recipe "${v.recipeId}"`);
+    else {
+      usedRecipes.add(recipe.id);
+      if (recipe.roomTypeId !== v.roomTypeId || recipe.zoneId !== v.zoneId)
+        err(
+          `variants.json: ${v.id}: recipe "${recipe.id}" is for ${recipe.roomTypeId}/${recipe.zoneId}`,
+        );
+      else checkRecipe(recipe, v.tier === 'premium' ? PREMIUM_PALETTE : v.styleId);
+    }
+
     const palette = paletteFile(v.palette);
     if (palette.error) err(`variants.json: ${v.id}: palette "${v.palette}": ${palette.error}`);
     else if (palette.ad !== (v.tier === 'premium'))
@@ -279,6 +381,24 @@ function crossChecks(c, artDir) {
       err(
         `variants.json: ${v.id}: no "after" asset of zone "${v.zoneId}" in ${artDir}/src/${v.roomTypeId}`,
       );
+  }
+  for (const recipe of c.recipes) {
+    if (!usedRecipes.has(recipe.id)) err(`recipes.json: ${recipe.id}: no variant uses this recipe`);
+  }
+  // Every part in art/ belongs to a recipe. Zone companions (no `kind: part`) are not parts: they
+  // are drawn with any variant of the zone and need no recipe (STYLE §13.6).
+  const usedParts = new Set(
+    c.recipes.flatMap((r) => {
+      const room = roomsById.get(r.roomTypeId);
+      const zone = room?.zones.find((x) => x.id === r.zoneId);
+      return zone ? recipeFiles(zone, r).map((f) => `${r.roomTypeId}/${f.assetId}`) : [];
+    }),
+  );
+  for (const room of c.rooms) {
+    for (const meta of metasInArt(room.id).values()) {
+      if (meta.kind === 'part' && !usedParts.has(`${room.id}/${meta.id}`))
+        err(`art/src/${room.id}/${meta.id}: part is not in any recipe`);
+    }
   }
   for (const room of c.rooms) {
     for (const zone of room.zones) {
@@ -294,6 +414,8 @@ function crossChecks(c, artDir) {
         err(`variants.json: ${room.id}/${zone.id} has ${n} premium variants, expected 1`);
     }
   }
+
+  errors.push(...checkAppearance(c, styleIds, metasInArt, artDir));
 
   // Clients, templates, manual orders, houses.
   for (const x of c.clients) {
@@ -381,25 +503,229 @@ function crossChecks(c, artDir) {
     ...c.rooms.map((r) => `room.${r.id}`),
     ...c.rooms.flatMap((r) => r.zones.map((z) => `zone.${z.id}`)),
     ...c.clients.map((x) => x.nameKey),
+    ...c.appearance.nameKeys,
   ];
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   return errors;
 }
 
-/** Zones that have an "after" asset (art/src/<room>/*.meta.json); empty when the folder is missing. */
-function readZonesInArt(artDir, roomId) {
+/** Content id -> art file id: `skin_1` is `skin-1`. */
+const artId = (id) => id.replace(/_/g, '-');
+
+/**
+ * The parts of the generator and of the named clients exist in art/src/portraits with the right
+ * role, hair parts take the hair colour, and every client looks like something the generator
+ * could also make (at most one accessory per slot).
+ */
+function checkAppearance(c, styleIds, metasInArt, artDir) {
+  const errors = [];
+  const err = (message) => errors.push(message);
+  const a = c.appearance;
+  const portraits = metasInArt('portraits');
+  const hasPart = (list, id, part) => {
+    const meta = portraits.get(artId(id));
+    if (!meta) err(`appearance.json: ${list} "${id}": no art/src/portraits/${artId(id)}.meta.json`);
+    else if (meta.part !== part)
+      err(`appearance.json: ${list} "${id}": meta.part is "${meta.part}", expected "${part}"`);
+    return meta;
+  };
+  for (const [list, part] of [
+    ['skins', 'skin'],
+    ['hairs', 'hair'],
+    ['outfits', 'outfit'],
+  ]) {
+    for (const id of a[list]) {
+      const meta = hasPart(list, id, part);
+      const uses = (m) => (m?.tokens ?? []).some((t) => t.startsWith('hairc.'));
+      if (list === 'hairs' && meta && !uses(meta))
+        err(
+          `appearance.json: hairs "${id}": does not use the hairc material, its colour would not change`,
+        );
+      const back = portraits.get(`${artId(id)}-back`);
+      if (list === 'hairs' && back && !uses(back))
+        err(`appearance.json: hairs "${id}": the back layer does not use the hairc material`);
+    }
+  }
+  for (const [list, ids] of [
+    ['skins', a.skins],
+    ['hairs', a.hairs],
+    ['hairColors', a.hairColors],
+    ['outfits', a.outfits],
+    ['slots', a.slots],
+    ['accessories', a.accessories.map((x) => x.id)],
+  ]) {
+    for (const id of new Set(duplicates(ids)))
+      err(`appearance.json: duplicate id "${id}" in ${list}`);
+  }
+
+  let tokenMaterials;
+  try {
+    tokenMaterials = new Set(
+      Object.keys(
+        JSON.parse(readFileSync(join(artDir, 'palettes', 'tokens.json'), 'utf8')).materials,
+      ),
+    );
+  } catch (error) {
+    err(
+      `appearance.json: ${artDir}/palettes/tokens.json not readable (${error.code ?? error.message})`,
+    );
+    tokenMaterials = new Set();
+  }
+  for (const color of a.hairColors) {
+    if (!tokenMaterials.has(color))
+      err(`appearance.json: hairColors "${color}" is not a token material`);
+  }
+
+  for (const acc of a.accessories) {
+    if (!a.slots.includes(acc.slot))
+      err(`appearance.json: accessory "${acc.id}": slot "${acc.slot}" is not in slots`);
+    hasPart('accessories', acc.id, acc.slot);
+    for (const style of acc.ownBy) {
+      if (!styleIds.has(style))
+        err(`appearance.json: accessory "${acc.id}": unknown style "${style}"`);
+    }
+  }
+  for (const slot of a.slots) {
+    if (!a.accessories.some((x) => x.slot === slot))
+      err(`appearance.json: slot "${slot}" has no accessory`);
+  }
+
+  // Every emotion has its face, and the frame the portrait sits in exists.
+  for (const emotion of EMOTIONS) {
+    for (const part of ['eyes', 'brows', 'mouth']) {
+      if (!portraits.has(`${part}-${emotion}`))
+        err(`art/src/portraits/${part}-${emotion}: missing, emotion "${emotion}" cannot be shown`);
+    }
+  }
+  if (!portraits.has('blush')) err('art/src/portraits/blush: missing');
+  for (const id of ['portrait-back', 'portrait-ring']) {
+    if (!metasInArt('ui').has(id)) err(`art/src/ui/${id}: missing`);
+  }
+
+  for (const x of c.clients) {
+    const p = x.portrait;
+    const at = `clients.json: ${x.id}`;
+    for (const [field, list] of [
+      ['skin', a.skins],
+      ['hair', a.hairs],
+      ['outfit', a.outfits],
+      ['hairColor', a.hairColors],
+    ]) {
+      if (!list.includes(p[field])) err(`${at}: ${field} "${p[field]}" is not in appearance.json`);
+    }
+    const slots = [];
+    for (const id of p.accessories) {
+      const acc = a.accessories.find((y) => y.id === id);
+      if (!acc) err(`${at}: unknown accessory "${id}"`);
+      else slots.push(acc.slot);
+    }
+    for (const slot of new Set(duplicates(slots))) err(`${at}: two accessories in slot "${slot}"`);
+  }
+  return errors;
+}
+
+/** *.meta.json of art/src/<room>, by asset id; empty when the folder is missing. */
+function readMetas(artDir, roomId) {
   const dir = join(artDir, 'src', roomId);
-  const zones = new Set();
-  if (!existsSync(dir)) return zones;
+  const metas = new Map();
+  if (!existsSync(dir)) return metas;
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.meta.json'))) {
     try {
       const meta = JSON.parse(readFileSync(join(dir, file), 'utf8'));
-      if (meta.zone && meta.state === 'after') zones.add(meta.zone);
+      metas.set(meta.id ?? file.slice(0, -'.meta.json'.length), meta);
     } catch {
-      // An unreadable meta is the art side's problem; the missing zone is reported by the caller.
+      // An unreadable meta is the art side's problem; the missing asset is reported by the caller.
     }
   }
-  return zones;
+  return metas;
+}
+
+/**
+ * Files a recipe is built from, in slot order. Mirrors recipePartFiles in src/domain/recipe.ts
+ * (tests/recipe.test.ts keeps the two in step): this script runs on plain Node and cannot import TS.
+ */
+export function recipeFiles(zone, recipe) {
+  const files = [];
+  for (const slot of zone.slots) {
+    const base = recipe.parts[slot.id];
+    if (base === undefined) continue;
+    if (!slot.passes?.length) files.push({ slot: slot.id, pass: null, assetId: base });
+    else
+      for (const pass of slot.passes)
+        files.push({ slot: slot.id, pass, assetId: `${base}-${pass}` });
+  }
+  return files;
+}
+
+/** Attachment points the glow of a lit zone reads (STYLE §13.3): [slot, point]. */
+const GLOW_POINTS = [
+  ['stem', 'shadeDX'],
+  ['stem', 'shadeDZ'],
+  ['shade', 'glowDY'],
+];
+
+/** Everything that has to hold for a recipe to assemble into one item. Returns error messages. */
+function checkRecipeParts(recipe, styleKey, room, metasInArt) {
+  const errors = [];
+  const at = `recipes.json: ${recipe.id}`;
+  const zone = room?.zones.find((z) => z.id === recipe.zoneId);
+  if (!zone) return [`${at}: zone "${recipe.zoneId}" is not in room "${recipe.roomTypeId}"`];
+  const slotIds = new Set(zone.slots.map((s) => s.id));
+  for (const key of Object.keys(recipe.parts)) {
+    if (!slotIds.has(key)) errors.push(`${at}: slot "${key}" is not a slot of zone ${zone.id}`);
+  }
+  for (const slot of zone.slots) {
+    if (recipe.parts[slot.id] === undefined && !slot.optional)
+      errors.push(`${at}: required slot "${slot.id}" is empty`);
+  }
+  const metas = metasInArt(recipe.roomTypeId);
+  const found = [];
+  for (const file of recipeFiles(zone, recipe)) {
+    const meta = metas.get(file.assetId);
+    const name = `${at}: ${file.slot}${file.pass ? `/${file.pass}` : ''} "${file.assetId}"`;
+    if (!meta) {
+      errors.push(`${name}: no art/src/${recipe.roomTypeId}/${file.assetId}.meta.json`);
+      continue;
+    }
+    const wrong = [
+      ['kind', meta.kind, 'part'],
+      ['zone', meta.zone, recipe.zoneId],
+      ['part', meta.part, file.slot],
+      ['state', meta.state, 'after'],
+      ['style', meta.style, styleKey],
+      ['pass', meta.pass ?? null, file.pass],
+    ].filter(([, actual, expected]) => actual !== expected);
+    for (const [field, actual, expected] of wrong)
+      errors.push(
+        `${name}: meta.${field} is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`,
+      );
+    if (wrong.length === 0) found.push({ ...file, meta });
+  }
+  // One item: every part shares the anchor cell and the layer.
+  const [first] = found;
+  for (const part of found) {
+    if (part.meta.layer !== first.meta.layer)
+      errors.push(
+        `${at}: "${part.assetId}" is on layer ${part.meta.layer}, "${first.assetId}" on ${first.meta.layer}`,
+      );
+    if (JSON.stringify(part.meta.place) !== JSON.stringify(first.meta.place))
+      errors.push(`${at}: "${part.assetId}" has another place than "${first.assetId}"`);
+  }
+  // The drawing order inside the item is meta.slotOrder (not the slot list): the sofa's arms wrap
+  // the cushions, the curtain panel goes under the rod. It has to be unambiguous.
+  const orders = found.map((f) => f.meta.slotOrder);
+  if (orders.some((o) => !Number.isInteger(o)) || new Set(orders).size !== orders.length)
+    errors.push(
+      `${at}: slotOrder of the parts is not a set of distinct integers (${orders.join(', ')})`,
+    );
+  if (zone.glow) {
+    for (const [slot, point] of GLOW_POINTS) {
+      const part = found.find((f) => f.slot === slot);
+      if (typeof part?.meta.provides?.[point] !== 'number')
+        errors.push(`${at}: slot "${slot}" does not provide the glow point "${point}"`);
+    }
+  }
+  return errors;
 }
 
 /** Reads art/palettes/<id>.json: { ad } when valid, { error } otherwise. */

@@ -1,5 +1,6 @@
 import type { Catalog } from './catalog';
-import type { Client, GameContent, ManualOrder, RoomSlot, OrderTemplate } from './content';
+import type { GameContent, ManualOrder, RoomSlot, OrderTemplate } from './content';
+import { guestId } from './guest';
 import { orderId, type RoomTypeId, type StyleId } from './ids';
 import type { Order } from './order';
 import { deriveSeed, Rng } from './rng';
@@ -33,6 +34,7 @@ function fromManual(manual: ManualOrder, rooms: RoomSlot[], ctx: IssueContext): 
   return {
     id: manual.id,
     clientId: manual.clientId,
+    guestSeed: null,
     rooms,
     wishStyleId: manual.wishStyleId,
     basePayout: manual.basePayout,
@@ -49,14 +51,22 @@ function generateOrder(index: number, slots: readonly RoomSlot[], ctx: IssueCont
     .filter((o): o is { template: OrderTemplate; rooms: RoomSlot[] } => o.rooms !== null);
   if (options.length === 0) return null;
   const { template, rooms } = rng.weightedPick(options, (o) => o.template.weight);
-  const client = pickClient(rng, [...content.clients.values()], catalog, content);
+  const style = pickStyle(rng, [...content.styles.keys()], catalog, content);
+  // The draws below are spent in every case, so the payout and the dirt seed do not depend on
+  // whether a named client or a guest was chosen.
+  const named = [...content.clients.values()].filter((c) => c.favoriteStyleId === style);
+  const takesNamed = rng.chance(content.economy.generator.namedClientChance);
+  const namedPick = named.length > 0 ? rng.pick(named) : null;
+  const guestSeed = rng.nextSeed();
+  const client = takesNamed ? namedPick : null;
   return {
     id: orderId(`gen_${index}`),
-    clientId: client.id,
+    clientId: client ? client.id : guestId(index),
+    guestSeed: client ? null : guestSeed,
     rooms,
-    wishStyleId: client.favoriteStyleId,
+    wishStyleId: style,
     basePayout: rng.int(template.baseReward.min, template.baseReward.max),
-    trialStyleId: trialFor(client.favoriteStyleId, catalog),
+    trialStyleId: trialFor(style, catalog),
     seed: rng.nextSeed(),
   };
 }
@@ -67,13 +77,13 @@ function isPlayable(style: StyleId, catalog: Catalog): boolean {
 }
 
 /**
- * Only clients whose favorite style is playable are offered (no unwinnable orders). Those whose
- * style is still closed (they come with a trial) show up with probability `closedStyleChance`.
+ * Only playable styles are offered (no unwinnable orders). A style that is still closed (it comes
+ * with a trial) is chosen with probability `closedStyleChance`.
  */
-function pickClient(rng: Rng, clients: Client[], catalog: Catalog, content: GameContent): Client {
-  const playable = clients.filter((c) => isPlayable(c.favoriteStyleId, catalog));
-  const closed = playable.filter((c) => !catalog.isStyleUnlocked(c.favoriteStyleId));
-  const open = playable.filter((c) => catalog.isStyleUnlocked(c.favoriteStyleId));
+function pickStyle(rng: Rng, styles: StyleId[], catalog: Catalog, content: GameContent): StyleId {
+  const playable = styles.filter((s) => isPlayable(s, catalog));
+  const closed = playable.filter((s) => !catalog.isStyleUnlocked(s));
+  const open = playable.filter((s) => catalog.isStyleUnlocked(s));
   const preferred = rng.chance(content.economy.generator.closedStyleChance) ? closed : open;
   return rng.pick(preferred.length > 0 ? preferred : playable);
 }

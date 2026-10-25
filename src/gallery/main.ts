@@ -6,14 +6,32 @@ import {
   type ArtAtlas,
   type ArtManifest,
 } from '../presentation/art-manifest';
+import { loadGameContent } from '../content';
+import en from '../content/i18n/en.json';
+import ru from '../content/i18n/ru.json';
+import { styleId, type Emotion, type StyleId } from '../domain/ids';
 import { loadFrames, type GalleryFrame } from './atlas-frames';
+import { clientsTab, EMOTIONS } from './clients-tab';
 import { drawAsset } from './draw';
+import { recipesTab } from './recipes-tab';
 import './style.css';
 
 /** STYLE §8: bottom-to-top draw order of layers. */
 const LAYERS = ['slab', 'floor', 'wall', 'wall-decor', 'floor-decal', 'object', 'fx'] as const;
 
+type Tab = 'assets' | 'recipes' | 'clients';
+const TABS: { value: Tab; text: string }[] = [
+  { value: 'assets', text: 'Ассеты' },
+  { value: 'recipes', text: 'Рецепты' },
+  { value: 'clients', text: 'Клиенты' },
+];
+
 interface ViewState {
+  tab: Tab;
+  /** Tab "Клиенты": favorite style of the generated clients, emotion shown, seed of the batch. */
+  clientStyle: StyleId;
+  emotion: Emotion;
+  seed: number;
   palette: string;
   state: 'before' | 'after';
   dark: boolean;
@@ -28,7 +46,14 @@ const app = document.getElementById('app') as HTMLElement;
 function readState(manifest: ArtManifest): ViewState {
   const q = new URLSearchParams(location.search);
   const palette = q.get('palette');
+  const tab = q.get('tab');
+  const emotion = q.get('emotion');
+  const seed = Number(q.get('seed'));
   return {
+    tab: TABS.some((t) => t.value === tab) ? (tab as Tab) : 'assets',
+    clientStyle: styleId(q.get('style') ?? 'scandi'),
+    emotion: EMOTIONS.includes(emotion as Emotion) ? (emotion as Emotion) : 'neutral',
+    seed: Number.isInteger(seed) && seed >= 0 ? seed : 20261025,
     palette: manifest.palettes.some((p) => p.id === palette)
       ? (palette as string)
       : manifest.defaultPalette,
@@ -41,6 +66,10 @@ function readState(manifest: ArtManifest): ViewState {
 
 function writeState(view: ViewState): void {
   const q = new URLSearchParams({
+    tab: view.tab,
+    style: view.clientStyle,
+    emotion: view.emotion,
+    seed: String(view.seed),
     palette: view.palette,
     state: view.state,
     bg: view.dark ? 'dark' : 'light',
@@ -69,18 +98,12 @@ function segmented<T extends string>(
   const group = el('div', { className: 'group' }, el('span', {}, label));
   const buttons = options.map(({ value, text }) => {
     const button = el('button', { type: 'button' }, text);
-    button.addEventListener('click', () => {
-      onPick(value);
-      refresh();
-    });
+    button.addEventListener('click', () => onPick(value));
     group.append(button);
     return { value, button };
   });
-  const refresh = () => {
-    for (const { value, button } of buttons)
-      button.setAttribute('aria-pressed', String(value === current()));
-  };
-  refresh();
+  for (const { value, button } of buttons)
+    button.setAttribute('aria-pressed', String(value === current()));
   return group;
 }
 
@@ -107,9 +130,38 @@ async function main(): Promise<void> {
   const view = readState(manifest);
 
   const content = el('main');
-  const render = (): void => {
+  const bar = el('div', { className: 'bar' });
+
+  // The recipes and clients tabs read the frames the game really loads (filtered by style, hair
+  // colours), not the gallery atlas.
+  const gameContent = loadGameContent();
+  const names = { en: en as Record<string, string>, ru: ru as Record<string, string> };
+  let gameFrames: ReturnType<typeof loadFrames> | null = null;
+  const source = async () => ({
+    frames: await (gameFrames ??= loadFrames(ROOT, manifest.atlases)),
+    textureScale: manifest.textureScale,
+  });
+
+  let renderId = 0;
+  const render = async (): Promise<void> => {
+    const mine = ++renderId;
     writeState(view);
     document.documentElement.dataset.bg = view.dark ? 'dark' : 'light';
+    bar.replaceChildren(...barGroups());
+    if (view.tab === 'assets') return renderAssets();
+    const frameSource = await source();
+    if (mine !== renderId) return; // a newer click already replaced this render
+    content.replaceChildren(
+      ...(view.tab === 'recipes'
+        ? recipesTab(el, manifest, gameContent, frameSource, view)
+        : clientsTab(el, manifest, gameContent, frameSource, view, names)),
+    );
+  };
+  const refresh = (): void => {
+    render().catch(showError);
+  };
+
+  const renderAssets = (): void => {
     content.replaceChildren();
     for (const [room, data] of Object.entries(manifest.rooms)) {
       const shown = Object.entries(data.assets).filter(
@@ -166,59 +218,104 @@ async function main(): Promise<void> {
     );
   };
 
-  const bar = el(
-    'div',
-    { className: 'bar' },
-    segmented(
-      'Палитра',
-      manifest.palettes.map((p) => ({ value: p.id, text: p.name })),
-      () => view.palette,
-      (v) => ((view.palette = v), render()),
-    ),
-    segmented(
-      'Состояние',
-      [
-        { value: 'after', text: 'После' },
-        { value: 'before', text: 'До' },
-      ],
-      () => view.state,
-      (v) => ((view.state = v), render()),
-    ),
-    segmented(
-      'Фон',
-      [
-        { value: 'light', text: 'Светлый' },
-        { value: 'dark', text: 'Тёмный' },
-      ],
-      () => (view.dark ? 'dark' : 'light'),
-      (v) => ((view.dark = v === 'dark'), render()),
-    ),
-    segmented(
+  const barGroups = (): HTMLElement[] => {
+    const pick =
+      <T>(set: (value: T) => void) =>
+      (value: T) => (set(value), refresh());
+    const groups: HTMLElement[] = [
+      segmented(
+        'Вкладка',
+        TABS,
+        () => view.tab,
+        pick((v: Tab) => (view.tab = v)),
+      ),
+    ];
+    const scale = segmented(
       'Масштаб',
       [
         { value: '1', text: '1×' },
         { value: '2', text: '2×' },
       ],
       () => String(view.scale) as '1' | '2',
-      (v) => ((view.scale = v === '2' ? 2 : 1), render()),
-    ),
-    segmented(
-      'Сетка',
+      pick((v: '1' | '2') => (view.scale = v === '2' ? 2 : 1)),
+    );
+    const background = segmented(
+      'Фон',
       [
-        { value: 'on', text: 'Да' },
-        { value: 'off', text: 'Нет' },
+        { value: 'light', text: 'Светлый' },
+        { value: 'dark', text: 'Тёмный' },
       ],
-      () => (view.grid ? 'on' : 'off'),
-      (v) => ((view.grid = v === 'on'), render()),
-    ),
-  );
+      () => (view.dark ? 'dark' : 'light'),
+      pick((v: 'light' | 'dark') => (view.dark = v === 'dark')),
+    );
+    const palette = segmented(
+      'Палитра',
+      manifest.palettes.map((p) => ({ value: p.id, text: p.name })),
+      () => view.palette,
+      pick((v: string) => (view.palette = v)),
+    );
+    if (view.tab === 'clients') {
+      groups.push(
+        segmented(
+          'Любят',
+          [...gameContent.styles.keys()].map((id) => ({ value: id as string, text: id })),
+          () => view.clientStyle as string,
+          pick((v: string) => (view.clientStyle = styleId(v))),
+        ),
+        segmented(
+          'Эмоция',
+          EMOTIONS.map((e) => ({ value: e as string, text: e })),
+          () => view.emotion as string,
+          pick((v: string) => (view.emotion = v as Emotion)),
+        ),
+      );
+      const reseed = el('button', { type: 'button' }, 'Новый seed');
+      reseed.addEventListener('click', () => {
+        view.seed = Math.floor(Math.random() * 4294967296) >>> 0;
+        refresh();
+      });
+      groups.push(el('div', { className: 'group' }, reseed), scale, background);
+      return groups;
+    }
+    groups.push(palette);
+    if (view.tab === 'assets') {
+      groups.push(
+        segmented(
+          'Состояние',
+          [
+            { value: 'after', text: 'После' },
+            { value: 'before', text: 'До' },
+          ],
+          () => view.state,
+          pick((v: 'after' | 'before') => (view.state = v)),
+        ),
+      );
+    }
+    groups.push(background, scale);
+    if (view.tab === 'assets') {
+      groups.push(
+        segmented(
+          'Сетка',
+          [
+            { value: 'on', text: 'Да' },
+            { value: 'off', text: 'Нет' },
+          ],
+          () => (view.grid ? 'on' : 'off'),
+          pick((v: 'on' | 'off') => (view.grid = v === 'on')),
+        ),
+      );
+    }
+    return groups;
+  };
 
   app.replaceChildren(bar, content);
-  render();
+  refresh();
 }
 
-main().catch((error: unknown) => {
+function showError(error: unknown): void {
   app.replaceChildren(
     el('div', { className: 'error' }, String(error instanceof Error ? error.message : error)),
   );
-});
+}
+
+main().catch(showError);

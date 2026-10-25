@@ -3,6 +3,7 @@ import type { VariantAccess } from './catalog';
 import type { Client, GameContent, Variant } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
+import { clientOf } from './guest';
 import type { Coins, SlotId, Stars, VariantId } from './ids';
 import type { Order } from './order';
 import { RoomState, type RoomStateSnapshot } from './room-state';
@@ -33,6 +34,7 @@ export interface OrderSessionSnapshot {
  */
 export class OrderSession extends EventSource {
   private finished = false;
+  private clientCache: Client | undefined;
 
   private constructor(
     readonly order: Order,
@@ -80,9 +82,7 @@ export class OrderSession extends EventSource {
       }
       return room;
     });
-    if (!content.clients.has(snapshot.order.clientId)) {
-      throw new DomainError('UNKNOWN_REF', `Client ${snapshot.order.clientId}`);
-    }
+    clientOf(snapshot.order, content); // throws when the named client is gone
     return new OrderSession(snapshot.order, rooms, content, new Set(snapshot.premiumGrants));
   }
 
@@ -218,9 +218,9 @@ export class OrderSession extends EventSource {
   }
 
   private client(): Client {
-    const client = this.content.clients.get(this.order.clientId);
-    if (!client) throw new DomainError('UNKNOWN_REF', `Client ${this.order.clientId}`);
-    return client;
+    // A guest is rebuilt from its seed, so it is built once per session.
+    this.clientCache ??= clientOf(this.order, this.content);
+    return this.clientCache;
   }
 
   private variant(id: VariantId): Variant {

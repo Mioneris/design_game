@@ -5,7 +5,8 @@
     "zoneId": "floor",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/floor_scandi"
   },
   {
     "id": "living/floor_loft",
@@ -13,7 +14,8 @@
     "zoneId": "floor",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/floor_loft"
   },
   {
     "id": "living/floor_boho",
@@ -21,14 +23,16 @@
     "zoneId": "floor",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/floor_boho"
   },
   {
     "id": "living/floor_premium",
     "zoneId": "floor",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/floor_premium"
   },
   {
     "id": "living/walls_scandi",
@@ -36,7 +40,8 @@
     "zoneId": "walls",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/walls_scandi"
   },
   {
     "id": "living/walls_loft",
@@ -44,7 +49,8 @@
     "zoneId": "walls",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/walls_loft"
   },
   {
     "id": "living/walls_boho",
@@ -52,14 +58,16 @@
     "zoneId": "walls",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/walls_boho"
   },
   {
     "id": "living/walls_premium",
     "zoneId": "walls",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/walls_premium"
   },
   {
     "id": "living/sofa_scandi",
@@ -67,7 +75,8 @@
     "zoneId": "sofa",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/sofa_scandi"
   },
   {
     "id": "living/sofa_loft",
@@ -75,7 +84,8 @@
     "zoneId": "sofa",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/sofa_loft"
   },
   {
     "id": "living/sofa_boho",
@@ -83,14 +93,16 @@
     "zoneId": "sofa",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/sofa_boho"
   },
   {
     "id": "living/sofa_premium",
     "zoneId": "sofa",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/sofa_premium"
   },
   {
     "id": "living/rug_scandi",
@@ -98,7 +110,8 @@
     "zoneId": "rug",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/rug_scandi"
   },
   {
     "id": "living/rug_loft",
@@ -106,7 +119,8 @@
     "zoneId": "rug",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/rug_loft"
   },
   {
     "id": "living/rug_boho",
@@ -114,14 +128,16 @@
     "zoneId": "rug",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/rug_boho"
   },
   {
     "id": "living/rug_premium",
     "zoneId": "rug",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/rug_premium"
   },
   {
     "id": "living/curtains_scandi",
@@ -129,7 +145,8 @@
     "zoneId": "curtains",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/curtains_scandi"
   },
   {
     "id": "living/curtains_loft",
@@ -137,7 +154,8 @@
     "zoneId": "curtains",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/curtains_loft"
   },
   {
     "id": "living/curtains_boho",
@@ -145,14 +163,16 @@
     "zoneId": "curtains",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/curtains_boho"
   },
   {
     "id": "living/curtains_premium",
     "zoneId": "curtains",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/curtains_premium"
   },
   {
     "id": "living/light_scandi",
@@ -160,7 +180,8 @@
     "zoneId": "light",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/light_scandi"
   },
   {
     "id": "living/light_loft",
@@ -168,7 +189,8 @@
     "zoneId": "light",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/light_loft"
   },
   {
     "id": "living/light_boho",
@@ -176,14 +198,16 @@
     "zoneId": "light",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/light_boho"
   },
   {
     "id": "living/light_premium",
     "zoneId": "light",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/light_premium"
   },
   {
     "id": "living/plants_scandi",
@@ -191,7 +215,8 @@
     "zoneId": "plants",
     "roomTypeId": "living",
     "palette": "scandi",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/plants_scandi"
   },
   {
     "id": "living/plants_loft",
@@ -199,7 +224,8 @@
     "zoneId": "plants",
     "roomTypeId": "living",
     "palette": "loft",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/plants_loft"
   },
   {
     "id": "living/plants_boho",
@@ -207,13 +233,15 @@
     "zoneId": "plants",
     "roomTypeId": "living",
     "palette": "boho",
-    "tier": "standard"
+    "tier": "standard",
+    "recipeId": "living/plants_boho"
   },
   {
     "id": "living/plants_premium",
     "zoneId": "plants",
     "roomTypeId": "living",
     "palette": "premium",
-    "tier": "premium"
+    "tier": "premium",
+    "recipeId": "living/plants_premium"
   }
 ]

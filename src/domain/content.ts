@@ -1,9 +1,12 @@
+import type { Appearance, AppearanceConfig } from './appearance';
 import type {
   ClientId,
   Coins,
   HouseId,
   OrderId,
   PaletteId,
+  PartSlotId,
+  RecipeId,
   RoomTypeId,
   Seed,
   SlotId,
@@ -17,10 +20,34 @@ import type {
 
 export type DirtKind = 'trash' | 'stain';
 
+/** One slot of a zone's item. The drawing order is the parts' `slotOrder` in the art manifest. */
+export interface PartSlot {
+  readonly id: PartSlotId;
+  /** A recipe may leave an optional slot empty (the stand under a pot). */
+  readonly optional: boolean;
+  /** Parts drawn in separate passes (the sofa's arms: back, front); empty for a single file. */
+  readonly passes: readonly string[];
+}
+
 export interface Zone {
   readonly id: ZoneId;
   /** Shared zones exist in every room type (floor, walls, curtains, light, plants). */
   readonly shared: boolean;
+  /** The item lights up: the game draws a glow from the attachment points of its parts. */
+  readonly glow: boolean;
+  readonly slots: readonly PartSlot[];
+}
+
+/**
+ * The curated set of parts one variant is built from (STYLE §13.4). There is no random mixing:
+ * a variant points at exactly one recipe. `parts` maps a slot to the part's base name; the file
+ * names follow from the zone's slots (see `recipePartFiles`).
+ */
+export interface Recipe {
+  readonly id: RecipeId;
+  readonly roomTypeId: RoomTypeId;
+  readonly zoneId: ZoneId;
+  readonly parts: Readonly<Record<string, string>>;
 }
 
 export interface DirtSpot {
@@ -57,7 +84,8 @@ interface VariantBase {
   readonly id: VariantId;
   readonly zoneId: ZoneId;
   readonly roomTypeId: RoomTypeId;
-  /** A variant is a zone plus a palette: the zone's shape is drawn once, the palette recolors it. */
+  /** A variant is a recipe (which parts) plus a palette (their colours). */
+  readonly recipeId: RecipeId;
   readonly palette: PaletteId;
 }
 
@@ -80,7 +108,7 @@ export type Variant = StandardVariant | PremiumVariant;
 export interface Client {
   readonly id: ClientId;
   readonly nameKey: string;
-  readonly portrait: { readonly skin: string; readonly hair: string; readonly outfit: string };
+  readonly portrait: Appearance;
   readonly favoriteStyleId: StyleId;
   /** Scores half as much as the favorite ("also likes"). Never equal to the favorite. */
   readonly secondaryStyleId: StyleId;
@@ -136,6 +164,8 @@ export interface Economy {
     readonly baseSeed: Seed;
     /** Chance that a generated order asks for a style the player has not unlocked yet. */
     readonly closedStyleChance: number;
+    /** Chance that a generated order goes to a named client whose favorite is the chosen style. */
+    readonly namedClientChance: number;
   };
   readonly catalog: {
     readonly stylePrices: Readonly<Record<string, Coins>>;
@@ -146,8 +176,10 @@ export interface Economy {
 export interface GameContent {
   readonly styles: ReadonlyMap<StyleId, Style>;
   readonly roomTypes: ReadonlyMap<RoomTypeId, RoomType>;
+  readonly recipes: ReadonlyMap<RecipeId, Recipe>;
   readonly variants: ReadonlyMap<VariantId, Variant>;
   readonly clients: ReadonlyMap<ClientId, Client>;
+  readonly appearance: AppearanceConfig;
   readonly templates: readonly OrderTemplate[];
   readonly manualOrders: readonly ManualOrder[];
   readonly houses: readonly House[];

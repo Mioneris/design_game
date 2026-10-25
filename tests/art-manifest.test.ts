@@ -21,6 +21,15 @@ const base: ArtAsset = {
   footprint: { du: 1, dv: 1 },
   animation: null,
   interaction: null,
+  kind: null,
+  part: null,
+  style: null,
+  slotOrder: null,
+  pass: null,
+  provides: null,
+  emotion: null,
+  nineSlice: null,
+  colorways: null,
 };
 
 const manifest = {

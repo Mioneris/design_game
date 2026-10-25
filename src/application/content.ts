@@ -1,3 +1,4 @@
+import type { Appearance, AppearanceConfig } from '../domain/appearance';
 import type {
   Client,
   DirtKind,
@@ -8,6 +9,7 @@ import type {
   ManualOrder,
   OrderTemplate,
   Range,
+  Recipe,
   RoomType,
   Style,
   Variant,
@@ -16,7 +18,9 @@ import {
   clientId,
   houseId,
   paletteId,
+  partSlotId,
   orderId,
+  recipeId,
   roomTypeId,
   slotId,
   styleId,
@@ -31,13 +35,26 @@ export interface RawContent {
   readonly styles: readonly { id: string; defaultUnlocked: boolean }[];
   readonly rooms: readonly {
     id: string;
-    zones: readonly { id: string; shared: boolean }[];
+    zones: readonly {
+      id: string;
+      shared: boolean;
+      glow?: boolean;
+      slots: readonly { id: string; optional?: boolean; passes?: readonly string[] }[];
+    }[];
     grid: { width: number; height: number };
     dirtSpots: readonly { u: number; v: number; kinds: readonly string[] }[];
     dirtCounts: Record<DirtKind, Range>;
   }[];
+  readonly recipes: readonly {
+    id: string;
+    roomTypeId: string;
+    zoneId: string;
+    /** Optional slots are absent; JSON inference may also yield `undefined` for them. */
+    parts: Readonly<Record<string, string | undefined>>;
+  }[];
   readonly variants: readonly {
     id: string;
+    recipeId: string;
     /** Absent on premium variants: they have no style. */
     styleId?: string;
     zoneId: string;
@@ -48,10 +65,21 @@ export interface RawContent {
   readonly clients: readonly {
     id: string;
     nameKey: string;
-    portrait: { skin: string; hair: string; outfit: string };
+    portrait: Appearance;
     favoriteStyleId: string;
     secondaryStyleId: string;
   }[];
+  readonly appearance: {
+    readonly slotChance: number;
+    readonly ownShare: number;
+    readonly skins: readonly string[];
+    readonly hairs: readonly string[];
+    readonly hairColors: readonly string[];
+    readonly outfits: readonly string[];
+    readonly slots: readonly string[];
+    readonly accessories: readonly { id: string; slot: string; ownBy: readonly string[] }[];
+    readonly nameKeys: readonly string[];
+  };
   readonly orderTemplates: readonly {
     id: string;
     roomTypeIds: readonly string[];
@@ -89,14 +117,35 @@ export function buildContent(raw: RawContent): GameContent {
     roomTypes: indexById(
       raw.rooms.map((r): RoomType => ({
         id: roomTypeId(r.id),
-        zones: r.zones.map((z) => ({ id: zoneId(z.id), shared: z.shared })),
+        zones: r.zones.map((z) => ({
+          id: zoneId(z.id),
+          shared: z.shared,
+          glow: z.glow ?? false,
+          slots: z.slots.map((slot) => ({
+            id: partSlotId(slot.id),
+            optional: slot.optional ?? false,
+            passes: slot.passes ?? [],
+          })),
+        })),
         grid: r.grid,
         dirtSpots: r.dirtSpots.map((s): DirtSpot => ({ ...s, kinds: s.kinds as DirtKind[] })),
         dirtCounts: r.dirtCounts,
       })),
       'room type',
     ),
+    recipes: indexById(
+      raw.recipes.map((r): Recipe => ({
+        id: recipeId(r.id),
+        roomTypeId: roomTypeId(r.roomTypeId),
+        zoneId: zoneId(r.zoneId),
+        parts: Object.fromEntries(
+          Object.entries(r.parts).filter((e): e is [string, string] => e[1] !== undefined),
+        ),
+      })),
+      'recipe',
+    ),
     variants: indexById(raw.variants.map(buildVariant), 'variant'),
+    appearance: buildAppearance(raw.appearance),
     clients: indexById(
       raw.clients.map((c): Client => ({
         id: clientId(c.id),
@@ -133,11 +182,19 @@ export function buildContent(raw: RawContent): GameContent {
   };
 }
 
+function buildAppearance(raw: RawContent['appearance']): AppearanceConfig {
+  return {
+    ...raw,
+    accessories: raw.accessories.map((a) => ({ ...a, ownBy: a.ownBy.map(styleId) })),
+  };
+}
+
 function buildVariant(v: RawContent['variants'][number]): Variant {
   const base = {
     id: variantId(v.id),
     zoneId: zoneId(v.zoneId),
     roomTypeId: roomTypeId(v.roomTypeId),
+    recipeId: recipeId(v.recipeId),
     palette: paletteId(v.palette),
   };
   if (v.tier === 'premium') return { ...base, tier: 'premium' };

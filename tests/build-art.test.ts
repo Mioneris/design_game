@@ -92,11 +92,11 @@ describe('build-art: atlas plan', () => {
     { id: 'loft', ad: false },
     { id: 'premium', ad: true },
   ];
-  const asset = (id: string, zone: string | null, state: string) => ({
+  const asset = (id: string, zone: string | null, state: string, extra: object = {}) => ({
     id,
     room: 'living',
     svg: '',
-    meta: { id, zone, state },
+    meta: { id, zone, state, ...extra },
   });
   const assets = [
     asset('sofa', 'sofa', 'after'),
@@ -119,6 +119,37 @@ describe('build-art: atlas plan', () => {
     expect(premium?.key).toBe('living-premium');
     expect(premium?.lazy).toBe(true);
     expect(names(premium!)).toEqual(['living/sofa@premium']);
+  });
+
+  it('builds a part in the palette of its own style only, a companion in every palette', () => {
+    const parts = [
+      asset('legs-loft', 'sofa', 'after', { kind: 'part', style: 'loft' }),
+      asset('legs-premium', 'sofa', 'after', { kind: 'part', style: 'premium' }),
+      asset('pouf', 'sofa', 'after'),
+    ];
+    const [main, premium] = planAtlases('living', parts, palettes, 'scandi');
+    expect(names(main!)).toEqual([
+      'living/legs-loft@loft',
+      'living/pouf@loft',
+      'living/pouf@scandi',
+    ]);
+    expect(names(premium!)).toEqual(['living/legs-premium@premium', 'living/pouf@premium']);
+  });
+
+  it('builds a part that uses the hair material in each hair colour, not in a palette', () => {
+    const hair = asset('hair-5', null, 'both', { tokens: ['hairc.base', 'hairc.line'] });
+    const plain = asset('outfit-1', null, 'both', { tokens: ['outfit1.base'] });
+    const [main] = planAtlases('portraits', [hair, plain], palettes, 'scandi');
+    expect(names(main!).map((n) => n.replace('living/', ''))).toEqual([
+      'hair-5@hair1',
+      'hair-5@hair2',
+      'hair-5@hair3',
+      'hair-5@hair4',
+      'hair-5@hair5',
+      'hair-5@hair6',
+      'outfit-1@scandi',
+    ]);
+    expect(main?.lazy).toBe(false);
   });
 
   it('makes every room but the startup ones lazy', () => {
@@ -171,13 +202,50 @@ describe('build-art: living room', () => {
     const palettes = loadPalettes();
     for (const [id, asset] of Object.entries(result.manifest.rooms.living!.assets)) {
       const zoned = asset.zone !== null && asset.state !== 'before';
-      const wanted = zoned ? palettes.map((p) => p.id) : [result.manifest.defaultPalette];
+      // A part is built in its style's palette only (STYLE §13.7).
+      const wanted = !zoned
+        ? [result.manifest.defaultPalette]
+        : asset.kind === 'part'
+          ? [asset.style!]
+          : palettes.map((p) => p.id);
       for (const paletteId of wanted) {
         const name = frameName('living', id, paletteId);
         const atlas = result.manifest.atlases.find((a) => a.palettes.includes(paletteId));
         expect(framesByAtlas.get(atlas!.key)?.has(name), name).toBe(true);
       }
     }
+
+    // The manifest carries what the assemblers read (STYLE §12, §13).
+    const living = result.manifest.rooms.living!.assets;
+    expect(living['sofa-arms-loft-back']).toMatchObject({
+      kind: 'part',
+      part: 'arms',
+      style: 'loft',
+      pass: 'back',
+      slotOrder: 2,
+    });
+    expect(living['light-stem-loft']?.provides).toEqual({ shadeDX: 40, shadeDZ: 112 });
+    expect(result.manifest.palettes.every((p) => /^#[0-9a-f]{6}$/i.test(p.glow))).toBe(true);
+    const portraits = result.manifest.rooms.portraits!;
+    expect(portraits.startup).toBe(true);
+    expect(portraits.assets['eyes-happy']).toMatchObject({
+      kind: 'portrait-part',
+      emotion: 'happy',
+    });
+    expect(portraits.assets['hair-1']?.colorways).toEqual([
+      'hair1',
+      'hair2',
+      'hair3',
+      'hair4',
+      'hair5',
+      'hair6',
+    ]);
+    expect(portraits.assets['skin-1']?.colorways).toBeNull();
+    const button = result.manifest.rooms.ui!.assets['btn-primary']!;
+    expect(button.nineSlice).toEqual([23, 0, 23, 0]);
+    const hairFrames = framesByAtlas.get('portraits')!;
+    expect(hairFrames.has('portraits/hair-1@hair6')).toBe(true);
+    expect(hairFrames.has('portraits/hair-1@scandi')).toBe(false);
 
     const again = await buildArt({ gallery: true, cache: new Cache() });
     expect(again.stats.cacheMisses).toBe(0);

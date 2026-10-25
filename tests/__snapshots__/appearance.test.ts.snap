@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`appearance generator (T5, STYLE §12) > draws parts, colour and accessories in the fixed order (seed 1) 1`] = `
+{
+  "accessories": [
+    "headwear_beanie",
+  ],
+  "hair": "hair_1",
+  "hairColor": "hair4",
+  "outfit": "outfit_5",
+  "skin": "skin_3",
+}
+`;
+
+exports[`appearance generator (T5, STYLE §12) > draws parts, colour and accessories in the fixed order (seed 2) 1`] = `
+{
+  "accessories": [],
+  "hair": "hair_3",
+  "hairColor": "hair2",
+  "outfit": "outfit_3",
+  "skin": "skin_3",
+}
+`;
+
+exports[`appearance generator (T5, STYLE §12) > draws parts, colour and accessories in the fixed order (seed 3) 1`] = `
+{
+  "accessories": [
+    "jewelry_beads",
+  ],
+  "hair": "hair_1",
+  "hairColor": "hair3",
+  "outfit": "outfit_1",
+  "skin": "skin_3",
+}
+`;

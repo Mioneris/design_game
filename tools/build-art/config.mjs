@@ -19,7 +19,15 @@ export const DEFAULT_PALETTE = 'scandi';
 export const PALETTE_ORDER = ['scandi', 'loft', 'boho', 'premium'];
 
 /** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
-export const STARTUP_ROOMS = ['ui', 'living'];
+export const STARTUP_ROOMS = ['ui', 'living', 'portraits'];
+
+/**
+ * Hair colours (STYLE §12): portrait parts that use the `hairc` material are built once per
+ * colour, the frame is `<part>@<colour>` (e.g. `portraits/hair-5@hair3`). The colour is a field
+ * of the client; the part's source stays the same.
+ */
+export const HAIR_MATERIAL = 'hairc';
+export const HAIR_COLORS = ['hair1', 'hair2', 'hair3', 'hair4', 'hair5', 'hair6'];
 
 /** Packer options; page size 2048 is safe on old mobile GPUs. */
 export const PACK_OPTIONS = {

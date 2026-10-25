@@ -30,11 +30,19 @@ function variantsFor(room: string, zones: string[]): RawContent['variants'][numb
         zoneId: zone,
         roomTypeId: room,
         palette: style,
+        recipeId: id,
         tier: 'standard',
       });
     }
     const id = `${room}/${zone}_premium`;
-    list.push({ id, zoneId: zone, roomTypeId: room, palette: 'premium', tier: 'premium' });
+    list.push({
+      id,
+      zoneId: zone,
+      roomTypeId: room,
+      palette: 'premium',
+      recipeId: id,
+      tier: 'premium',
+    });
   }
   return list;
 }
@@ -47,7 +55,23 @@ const spots = [
   { u: 1, v: 1, kinds: ['trash', 'stain'] },
 ];
 
+/** One recipe per variant, one part per recipe: the test zones have a single slot "main". */
+function recipesFor(
+  variants: readonly RawContent['variants'][number][],
+): RawContent['recipes'][number][] {
+  return variants.map((v) => ({
+    id: v.id,
+    roomTypeId: v.roomTypeId,
+    zoneId: v.zoneId,
+    parts: { main: `${v.zoneId}-main-${v.tier === 'premium' ? 'premium' : v.styleId}` },
+  }));
+}
+
 type DeepMutable<T> = { -readonly [K in keyof T]: DeepMutable<T[K]> };
+
+function testVariants(): RawContent['variants'][number][] {
+  return [...variantsFor('r1', ['z1', 'z2', 'z3']), ...variantsFor('r2', ['z1'])];
+}
 
 export function rawTestContent(): RawContent {
   return {
@@ -60,9 +84,9 @@ export function rawTestContent(): RawContent {
       {
         id: 'r1',
         zones: [
-          { id: 'z1', shared: true },
-          { id: 'z2', shared: true },
-          { id: 'z3', shared: false },
+          { id: 'z1', shared: true, slots: [{ id: 'main' }] },
+          { id: 'z2', shared: true, slots: [{ id: 'main' }] },
+          { id: 'z3', shared: false, slots: [{ id: 'main' }] },
         ],
         grid: { width: 4, height: 4 },
         dirtSpots: spots,
@@ -70,32 +94,48 @@ export function rawTestContent(): RawContent {
       },
       {
         id: 'r2',
-        zones: [{ id: 'z1', shared: true }],
+        zones: [{ id: 'z1', shared: true, slots: [{ id: 'main' }] }],
         grid: { width: 4, height: 4 },
         dirtSpots: spots,
         dirtCounts: { trash: { min: 0, max: 0 }, stain: { min: 0, max: 0 } },
       },
     ],
-    variants: [...variantsFor('r1', ['z1', 'z2', 'z3']), ...variantsFor('r2', ['z1'])],
+    recipes: recipesFor(testVariants()),
+    variants: testVariants(),
+    appearance: {
+      slotChance: 0.3,
+      ownShare: 0.7,
+      skins: ['s1', 's2'],
+      hairs: ['h1', 'h2', 'h3'],
+      hairColors: ['c1', 'c2'],
+      outfits: ['o1', 'o2'],
+      slots: ['hat', 'glasses'],
+      accessories: [
+        { id: 'hat_a', slot: 'hat', ownBy: ['a'] },
+        { id: 'hat_b', slot: 'hat', ownBy: [] },
+        { id: 'glasses_x', slot: 'glasses', ownBy: [] },
+      ],
+      nameKeys: ['guest.name.1', 'guest.name.2'],
+    },
     clients: [
       {
         id: 'ann',
         nameKey: 'client.ann.name',
-        portrait: { skin: 's1', hair: 'h1', outfit: 'o1' },
+        portrait: { skin: 's1', hair: 'h1', hairColor: 'c1', outfit: 'o1', accessories: [] },
         favoriteStyleId: 'a',
         secondaryStyleId: 'c',
       },
       {
         id: 'bob',
         nameKey: 'client.bob.name',
-        portrait: { skin: 's2', hair: 'h2', outfit: 'o2' },
+        portrait: { skin: 's2', hair: 'h2', hairColor: 'c2', outfit: 'o2', accessories: [] },
         favoriteStyleId: 'b',
         secondaryStyleId: 'a',
       },
       {
         id: 'cat',
         nameKey: 'client.cat.name',
-        portrait: { skin: 's3', hair: 'h3', outfit: 'o3' },
+        portrait: { skin: 's2', hair: 'h3', hairColor: 'c1', outfit: 'o1', accessories: [] },
         favoriteStyleId: 'c',
         secondaryStyleId: 'b',
       },
@@ -131,7 +171,7 @@ export function rawTestContent(): RawContent {
       stars: { thresholds: [0.3, 0.6, 0.9], multipliers: [0.5, 1, 1.5, 2] },
       scoring: { primary: 1, secondary: 0.5, other: 0 },
       cleaning: { stainDoneThreshold: 0.85 },
-      generator: { baseSeed: 42, closedStyleChance: 0.5 },
+      generator: { baseSeed: 42, closedStyleChance: 0.5, namedClientChance: 0.5 },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },
     },
   } as unknown as RawContent;

@@ -107,7 +107,7 @@ try {
         }
       }
       stats.rows.push(
-        `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 8)}${pad(order.wishStyleId, 8)}` +
+        `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 10)}${pad(order.wishStyleId, 8)}` +
           `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}${pad(result.partial, 5)}` +
           `${pad('★'.repeat(result.stars) || '0', 5)}${pad(`+${result.payout}`, 6)}` +
           `${pad(game.balance, 7)}${opened ? 'house opened' : ''}`,
@@ -115,7 +115,7 @@ try {
     }
 
     out(`## Bot "${name}" — ${ORDERS} orders, bot seed ${BOT_SEED}`);
-    out('  #  order     client  wish    trial fav   2nd  stars pay   coins');
+    out('  #  order     client    wish    trial fav   2nd  stars pay   coins');
     lines.push(...stats.rows);
     const played = stats.stars.reduce((a, b) => a + b, 0);
     out(

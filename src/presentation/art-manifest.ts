@@ -3,6 +3,8 @@ export interface ArtPalette {
   id: string;
   name: string;
   ad: boolean;
+  /** Base colour of the `glow` material: the lamp's glow is drawn by the game (STYLE §13.3). */
+  glow: string;
 }
 
 export interface ArtPage {
@@ -27,6 +29,9 @@ export interface ArtAtlas {
 
 export type ArtState = 'before' | 'after' | 'both';
 
+/** `part`: furniture detail (STYLE §13); `portrait-part`: portrait piece (§12); `ui`: UI kit piece. */
+export type ArtKind = 'part' | 'portrait-part' | 'ui';
+
 export interface ArtAsset {
   state: ArtState;
   layer: 'slab' | 'floor' | 'wall' | 'wall-decor' | 'floor-decal' | 'object' | 'fx';
@@ -45,6 +50,21 @@ export interface ArtAsset {
     | { type: 'drag'; task: string }
     | { type: 'erase'; task: string; hit: [number, number][] }
     | null;
+  kind: ArtKind | null;
+  /** Slot of a furniture part (`legs`, `pattern`), kind of a portrait or UI piece (`hair`, `button`). */
+  part: string | null;
+  /** Style a furniture part belongs to (`scandi`…`premium`); the part is built in that palette only. */
+  style: string | null;
+  /** Drawing order of a part inside its item. */
+  slotOrder: number | null;
+  pass: 'back' | 'front' | null;
+  /** Attachment points a part declares for the parts after it (STYLE §13.3). */
+  provides: Record<string, number> | null;
+  emotion: string | null;
+  /** [left, top, right, bottom] in base px for stretchable UI pieces. */
+  nineSlice: [number, number, number, number] | null;
+  /** Hair colours the part is built in (`hair1`…`hair6`) instead of a palette; null otherwise. */
+  colorways: string[] | null;
 }
 
 export interface ArtRoom {
@@ -92,4 +112,39 @@ export async function fetchManifest(root: URL): Promise<ArtManifest> {
   const response = await fetch(new URL('art/manifest.json', root));
   if (!response.ok) throw new Error(`art manifest: ${response.status} ${await response.text()}`);
   return (await response.json()) as ArtManifest;
+}
+
+/** STYLE §8: bottom-to-top draw order of layers. */
+export const LAYER_ORDER: readonly ArtAsset['layer'][] = [
+  'slab',
+  'floor',
+  'wall',
+  'wall-decor',
+  'floor-decal',
+  'object',
+  'fx',
+];
+
+/** The three things the room sorts by (STYLE §8, T7): layer, then `order` or `sortKey` and z. */
+export interface DrawOrder {
+  layer: ArtAsset['layer'];
+  order: number;
+  sortKey: number;
+  z: number;
+}
+
+/** Layer, then `order` inside flat layers, `sortKey` and then z inside `object`. */
+export function compareDrawOrder(a: DrawOrder, b: DrawOrder): number {
+  return (
+    LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) ||
+    (a.layer === 'object' ? a.sortKey - b.sortKey || a.z - b.z : a.order - b.order)
+  );
+}
+
+/** Phaser texture key of an atlas (the key under which the loader registers it). */
+export const atlasTextureKey = (atlasKey: string): string => `atlas:${atlasKey}`;
+
+/** Where the sprite origin sits for the manifest anchor: a 0..1 fraction of the frame. */
+export function originOf(asset: Pick<ArtAsset, 'anchor' | 'size'>): { x: number; y: number } {
+  return { x: asset.anchor[0] / asset.size[0], y: asset.anchor[1] / asset.size[1] };
 }

@@ -2,6 +2,8 @@
 // emit, never writes outside the cache. The Vite plugin and the CLI decide where the files go.
 import {
   DEFAULT_PALETTE,
+  HAIR_COLORS,
+  HAIR_MATERIAL,
   PALETTE_ORDER,
   PACK_OPTIONS,
   PIPELINE_VERSION,
@@ -28,6 +30,25 @@ export const frameName = (room, assetId, paletteId) => `${room}/${assetId}@${pal
 /** Only zone items of the "after" state change with the player's choice; the rest uses the default palette. */
 export const variesByPalette = (meta) => meta.zone != null && meta.state !== 'before';
 
+/** Hair colours a part is built in, or null: parts that use the `hairc` material (STYLE §12). */
+export const colorwaysOf = (meta) =>
+  (meta.tokens ?? []).some((token) => token.startsWith(`${HAIR_MATERIAL}.`)) ? HAIR_COLORS : null;
+
+/**
+ * Palettes a zone asset is built in. A part belongs to one style (STYLE §13.1) and only a recipe
+ * of that style uses it, so it is built in that style's palette alone (STYLE §13.7); everything
+ * else that varies, companions included, is built in all of them.
+ */
+const palettesOf = (meta, ids) =>
+  meta.kind === 'part' && meta.style ? ids.filter((id) => id === meta.style) : ids;
+
+/** The default palette with `hairc` set to the colour `id` (hair1…hair6) of that same palette. */
+const hairPalette = (palette, id) => ({
+  ...palette,
+  id: `${palette.id}+${id}`,
+  materials: { ...palette.materials, [HAIR_MATERIAL]: palette.materials[id] },
+});
+
 const short = (data) => sha1(data).slice(0, 8);
 
 /** Which frames go to which atlas. Pure: no I/O, covered by tests. */
@@ -38,12 +59,17 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
   const atlas = (key, lazy, kind, pairs) => ({ key, room, lazy, kind, frames: pairs });
   const pairsFor = (ids) =>
     assets.flatMap((a) =>
-      variesByPalette(a.meta) ? ids.map((palette) => ({ asset: a, palette })) : [],
+      variesByPalette(a.meta)
+        ? palettesOf(a.meta, ids).map((palette) => ({ asset: a, palette }))
+        : [],
     );
 
+  // Hair-coloured parts exist in their colours only; the plain default-palette frame is not built.
   const fixed = assets
     .filter((a) => !variesByPalette(a.meta))
-    .map((asset) => ({ asset, palette: defaultPalette }));
+    .flatMap((asset) =>
+      (colorwaysOf(asset.meta) ?? [defaultPalette]).map((palette) => ({ asset, palette })),
+    );
   const plan = [atlas(room, !startup, 'game', [...fixed, ...pairsFor(game)])];
   if (premium.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(premium)));
 
@@ -99,13 +125,12 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   }
 
   const defaultPalette = palettes.find((p) => p.id === DEFAULT_PALETTE);
+  // A frame's palette id is a palette, or a hair colour (hair1…hair6) on top of the default one.
+  const paletteById = (id) =>
+    HAIR_COLORS.includes(id) ? hairPalette(defaultPalette, id) : palettes.find((p) => p.id === id);
   const rasterKeys = new Map();
   const getRaster = async ({ asset, palette }) => {
-    const svg = applyPalette(
-      asset.svg,
-      tokens,
-      palettes.find((p) => p.id === palette),
-    );
+    const svg = applyPalette(asset.svg, tokens, paletteById(palette));
     const key = sha1(`${PIPELINE_VERSION}|${TEXTURE_SCALE}|${svg}`);
     const png = await cache.getOrCreate('raster', key, 'png', () => {
       const out = rasterize(svg);
@@ -188,7 +213,12 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   const manifest = {
     version: 1,
     textureScale: TEXTURE_SCALE,
-    palettes: palettes.map(({ id, name, ad }) => ({ id, name, ad })),
+    palettes: palettes.map(({ id, name, ad, materials }) => ({
+      id,
+      name,
+      ad,
+      glow: materials.glow.base,
+    })),
     defaultPalette: defaultPalette.id,
     rooms: Object.fromEntries(
       [...rooms].map(([room, assets]) => [
@@ -232,5 +262,15 @@ function manifestAsset(meta) {
     footprint: meta.footprint,
     animation: meta.animation,
     interaction: meta.interaction,
+    // Parts (STYLE §12, §13): furniture details, portrait parts and UI pieces.
+    kind: meta.kind ?? null,
+    part: meta.part ?? null,
+    style: meta.style ?? null,
+    slotOrder: meta.slotOrder ?? null,
+    pass: meta.pass ?? null,
+    provides: meta.provides ?? null,
+    emotion: meta.emotion ?? null,
+    nineSlice: meta.nineSlice ?? null,
+    colorways: colorwaysOf(meta),
   };
 }

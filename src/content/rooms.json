@@ -4,31 +4,99 @@
     "zones": [
       {
         "id": "floor",
-        "shared": true
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
       },
       {
         "id": "walls",
-        "shared": true
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
       },
       {
         "id": "sofa",
-        "shared": false
+        "shared": false,
+        "slots": [
+          {
+            "id": "legs"
+          },
+          {
+            "id": "frame"
+          },
+          {
+            "id": "arms",
+            "passes": ["back", "front"]
+          },
+          {
+            "id": "cushions"
+          }
+        ]
       },
       {
         "id": "rug",
-        "shared": false
+        "shared": false,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "pattern"
+          },
+          {
+            "id": "edge"
+          }
+        ]
       },
       {
         "id": "curtains",
-        "shared": true
+        "shared": true,
+        "slots": [
+          {
+            "id": "rod"
+          },
+          {
+            "id": "panel"
+          }
+        ]
       },
       {
         "id": "light",
-        "shared": true
+        "shared": true,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "stem"
+          },
+          {
+            "id": "shade"
+          }
+        ],
+        "glow": true
       },
       {
         "id": "plants",
-        "shared": true
+        "shared": true,
+        "slots": [
+          {
+            "id": "stand",
+            "optional": true
+          },
+          {
+            "id": "pot"
+          },
+          {
+            "id": "foliage"
+          }
+        ]
       }
     ],
     "grid": {

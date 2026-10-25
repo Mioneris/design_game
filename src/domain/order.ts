@@ -5,6 +5,8 @@ import type { ClientId, Coins, OrderId, Seed, StyleId } from './ids';
 export interface Order {
   readonly id: OrderId;
   readonly clientId: ClientId;
+  /** Set for a generated client: the seed the guest is made from (`clientOf`); null for a named one. */
+  readonly guestSeed: Seed | null;
   readonly rooms: readonly RoomSlot[];
   readonly wishStyleId: StyleId;
   readonly basePayout: Coins;

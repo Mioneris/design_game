@@ -1,0 +1,94 @@
+{
+  "todo": "TODO(gate): slotChance and ownShare are hypotheses from STYLE §12 (0.3 and 0.7); tune on the gate",
+  "slotChance": 0.3,
+  "ownShare": 0.7,
+  "skins": ["skin_1", "skin_2", "skin_3", "skin_4"],
+  "hairs": ["hair_1", "hair_2", "hair_3", "hair_4", "hair_5", "hair_6", "hair_7"],
+  "hairColors": ["hair1", "hair2", "hair3", "hair4", "hair5", "hair6"],
+  "outfits": ["outfit_1", "outfit_2", "outfit_3", "outfit_4", "outfit_5"],
+  "slots": ["glasses", "headwear", "facial", "jewelry"],
+  "accessories": [
+    {
+      "id": "glasses_round",
+      "slot": "glasses",
+      "ownBy": ["scandi"]
+    },
+    {
+      "id": "glasses_square",
+      "slot": "glasses",
+      "ownBy": []
+    },
+    {
+      "id": "glasses_sun",
+      "slot": "glasses",
+      "ownBy": []
+    },
+    {
+      "id": "headwear_beanie",
+      "slot": "headwear",
+      "ownBy": ["scandi"]
+    },
+    {
+      "id": "headwear_cap",
+      "slot": "headwear",
+      "ownBy": ["loft"]
+    },
+    {
+      "id": "headwear_sunhat",
+      "slot": "headwear",
+      "ownBy": ["boho"]
+    },
+    {
+      "id": "facial_moustache",
+      "slot": "facial",
+      "ownBy": []
+    },
+    {
+      "id": "facial_beard",
+      "slot": "facial",
+      "ownBy": ["loft"]
+    },
+    {
+      "id": "facial_goatee",
+      "slot": "facial",
+      "ownBy": []
+    },
+    {
+      "id": "jewelry_hoops",
+      "slot": "jewelry",
+      "ownBy": []
+    },
+    {
+      "id": "jewelry_beads",
+      "slot": "jewelry",
+      "ownBy": ["boho"]
+    },
+    {
+      "id": "jewelry_scarf",
+      "slot": "jewelry",
+      "ownBy": []
+    }
+  ],
+  "nameKeys": [
+    "guest.name.1",
+    "guest.name.2",
+    "guest.name.3",
+    "guest.name.4",
+    "guest.name.5",
+    "guest.name.6",
+    "guest.name.7",
+    "guest.name.8",
+    "guest.name.9",
+    "guest.name.10",
+    "guest.name.11",
+    "guest.name.12",
+    "guest.name.13",
+    "guest.name.14",
+    "guest.name.15",
+    "guest.name.16",
+    "guest.name.17",
+    "guest.name.18",
+    "guest.name.19",
+    "guest.name.20"
+  ]
+}

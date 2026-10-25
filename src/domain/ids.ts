@@ -7,6 +7,9 @@ export type VariantId = Brand<string, 'VariantId'>;
 export type PaletteId = Brand<string, 'PaletteId'>;
 export type RoomTypeId = Brand<string, 'RoomTypeId'>;
 export type SlotId = Brand<string, 'SlotId'>;
+export type RecipeId = Brand<string, 'RecipeId'>;
+/** A slot of a zone (legs, frame, pattern...), not a room slot in a house. */
+export type PartSlotId = Brand<string, 'PartSlotId'>;
 export type HouseId = Brand<string, 'HouseId'>;
 export type ClientId = Brand<string, 'ClientId'>;
 export type OrderId = Brand<string, 'OrderId'>;
@@ -18,6 +21,8 @@ export const variantId = (raw: string): VariantId => raw as VariantId;
 export const paletteId = (raw: string): PaletteId => raw as PaletteId;
 export const roomTypeId = (raw: string): RoomTypeId => raw as RoomTypeId;
 export const slotId = (raw: string): SlotId => raw as SlotId;
+export const recipeId = (raw: string): RecipeId => raw as RecipeId;
+export const partSlotId = (raw: string): PartSlotId => raw as PartSlotId;
 export const houseId = (raw: string): HouseId => raw as HouseId;
 export const clientId = (raw: string): ClientId => raw as ClientId;
 export const orderId = (raw: string): OrderId => raw as OrderId;

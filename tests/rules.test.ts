@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../src/domain/errors';
 import type { Variant } from '../src/domain/content';
-import { paletteId, styleId, variantId, zoneId, roomTypeId } from '../src/domain/ids';
+import { paletteId, recipeId, styleId, variantId, zoneId, roomTypeId } from '../src/domain/ids';
 import {
   emotionFor,
   fitOf,
@@ -83,6 +83,7 @@ describe('style fit', () => {
       id: variantId('r/z_x'),
       zoneId: zoneId('z'),
       roomTypeId: roomTypeId('r'),
+      recipeId: recipeId('r/z_x'),
     };
     return tier === 'premium'
       ? { ...base, tier, palette: paletteId('premium') }

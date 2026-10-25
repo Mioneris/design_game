@@ -1,10 +1,12 @@
 import { buildContent, type RawContent } from '../application/content';
 import type { GameContent } from '../domain/content';
+import appearance from './appearance.json';
 import clients from './clients.json';
 import economy from './economy.json';
 import houses from './houses.json';
 import manualOrders from './orders.manual.json';
 import orderTemplates from './order-templates.json';
+import recipes from './recipes.json';
 import rooms from './rooms.json';
 import styles from './styles.json';
 import variants from './variants.json';
@@ -14,7 +16,9 @@ export function loadGameContent(): GameContent {
   const raw: RawContent = {
     styles,
     rooms,
+    recipes,
     variants,
+    appearance,
     clients,
     orderTemplates,
     manualOrders,

@@ -12,7 +12,7 @@ import { Street } from '../domain/street';
 import { Wallet } from '../domain/wallet';
 import type { SaveStore, Unsubscribe } from '../ports';
 import type { GameEvent, GameEventListener } from './game-events';
-import { CURRENT_SAVE_VERSION, type SaveDataV1 } from './save/save-data';
+import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
 
 export interface GameSessionDeps {
@@ -186,7 +186,7 @@ export class GameSession {
     return this.saving;
   }
 
-  snapshot(): SaveDataV1 {
+  snapshot(): SaveData {
     return {
       version: CURRENT_SAVE_VERSION,
       wallet: this.wallet.toSnapshot(),

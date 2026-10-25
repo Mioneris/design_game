@@ -15,6 +15,7 @@ function play(patch: Partial<Order>, style: string) {
   const order: Order = {
     id: orderId('o1'),
     clientId: C('bob'),
+    guestSeed: null,
     rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
     wishStyleId: S('b'),
     basePayout: 100,

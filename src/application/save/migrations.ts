@@ -6,10 +6,19 @@ type Json = Record<string, unknown>;
 export type Migration = (data: Json) => Json;
 
 /**
- * Migration chain (T3), keyed by the version it starts from. v1 is the first format, so the
- * chain is empty until v2 exists; every entry added here needs a test in tests/save.test.ts.
+ * Migration chain (T3), keyed by the version it starts from. Every entry needs a test in
+ * tests/save.test.ts.
  */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // v1 -> v2: orders gained `guestSeed`; every order saved so far belongs to a named client.
+  1: (data) => {
+    const active = data['activeOrder'];
+    if (typeof active !== 'object' || active === null || Array.isArray(active)) return data;
+    const { order } = active as Json;
+    if (typeof order !== 'object' || order === null || Array.isArray(order)) return data;
+    return { ...data, activeOrder: { ...active, order: { ...order, guestSeed: null } } };
+  },
+};
 
 export class SaveVersionError extends SaveFormatError {
   constructor(

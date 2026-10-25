@@ -1,10 +1,10 @@
 import type { SaveStore } from '../../ports';
 import { migrate } from './migrations';
-import { CURRENT_SAVE_VERSION, parseSaveV1, SaveFormatError, type SaveDataV1 } from './save-data';
+import { CURRENT_SAVE_VERSION, parseSave, SaveFormatError, type SaveData } from './save-data';
 
 export type LoadOutcome =
   | { readonly kind: 'none' }
-  | { readonly kind: 'loaded'; readonly data: SaveDataV1 }
+  | { readonly kind: 'loaded'; readonly data: SaveData }
   /** Stored data was unreadable or from a newer build; the caller starts fresh. */
   | { readonly kind: 'discarded'; readonly reason: string };
 
@@ -21,7 +21,7 @@ export class SaveService {
         throw new SaveFormatError('save: expected object');
       }
       const migrated = migrate(parsed as Record<string, unknown>, CURRENT_SAVE_VERSION);
-      return { kind: 'loaded', data: parseSaveV1(migrated) };
+      return { kind: 'loaded', data: parseSave(migrated) };
     } catch (error) {
       if (error instanceof SaveFormatError || error instanceof SyntaxError) {
         return { kind: 'discarded', reason: error.message };
@@ -30,7 +30,7 @@ export class SaveService {
     }
   }
 
-  save(data: SaveDataV1): Promise<void> {
+  save(data: SaveData): Promise<void> {
     return this.store.save(JSON.stringify(data));
   }
 

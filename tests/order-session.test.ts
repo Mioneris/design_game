@@ -13,6 +13,7 @@ function order(patch: Partial<Order> = {}): Order {
   return {
     id: orderId('o1'),
     clientId: C('ann'),
+    guestSeed: null,
     rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
     wishStyleId: S('a'),
     basePayout: 100,

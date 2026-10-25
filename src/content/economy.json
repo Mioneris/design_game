@@ -19,7 +19,8 @@
   "generator": {
     "todo": "TODO(gate)",
     "baseSeed": 20261025,
-    "closedStyleChance": 0.35
+    "closedStyleChance": 0.35,
+    "namedClientChance": 0.3
   },
   "catalog": {
     "todo": "TODO(gate)",

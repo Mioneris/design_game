@@ -5,7 +5,9 @@
     "portrait": {
       "skin": "skin_1",
       "hair": "hair_2",
-      "outfit": "outfit_1"
+      "hairColor": "hair2",
+      "outfit": "outfit_1",
+      "accessories": []
     },
     "favoriteStyleId": "scandi",
     "secondaryStyleId": "boho"
@@ -16,7 +18,9 @@
     "portrait": {
       "skin": "skin_2",
       "hair": "hair_1",
-      "outfit": "outfit_2"
+      "hairColor": "hair1",
+      "outfit": "outfit_2",
+      "accessories": []
     },
     "favoriteStyleId": "loft",
     "secondaryStyleId": "scandi"
@@ -27,7 +31,9 @@
     "portrait": {
       "skin": "skin_3",
       "hair": "hair_3",
-      "outfit": "outfit_3"
+      "hairColor": "hair3",
+      "outfit": "outfit_3",
+      "accessories": []
     },
     "favoriteStyleId": "boho",
     "secondaryStyleId": "loft"
@@ -38,7 +44,9 @@
     "portrait": {
       "skin": "skin_2",
       "hair": "hair_4",
-      "outfit": "outfit_1"
+      "hairColor": "hair4",
+      "outfit": "outfit_1",
+      "accessories": []
     },
     "favoriteStyleId": "scandi",
     "secondaryStyleId": "loft"
@@ -49,7 +57,9 @@
     "portrait": {
       "skin": "skin_1",
       "hair": "hair_2",
-      "outfit": "outfit_3"
+      "hairColor": "hair2",
+      "outfit": "outfit_3",
+      "accessories": []
     },
     "favoriteStyleId": "loft",
     "secondaryStyleId": "boho"
@@ -60,7 +70,9 @@
     "portrait": {
       "skin": "skin_3",
       "hair": "hair_1",
-      "outfit": "outfit_2"
+      "hairColor": "hair1",
+      "outfit": "outfit_2",
+      "accessories": []
     },
     "favoriteStyleId": "boho",
     "secondaryStyleId": "scandi"
