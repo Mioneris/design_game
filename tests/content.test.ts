@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -230,8 +230,15 @@ describe('tools/validate-content catches broken content', () => {
     const dir = mkdtempSync(join(tmpdir(), 'content-'));
     dirs.push(dir);
     cpSync(new URL('../art', import.meta.url), join(dir, 'art'), { recursive: true });
-    for (const id of ['sofa', 'pouf'])
-      rmSync(join(dir, 'art/src/living', `${id}.meta.json`), { force: true });
+    // The sofa zone is made of parts (Ф5.0b): drop every meta of the zone, not one file.
+    const living = join(dir, 'art/src/living');
+    for (const file of readdirSync(living).filter((f) => f.endsWith('.meta.json'))) {
+      const meta = JSON.parse(readFileSync(join(living, file), 'utf8')) as {
+        id: string;
+        zone: string | null;
+      };
+      if (meta.zone === 'sofa' || meta.id === 'pouf') rmSync(join(living, file), { force: true });
+    }
     const errors = validateContent(undefined, join(dir, 'art')).errors;
     expect(errors).toHaveLength(4); // sofa zone x (3 standard + 1 premium)
     expect(errors.join('\n')).toMatch(/living\/sofa_scandi: no "after" asset of zone "sofa"/);
