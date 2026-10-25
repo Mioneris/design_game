@@ -565,7 +565,7 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     provides: { seatH: 10, backW: 0.24, backH: 26, armW: 0.2, armH: 17 },
     draw(A, g) {
       seat(A, g);
-      A.box(g.u0 + g.armW, g.v0, sofaTop(g), g.du - 2 * g.armW, g.backW, g.backH, 'sofa'); /* спинка между подлокотниками */
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa'); /* спинка на всю ширину, подлокотники стоят перед ней */
     },
   });
   P.part('sofa-frame-loft', {
@@ -591,11 +591,11 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     provides: { seatH: 8, backW: 0.3, backH: 18, armW: 0.34, armH: 22 },
     draw(A, g) {
       seat(A, g);
-      A.box(g.u0 + g.armW, g.v0, sofaTop(g), g.du - 2 * g.armW, g.backW, g.backH, 'sofa'); /* спинка между подлокотниками */
-      A.box(g.u0 + g.armW, g.v0, sofaTop(g) + g.backH, g.du - 2 * g.armW, g.backW, 3, 'rattan', { shine: false }); /* плетёная планка по верху спинки */
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa'); /* спинка на всю ширину, подлокотники стоят перед ней */
+      A.box(g.u0, g.v0, sofaTop(g) + g.backH, g.du, g.backW, 3, 'rattan', { shine: false }); /* плетёная планка по верху спинки */
       const vf = g.v0 + g.backW;
       for (let c = 0; c < 20; c++) { /* ромбы плетения на планке */
-        const u = g.u0 + g.armW + ((g.du - 2 * g.armW) * c) / 20 + 0.02, z0 = sofaTop(g) + g.backH, a = I(u, vf, z0), b = I(u + 0.08, vf, z0 + 3);
+        const u = g.u0 + (g.du * c) / 20 + 0.02, z0 = sofaTop(g) + g.backH, a = I(u, vf, z0), b = I(u + 0.08, vf, z0 + 3);
         A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'rattan', 'line', 1, { op: 0.7 });
       }
     },
@@ -605,7 +605,7 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     provides: { seatH: 12, backW: 0.36, backH: 30, armW: 0.38, armH: 24, hump: 16 },
     draw(A, g) {
       seat(A, g);
-      const zb = sofaTop(g), u0 = g.u0 + g.armW, u1 = g.u0 + g.du - g.armW, v0 = g.v0, vf = g.v0 + g.backW; /* спинка между подлокотниками */
+      const zb = sofaTop(g), u0 = g.u0, u1 = g.u0 + g.du, v0 = g.v0, vf = g.v0 + g.backW; /* спинка на всю ширину, подлокотники стоят перед ней */
       const prof = (u) => { const t = (u - u0) / (u1 - u0); return g.backH + g.hump * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.3) / 0.4)))) * 1; };
       const n = 24, us = Array.from({ length: n + 1 }, (_, i) => u0 + ((u1 - u0) * i) / n);
       const top = us.map((u) => I(u, vf, zb + prof(u))), topB = us.map((u) => I(u, v0, zb + prof(u)));
@@ -626,8 +626,8 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     zone: 'sofa', slot: 'arms', label: 'подлокотники: тонкие, с деревянной планкой', passes: 2,
     draw(A, g, pass) {
       const u = armU(g, pass), z = g.legH;
-      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
-      A.box(u - 0.02, g.v0, z + g.seatH + g.armH, g.armW + 0.04, g.dv, 3, 'wood', { shine: false });
+      A.box(u, g.v0 + g.backW, z, g.armW, g.dv - g.backW, g.seatH + g.armH, 'sofa');
+      A.box(u - 0.02, g.v0 + g.backW, z + g.seatH + g.armH, g.armW + 0.04, g.dv - g.backW, 3, 'wood', { shine: false });
     },
   });
   P.part('sofa-arms-loft', {
@@ -643,9 +643,9 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     zone: 'sofa', slot: 'arms', label: 'подлокотники: ротанговые дуги', passes: 2,
     draw(A, g, pass) {
       const u = armU(g, pass), z = g.legH;
-      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'rattan', { shine: false });
+      A.box(u, g.v0 + g.backW, z, g.armW, g.dv - g.backW, g.seatH + g.armH, 'rattan', { shine: false });
       /* дуга-валик сверху (круглая форма) */
-      const a = I(u + g.armW / 2, g.v0 + 0.05, z + g.seatH + g.armH), b = I(u + g.armW / 2, g.v0 + g.dv - 0.05, z + g.seatH + g.armH);
+      const a = I(u + g.armW / 2, g.v0 + g.backW + 0.05, z + g.seatH + g.armH), b = I(u + g.armW / 2, g.v0 + g.dv - 0.05, z + g.seatH + g.armH);
       A.shape([M(a[0] - 5, a[1]), L(b[0] - 5, b[1]), C(b[0] - 5, b[1] - 9, b[0] + 5, b[1] - 9, b[0] + 5, b[1]), L(a[0] + 5, a[1]), C(a[0] + 5, a[1] - 9, a[0] - 5, a[1] - 9, a[0] - 5, a[1]), Z()], ['rattan', 'top'], { line: 'rattan' });
       const e = I(u + g.armW, g.v0 + g.dv, z + 2), f = I(u + g.armW, g.v0 + g.dv, z + g.seatH + g.armH - 3);
       for (let k = 1; k < 5; k++) { const y = e[1] + ((f[1] - e[1]) * k) / 5; A.stroke([M(e[0] - 9, y + 3), L(e[0] + 1, y)], 'rattan', 'line', 1.1, { op: 0.6 }); }
@@ -655,7 +655,7 @@ figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;ove
     zone: 'sofa', slot: 'arms', label: 'подлокотники: валики с золотыми шарами', passes: 2,
     draw(A, g, pass) {
       const u = armU(g, pass), z = g.legH;
-      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
+      A.box(u, g.v0 + g.backW, z, g.armW, g.dv - g.backW, g.seatH + g.armH, 'sofa');
       const [x, y] = I(u + g.armW / 2, g.v0 + g.dv - 0.02, z + g.seatH + g.armH);
       A.ell(x - 1, y + 2, 5.4, 5.4, 'gold', 'base', { line: 'gold' });
       A.shine([M(x - 4, y), Q(x - 4, y - 3, x - 1, y - 3.4)], 1.6);

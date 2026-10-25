@@ -6,12 +6,12 @@
   "layer": "object",
   "zone": "sofa",
   "size": [
-    44,
-    54
+    37,
+    51
   ],
   "anchor": [
     35,
-    47
+    44
   ],
   "place": {
     "u": 1.3,
