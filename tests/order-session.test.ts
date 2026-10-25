@@ -136,6 +136,19 @@ describe('OrderSession: free choice', () => {
     expect(second.pullEvents()[0]).toMatchObject({ fit: 'secondary', emotion: 'doubtful' });
   });
 
+  it('moodOf: neutral at first, then from the current choices (a changed pick changes it)', () => {
+    const session = cleaned(OrderSession.start(order({ trialStyleId: S('b') }), content));
+    const cat = catalog();
+    const slot = SL('h1/r1');
+    expect(session.moodOf(slot)).toBe('neutral');
+    session.selectVariant(slot, V('r1/z1_a'), cat);
+    expect(session.moodOf(slot)).toBe('happy');
+    session.selectVariant(slot, V('r1/z2_b'), cat);
+    expect(session.moodOf(slot)).toBe('doubtful');
+    session.selectVariant(slot, V('r1/z2_a'), cat);
+    expect(session.moodOf(slot)).toBe('happy');
+  });
+
   it('locks closed styles unless this order carries the trial for that style', () => {
     const cat = catalog();
     const plain = cleaned(OrderSession.start(order(), content));

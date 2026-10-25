@@ -1,0 +1,151 @@
+import type { RoomView } from '../application/room-view';
+import type { GameContent, Variant } from '../domain/content';
+import type { VariantId, ZoneId } from '../domain/ids';
+import { compareDrawOrder, type ArtManifest } from './art-manifest';
+import {
+  ArtPlanError,
+  planCompanions,
+  planItem,
+  planScenery,
+  planShell,
+  type ItemPlan,
+} from './item-plan';
+import { project } from './iso';
+
+/** An item of the room and the zone it belongs to (null for scenery). */
+export interface RoomItem {
+  readonly plan: ItemPlan;
+  readonly zoneId: ZoneId | null;
+}
+
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** What one variant puts into the room: the item built from its recipe and the zone companions. */
+export interface VariantPlan {
+  readonly item: ItemPlan;
+  readonly companions: readonly ItemPlan[];
+}
+
+function variantOf(content: GameContent, id: VariantId): Variant {
+  const variant = content.variants.get(id);
+  if (!variant) throw new ArtPlanError(`unknown variant "${id}"`);
+  return variant;
+}
+
+/** The recipe of a variant assembled in its palette, plus the companions of its zone. */
+export function planVariant(
+  manifest: ArtManifest,
+  content: GameContent,
+  variantId: VariantId,
+): VariantPlan {
+  const variant = variantOf(content, variantId);
+  const room = content.roomTypes.get(variant.roomTypeId);
+  const zone = room?.zones.find((z) => z.id === variant.zoneId);
+  const recipe = content.recipes.get(variant.recipeId);
+  if (!zone || !recipe) throw new ArtPlanError(`variant "${variantId}": no zone or recipe`);
+  return {
+    item: planItem(manifest, zone, recipe, variant.palette),
+    companions: planCompanions(manifest, variant.roomTypeId, variant.zoneId, variant.palette),
+  };
+}
+
+/**
+ * Everything the room shows for its current choices, in drawing order (layer, then order or
+ * sortKey and z). A zone with a variant shows its recipe and companions in the variant's palette;
+ * a zone without one shows its bare shell (floor, walls, slab) or nothing. Scenery is always there.
+ */
+export function planRoom(manifest: ArtManifest, content: GameContent, view: RoomView): RoomItem[] {
+  const items: RoomItem[] = planScenery(manifest, view.roomTypeId).map((plan) => ({
+    plan,
+    zoneId: null,
+  }));
+  for (const zone of view.zones) {
+    const plans = zone.selectedVariantId
+      ? (() => {
+          const built = planVariant(manifest, content, zone.selectedVariantId);
+          return [built.item, ...built.companions];
+        })()
+      : planShell(manifest, view.roomTypeId, zone.zoneId);
+    for (const plan of plans) items.push({ plan, zoneId: zone.zoneId });
+  }
+  return items.sort((a, b) => compareDrawOrder(a.plan, b.plan));
+}
+
+/** Atlas keys the plan draws from (premium frames live in a lazy atlas). */
+export function atlasKeysOf(plans: readonly ItemPlan[]): Set<string> {
+  return new Set(plans.flatMap((plan) => plan.sprites.map((s) => s.atlas)));
+}
+
+/**
+ * Box of an item's pictures from the manifest frame sizes (glow included): in world px, or against
+ * the item's own anchor when `relative`.
+ */
+export function itemBox(plan: ItemPlan, relative = false): Box {
+  const at = relative ? { x: 0, y: 0 } : project(plan.place.u, plan.place.v, plan.place.z);
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const sprite of plan.sprites) {
+    const [w, h] = sprite.size;
+    const [ax, ay] = sprite.anchor;
+    minX = Math.min(minX, at.x - ax);
+    minY = Math.min(minY, at.y - ay);
+    maxX = Math.max(maxX, at.x - ax + w);
+    maxY = Math.max(maxY, at.y - ay + h);
+  }
+  if (plan.glow) {
+    const r = Math.max(...plan.glow.rings.map((g) => g.radius));
+    minX = Math.min(minX, at.x + plan.glow.dx - r);
+    maxX = Math.max(maxX, at.x + plan.glow.dx + r);
+    minY = Math.min(minY, at.y + plan.glow.dy - r);
+    maxY = Math.max(maxY, at.y + plan.glow.dy + r);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/** Smallest box around all the boxes; null for none. */
+export function unionBox(boxes: readonly Box[]): Box | null {
+  if (boxes.length === 0) return null;
+  const minX = Math.min(...boxes.map((b) => b.x));
+  const minY = Math.min(...boxes.map((b) => b.y));
+  const maxX = Math.max(...boxes.map((b) => b.x + b.w));
+  const maxY = Math.max(...boxes.map((b) => b.y + b.h));
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/**
+ * Where a zone is on screen, for the highlight: the chosen variant's item, or the first variant's
+ * when nothing is chosen yet (the shapes of a zone's variants sit in the same place). Companions
+ * (the small plant, the pouf) are left out, or the ring would stretch over half the room.
+ */
+export function zoneBox(
+  manifest: ArtManifest,
+  content: GameContent,
+  view: RoomView,
+  zoneId: ZoneId,
+): Box | null {
+  const zone = view.zones.find((z) => z.zoneId === zoneId);
+  const variantId = zone?.selectedVariantId ?? zone?.options[0]?.variantId;
+  if (!variantId) return null;
+  return itemBox(planVariant(manifest, content, variantId).item);
+}
+
+/** Where to put and how to scale an item so that it fits a window (miniature in a tray card). */
+export function fitInto(
+  box: Box,
+  width: number,
+  height: number,
+): { scale: number; x: number; y: number } {
+  const scale = Math.min(width / box.w, height / box.h);
+  return {
+    scale,
+    x: width / 2 - (box.x + box.w / 2) * scale,
+    y: height / 2 - (box.y + box.h / 2) * scale,
+  };
+}

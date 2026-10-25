@@ -141,6 +141,11 @@ const schemas = {
       secondary: z.number().min(0).max(1),
       other: z.number().min(0).max(1),
     }),
+    emotion: z.strictObject({
+      todo: TODO,
+      happyFrom: z.number().gt(0).max(1),
+      doubtfulFrom: z.number().gt(0).max(1),
+    }),
     cleaning: z.strictObject({ todo: TODO, stainDoneThreshold: z.number().gt(0).max(1) }),
     generator: z.strictObject({
       todo: TODO,
@@ -153,6 +158,18 @@ const schemas = {
       stylePrices: z.record(z.string(), z.number().int().min(1)),
       variantPrice: z.number().int().min(1),
     }),
+  }),
+  feel: z.strictObject({
+    todo: TODO,
+    autoAdvance: z.boolean(),
+    autoAdvanceDelayMs: z.number().min(0).max(2000),
+    reactDurationMs: z.number().min(60).max(1000),
+    reactScale: z.number().min(1).max(1.5),
+    highlightPulseMs: z.number().min(200).max(2000),
+    itemAppearMs: z.number().min(0).max(800),
+    glowPulseMs: z.number().min(800).max(8000),
+    swayPeriodMs: z.number().min(1500).max(10000),
+    swayAngle: z.number().min(0).max(4),
   }),
   i18n: z.record(z.string(), z.string()),
 };
@@ -168,6 +185,7 @@ const FILES = {
   manualOrders: 'orders.manual.json',
   houses: 'houses.json',
   economy: 'economy.json',
+  feel: 'feel.json',
   'i18n.en': 'i18n/en.json',
   'i18n.ru': 'i18n/ru.json',
 };
@@ -471,7 +489,9 @@ function crossChecks(c, artDir) {
   }
 
   // Economy.
-  const { stars, catalog, generator, scoring } = c.economy;
+  const { stars, catalog, generator, scoring, emotion } = c.economy;
+  if (!(0 < emotion.doubtfulFrom && emotion.doubtfulFrom < emotion.happyFrom))
+    err('economy.json: emotion thresholds must satisfy 0 < doubtfulFrom < happyFrom <= 1');
   if (!(scoring.other <= scoring.secondary && scoring.secondary <= scoring.primary))
     err('economy.json: scoring must satisfy other <= secondary <= primary');
   if (scoring.primary <= 0) err('economy.json: scoring.primary must be above 0');

@@ -1,11 +1,23 @@
-import type { RuntimeState } from '../application/runtime-state';
+import type { FeelSettings } from '../application/feel';
+import type { GameSession } from '../application/game-session';
 import type { Translate } from '../application/i18n';
-import type { PlatformSdk } from '../ports';
+import type { RuntimeState } from '../application/runtime-state';
+import type { GameContent } from '../domain/content';
+import type { Ads, PlatformSdk } from '../ports';
+import type { ArtManifest } from './art-manifest';
 
 /** Dependencies handed to every scene by constructor (scenes create nothing themselves). */
 export interface GameContext {
   readonly platform: PlatformSdk;
+  readonly ads: Ads;
   readonly runtime: RuntimeState;
+  /** Use cases and state of the game; scenes call its commands and listen to its events. */
+  readonly session: GameSession;
+  readonly content: GameContent;
+  readonly feel: FeelSettings;
+  readonly manifest: ArtManifest;
+  /** Site root: art paths in the manifest are relative to it. */
+  readonly root: URL;
   /** Translator for the language active right now; call again after a language change. */
   readonly translate: () => Translate;
 }

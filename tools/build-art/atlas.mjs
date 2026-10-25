@@ -1,7 +1,7 @@
 // Packs PNG frames into atlas pages (free-tex-packer-core, T6) and converts the pages to WebP (sharp).
 import packer from 'free-tex-packer-core';
 import sharp from 'sharp';
-import { PACK_OPTIONS, WEBP_OPTIONS } from './config.mjs';
+import { packOptionsFor, WEBP_OPTIONS } from './config.mjs';
 
 const { packAsync } = packer;
 
@@ -13,7 +13,7 @@ const { packAsync } = packer;
 export async function packAtlas(key, frames) {
   const files = await packAsync(
     frames.map(({ name, png }) => ({ path: `${name}.png`, contents: png })),
-    { ...PACK_OPTIONS, textureName: key },
+    { ...packOptionsFor(key), textureName: key },
   );
 
   const pngPages = files.filter((file) => file.name.endsWith('.png'));

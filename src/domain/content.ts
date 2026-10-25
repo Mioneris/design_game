@@ -156,6 +156,13 @@ export interface Economy {
     readonly secondary: number;
     readonly other: number;
   };
+  /** Resting mood of the client from the zones chosen so far (share of the best score, 0..1). */
+  readonly emotion: {
+    /** At or above this share of the best points the client is happy. */
+    readonly happyFrom: number;
+    /** At or above this (and below `happyFrom`) the client doubts; below it, unhappy. */
+    readonly doubtfulFrom: number;
+  };
   readonly cleaning: {
     /** Share of a stain that has to be wiped for the task to count as done. */
     readonly stainDoneThreshold: number;

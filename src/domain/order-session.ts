@@ -4,11 +4,20 @@ import type { Client, GameContent, Variant } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
 import { clientOf } from './guest';
-import type { Coins, SlotId, Stars, VariantId } from './ids';
+import type { Coins, Emotion, SlotId, Stars, VariantId } from './ids';
 import type { Order } from './order';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
-import { emotionFor, fitOf, payoutFor, pointsFor, scoreOf, starsFor, type StyleFit } from './rules';
+import {
+  emotionFor,
+  fitOf,
+  moodFor,
+  payoutFor,
+  pointsFor,
+  scoreOf,
+  starsFor,
+  type StyleFit,
+} from './rules';
 
 export interface OrderResult {
   readonly orderId: Order['id'];
@@ -97,6 +106,15 @@ export class OrderSession extends EventSource {
   /** Hypothesis from the plan: "Done" is enabled once every zone of every room has a variant. */
   get canFinish(): boolean {
     return !this.finished && this.rooms.every((r) => r.isCleaned && r.isFullyFurnished);
+  }
+
+  /** How the client looks right now, from the variants chosen in the room (neutral before the first). */
+  moodOf(slot: SlotId): Emotion {
+    const { scoring, emotion } = this.content.economy;
+    const points = [...this.room(slot).selections().values()].map((id) =>
+      pointsFor(this.fitOf(this.variant(id)), scoring),
+    );
+    return moodFor(points, scoring, emotion);
   }
 
   room(slot: SlotId): RoomState {

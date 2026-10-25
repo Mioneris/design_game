@@ -1,8 +1,10 @@
 import { buildContent, type RawContent } from '../application/content';
+import type { FeelValues } from '../application/feel';
 import type { GameContent } from '../domain/content';
 import appearance from './appearance.json';
 import clients from './clients.json';
 import economy from './economy.json';
+import feel from './feel.json';
 import houses from './houses.json';
 import manualOrders from './orders.manual.json';
 import orderTemplates from './order-templates.json';
@@ -26,4 +28,19 @@ export function loadGameContent(): GameContent {
     economy,
   };
   return buildContent(raw);
+}
+
+/** Starting values of the feel sliders (content/feel.json, TODO(gate)). */
+export function loadFeelDefaults(): FeelValues {
+  return {
+    autoAdvance: feel.autoAdvance,
+    autoAdvanceDelayMs: feel.autoAdvanceDelayMs,
+    reactDurationMs: feel.reactDurationMs,
+    reactScale: feel.reactScale,
+    highlightPulseMs: feel.highlightPulseMs,
+    itemAppearMs: feel.itemAppearMs,
+    glowPulseMs: feel.glowPulseMs,
+    swayPeriodMs: feel.swayPeriodMs,
+    swayAngle: feel.swayAngle,
+  };
 }

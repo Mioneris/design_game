@@ -9,6 +9,12 @@ export type Dictionary = Readonly<Record<TranslationKey, string>>;
 export type Dictionaries = Readonly<Record<Language, Dictionary>>;
 export type TranslationParams = Readonly<Record<string, string | number>>;
 
+/**
+ * Keys built from ids (`style.loft`, `zone.sofa`, a client's `nameKey`). The content validator
+ * checks that every such key exists in both dictionaries, so the cast is safe.
+ */
+export const keyOf = (key: string): TranslationKey => key as TranslationKey;
+
 export type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
 function toSupported(tag: string | null | undefined): Language | null {

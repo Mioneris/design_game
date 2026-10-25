@@ -17,6 +17,34 @@ export interface SpritePlan {
   /** Sprite origin as a 0..1 fraction of the frame. */
   readonly origin: { readonly x: number; readonly y: number };
   readonly animation: ArtAsset['animation'];
+  /** Frame size (base px) and where the anchor sits in it: for bounds and for the sway pivot. */
+  readonly size: readonly [number, number];
+  readonly anchor: readonly [number, number];
+}
+
+/**
+ * Where an animated sprite turns: the origin (0..1 of the frame) at the animation's pivot and the
+ * sprite's position against the item's anchor (base px). Phaser rotates and scales about the
+ * origin, so a sway from the top or the bottom edge moves the origin there and shifts the sprite
+ * by the same amount, which leaves the picture where it was drawn.
+ */
+export function pivotOf(sprite: Pick<SpritePlan, 'animation' | 'size' | 'anchor'>): {
+  origin: { x: number; y: number };
+  dx: number;
+  dy: number;
+} {
+  const [w, h] = sprite.size;
+  const [ax, ay] = sprite.anchor;
+  const pivot = sprite.animation?.pivot;
+  const origin =
+    pivot === 'top'
+      ? { x: 0.5, y: 0 }
+      : pivot === 'bottom'
+        ? { x: 0.5, y: 1 }
+        : pivot === 'center'
+          ? { x: 0.5, y: 0.5 }
+          : { x: ax / w, y: ay / h };
+  return { origin, dx: origin.x * w - ax, dy: origin.y * h - ay };
 }
 
 /** Glow of a lit item (STYLE §13.3): concentric ellipses around the lamp shade, drawn by the game. */
@@ -66,6 +94,8 @@ function spriteOf(
     frame: frameName(room, assetId, paletteId),
     origin: originOf(asset),
     animation: asset.animation,
+    size: asset.size,
+    anchor: asset.anchor,
   };
 }
 
@@ -143,14 +173,45 @@ export function planCompanions(
     .filter(
       ([, a]) => a.zone === zoneId && a.kind === null && a.state !== 'before' && a.layer !== 'fx',
     )
-    .map(([id, asset]) => ({
-      id,
-      layer: asset.layer,
-      order: asset.order,
-      sortKey: asset.sortKey,
-      z: asset.place.z,
-      place: asset.place,
-      sprites: [spriteOf(manifest, roomTypeId, id, asset, paletteId)],
-      glow: null,
-    }));
+    .map(([id, asset]) => itemOfAsset(manifest, roomTypeId, id, asset, paletteId));
+}
+
+/**
+ * Things in the room that follow no zone (window, picture, shelf, table, cat): always there, in the
+ * default palette, each sorted on its own.
+ */
+export function planScenery(manifest: ArtManifest, roomTypeId: string): ItemPlan[] {
+  const assets = manifest.rooms[roomTypeId]?.assets ?? {};
+  return Object.entries(assets)
+    .filter(([, a]) => a.zone === null && a.state !== 'before' && a.layer !== 'fx')
+    .map(([id, asset]) => itemOfAsset(manifest, roomTypeId, id, asset, manifest.defaultPalette));
+}
+
+/**
+ * The bare shell of a zone nobody has furnished yet: only its structural companions (the slab, the
+ * floor and the wall bases) in the default palette. Pouf, small plant and sunbeam wait for a variant.
+ */
+export function planShell(manifest: ArtManifest, roomTypeId: string, zoneId: string): ItemPlan[] {
+  return planCompanions(manifest, roomTypeId, zoneId, manifest.defaultPalette).filter(
+    (plan) => plan.layer === 'slab' || plan.layer === 'floor' || plan.layer === 'wall',
+  );
+}
+
+function itemOfAsset(
+  manifest: ArtManifest,
+  room: string,
+  id: string,
+  asset: ArtAsset,
+  paletteId: string,
+): ItemPlan {
+  return {
+    id,
+    layer: asset.layer,
+    order: asset.order,
+    sortKey: asset.sortKey,
+    z: asset.place.z,
+    place: asset.place,
+    sprites: [spriteOf(manifest, room, id, asset, paletteId)],
+    glow: null,
+  };
 }

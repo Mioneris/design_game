@@ -27,13 +27,13 @@ describe('resolveLanguage', () => {
 
 describe('createTranslator', () => {
   it('returns the string for the language', () => {
-    expect(createTranslator(dictionaries, 'ru')('room.placeholder.title')).toBe('Гостиная');
+    expect(createTranslator(dictionaries, 'ru')('room.living')).toBe('Гостиная');
   });
 
   it('substitutes params and keeps unknown placeholders', () => {
     const t = createTranslator(dictionaries, 'en');
-    expect(t('room.placeholder.taps', { count: 3 })).toBe('Taps: 3');
-    expect(t('room.placeholder.taps', { other: 1 })).toBe('Taps: {count}');
+    expect(t('room.progress', { chosen: 3, total: 7 })).toBe('3 of 7');
+    expect(t('room.progress', { other: 1 })).toBe('{chosen} of {total}');
   });
 });
 

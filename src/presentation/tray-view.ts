@@ -1,0 +1,129 @@
+import type Phaser from 'phaser';
+import { keyOf, type Translate } from '../application/i18n';
+import type { OptionKind, OptionView, RoomView, ZoneView } from '../application/room-view';
+import type { GameContent } from '../domain/content';
+import { buildItem } from './assemble';
+import type { ArtManifest } from './art-manifest';
+import { BASE_WIDTH, SCREEN } from './layout';
+import { fitInto, itemBox, planVariant } from './room-plan';
+import { onTap, type UiKit } from './ui-kit';
+
+/** Which piece of the UI kit a card is drawn on. */
+const CARD_PIECE: Record<OptionKind, string> = {
+  open: 'card-normal',
+  trial: 'card-trial',
+  locked: 'card-lock',
+  'premium-ad': 'card-premium',
+  'premium-ready': 'card-normal',
+};
+/** Cards that show a miniature of the variant: the closed and the unpaid ones do not give it away. */
+const SHOWS_MINIATURE: ReadonlySet<OptionKind> = new Set(['open', 'trial', 'premium-ready']);
+const CARD_PRESS_SCALE = 0.95;
+const LABEL_FONT_PX = 9;
+/** Label centre against the card centre: the reference puts its bottom edge 30 px below it. */
+const LABEL_Y = 25;
+
+export interface TrayDeps {
+  readonly manifest: ArtManifest;
+  readonly content: GameContent;
+  readonly onPick: (option: OptionView) => void;
+}
+
+/**
+ * The tray at the bottom: the variants of the active zone as cards (STYLE §12). A card is the
+ * kit's piece for its kind, a miniature of the variant built by the same assembler as the room,
+ * and a label; the chosen card wears the ring. Until the room is clean the tray only says so.
+ */
+export class TrayView {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly cards: Phaser.GameObjects.Container;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly kit: UiKit,
+    private readonly deps: TrayDeps,
+  ) {
+    const { tray } = SCREEN;
+    const background = kit.image('tray-bg', BASE_WIDTH / 2, tray.top + tray.h / 2);
+    background.setDisplaySize(BASE_WIDTH, tray.h);
+    this.cards = scene.add.container(0, 0);
+    this.root = scene.add.container(0, 0, [background, this.cards]);
+  }
+
+  render(view: RoomView, zone: ZoneView | undefined, t: Translate): void {
+    this.cards.removeAll(true);
+    if (!view.isCleaned) {
+      const { cards } = SCREEN;
+      this.cards.add(
+        this.kit.text(BASE_WIDTH / 2, cards.top + 38, t('room.notCleaned'), {
+          fontSize: '14px',
+          fontStyle: 'bold',
+        }),
+      );
+      return;
+    }
+    if (!zone) return;
+    const { cards } = SCREEN;
+    zone.options.forEach((option, index) => {
+      const left = cards.left + index * (cards.w + cards.gap);
+      this.cards.add(this.card(option, left, t));
+    });
+  }
+
+  destroy(): void {
+    this.root.destroy();
+  }
+
+  private card(option: OptionView, left: number, t: Translate): Phaser.GameObjects.Container {
+    const { cards } = SCREEN;
+    const piece = CARD_PIECE[option.kind];
+    const asset = this.kit.asset(piece);
+    const cx = left + cards.w / 2;
+    const cy = cards.top + asset.size[1] / 2;
+    const holder = this.scene.add.container(cx, cy);
+    const face = this.kit.image(piece, 0, 0);
+    holder.add(face);
+
+    if (SHOWS_MINIATURE.has(option.kind)) holder.add(this.miniature(option));
+    holder.add(
+      this.kit.text(0, LABEL_Y, this.label(option, t), {
+        fontSize: `${LABEL_FONT_PX}px`,
+        fontStyle: 'bold',
+        color: option.kind === 'open' || option.kind === 'premium-ready' ? '#6b5a4d' : '#ffffff',
+      }),
+    );
+    if (option.selected) holder.add(this.kit.image('card-ring', 0, 0));
+
+    if (option.kind !== 'locked') {
+      face.setInteractive({ useHandCursor: true });
+      onTap(
+        face,
+        () => this.deps.onPick(option),
+        (down) => holder.setScale(down ? CARD_PRESS_SCALE : 1),
+      );
+    }
+    return holder;
+  }
+
+  /** The variant's own pictures, fitted into the card's window; the lamp glow is left out. */
+  private miniature(option: OptionView): Phaser.GameObjects.Container {
+    const { window } = SCREEN.cards;
+    const plan = {
+      ...planVariant(this.deps.manifest, this.deps.content, option.variantId).item,
+      glow: null,
+    };
+    const built = buildItem(this.scene, plan);
+    const fit = fitInto(itemBox(plan, true), window.w, window.h);
+    built.container
+      .setScale(fit.scale)
+      .setPosition(window.dx - window.w / 2 + fit.x, window.dy - window.h / 2 + fit.y);
+    return built.container;
+  }
+
+  private label(option: OptionView, t: Translate): string {
+    if (option.kind === 'trial') return t('variant.trial');
+    if (option.kind === 'premium-ad') return t('variant.ad');
+    if (option.kind === 'premium-ready') return t('variant.premium');
+    return option.styleId ? t(keyOf(`style.${option.styleId}`)) : '';
+  }
+}

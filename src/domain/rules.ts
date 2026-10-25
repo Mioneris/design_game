@@ -50,3 +50,20 @@ export function resultEmotion(stars: Stars): Emotion {
   if (stars === 0) return 'unhappy';
   return stars === 1 ? 'neutral' : 'happy';
 }
+
+/**
+ * Resting mood from the points of the zones chosen so far: their mean as a share of the best score,
+ * rounded to the nearest of the three (1 happy, 0.5 doubtful, 0 unhappy). No choice yet: neutral.
+ * Computed from the current choices, so it needs no storage and survives a reload.
+ */
+export function moodFor(
+  points: readonly number[],
+  scoring: Economy['scoring'],
+  thresholds: Economy['emotion'],
+): Emotion {
+  if (points.length === 0) return 'neutral';
+  const mean = points.reduce((sum, p) => sum + p, 0) / points.length;
+  const share = mean / scoring.primary;
+  if (share >= thresholds.happyFrom) return 'happy';
+  return share >= thresholds.doubtfulFrom ? 'doubtful' : 'unhappy';
+}

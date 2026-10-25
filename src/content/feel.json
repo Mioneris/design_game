@@ -1,0 +1,12 @@
+{
+  "todo": "TODO(gate): feel of the room scene; tuned with the sliders of the dev panel (rule 13), then moved here",
+  "autoAdvance": true,
+  "autoAdvanceDelayMs": 500,
+  "reactDurationMs": 260,
+  "reactScale": 1.12,
+  "highlightPulseMs": 700,
+  "itemAppearMs": 220,
+  "glowPulseMs": 3600,
+  "swayPeriodMs": 5000,
+  "swayAngle": 1.5
+}

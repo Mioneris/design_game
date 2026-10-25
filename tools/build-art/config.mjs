@@ -47,6 +47,21 @@ export const PACK_OPTIONS = {
   packer: 'MaxRectsPacker',
 };
 
+/**
+ * Atlases whose frames are packed untrimmed: Phaser's NineSlice does not support trimmed frames
+ * (the slices would shift by the trimmed rows), and the UI kit is stretched with NineSlice.
+ * They are also packed without extrude: for an untrimmed frame whose edge rows are transparent
+ * the packer extrudes opaque pixels outside the frame, which shows as a thin box around the piece
+ * when it is drawn at a fractional scale (measured on `btn-done`).
+ */
+export const UNTRIMMED_ATLASES = ['ui'];
+
+/** Packer options for one atlas. */
+export const packOptionsFor = (atlasKey) =>
+  UNTRIMMED_ATLASES.includes(atlasKey)
+    ? { ...PACK_OPTIONS, allowTrim: false, extrude: 0 }
+    : PACK_OPTIONS;
+
 /** sharp WebP settings; chosen by measurement, see reports/F3.md. */
 export const WEBP_OPTIONS = { lossless: true, effort: 6 };
 

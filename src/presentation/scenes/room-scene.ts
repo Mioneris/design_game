@@ -1,53 +1,255 @@
 import Phaser from 'phaser';
+import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
+import type { GameEvent } from '../../application/game-events';
+import { DomainError } from '../../domain/errors';
+import type { Emotion, SlotId, ZoneId } from '../../domain/ids';
+import { Animator } from '../animate';
+import { AssetLoader } from '../asset-loader';
 import type { GameContext } from '../game-context';
-import { BASE_HEIGHT, BASE_WIDTH, TEXTURE_SCALE } from '../layout';
+import { HudView } from '../hud-view';
+import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM } from '../layout';
+import { PortraitView } from '../portrait-view';
+import { ResultStub } from '../result-stub';
+import { atlasKeysOf, planRoom, planVariant } from '../room-plan';
+import { RoomWorld } from '../room-world';
 import { SceneKey } from '../scene-keys';
-import { PLATE_TEXTURE } from './preload-scene';
+import { TrayView } from '../tray-view';
+import { UiKit } from '../ui-kit';
+import { ZoneStrip } from '../zone-strip';
 
-const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
-  fontFamily: 'sans-serif',
-  color: '#3b2a14',
-  align: 'center',
-  resolution: TEXTURE_SCALE,
-};
+const YARD_COLOR = 0x6fa86a;
+// The room is created first, so the UI that follows is drawn over it (display-list order).
 
-/** Placeholder room: draws state and counts taps; no game logic lives here. */
+/**
+ * The room screen. It draws what the session says (`roomView`) and sends the player's taps to the
+ * session as commands; the only state it keeps is which zone's tray is open. No game rules here.
+ */
 export class RoomScene extends Phaser.Scene {
-  private title!: Phaser.GameObjects.Text;
-  private hint!: Phaser.GameObjects.Text;
-  private counter!: Phaser.GameObjects.Text;
-  private taps = 0;
-  private unsubscribe: (() => void) | null = null;
+  private slot!: SlotId;
+  private activeZone: ZoneId | null = null;
+  /** The face right after a pick (the reaction); null means "show the mood of the choices". */
+  private reaction: Emotion | null = null;
+  private finished = false;
+  /** Events are heeded once the first frame of the room is built. */
+  private ready = false;
+  private adBusy = false;
+  private advance: Phaser.Time.TimerEvent | null = null;
+
+  private assets!: AssetLoader;
+  private animator!: Animator;
+  private world!: RoomWorld;
+  private portrait!: PortraitView;
+  private strip!: ZoneStrip;
+  private tray!: TrayView;
+  private hud!: HudView;
+  private result: ResultStub | null = null;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Room);
   }
 
   create(): void {
-    const cx = BASE_WIDTH / 2;
-    this.add.image(cx, BASE_HEIGHT / 2, PLATE_TEXTURE).setScale(1 / TEXTURE_SCALE);
-    this.title = this.add.text(cx, 250, '', { ...TEXT_STYLE, fontSize: '28px' }).setOrigin(0.5);
-    this.hint = this.add.text(cx, 320, '', { ...TEXT_STYLE, fontSize: '16px' }).setOrigin(0.5);
-    this.counter = this.add.text(cx, 370, '', { ...TEXT_STYLE, fontSize: '20px' }).setOrigin(0.5);
+    const { session, manifest, root, feel, runtime } = this.context;
+    this.finished = false;
+    this.ready = false;
+    this.adBusy = false;
+    this.reaction = null;
+    this.result = null;
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
-      this.taps += 1;
-      this.refreshTexts();
+    const camera = this.cameras.main;
+    camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
+    camera.setBackgroundColor(YARD_COLOR);
+
+    const order = session.startOrder();
+    const first = order?.rooms[0];
+    if (!order || !first) {
+      this.add
+        .text(BASE_WIDTH / 2, BASE_HEIGHT / 2, this.context.translate()('room.noOrder'), {
+          fontFamily: 'sans-serif',
+          fontSize: '16px',
+          color: '#ffffff',
+          resolution: RENDER_ZOOM,
+        })
+        .setOrigin(0.5);
+      return;
+    }
+    this.slot = first.id;
+
+    this.assets = new AssetLoader(this, manifest, root);
+    this.animator = new Animator(this, feel);
+    const kit = new UiKit(this, manifest);
+    const t = this.context.translate();
+    const view = session.roomView(this.slot);
+    this.activeZone =
+      view.zones.find((z) => z.selectedVariantId === null)?.zoneId ?? view.zones[0]?.zoneId ?? null;
+
+    this.world = new RoomWorld(this, {
+      manifest,
+      content: this.context.content,
+      animator: this.animator,
+      feel,
+    });
+    this.portrait = new PortraitView(this, kit, manifest, feel);
+    // The tray's backdrop first: the zone tabs stand on it.
+    this.tray = new TrayView(this, kit, {
+      manifest,
+      content: this.context.content,
+      onPick: (option) => this.pick(option),
+    });
+    this.strip = new ZoneStrip(this, kit, (zone) => this.selectZone(zone));
+    this.hud = new HudView(
+      this,
+      kit,
+      {
+        rooms: order.rooms.map((r) => r.roomTypeId),
+        current: 0,
+        animator: this.animator,
+        feel,
+        onDone: () => this.finish(),
+      },
+      t,
+    );
+
+    const unsubscribe = session.subscribe((event) => this.onEvent(event));
+    const unsubscribeRuntime = runtime.subscribe(() => this.scene.restart());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribe();
+      unsubscribeRuntime();
+      this.advance?.remove();
+      this.animator.destroy();
+      this.strip.destroy();
     });
 
-    this.refreshTexts();
-    this.unsubscribe = this.context.runtime.subscribe(() => this.refreshTexts());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe?.());
+    void this.begin(view);
+  }
 
-    // gameReady: Room is created and input is wired; wait for it to be on screen.
+  /** The first frame needs the lazy atlas too when a premium variant was already chosen (a saved order). */
+  private async begin(view: RoomView): Promise<void> {
+    const keys = atlasKeysOf(
+      planRoom(this.context.manifest, this.context.content, view).map((i) => i.plan),
+    );
+    try {
+      await this.assets.ensure(keys);
+    } catch (error) {
+      console.error(error);
+    }
+    this.ready = true;
+    this.refresh(false);
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.context.platform.gameReady());
   }
 
-  private refreshTexts(): void {
+  private onEvent(event: GameEvent): void {
+    if (this.finished || !this.ready) return;
+    switch (event.type) {
+      case 'VariantSelected':
+        if (event.slotId !== this.slot) return;
+        this.reaction = event.emotion;
+        this.refresh(true);
+        if (event.previousVariantId === null) this.scheduleAdvance(event.zoneId);
+        return;
+      case 'PremiumGranted':
+      case 'CleaningTaskCompleted':
+      case 'RoomCleaned':
+        this.refresh(false);
+        return;
+      default:
+    }
+  }
+
+  private refresh(react: boolean): void {
+    const { session } = this.context;
+    const view = session.roomView(this.slot);
     const t = this.context.translate();
-    const { paused } = this.context.runtime.current;
-    this.title.setText(t('room.placeholder.title'));
-    this.hint.setText(paused ? t('room.placeholder.paused') : t('room.placeholder.tapHint'));
-    this.counter.setText(t('room.placeholder.taps', { count: this.taps }));
+    const zone = view.zones.find((z) => z.zoneId === this.activeZone);
+    this.world.sync(view, this.activeZone);
+    this.portrait.render(view, this.reaction ?? view.mood, t, react);
+    this.strip.render(view, this.activeZone, t);
+    this.tray.render(view, zone, t);
+    this.hud.update(view, t);
+  }
+
+  private selectZone(zone: ZoneId): void {
+    this.advance?.remove();
+    this.activeZone = zone;
+    // Not inside the tap that caused it: the tab being tapped is rebuilt.
+    this.time.delayedCall(0, () => this.refresh(false));
+  }
+
+  /**
+   * After the first pick in an empty zone the tray moves on to the next empty one, after a pause
+   * to see the item and the reaction. Picking again in a filled zone does not move it; with no
+   * empty zone left "Done" is lit instead (the HUD does that on its own).
+   */
+  private scheduleAdvance(from: ZoneId): void {
+    const { feel, session } = this.context;
+    if (!feel.get('autoAdvance') || this.activeZone !== from) return;
+    const target = nextEmptyZone(session.roomView(this.slot), from);
+    if (!target) return;
+    this.advance?.remove();
+    this.advance = this.time.delayedCall(feel.get('autoAdvanceDelayMs'), () => {
+      // The player went to another zone meanwhile: leave them there.
+      if (this.activeZone !== from || this.finished) return;
+      this.activeZone = target;
+      this.refresh(false);
+    });
+  }
+
+  private pick(option: OptionView): void {
+    if (option.kind === 'locked') return;
+    if (option.kind === 'premium-ad') {
+      void this.watchAndUnlock(option);
+      return;
+    }
+    this.time.delayedCall(0, () => this.select(option));
+  }
+
+  private select(option: OptionView): void {
+    try {
+      this.context.session.selectVariant(this.slot, option.variantId);
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      console.warn(`[room] pick refused: ${error.code} ${error.message}`);
+    }
+  }
+
+  /**
+   * Premium card: a rewarded ad, then its atlas, then the unlock and the pick. Closed or failed
+   * ads change nothing and the card stays closed.
+   */
+  private async watchAndUnlock(option: OptionView): Promise<void> {
+    if (this.adBusy) return;
+    this.adBusy = true;
+    try {
+      const result = await this.context.ads.showRewarded();
+      if (result !== 'watched' || this.finished || !this.scene.isActive()) return;
+      const { manifest, content, session } = this.context;
+      const plan = planVariant(manifest, content, option.variantId);
+      await this.assets.ensure(atlasKeysOf([plan.item, ...plan.companions]));
+      session.grantPremiumVariant(option.variantId);
+      this.select(option);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.adBusy = false;
+    }
+  }
+
+  private finish(): void {
+    const { session } = this.context;
+    const t = this.context.translate();
+    this.time.delayedCall(0, () => {
+      if (this.finished) return;
+      try {
+        const result = session.finishOrder();
+        this.finished = true;
+        this.advance?.remove();
+        this.result = new ResultStub(this, new UiKit(this, this.context.manifest), result, t, () =>
+          this.scene.restart(),
+        );
+      } catch (error) {
+        if (!(error instanceof DomainError)) throw error;
+        console.warn(`[room] finish refused: ${error.code} ${error.message}`);
+      }
+    });
   }
 }

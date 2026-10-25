@@ -5,7 +5,7 @@ import {
   HAIR_COLORS,
   HAIR_MATERIAL,
   PALETTE_ORDER,
-  PACK_OPTIONS,
+  packOptionsFor,
   PIPELINE_VERSION,
   STARTUP_ROOMS,
   TEXTURE_SCALE,
@@ -160,7 +160,7 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
       const atlasKey = sha1(
         JSON.stringify([
           PIPELINE_VERSION,
-          PACK_OPTIONS,
+          packOptionsFor(plan.key),
           WEBP_OPTIONS,
           frames.map((f) => [f.name, rasterKeys.get(f.name)]),
         ]),

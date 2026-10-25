@@ -12,6 +12,7 @@ import { Street } from '../domain/street';
 import { Wallet } from '../domain/wallet';
 import type { SaveStore, Unsubscribe } from '../ports';
 import type { GameEvent, GameEventListener } from './game-events';
+import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
 
@@ -113,6 +114,11 @@ export class GameSession {
 
   get activeOrder(): OrderSession | null {
     return this.active;
+  }
+
+  /** The screen model of a room of the order in progress (what the room scene draws). */
+  roomView(slot: SlotId): RoomView {
+    return describeRoom(this.requireActive(), slot, this.catalogState, this.content);
   }
 
   /** The order the hub shows: the active one, otherwise the next one. Null when the street is done. */

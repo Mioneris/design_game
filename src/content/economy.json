@@ -12,6 +12,11 @@
     "secondary": 0.5,
     "other": 0
   },
+  "emotion": {
+    "todo": "TODO(gate)",
+    "happyFrom": 0.75,
+    "doubtfulFrom": 0.25
+  },
   "cleaning": {
     "todo": "TODO(gate)",
     "stainDoneThreshold": 0.85

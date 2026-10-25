@@ -5,6 +5,7 @@ import { paletteId, recipeId, styleId, variantId, zoneId, roomTypeId } from '../
 import {
   emotionFor,
   fitOf,
+  moodFor,
   payoutFor,
   pointsFor,
   resultEmotion,
@@ -108,5 +109,34 @@ describe('style fit', () => {
     expect(
       ['primary', 'secondary', 'other'].map((f) => pointsFor(f as 'primary', scoring)),
     ).toEqual([1, 0.5, 0]);
+  });
+});
+
+describe('moodFor: resting mood from the chosen zones', () => {
+  const scoring = { primary: 1, secondary: 0.5, other: 0 };
+  const emotion = { happyFrom: 0.75, doubtfulFrom: 0.25 };
+
+  it('is neutral before the first choice', () => {
+    expect(moodFor([], scoring, emotion)).toBe('neutral');
+  });
+
+  it('rounds the mean of the chosen zones to the nearest of happy, doubtful, unhappy', () => {
+    expect(moodFor([1], scoring, emotion)).toBe('happy');
+    expect(moodFor([0.5], scoring, emotion)).toBe('doubtful');
+    expect(moodFor([0], scoring, emotion)).toBe('unhappy');
+    expect(moodFor([1, 1, 0.5], scoring, emotion)).toBe('happy');
+    expect(moodFor([1, 0], scoring, emotion)).toBe('doubtful');
+    expect(moodFor([1, 0, 0, 0, 0], scoring, emotion)).toBe('unhappy');
+  });
+
+  it('puts the border values on the better side', () => {
+    expect(moodFor([0.75], scoring, emotion)).toBe('happy');
+    expect(moodFor([0.25], scoring, emotion)).toBe('doubtful');
+  });
+
+  it('reads the thresholds from the config and scales by the best score', () => {
+    expect(moodFor([0.5], { primary: 2, secondary: 1, other: 0 }, emotion)).toBe('doubtful');
+    expect(moodFor([1], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('happy');
+    expect(moodFor([0.5], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('unhappy');
   });
 });

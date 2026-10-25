@@ -1,27 +1,20 @@
 import Phaser from 'phaser';
-import { TEXTURE_SCALE } from '../layout';
+import { queueAtlas, startupAtlases } from '../asset-loader';
+import type { GameContext } from '../game-context';
 import { SceneKey } from '../scene-keys';
 
-export const PLATE_TEXTURE = 'placeholder-plate';
-
+/** Loads the atlases of the startup rooms (ui, living, portraits); lazy ones come on demand. */
 export class PreloadScene extends Phaser.Scene {
-  constructor() {
+  constructor(private readonly context: GameContext) {
     super(SceneKey.Preload);
   }
 
-  create(): void {
-    // Placeholder art drawn at TEXTURE_SCALE x so the x2 texture convention is exercised from Ф1.
-    const s = TEXTURE_SCALE;
-    const width = 300 * s;
-    const height = 200 * s;
-    const graphics = this.make.graphics({}, false);
-    graphics.fillStyle(0xf2d7a1, 1);
-    graphics.fillRoundedRect(0, 0, width, height, 24 * s);
-    graphics.lineStyle(2 * s, 0x8a5a2b, 1);
-    graphics.strokeRoundedRect(s, s, width - 2 * s, height - 2 * s, 24 * s);
-    graphics.generateTexture(PLATE_TEXTURE, width, height);
-    graphics.destroy();
+  preload(): void {
+    const { manifest, root } = this.context;
+    for (const atlas of startupAtlases(manifest)) queueAtlas(this.load, atlas, root);
+  }
 
+  create(): void {
     this.scene.start(SceneKey.Room);
   }
 }

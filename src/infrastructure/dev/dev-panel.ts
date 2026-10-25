@@ -1,5 +1,7 @@
+import { FEEL_RANGES, type FeelSettings, type NumericFeelKey } from '../../application/feel';
+import type { GameSession } from '../../application/game-session';
 import { SUPPORTED_LANGUAGES } from '../../application/i18n';
-import type { AdResult, SaveStore } from '../../ports';
+import type { AdResult } from '../../ports';
 import type { DevAds } from './dev-ads';
 import type { DevPlatform } from './dev-platform';
 
@@ -14,6 +16,8 @@ const PANEL_CSS = `
 #dev-panel.open .body{display:block}
 #dev-panel .row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}
 #dev-panel .row button,#dev-panel .row select{font:inherit;padding:4px 6px}
+#dev-panel .feel{display:grid;grid-template-columns:1fr 70px 38px;gap:2px 4px;align-items:center;margin:4px 0}
+#dev-panel .feel input[type=range]{width:70px}
 #dev-panel .log{white-space:pre-wrap;color:#9f9;min-height:6em}
 `;
 
@@ -34,11 +38,12 @@ function row(...children: (HTMLElement | string)[]): HTMLDivElement {
 export interface DevPanelDeps {
   readonly platform: DevPlatform;
   readonly ads: DevAds;
-  readonly saveStore: SaveStore;
+  readonly session: GameSession;
+  readonly feel: FeelSettings;
 }
 
 /** DOM overlay with SDK/ads/save simulation controls and an FPS counter (T17). */
-export function mountDevPanel({ platform, ads, saveStore }: DevPanelDeps): void {
+export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): void {
   const style = document.createElement('style');
   style.textContent = PANEL_CSS;
   document.head.append(style);
@@ -104,6 +109,54 @@ export function mountDevPanel({ platform, ads, saveStore }: DevPanelDeps): void 
 
   const fpsElement = document.createElement('div');
 
+  // Slider values act live; the ones that feel right are then moved into content/feel.json (rule 13).
+  const sliders = document.createElement('div');
+  sliders.className = 'feel';
+  for (const key of Object.keys(FEEL_RANGES) as NumericFeelKey[]) {
+    const range = FEEL_RANGES[key];
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(range.min);
+    input.max = String(range.max);
+    input.step = String(range.step);
+    input.value = String(feel.get(key));
+    const readout = document.createElement('span');
+    readout.textContent = String(feel.get(key));
+    input.addEventListener('input', () => {
+      feel.set(key, Number(input.value));
+      readout.textContent = String(feel.get(key));
+    });
+    sliders.append(range.label, input, readout);
+  }
+  const advanceToggle = document.createElement('input');
+  advanceToggle.type = 'checkbox';
+  advanceToggle.checked = feel.get('autoAdvance');
+  advanceToggle.addEventListener('change', () => feel.set('autoAdvance', advanceToggle.checked));
+  const advanceLabel = document.createElement('label');
+  advanceLabel.append(advanceToggle, ' auto-advance');
+
+  // Stand-in for the cleaning of Ф6: picking needs a clean room, so clean it as the order starts.
+  const cleanActive = (): void => {
+    const active = session.activeOrder;
+    if (!active) return;
+    for (const room of active.rooms) {
+      for (const task of room.tasks) {
+        if (!task.done) session.reportCleaning(room.slotId, task.id, 1);
+      }
+    }
+  };
+  const cleanToggle = document.createElement('input');
+  cleanToggle.type = 'checkbox';
+  cleanToggle.checked = true;
+  const cleanLabel = document.createElement('label');
+  cleanLabel.append(cleanToggle, ' auto-clean (until Ф6)');
+  const cleanSoon = (): void => {
+    // After the scene has subscribed to the events of the new order.
+    setTimeout(() => cleanToggle.checked && cleanActive(), 0);
+  };
+  session.subscribe((event) => event.type === 'OrderStarted' && cleanSoon());
+  cleanSoon();
+
   body.append(
     fpsElement,
     row(
@@ -117,11 +170,14 @@ export function mountDevPanel({ platform, ads, saveStore }: DevPanelDeps): void 
       button('rewarded', () => runAd('rewarded')),
     ),
     row('ad result', resultSelect),
+    row(advanceLabel),
+    row(cleanLabel, button('clean now', cleanActive)),
+    sliders,
     row(
       button('reset save', () => {
-        saveStore.clear().then(
-          () => writeLog('save cleared'),
-          (error: unknown) => writeLog(`save clear failed: ${String(error)}`),
+        session.reset().then(
+          () => location.reload(),
+          (error: unknown) => writeLog(`reset failed: ${String(error)}`),
         );
       }),
     ),

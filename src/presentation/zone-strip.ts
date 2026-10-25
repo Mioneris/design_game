@@ -1,0 +1,114 @@
+import Phaser from 'phaser';
+import { keyOf, type Translate } from '../application/i18n';
+import type { RoomView } from '../application/room-view';
+import type { ZoneId } from '../domain/ids';
+import { BASE_WIDTH, INK, SCREEN } from './layout';
+import { clampScroll, revealScroll } from './strip-math';
+import { onTap, sinkOnPress, type UiKit } from './ui-kit';
+
+/** Tabs that are done (a variant chosen) and not active are dimmed, like the desaturated ones in the reference. */
+const DONE_TINT = 0xb8b0cc;
+/** The strip is grabbed within this band around its tabs (base px). */
+const GRAB_MARGIN = 6;
+const TAB_HEIGHT = 34;
+
+/**
+ * The zone tabs above the tray: the active one lit, the ones with a variant dimmed. Seven tabs do not
+ * fit 360 px, so the strip scrolls sideways with a drag; a short touch on a tab selects its zone.
+ */
+export class ZoneStrip {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly tabs: Phaser.GameObjects.Container;
+  private offset = 0;
+  private contentWidth = 0;
+  private lastActive: ZoneId | null = null;
+  private drag: { startX: number; startOffset: number } | null = null;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly kit: UiKit,
+    private readonly onSelect: (zone: ZoneId) => void,
+  ) {
+    this.root = scene.add.container(0, 0);
+    this.tabs = scene.add.container(0, 0);
+    this.root.add(this.tabs);
+    scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.grab, this);
+    scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.move, this);
+    scene.input.on(Phaser.Input.Events.POINTER_UP, this.release, this);
+  }
+
+  render(view: RoomView, active: ZoneId | null, t: Translate): void {
+    this.tabs.removeAll(true);
+    const { top, left, gap, widthMin, pad } = SCREEN.zoneStrip;
+    let x = left;
+    const spans: { zone: ZoneId; left: number; width: number }[] = [];
+    for (const zone of view.zones) {
+      const label = t(keyOf(`zone.${zone.zoneId}`));
+      const on = zone.zoneId === active;
+      // The label decides the width (Cyrillic differs from Latin), never narrower than the kit's tab.
+      const probe = this.kit.text(0, 0, label, { fontSize: '13px', fontStyle: 'bold' });
+      const width = Math.max(widthMin, Math.ceil(probe.width) + pad);
+      probe.destroy();
+      const height = on ? 30 : TAB_HEIGHT;
+      const button = this.kit.button({
+        id: on ? 'tab-on' : 'tab-off',
+        x: x + width / 2,
+        y: top + height / 2,
+        width,
+        label,
+        color: on ? '#ffffff' : INK,
+        shadow: on,
+        ledge: on ? 0 : 3,
+      });
+      if (!on && zone.selectedVariantId) button.background.setTint(DONE_TINT);
+      button.background.setInteractive({ useHandCursor: true });
+      const id = zone.zoneId;
+      onTap(button.background, () => this.onSelect(id), sinkOnPress(button.container));
+      this.tabs.add(button.container);
+      spans.push({ zone: id, left: x, width });
+      x += width + gap;
+    }
+    this.contentWidth = x - gap + left;
+    const target = spans.find((s) => s.zone === active);
+    if (target && active !== this.lastActive) {
+      this.offset = revealScroll(
+        this.offset,
+        target.left,
+        target.width,
+        this.contentWidth,
+        BASE_WIDTH,
+      );
+    }
+    this.lastActive = active;
+    this.offset = clampScroll(this.offset, this.contentWidth, BASE_WIDTH);
+    this.tabs.setX(this.offset);
+  }
+
+  destroy(): void {
+    this.scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.grab, this);
+    this.scene.input.off(Phaser.Input.Events.POINTER_MOVE, this.move, this);
+    this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.release, this);
+    this.root.destroy();
+  }
+
+  private grab(pointer: Phaser.Input.Pointer): void {
+    const { top } = SCREEN.zoneStrip;
+    if (pointer.worldY < top - GRAB_MARGIN || pointer.worldY > top + TAB_HEIGHT + GRAB_MARGIN)
+      return;
+    this.drag = { startX: pointer.worldX, startOffset: this.offset };
+  }
+
+  private move(pointer: Phaser.Input.Pointer): void {
+    if (!this.drag || !pointer.isDown) return;
+    this.offset = clampScroll(
+      this.drag.startOffset + pointer.worldX - this.drag.startX,
+      this.contentWidth,
+      BASE_WIDTH,
+    );
+    this.tabs.setX(this.offset);
+  }
+
+  private release(): void {
+    this.drag = null;
+  }
+}

@@ -1,7 +1,7 @@
 import type { GameContent, Recipe, Zone } from '../domain/content';
 import { recipePartFiles } from '../domain/recipe';
-import { compareDrawOrder, type ArtAsset, type ArtManifest } from '../presentation/art-manifest';
-import { planCompanions, planItem, type ItemPlan } from '../presentation/item-plan';
+import { compareDrawOrder, type ArtManifest } from '../presentation/art-manifest';
+import { planCompanions, planItem, planScenery, type ItemPlan } from '../presentation/item-plan';
 import { project } from '../presentation/iso';
 import { boundsOf, drawItem, prepareCanvas, type FrameSource } from './plan-canvas';
 
@@ -53,29 +53,7 @@ export function roomPlans(
     }
   }
   // Scenery that follows the room, not a zone (window, picture, shelf, table, cat).
-  const assets: Record<string, ArtAsset> = manifest.rooms[roomId]?.assets ?? {};
-  for (const [id, asset] of Object.entries(assets)) {
-    if (asset.zone !== null || asset.state === 'before') continue;
-    const frame = `${roomId}/${id}@${manifest.defaultPalette}`;
-    plans.push({
-      id,
-      layer: asset.layer,
-      order: asset.order,
-      sortKey: asset.sortKey,
-      z: asset.place.z,
-      place: asset.place,
-      sprites: [
-        {
-          assetId: id,
-          atlas: '',
-          frame,
-          origin: { x: asset.anchor[0] / asset.size[0], y: asset.anchor[1] / asset.size[1] },
-          animation: asset.animation,
-        },
-      ],
-      glow: null,
-    });
-  }
+  plans.push(...planScenery(manifest, roomId));
   plans.sort(compareDrawOrder);
   return { plans, errors };
 }
