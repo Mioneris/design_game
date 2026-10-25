@@ -7,7 +7,8 @@
       "hair": "hair_2",
       "outfit": "outfit_1"
     },
-    "favoriteStyleId": "scandi"
+    "favoriteStyleId": "scandi",
+    "secondaryStyleId": "boho"
   },
   {
     "id": "boris",
@@ -17,7 +18,8 @@
       "hair": "hair_1",
       "outfit": "outfit_2"
     },
-    "favoriteStyleId": "loft"
+    "favoriteStyleId": "loft",
+    "secondaryStyleId": "scandi"
   },
   {
     "id": "chloe",
@@ -27,7 +29,8 @@
       "hair": "hair_3",
       "outfit": "outfit_3"
     },
-    "favoriteStyleId": "boho"
+    "favoriteStyleId": "boho",
+    "secondaryStyleId": "loft"
   },
   {
     "id": "dmitri",
@@ -37,7 +40,8 @@
       "hair": "hair_4",
       "outfit": "outfit_1"
     },
-    "favoriteStyleId": "scandi"
+    "favoriteStyleId": "scandi",
+    "secondaryStyleId": "loft"
   },
   {
     "id": "elena",
@@ -47,7 +51,8 @@
       "hair": "hair_2",
       "outfit": "outfit_3"
     },
-    "favoriteStyleId": "loft"
+    "favoriteStyleId": "loft",
+    "secondaryStyleId": "boho"
   },
   {
     "id": "farid",
@@ -57,6 +62,7 @@
       "hair": "hair_1",
       "outfit": "outfit_2"
     },
-    "favoriteStyleId": "boho"
+    "favoriteStyleId": "boho",
+    "secondaryStyleId": "scandi"
   }
 ]

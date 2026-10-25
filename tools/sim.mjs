@@ -1,4 +1,4 @@
-// F4.8: plays N orders headless with three bot strategies and prints the economy trace.
+// F4.8/F4.9: plays N orders headless with three bot strategies and prints the economy trace.
 // Loads the TypeScript sources through Vite SSR, so the sim runs the exact game code.
 import { createServer } from 'vite';
 
@@ -52,7 +52,15 @@ try {
     const rng = new Rng(BOT_SEED);
     const events = [];
     game.subscribe((e) => events.push(e));
-    const stats = { stars: [0, 0, 0, 0], payout: 0, bought: [], trials: 0, houses: 0, rows: [] };
+    const stats = {
+      stars: [0, 0, 0, 0],
+      payout: 0,
+      bought: [],
+      trials: 0,
+      houses: 0,
+      unwinnable: 0,
+      rows: [],
+    };
 
     for (let n = 1; n <= ORDERS; n++) {
       const order = game.startOrder();
@@ -78,6 +86,8 @@ try {
       }
       const result = game.finishOrder();
       const trial = order.trialStyleId !== null;
+      // F4.9: an order is winnable when its style is open or carries the trial.
+      if (!game.catalog.isStyleUnlocked(order.wishStyleId) && !trial) stats.unwinnable++;
       const opened = events.filter((e) => e.type === 'HouseOpened').length;
       stats.stars[result.stars]++;
       stats.payout += result.payout;
@@ -98,20 +108,20 @@ try {
       }
       stats.rows.push(
         `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 8)}${pad(order.wishStyleId, 8)}` +
-          `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}` +
+          `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}${pad(result.partial, 5)}` +
           `${pad('★'.repeat(result.stars) || '0', 5)}${pad(`+${result.payout}`, 6)}` +
           `${pad(game.balance, 7)}${opened ? 'house opened' : ''}`,
       );
     }
 
     out(`## Bot "${name}" — ${ORDERS} orders, bot seed ${BOT_SEED}`);
-    out('  #  order     client  wish    trial matched stars pay   coins');
+    out('  #  order     client  wish    trial fav   2nd  stars pay   coins');
     lines.push(...stats.rows);
     const played = stats.stars.reduce((a, b) => a + b, 0);
     out(
       `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
-        ` | bought: ${stats.bought.join(', ') || 'none'}`,
+        ` | unwinnable orders ${stats.unwinnable} | bought: ${stats.bought.join(', ') || 'none'}`,
     );
     out();
   }

@@ -12,7 +12,7 @@ const content: GameContent = testContent();
 function order(patch: Partial<Order> = {}): Order {
   return {
     id: orderId('o1'),
-    clientId: C('bob'),
+    clientId: C('ann'),
     rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
     wishStyleId: S('a'),
     basePayout: 100,
@@ -107,27 +107,32 @@ describe('OrderSession: free choice', () => {
     const cat = catalog();
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat);
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat); // same variant: nothing happens
-    session.grantPremium(V('r1/z1_a_premium'));
-    session.selectVariant(SL('h1/r1'), V('r1/z1_a_premium'), cat);
+    session.grantPremium(V('r1/z1_premium'));
+    session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat);
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat);
     const picks = session.pullEvents().filter((e) => e.type === 'VariantSelected');
     expect(picks.map((e) => [e.variantId, e.previousVariantId])).toEqual([
       ['r1/z1_a', null],
-      ['r1/z1_a_premium', 'r1/z1_a'],
-      ['r1/z1_a', 'r1/z1_a_premium'],
+      ['r1/z1_premium', 'r1/z1_a'],
+      ['r1/z1_a', 'r1/z1_premium'],
     ]);
   });
 
-  it('tells the client reaction: wished style is happy, anything else unhappy', () => {
+  it('tells the client reaction: favorite is happy, "also likes" doubtful, the rest unhappy', () => {
     const session = cleaned(OrderSession.start(order(), content));
     const cat = catalog();
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat);
     const [pick] = session.pullEvents();
-    expect(pick).toMatchObject({ matchesWish: true, emotion: 'happy' });
+    expect(pick).toMatchObject({ fit: 'primary', emotion: 'happy' });
 
     const other = cleaned(OrderSession.start(order({ trialStyleId: S('b') }), content));
     other.selectVariant(SL('h1/r1'), V('r1/z1_b'), cat);
-    expect(other.pullEvents()[0]).toMatchObject({ matchesWish: false, emotion: 'unhappy' });
+    expect(other.pullEvents()[0]).toMatchObject({ fit: 'other', emotion: 'unhappy' });
+
+    // ann (favorite a) also likes c.
+    const second = cleaned(OrderSession.start(order({ trialStyleId: S('c') }), content));
+    second.selectVariant(SL('h1/r1'), V('r1/z1_c'), cat);
+    expect(second.pullEvents()[0]).toMatchObject({ fit: 'secondary', emotion: 'doubtful' });
   });
 
   it('locks closed styles unless this order carries the trial for that style', () => {
@@ -143,14 +148,14 @@ describe('OrderSession: free choice', () => {
   it('premium variants need a grant, and only premium variants can be granted', () => {
     const session = cleaned(OrderSession.start(order(), content));
     const cat = catalog();
-    expect(code(() => session.selectVariant(SL('h1/r1'), V('r1/z1_a_premium'), cat))).toBe(
+    expect(code(() => session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat))).toBe(
       'VARIANT_LOCKED',
     );
     expect(code(() => session.grantPremium(V('r1/z1_a')))).toBe('VARIANT_MISPLACED');
-    session.grantPremium(V('r1/z1_a_premium'));
-    session.grantPremium(V('r1/z1_a_premium'));
+    session.grantPremium(V('r1/z1_premium'));
+    session.grantPremium(V('r1/z1_premium'));
     expect(session.pullEvents().filter((e) => e.type === 'PremiumGranted')).toHaveLength(1);
-    session.selectVariant(SL('h1/r1'), V('r1/z1_a_premium'), cat);
+    session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat);
   });
 
   it('rejects a variant from another room or zone', () => {
@@ -191,6 +196,52 @@ describe('OrderSession: finish', () => {
     expect(session.finish()).toMatchObject({ matched: 0, stars: 0, payout: 50 });
   });
 
+  it('scores the second style at half a point per zone', () => {
+    const session = cleaned(OrderSession.start(order({ trialStyleId: S('c') }), content));
+    // z1, z2 favorite (2 points), z3 "also likes" (0.5 points) of 3 zones.
+    furnish(session, catalog(), (zone) => (zone === 'z3' ? S('c') : S('a')));
+    const result = session.finish();
+    expect(result).toMatchObject({ matched: 2, partial: 1, total: 3, stars: 2 });
+    expect(result.score).toBeCloseTo(2.5 / 3);
+  });
+
+  it('the second style alone cannot reach the top: half the points, 0.5 of the score', () => {
+    const session = cleaned(OrderSession.start(order({ trialStyleId: S('c') }), content));
+    furnish(session, catalog(), S('c'));
+    expect(session.finish()).toMatchObject({ matched: 0, partial: 3, score: 0.5, stars: 1 });
+  });
+
+  it('takes the points from economy.json, not from the code', () => {
+    const custom = testContent((raw) => void (raw.economy.scoring.secondary = 0.25));
+    const session = OrderSession.start(order({ trialStyleId: S('c') }), custom);
+    cleaned(session);
+    furnish(session, Catalog.initial(custom), S('c'));
+    expect(session.finish().score).toBe(0.25);
+  });
+
+  it('a premium variant counts as the favorite style of any client', () => {
+    for (const client of ['ann', 'bob', 'cat']) {
+      const session = cleaned(
+        OrderSession.start(
+          order({ clientId: C(client), wishStyleId: S({ ann: 'a', bob: 'b', cat: 'c' }[client]!) }),
+          content,
+        ),
+      );
+      for (const room of session.rooms) {
+        for (const zone of room.roomType.zones) {
+          session.grantPremium(V(`r1/${zone.id}_premium`));
+          session.selectVariant(room.slotId, V(`r1/${zone.id}_premium`), catalog());
+        }
+      }
+      expect(session.finish(), client).toMatchObject({
+        matched: 3,
+        partial: 0,
+        score: 1,
+        stars: 3,
+      });
+    }
+  });
+
   it('counts zones across all rooms of a multi-room order', () => {
     const rooms = [
       { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
@@ -228,7 +279,7 @@ describe('OrderSession: snapshot', () => {
     session.reportCleaning(SL('h1/r1'), task!.id, 0.4);
     const done = cleaned(OrderSession.start(order(), content));
     done.selectVariant(SL('h1/r1'), V('r1/z1_a'), catalog());
-    done.grantPremium(V('r1/z2_a_premium'));
+    done.grantPremium(V('r1/z2_premium'));
     for (const original of [session, done]) {
       const restored = OrderSession.restore(
         JSON.parse(JSON.stringify(original.toSnapshot())),

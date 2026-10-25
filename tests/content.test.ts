@@ -21,6 +21,23 @@ describe('real content (src/content)', () => {
     expect(economy.match(/TODO\(gate\)/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
+  it('every variant is a zone plus a palette: standard ones use their style, premium has none', () => {
+    const variants = [...loadGameContent().variants.values()];
+    for (const v of variants) {
+      if (v.tier === 'standard') expect(v.palette).toBe(v.styleId);
+      else expect(v).not.toHaveProperty('styleId');
+    }
+    expect(new Set(variants.filter((v) => v.tier === 'premium').map((v) => v.palette))).toEqual(
+      new Set(['premium']),
+    );
+  });
+
+  it('every client has a second style of their own', () => {
+    for (const client of loadGameContent().clients.values()) {
+      expect(client.secondaryStyleId).not.toBe(client.favoriteStyleId);
+    }
+  });
+
   it('the living room has 7 zones, 3 styles x 7 standard variants, a premium per zone', () => {
     const content = loadGameContent();
     expect(content.roomTypes.get('living' as never)?.zones).toHaveLength(7);
@@ -137,12 +154,97 @@ describe('tools/validate-content catches broken content', () => {
       /single-room/,
     ],
     [
+      'palette that is not in art/palettes',
+      'variants.json',
+      (j: Json) => (j[1].palette = 'nope'),
+      /palette "nope".*not readable/,
+    ],
+    [
+      'standard palette different from its style',
+      'variants.json',
+      (j: Json) => (j[1].palette = 'boho'),
+      /must equal the style/,
+    ],
+    [
+      'premium variant on a regular palette',
+      'variants.json',
+      (j: Json) => (j[3].palette = 'scandi'),
+      /must use palette "premium"/,
+    ],
+    [
+      'premium variant with a style',
+      'variants.json',
+      (j: Json) => (j[3].styleId = 'scandi'),
+      /premium variant has no style/,
+    ],
+    [
+      'second style equal to the favorite',
+      'clients.json',
+      (j: Json) => (j[0].secondaryStyleId = j[0].favoriteStyleId),
+      /must differ/,
+    ],
+    [
+      'unknown second style',
+      'clients.json',
+      (j: Json) => (j[0].secondaryStyleId = 'nope'),
+      /unknown secondary style/,
+    ],
+    [
+      'second style missing',
+      'clients.json',
+      (j: Json) => delete j[0].secondaryStyleId,
+      /secondaryStyleId/,
+    ],
+    [
+      'manual order not for the favorite style of its client',
+      'orders.manual.json',
+      (j: Json) => (j[0].wishStyleId = 'boho'),
+      /favorite style of "anna"/,
+    ],
+    [
+      'no client likes an open style',
+      'clients.json',
+      (j: Json) =>
+        j.forEach(
+          (c: Json) =>
+            c.favoriteStyleId === 'scandi' &&
+            ((c.favoriteStyleId = 'loft'), (c.secondaryStyleId = 'boho')),
+        ),
+      /no client likes the open style "scandi"/,
+    ],
+    [
+      'second style worth more than the favorite',
+      'economy.json',
+      (j: Json) => (j.scoring.secondary = 1.1),
+      /scoring/,
+    ],
+    [
       'missing translation',
       'i18n/ru.json',
       (j: Json) => delete j['zone.sofa'],
       /missing key "zone.sofa"/,
     ],
   ];
+
+  it('reports a zone whose assets are gone from art/src', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'content-'));
+    dirs.push(dir);
+    cpSync(new URL('../art', import.meta.url), join(dir, 'art'), { recursive: true });
+    for (const id of ['sofa', 'pouf'])
+      rmSync(join(dir, 'art/src/living', `${id}.meta.json`), { force: true });
+    const errors = validateContent(undefined, join(dir, 'art')).errors;
+    expect(errors).toHaveLength(4); // sofa zone x (3 standard + 1 premium)
+    expect(errors.join('\n')).toMatch(/living\/sofa_scandi: no "after" asset of zone "sofa"/);
+  });
+
+  it('reports a missing art folder instead of crashing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'content-'));
+    dirs.push(dir);
+    cpSync(new URL('../src/content', import.meta.url), dir, { recursive: true });
+    const errors = validateContent(dir, join(dir, 'no-art')).errors;
+    expect(errors.join('\n')).toMatch(/no "after" asset of zone "floor"/);
+    expect(errors.join('\n')).toMatch(/palettes\/scandi.json not readable/);
+  });
 
   it.each(cases)('%s', (_name, file, edit, message) => {
     const errors = broken(file, edit);

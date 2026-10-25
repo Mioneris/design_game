@@ -1,11 +1,25 @@
-import type { Economy } from './content';
-import type { Coins, Emotion, Stars } from './ids';
+import type { Economy, Variant } from './content';
+import type { Coins, Emotion, Stars, StyleId } from './ids';
 import { DomainError } from './errors';
 
-/** Share of zones whose chosen variant matches the client's style. */
-export function scoreOf(matched: number, total: number): number {
+/** How a chosen variant sits with the client: favorite style, "also likes", or neither. */
+export type StyleFit = 'primary' | 'secondary' | 'other';
+
+/** Premium variants have no style and fit every client as their favorite. */
+export function fitOf(variant: Variant, primary: StyleId, secondary: StyleId): StyleFit {
+  if (variant.tier === 'premium') return 'primary';
+  if (variant.styleId === primary) return 'primary';
+  return variant.styleId === secondary ? 'secondary' : 'other';
+}
+
+export function pointsFor(fit: StyleFit, scoring: Economy['scoring']): number {
+  return scoring[fit];
+}
+
+/** Mean of the points over all zones of the order. */
+export function scoreOf(points: number, total: number): number {
   if (total <= 0) throw new DomainError('INVALID_ARGUMENT', 'Order has no zones to score');
-  return matched / total;
+  return points / total;
 }
 
 export function starsFor(score: number, thresholds: Economy['stars']['thresholds']): Stars {
@@ -25,8 +39,9 @@ export function payoutFor(
 }
 
 /** Client reaction to a single choice (TZ hypothesis: the face is the main feedback). */
-export function emotionFor(matchesWish: boolean): Emotion {
-  return matchesWish ? 'happy' : 'unhappy';
+export function emotionFor(fit: StyleFit): Emotion {
+  if (fit === 'primary') return 'happy';
+  return fit === 'secondary' ? 'doubtful' : 'unhappy';
 }
 
 /** Emotion on the result screen. */

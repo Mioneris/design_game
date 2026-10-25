@@ -6,6 +6,12 @@
     "thresholds": [0.3, 0.6, 0.9],
     "multipliers": [0.5, 1, 1.5, 2]
   },
+  "scoring": {
+    "todo": "TODO(gate)",
+    "primary": 1,
+    "secondary": 0.5,
+    "other": 0
+  },
   "cleaning": {
     "todo": "TODO(gate)",
     "stainDoneThreshold": 0.85

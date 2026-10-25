@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../src/domain/errors';
-import { emotionFor, payoutFor, resultEmotion, scoreOf, starsFor } from '../src/domain/rules';
+import type { Variant } from '../src/domain/content';
+import { paletteId, styleId, variantId, zoneId, roomTypeId } from '../src/domain/ids';
+import {
+  emotionFor,
+  fitOf,
+  payoutFor,
+  pointsFor,
+  resultEmotion,
+  scoreOf,
+  starsFor,
+} from '../src/domain/rules';
 
 const thresholds = [0.3, 0.6, 0.9] as const;
 const multipliers = [0.5, 1, 1.5, 2] as const;
 
-describe('scoring rules (TZ: score = share of matching zones)', () => {
-  it('score is matched / total', () => {
+describe('scoring rules (TZ: score = sum of points / zones)', () => {
+  it('score is points / total', () => {
     expect(scoreOf(3, 4)).toBe(0.75);
+    expect(scoreOf(2.5, 5)).toBe(0.5);
     expect(scoreOf(0, 7)).toBe(0);
   });
 
@@ -51,8 +62,9 @@ describe('payout = base x star multiplier, any result pays', () => {
 
 describe('emotions', () => {
   it('reacts to a single choice', () => {
-    expect(emotionFor(true)).toBe('happy');
-    expect(emotionFor(false)).toBe('unhappy');
+    expect(emotionFor('primary')).toBe('happy');
+    expect(emotionFor('secondary')).toBe('doubtful');
+    expect(emotionFor('other')).toBe('unhappy');
   });
 
   it('maps stars to the result face', () => {
@@ -62,5 +74,38 @@ describe('emotions', () => {
       'happy',
       'delighted',
     ]);
+  });
+});
+
+describe('style fit', () => {
+  const variant = (tier: 'standard' | 'premium', style?: string): Variant => {
+    const base = {
+      id: variantId('r/z_x'),
+      zoneId: zoneId('z'),
+      roomTypeId: roomTypeId('r'),
+    };
+    return tier === 'premium'
+      ? { ...base, tier, palette: paletteId('premium') }
+      : { ...base, tier, palette: paletteId(style!), styleId: styleId(style!) };
+  };
+  const a = styleId('a');
+  const b = styleId('b');
+
+  it('favorite, "also likes" and the rest', () => {
+    expect(fitOf(variant('standard', 'a'), a, b)).toBe('primary');
+    expect(fitOf(variant('standard', 'b'), a, b)).toBe('secondary');
+    expect(fitOf(variant('standard', 'c'), a, b)).toBe('other');
+  });
+
+  it('a premium variant fits as the favorite whoever the client is', () => {
+    expect(fitOf(variant('premium'), a, b)).toBe('primary');
+    expect(fitOf(variant('premium'), b, a)).toBe('primary');
+  });
+
+  it('points come from the scoring config', () => {
+    const scoring = { primary: 1, secondary: 0.5, other: 0 };
+    expect(
+      ['primary', 'secondary', 'other'].map((f) => pointsFor(f as 'primary', scoring)),
+    ).toEqual([1, 0.5, 0]);
   });
 });

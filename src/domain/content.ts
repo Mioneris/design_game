@@ -1,9 +1,9 @@
 import type {
-  AssetId,
   ClientId,
   Coins,
   HouseId,
   OrderId,
+  PaletteId,
   RoomTypeId,
   Seed,
   SlotId,
@@ -50,21 +50,40 @@ export interface Style {
 
 export type VariantTier = 'standard' | 'premium';
 
-export interface Variant {
+/** Palette of the premium tier (art/palettes/premium.json); the shape is shared with the zone. */
+export const PREMIUM_PALETTE = 'premium' as PaletteId;
+
+interface VariantBase {
   readonly id: VariantId;
-  readonly styleId: StyleId;
   readonly zoneId: ZoneId;
   readonly roomTypeId: RoomTypeId;
-  readonly assetId: AssetId;
-  /** Premium variants are unlocked per order by a rewarded ad, never sold in the catalog. */
-  readonly tier: VariantTier;
+  /** A variant is a zone plus a palette: the zone's shape is drawn once, the palette recolors it. */
+  readonly palette: PaletteId;
 }
+
+/** A style variant: its palette is the style's palette. */
+export interface StandardVariant extends VariantBase {
+  readonly tier: 'standard';
+  readonly styleId: StyleId;
+}
+
+/**
+ * Unlocked per order by a rewarded ad, never sold in the catalog. Has no style: it counts as the
+ * client's main style, whoever the client is.
+ */
+export interface PremiumVariant extends VariantBase {
+  readonly tier: 'premium';
+}
+
+export type Variant = StandardVariant | PremiumVariant;
 
 export interface Client {
   readonly id: ClientId;
   readonly nameKey: string;
   readonly portrait: { readonly skin: string; readonly hair: string; readonly outfit: string };
   readonly favoriteStyleId: StyleId;
+  /** Scores half as much as the favorite ("also likes"). Never equal to the favorite. */
+  readonly secondaryStyleId: StyleId;
 }
 
 export interface OrderTemplate {
@@ -102,6 +121,12 @@ export interface Economy {
     readonly thresholds: readonly [number, number, number];
     /** Payout multiplier for 0, 1, 2 and 3 stars; every entry must be above zero. */
     readonly multipliers: readonly [number, number, number, number];
+  };
+  /** Points a chosen variant earns by how well its style fits the client; the score is the mean. */
+  readonly scoring: {
+    readonly primary: number;
+    readonly secondary: number;
+    readonly other: number;
   };
   readonly cleaning: {
     /** Share of a stain that has to be wiped for the task to count as done. */

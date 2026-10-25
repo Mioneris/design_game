@@ -1,6 +1,6 @@
 import type { Catalog } from './catalog';
 import type { Client, GameContent, ManualOrder, RoomSlot, OrderTemplate } from './content';
-import { orderId, type RoomTypeId } from './ids';
+import { orderId, type RoomTypeId, type StyleId } from './ids';
 import type { Order } from './order';
 import { deriveSeed, Rng } from './rng';
 import type { Street } from './street';
@@ -22,8 +22,9 @@ export function issueOrder(index: number, ctx: IssueContext): Order | null {
   const manual = ctx.content.manualOrders[index];
   if (manual) {
     const rooms = bindSlots(manual.roomTypeIds, slots);
-    // A manual order that no longer fits the open house yields to the generator.
-    if (rooms) return fromManual(manual, rooms, ctx);
+    // A manual order that no longer fits the open house, or asks for a closed style whose trial
+    // is spent (nothing could be picked), yields to the generator.
+    if (rooms && isPlayable(manual.wishStyleId, ctx.catalog)) return fromManual(manual, rooms, ctx);
   }
   return generateOrder(index, slots, ctx);
 }
@@ -60,12 +61,21 @@ function generateOrder(index: number, slots: readonly RoomSlot[], ctx: IssueCont
   };
 }
 
-/** Clients whose favorite style is still closed show up with probability `closedStyleChance`. */
+/** A style can be worked with when it is open or its one trial is still unspent. */
+function isPlayable(style: StyleId, catalog: Catalog): boolean {
+  return catalog.isStyleUnlocked(style) || catalog.isTrialAvailable(style);
+}
+
+/**
+ * Only clients whose favorite style is playable are offered (no unwinnable orders). Those whose
+ * style is still closed (they come with a trial) show up with probability `closedStyleChance`.
+ */
 function pickClient(rng: Rng, clients: Client[], catalog: Catalog, content: GameContent): Client {
-  const closed = clients.filter((c) => !catalog.isStyleUnlocked(c.favoriteStyleId));
-  const open = clients.filter((c) => catalog.isStyleUnlocked(c.favoriteStyleId));
+  const playable = clients.filter((c) => isPlayable(c.favoriteStyleId, catalog));
+  const closed = playable.filter((c) => !catalog.isStyleUnlocked(c.favoriteStyleId));
+  const open = playable.filter((c) => catalog.isStyleUnlocked(c.favoriteStyleId));
   const preferred = rng.chance(content.economy.generator.closedStyleChance) ? closed : open;
-  return rng.pick(preferred.length > 0 ? preferred : clients);
+  return rng.pick(preferred.length > 0 ? preferred : playable);
 }
 
 function trialFor(styleId: Order['wishStyleId'], catalog: Catalog): Order['trialStyleId'] {

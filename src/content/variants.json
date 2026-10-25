@@ -4,7 +4,7 @@
     "styleId": "scandi",
     "zoneId": "floor",
     "roomTypeId": "living",
-    "assetId": "living/floor_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -12,7 +12,7 @@
     "styleId": "loft",
     "zoneId": "floor",
     "roomTypeId": "living",
-    "assetId": "living/floor_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -20,15 +20,14 @@
     "styleId": "boho",
     "zoneId": "floor",
     "roomTypeId": "living",
-    "assetId": "living/floor_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/floor_scandi_premium",
-    "styleId": "scandi",
+    "id": "living/floor_premium",
     "zoneId": "floor",
     "roomTypeId": "living",
-    "assetId": "living/floor_scandi_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -36,7 +35,7 @@
     "styleId": "scandi",
     "zoneId": "walls",
     "roomTypeId": "living",
-    "assetId": "living/walls_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -44,7 +43,7 @@
     "styleId": "loft",
     "zoneId": "walls",
     "roomTypeId": "living",
-    "assetId": "living/walls_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -52,15 +51,14 @@
     "styleId": "boho",
     "zoneId": "walls",
     "roomTypeId": "living",
-    "assetId": "living/walls_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/walls_loft_premium",
-    "styleId": "loft",
+    "id": "living/walls_premium",
     "zoneId": "walls",
     "roomTypeId": "living",
-    "assetId": "living/walls_loft_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -68,7 +66,7 @@
     "styleId": "scandi",
     "zoneId": "sofa",
     "roomTypeId": "living",
-    "assetId": "living/sofa_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -76,7 +74,7 @@
     "styleId": "loft",
     "zoneId": "sofa",
     "roomTypeId": "living",
-    "assetId": "living/sofa_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -84,15 +82,14 @@
     "styleId": "boho",
     "zoneId": "sofa",
     "roomTypeId": "living",
-    "assetId": "living/sofa_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/sofa_boho_premium",
-    "styleId": "boho",
+    "id": "living/sofa_premium",
     "zoneId": "sofa",
     "roomTypeId": "living",
-    "assetId": "living/sofa_boho_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -100,7 +97,7 @@
     "styleId": "scandi",
     "zoneId": "rug",
     "roomTypeId": "living",
-    "assetId": "living/rug_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -108,7 +105,7 @@
     "styleId": "loft",
     "zoneId": "rug",
     "roomTypeId": "living",
-    "assetId": "living/rug_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -116,15 +113,14 @@
     "styleId": "boho",
     "zoneId": "rug",
     "roomTypeId": "living",
-    "assetId": "living/rug_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/rug_scandi_premium",
-    "styleId": "scandi",
+    "id": "living/rug_premium",
     "zoneId": "rug",
     "roomTypeId": "living",
-    "assetId": "living/rug_scandi_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -132,7 +128,7 @@
     "styleId": "scandi",
     "zoneId": "curtains",
     "roomTypeId": "living",
-    "assetId": "living/curtains_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -140,7 +136,7 @@
     "styleId": "loft",
     "zoneId": "curtains",
     "roomTypeId": "living",
-    "assetId": "living/curtains_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -148,15 +144,14 @@
     "styleId": "boho",
     "zoneId": "curtains",
     "roomTypeId": "living",
-    "assetId": "living/curtains_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/curtains_loft_premium",
-    "styleId": "loft",
+    "id": "living/curtains_premium",
     "zoneId": "curtains",
     "roomTypeId": "living",
-    "assetId": "living/curtains_loft_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -164,7 +159,7 @@
     "styleId": "scandi",
     "zoneId": "light",
     "roomTypeId": "living",
-    "assetId": "living/light_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -172,7 +167,7 @@
     "styleId": "loft",
     "zoneId": "light",
     "roomTypeId": "living",
-    "assetId": "living/light_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -180,15 +175,14 @@
     "styleId": "boho",
     "zoneId": "light",
     "roomTypeId": "living",
-    "assetId": "living/light_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/light_boho_premium",
-    "styleId": "boho",
+    "id": "living/light_premium",
     "zoneId": "light",
     "roomTypeId": "living",
-    "assetId": "living/light_boho_premium",
+    "palette": "premium",
     "tier": "premium"
   },
   {
@@ -196,7 +190,7 @@
     "styleId": "scandi",
     "zoneId": "plants",
     "roomTypeId": "living",
-    "assetId": "living/plants_scandi",
+    "palette": "scandi",
     "tier": "standard"
   },
   {
@@ -204,7 +198,7 @@
     "styleId": "loft",
     "zoneId": "plants",
     "roomTypeId": "living",
-    "assetId": "living/plants_loft",
+    "palette": "loft",
     "tier": "standard"
   },
   {
@@ -212,15 +206,14 @@
     "styleId": "boho",
     "zoneId": "plants",
     "roomTypeId": "living",
-    "assetId": "living/plants_boho",
+    "palette": "boho",
     "tier": "standard"
   },
   {
-    "id": "living/plants_scandi_premium",
-    "styleId": "scandi",
+    "id": "living/plants_premium",
     "zoneId": "plants",
     "roomTypeId": "living",
-    "assetId": "living/plants_scandi_premium",
+    "palette": "premium",
     "tier": "premium"
   }
 ]

@@ -41,7 +41,7 @@ describe('Catalog', () => {
     const catalog = Catalog.initial(content);
     expect(catalog.isOwned(content.variants.get(V('r1/z1_a'))!)).toBe(true);
     expect(catalog.isOwned(content.variants.get(V('r1/z1_b'))!)).toBe(false);
-    expect(catalog.isOwned(content.variants.get(V('r1/z1_a_premium'))!)).toBe(false);
+    expect(catalog.isOwned(content.variants.get(V('r1/z1_premium'))!)).toBe(false);
   });
 
   it('a trial is available once per closed style', () => {
@@ -115,7 +115,7 @@ describe('purchases', () => {
   it('premium variants are not for sale', () => {
     const catalog = Catalog.initial(content);
     expect(() =>
-      purchaseVariant(catalog, new Wallet(500), content, V('r1/z1_a_premium')),
+      purchaseVariant(catalog, new Wallet(500), content, V('r1/z1_premium')),
     ).toThrowError(/premium/);
   });
 });

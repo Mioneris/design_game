@@ -82,8 +82,42 @@ describe('issueOrder: manual first, then the generator (T5)', () => {
     const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
     const before = issueOrder(7, c)!;
     expect(before.trialStyleId).toBe(before.wishStyleId);
-    c.catalog.consumeTrial(before.wishStyleId);
-    expect(issueOrder(7, c)!.trialStyleId).toBeNull();
+  });
+
+  it('never asks for a closed style once its trial is spent (no unwinnable orders)', () => {
+    const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
+    c.catalog.consumeTrial(S('b'));
+    for (let i = 1; i < 60; i++) {
+      const order = issueOrder(i, c)!;
+      expect(order.wishStyleId, `order ${i}`).not.toBe('b');
+      // Whatever is asked for can be chosen: the style is open or carries its trial.
+      expect(c.catalog.isStyleUnlocked(order.wishStyleId) || order.trialStyleId !== null).toBe(
+        true,
+      );
+    }
+  });
+
+  it('with every trial spent only unlocked styles remain', () => {
+    const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
+    c.catalog.consumeTrial(S('b'));
+    c.catalog.consumeTrial(S('c'));
+    for (let i = 1; i < 30; i++) expect(issueOrder(i, c)!.wishStyleId).toBe('a');
+  });
+
+  it('a bought style is requested again after its trial', () => {
+    const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 0));
+    c.catalog.consumeTrial(S('b'));
+    c.catalog.unlockStyle(S('b'), 100);
+    const wishes = new Set(Array.from({ length: 60 }, (_, i) => issueOrder(i + 1, c)!.wishStyleId));
+    expect(wishes.has(S('b'))).toBe(true);
+  });
+
+  it('a manual order for a closed style with a spent trial yields to the generator', () => {
+    const c = ctx();
+    c.catalog.consumeTrial(S('b'));
+    const order = issueOrder(0, c)!;
+    expect(order.id).toBe('gen_0');
+    expect(order.wishStyleId).not.toBe('b');
   });
 
   it('falls back to the other pool when the wanted one is empty', () => {

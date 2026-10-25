@@ -9,6 +9,7 @@ import type {
   VariantId,
   ZoneId,
 } from './ids';
+import type { StyleFit } from './rules';
 
 /** Facts the domain announces; presentation subscribes and animates (rule 4 in CLAUDE.md). */
 export type DomainEvent =
@@ -34,13 +35,14 @@ export type DomainEvent =
       readonly zoneId: ZoneId;
       readonly variantId: VariantId;
       readonly previousVariantId: VariantId | null;
-      readonly matchesWish: boolean;
+      readonly fit: StyleFit;
       readonly emotion: Emotion;
     }
   | {
       readonly type: 'OrderFinished';
       readonly orderId: OrderId;
       readonly matched: number;
+      readonly partial: number;
       readonly total: number;
       readonly score: number;
       readonly stars: Stars;

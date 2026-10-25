@@ -29,12 +29,12 @@ function variantsFor(room: string, zones: string[]): RawContent['variants'][numb
         styleId: style,
         zoneId: zone,
         roomTypeId: room,
-        assetId: id,
+        palette: style,
         tier: 'standard',
       });
     }
-    const id = `${room}/${zone}_a_premium`;
-    list.push({ id, styleId: 'a', zoneId: zone, roomTypeId: room, assetId: id, tier: 'premium' });
+    const id = `${room}/${zone}_premium`;
+    list.push({ id, zoneId: zone, roomTypeId: room, palette: 'premium', tier: 'premium' });
   }
   return list;
 }
@@ -83,18 +83,21 @@ export function rawTestContent(): RawContent {
         nameKey: 'client.ann.name',
         portrait: { skin: 's1', hair: 'h1', outfit: 'o1' },
         favoriteStyleId: 'a',
+        secondaryStyleId: 'c',
       },
       {
         id: 'bob',
         nameKey: 'client.bob.name',
         portrait: { skin: 's2', hair: 'h2', outfit: 'o2' },
         favoriteStyleId: 'b',
+        secondaryStyleId: 'a',
       },
       {
         id: 'cat',
         nameKey: 'client.cat.name',
         portrait: { skin: 's3', hair: 'h3', outfit: 'o3' },
         favoriteStyleId: 'c',
+        secondaryStyleId: 'b',
       },
     ],
     orderTemplates: [
@@ -126,6 +129,7 @@ export function rawTestContent(): RawContent {
     economy: {
       startingCoins: 0,
       stars: { thresholds: [0.3, 0.6, 0.9], multipliers: [0.5, 1, 1.5, 2] },
+      scoring: { primary: 1, secondary: 0.5, other: 0 },
       cleaning: { stainDoneThreshold: 0.85 },
       generator: { baseSeed: 42, closedStyleChance: 0.5 },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },

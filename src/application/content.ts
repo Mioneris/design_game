@@ -11,12 +11,11 @@ import type {
   RoomType,
   Style,
   Variant,
-  VariantTier,
 } from '../domain/content';
 import {
-  assetId,
   clientId,
   houseId,
+  paletteId,
   orderId,
   roomTypeId,
   slotId,
@@ -39,10 +38,11 @@ export interface RawContent {
   }[];
   readonly variants: readonly {
     id: string;
-    styleId: string;
+    /** Absent on premium variants: they have no style. */
+    styleId?: string;
     zoneId: string;
     roomTypeId: string;
-    assetId: string;
+    palette: string;
     tier: string;
   }[];
   readonly clients: readonly {
@@ -50,6 +50,7 @@ export interface RawContent {
     nameKey: string;
     portrait: { skin: string; hair: string; outfit: string };
     favoriteStyleId: string;
+    secondaryStyleId: string;
   }[];
   readonly orderTemplates: readonly {
     id: string;
@@ -95,23 +96,14 @@ export function buildContent(raw: RawContent): GameContent {
       })),
       'room type',
     ),
-    variants: indexById(
-      raw.variants.map((v): Variant => ({
-        id: variantId(v.id),
-        styleId: styleId(v.styleId),
-        zoneId: zoneId(v.zoneId),
-        roomTypeId: roomTypeId(v.roomTypeId),
-        assetId: assetId(v.assetId),
-        tier: v.tier as VariantTier,
-      })),
-      'variant',
-    ),
+    variants: indexById(raw.variants.map(buildVariant), 'variant'),
     clients: indexById(
       raw.clients.map((c): Client => ({
         id: clientId(c.id),
         nameKey: c.nameKey,
         portrait: c.portrait,
         favoriteStyleId: styleId(c.favoriteStyleId),
+        secondaryStyleId: styleId(c.secondaryStyleId),
       })),
       'client',
     ),
@@ -139,6 +131,20 @@ export function buildContent(raw: RawContent): GameContent {
     ),
     economy: buildEconomy(raw.economy),
   };
+}
+
+function buildVariant(v: RawContent['variants'][number]): Variant {
+  const base = {
+    id: variantId(v.id),
+    zoneId: zoneId(v.zoneId),
+    roomTypeId: roomTypeId(v.roomTypeId),
+    palette: paletteId(v.palette),
+  };
+  if (v.tier === 'premium') return { ...base, tier: 'premium' };
+  if (v.tier === 'standard' && v.styleId !== undefined) {
+    return { ...base, tier: 'standard', styleId: styleId(v.styleId) };
+  }
+  throw new DomainError('INVALID_ARGUMENT', `Variant ${v.id}: unknown tier or missing style`);
 }
 
 function buildEconomy(raw: RawContent['economy']): Economy {

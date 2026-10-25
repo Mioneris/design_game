@@ -1,17 +1,20 @@
 import { layoutDirt } from './cleaning';
 import type { VariantAccess } from './catalog';
-import type { GameContent, Variant } from './content';
+import type { Client, GameContent, Variant } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
 import type { Coins, SlotId, Stars, VariantId } from './ids';
 import type { Order } from './order';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
-import { emotionFor, payoutFor, scoreOf, starsFor } from './rules';
+import { emotionFor, fitOf, payoutFor, pointsFor, scoreOf, starsFor, type StyleFit } from './rules';
 
 export interface OrderResult {
   readonly orderId: Order['id'];
+  /** Zones where the client got the favorite style. */
   readonly matched: number;
+  /** Zones where the client got the "also likes" style (half points by default). */
+  readonly partial: number;
   readonly total: number;
   readonly score: number;
   readonly stars: Stars;
@@ -152,15 +155,15 @@ export class OrderSession extends EventSource {
     const previous = room.selection(variant.zoneId);
     if (previous === id) return;
     room.select(variant.zoneId, id);
-    const matchesWish = variant.styleId === this.order.wishStyleId;
+    const fit = this.fitOf(variant);
     this.record({
       type: 'VariantSelected',
       slotId: slot,
       zoneId: variant.zoneId,
       variantId: id,
       previousVariantId: previous,
-      matchesWish,
-      emotion: emotionFor(matchesWish),
+      fit,
+      emotion: emotionFor(fit),
     });
   }
 
@@ -168,21 +171,36 @@ export class OrderSession extends EventSource {
   finish(): OrderResult {
     if (this.finished) throw new DomainError('ORDER_FINISHED', `Order ${this.order.id}`);
     if (!this.canFinish) throw new DomainError('ORDER_NOT_READY', `Order ${this.order.id}`);
+    const { scoring } = this.content.economy;
     let matched = 0;
+    let partial = 0;
+    let points = 0;
     let total = 0;
     for (const room of this.rooms) {
       for (const zone of room.roomType.zones) {
         total++;
         const chosen = room.selection(zone.id);
-        if (chosen && this.variant(chosen).styleId === this.order.wishStyleId) matched++;
+        if (!chosen) continue;
+        const fit = this.fitOf(this.variant(chosen));
+        if (fit === 'primary') matched++;
+        if (fit === 'secondary') partial++;
+        points += pointsFor(fit, scoring);
       }
     }
     const { thresholds, multipliers } = this.content.economy.stars;
-    const score = scoreOf(matched, total);
+    const score = scoreOf(points, total);
     const stars = starsFor(score, thresholds);
     const payout = payoutFor(this.order.basePayout, stars, multipliers);
     this.finished = true;
-    const result: OrderResult = { orderId: this.order.id, matched, total, score, stars, payout };
+    const result: OrderResult = {
+      orderId: this.order.id,
+      matched,
+      partial,
+      total,
+      score,
+      stars,
+      payout,
+    };
     this.record({ type: 'OrderFinished', ...result });
     return result;
   }
@@ -193,6 +211,16 @@ export class OrderSession extends EventSource {
       rooms: this.rooms.map((r) => r.toSnapshot()),
       premiumGrants: [...this.premiumGrants],
     };
+  }
+
+  private fitOf(variant: Variant): StyleFit {
+    return fitOf(variant, this.order.wishStyleId, this.client().secondaryStyleId);
+  }
+
+  private client(): Client {
+    const client = this.content.clients.get(this.order.clientId);
+    if (!client) throw new DomainError('UNKNOWN_REF', `Client ${this.order.clientId}`);
+    return client;
   }
 
   private variant(id: VariantId): Variant {

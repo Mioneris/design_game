@@ -1,10 +1,12 @@
 // T4: validates src/content/*.json — shapes (zod, tools only) and cross-file references.
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as z from 'zod';
 
 const CONTENT_DIR = 'src/content';
+const ART_DIR = 'art';
+const PREMIUM_PALETTE = 'premium';
 const ID = z.string().regex(/^[a-z][a-z0-9_]*$/, 'lowercase snake_case id');
 const SLASH_ID = z
   .string()
@@ -33,10 +35,10 @@ const schemas = {
   variants: z.array(
     z.strictObject({
       id: SLASH_ID,
-      styleId: ID,
+      styleId: ID.optional(),
       zoneId: ID,
       roomTypeId: ID,
-      assetId: SLASH_ID,
+      palette: ID,
       tier: z.enum(['standard', 'premium']),
     }),
   ),
@@ -46,6 +48,7 @@ const schemas = {
       nameKey: z.string().min(1),
       portrait: z.strictObject({ skin: ID, hair: ID, outfit: ID }),
       favoriteStyleId: ID,
+      secondaryStyleId: ID,
     }),
   ),
   orderTemplates: z.array(
@@ -83,6 +86,12 @@ const schemas = {
       thresholds: z.tuple([z.number(), z.number(), z.number()]),
       multipliers: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     }),
+    scoring: z.strictObject({
+      todo: TODO,
+      primary: z.number().min(0).max(1),
+      secondary: z.number().min(0).max(1),
+      other: z.number().min(0).max(1),
+    }),
     cleaning: z.strictObject({ todo: TODO, stainDoneThreshold: z.number().gt(0).max(1) }),
     generator: z.strictObject({
       todo: TODO,
@@ -112,7 +121,7 @@ const FILES = {
 };
 
 /** Reads and validates every content file. Returns { errors, content } — empty errors means valid. */
-export function validateContent(dir = CONTENT_DIR) {
+export function validateContent(dir = CONTENT_DIR, artDir = ART_DIR) {
   const errors = [];
   const content = {};
   for (const [key, file] of Object.entries(FILES)) {
@@ -132,7 +141,7 @@ export function validateContent(dir = CONTENT_DIR) {
       }
     }
   }
-  if (errors.length === 0) errors.push(...crossChecks(content));
+  if (errors.length === 0) errors.push(...crossChecks(content, artDir));
   return { errors, content };
 }
 
@@ -140,7 +149,7 @@ function duplicates(ids) {
   return ids.filter((id, i) => ids.indexOf(id) !== i);
 }
 
-function crossChecks(c) {
+function crossChecks(c, artDir) {
   const errors = [];
   const err = (message) => errors.push(message);
   const uniq = (file, label, ids) => {
@@ -166,11 +175,6 @@ function crossChecks(c) {
     'variants.json',
     'variant',
     c.variants.map((v) => v.id),
-  );
-  uniq(
-    'variants.json',
-    'asset',
-    c.variants.map((v) => v.assetId),
   );
   uniq(
     'clients.json',
@@ -229,22 +233,52 @@ function crossChecks(c) {
     }
   }
 
-  // Variants: references, id convention, one standard variant per (room, zone, style).
+  // Variants: a variant is a zone plus a palette. Standard: palette = style, one per (room, zone,
+  // style). Premium: palette "premium", no style, one per (room, zone). The art side must exist.
   const standard = new Map();
+  const premium = new Map();
+  const artCache = new Map();
+  const zonesInArt = (roomId) => {
+    if (!artCache.has(roomId)) artCache.set(roomId, readZonesInArt(artDir, roomId));
+    return artCache.get(roomId);
+  };
+  const palettes = new Map();
+  const paletteFile = (id) => {
+    if (!palettes.has(id)) palettes.set(id, readPalette(artDir, id));
+    return palettes.get(id);
+  };
   for (const v of c.variants) {
     const room = roomsById.get(v.roomTypeId);
-    if (!styleIds.has(v.styleId)) err(`variants.json: ${v.id}: unknown style "${v.styleId}"`);
     if (!room) err(`variants.json: ${v.id}: unknown room "${v.roomTypeId}"`);
     else if (!room.zones.some((z) => z.id === v.zoneId))
       err(`variants.json: ${v.id}: zone "${v.zoneId}" is not in ${v.roomTypeId}`);
-    const expected = `${v.roomTypeId}/${v.zoneId}_${v.styleId}${v.tier === 'premium' ? '_premium' : ''}`;
-    if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
-    if (v.assetId !== v.id)
-      err(`variants.json: ${v.id}: assetId must equal id until F2 names the SVGs`);
     if (v.tier === 'standard') {
+      if (v.styleId === undefined) err(`variants.json: ${v.id}: standard variant has no styleId`);
+      else if (!styleIds.has(v.styleId))
+        err(`variants.json: ${v.id}: unknown style "${v.styleId}"`);
+      if (v.palette !== v.styleId)
+        err(`variants.json: ${v.id}: palette "${v.palette}" must equal the style "${v.styleId}"`);
       const key = `${v.roomTypeId}/${v.zoneId}/${v.styleId}`;
       standard.set(key, (standard.get(key) ?? 0) + 1);
+    } else {
+      if (v.styleId !== undefined) err(`variants.json: ${v.id}: premium variant has no style`);
+      if (v.palette !== PREMIUM_PALETTE)
+        err(`variants.json: ${v.id}: premium variant must use palette "${PREMIUM_PALETTE}"`);
+      const key = `${v.roomTypeId}/${v.zoneId}`;
+      premium.set(key, (premium.get(key) ?? 0) + 1);
     }
+    const expected = `${v.roomTypeId}/${v.zoneId}_${v.tier === 'premium' ? PREMIUM_PALETTE : v.styleId}`;
+    if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
+
+    const palette = paletteFile(v.palette);
+    if (palette.error) err(`variants.json: ${v.id}: palette "${v.palette}": ${palette.error}`);
+    else if (palette.ad !== (v.tier === 'premium'))
+      err(`variants.json: ${v.id}: palette "${v.palette}" has ad=${palette.ad}, tier is ${v.tier}`);
+    const zones = zonesInArt(v.roomTypeId);
+    if (!zones.has(v.zoneId))
+      err(
+        `variants.json: ${v.id}: no "after" asset of zone "${v.zoneId}" in ${artDir}/src/${v.roomTypeId}`,
+      );
   }
   for (const room of c.rooms) {
     for (const zone of room.zones) {
@@ -255,13 +289,9 @@ function crossChecks(c) {
             `variants.json: ${room.id}/${zone.id} has ${n} standard variants of style "${style}", expected 1`,
           );
       }
-      if (
-        !c.variants.some(
-          (v) => v.roomTypeId === room.id && v.zoneId === zone.id && v.tier === 'premium',
-        )
-      ) {
-        err(`variants.json: ${room.id}/${zone.id} has no premium variant for the tray`);
-      }
+      const n = premium.get(`${room.id}/${zone.id}`) ?? 0;
+      if (n !== 1)
+        err(`variants.json: ${room.id}/${zone.id} has ${n} premium variants, expected 1`);
     }
   }
 
@@ -269,6 +299,14 @@ function crossChecks(c) {
   for (const x of c.clients) {
     if (!styleIds.has(x.favoriteStyleId))
       err(`clients.json: ${x.id}: unknown style "${x.favoriteStyleId}"`);
+    if (!styleIds.has(x.secondaryStyleId))
+      err(`clients.json: ${x.id}: unknown secondary style "${x.secondaryStyleId}"`);
+    else if (x.secondaryStyleId === x.favoriteStyleId)
+      err(`clients.json: ${x.id}: secondaryStyleId must differ from favoriteStyleId`);
+  }
+  for (const s of c.styles) {
+    if (s.defaultUnlocked && !c.clients.some((x) => x.favoriteStyleId === s.id))
+      err(`clients.json: no client likes the open style "${s.id}"; the generator could run dry`);
   }
   for (const t of c.orderTemplates) {
     if (t.baseReward.min > t.baseReward.max)
@@ -299,6 +337,9 @@ function crossChecks(c) {
       err(`orders.manual.json: ${o.id}: unknown client "${o.clientId}"`);
     if (!styleIds.has(o.wishStyleId))
       err(`orders.manual.json: ${o.id}: unknown style "${o.wishStyleId}"`);
+    const client = c.clients.find((x) => x.id === o.clientId);
+    if (client && client.favoriteStyleId !== o.wishStyleId)
+      err(`orders.manual.json: ${o.id}: wishStyleId must be the favorite style of "${o.clientId}"`);
     for (const r of o.roomTypeIds)
       if (!roomIds.has(r)) err(`orders.manual.json: ${o.id}: unknown room "${r}"`);
   }
@@ -308,7 +349,10 @@ function crossChecks(c) {
   }
 
   // Economy.
-  const { stars, catalog, generator } = c.economy;
+  const { stars, catalog, generator, scoring } = c.economy;
+  if (!(scoring.other <= scoring.secondary && scoring.secondary <= scoring.primary))
+    err('economy.json: scoring must satisfy other <= secondary <= primary');
+  if (scoring.primary <= 0) err('economy.json: scoring.primary must be above 0');
   const [t1, t2, t3] = stars.thresholds;
   if (!(0 < t1 && t1 < t2 && t2 < t3 && t3 <= 1))
     err('economy.json: stars.thresholds must be ascending within (0, 1]');
@@ -340,6 +384,33 @@ function crossChecks(c) {
   ];
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   return errors;
+}
+
+/** Zones that have an "after" asset (art/src/<room>/*.meta.json); empty when the folder is missing. */
+function readZonesInArt(artDir, roomId) {
+  const dir = join(artDir, 'src', roomId);
+  const zones = new Set();
+  if (!existsSync(dir)) return zones;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.meta.json'))) {
+    try {
+      const meta = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      if (meta.zone && meta.state === 'after') zones.add(meta.zone);
+    } catch {
+      // An unreadable meta is the art side's problem; the missing zone is reported by the caller.
+    }
+  }
+  return zones;
+}
+
+/** Reads art/palettes/<id>.json: { ad } when valid, { error } otherwise. */
+function readPalette(artDir, id) {
+  try {
+    const palette = JSON.parse(readFileSync(join(artDir, 'palettes', `${id}.json`), 'utf8'));
+    if (palette.id !== id) return { error: `file declares id "${palette.id}"` };
+    return { ad: palette.ad === true };
+  } catch (error) {
+    return { error: `${artDir}/palettes/${id}.json not readable (${error.code ?? error.message})` };
+  }
 }
 
 /** True when every wanted room type has its own slot among the available ones. */
