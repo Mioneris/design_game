@@ -1,0 +1,37 @@
+# Зависимости
+node_modules/
+
+# Сборка
+dist/
+dist-ssr/
+*.zip
+
+# Кеши
+.cache/
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# Тесты
+coverage/
+
+# Окружение
+.env
+.env.*
+!.env.example
+*.local
+
+# Логи
+logs/
+*.log
+npm-debug.log*
+
+# Редакторы и ОС
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code (локальные настройки)
+.claude/settings.local.json
