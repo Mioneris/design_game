@@ -1,0 +1,26 @@
+[
+  {
+    "id": "slice_1",
+    "clientId": "anna",
+    "roomTypeIds": ["living"],
+    "wishStyleId": "scandi",
+    "basePayout": 100,
+    "seed": 1001
+  },
+  {
+    "id": "slice_2",
+    "clientId": "boris",
+    "roomTypeIds": ["living"],
+    "wishStyleId": "loft",
+    "basePayout": 120,
+    "seed": 1002
+  },
+  {
+    "id": "slice_3",
+    "clientId": "chloe",
+    "roomTypeIds": ["living"],
+    "wishStyleId": "boho",
+    "basePayout": 150,
+    "seed": 1003
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "todo": "TODO(gate): every number in this file is a placeholder; balance is decided at the slice gate (T16)",
+  "startingCoins": 0,
+  "stars": {
+    "todo": "TODO(gate)",
+    "thresholds": [0.3, 0.6, 0.9],
+    "multipliers": [0.5, 1, 1.5, 2]
+  },
+  "cleaning": {
+    "todo": "TODO(gate)",
+    "stainDoneThreshold": 0.85
+  },
+  "generator": {
+    "todo": "TODO(gate)",
+    "baseSeed": 20261025,
+    "closedStyleChance": 0.35
+  },
+  "catalog": {
+    "todo": "TODO(gate)",
+    "stylePrices": {
+      "loft": 300,
+      "boho": 450
+    },
+    "variantPrice": 60
+  }
+}

@@ -49,15 +49,17 @@ npm run pack     # production-сборка и room-flip.zip
 
 ## Команды
 
-| Команда                 | Что делает                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`           | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью            |
-| `npm run build`         | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                  |
-| `npm run build:preview` | то же, но с dev-панелью (для Cloudflare Pages)                                |
-| `npm run test`          | Vitest                                                                        |
-| `npm run lint`          | ESLint (включая границы слоёв) и Prettier `--check`                           |
-| `npm run format`        | Prettier `--write`                                                            |
-| `npm run check-size`    | падает, если стартовая загрузка в `dist/` больше 15 МБ                        |
-| `npm run check-urls`    | падает на внешних URL в `dist/`                                               |
-| `npm run pack`          | `build`, затем `room-flip.zip`; отказывается упаковывать dev-панель и gallery |
-| `npm run check`         | `lint` + `test` + `build` + `check-size` + `check-urls`                       |
+| Команда                    | Что делает                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                       |
+| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                             |
+| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                           |
+| `npm run test`             | Vitest                                                                                   |
+| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                      |
+| `npm run format`           | Prettier `--write`                                                                       |
+| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                   |
+| `npm run check-urls`       | падает на внешних URL в `dist/`                                                          |
+| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)        |
+| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`) |
+| `npm run pack`             | `build`, затем `room-flip.zip`; отказывается упаковывать dev-панель и gallery            |
+| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                  |

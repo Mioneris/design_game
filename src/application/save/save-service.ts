@@ -1,0 +1,40 @@
+import type { SaveStore } from '../../ports';
+import { migrate } from './migrations';
+import { CURRENT_SAVE_VERSION, parseSaveV1, SaveFormatError, type SaveDataV1 } from './save-data';
+
+export type LoadOutcome =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'loaded'; readonly data: SaveDataV1 }
+  /** Stored data was unreadable or from a newer build; the caller starts fresh. */
+  | { readonly kind: 'discarded'; readonly reason: string };
+
+/** Versioned persistence over the SaveStore port (T2, T3). */
+export class SaveService {
+  constructor(private readonly store: SaveStore) {}
+
+  async load(): Promise<LoadOutcome> {
+    const raw = await this.store.load();
+    if (raw === null) return { kind: 'none' };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        throw new SaveFormatError('save: expected object');
+      }
+      const migrated = migrate(parsed as Record<string, unknown>, CURRENT_SAVE_VERSION);
+      return { kind: 'loaded', data: parseSaveV1(migrated) };
+    } catch (error) {
+      if (error instanceof SaveFormatError || error instanceof SyntaxError) {
+        return { kind: 'discarded', reason: error.message };
+      }
+      throw error;
+    }
+  }
+
+  save(data: SaveDataV1): Promise<void> {
+    return this.store.save(JSON.stringify(data));
+  }
+
+  clear(): Promise<void> {
+    return this.store.clear();
+  }
+}

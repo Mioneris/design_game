@@ -1,0 +1,183 @@
+import type {
+  Client,
+  DirtKind,
+  DirtSpot,
+  Economy,
+  GameContent,
+  House,
+  ManualOrder,
+  OrderTemplate,
+  Range,
+  RoomType,
+  Style,
+  Variant,
+  VariantTier,
+} from '../domain/content';
+import {
+  assetId,
+  clientId,
+  houseId,
+  orderId,
+  roomTypeId,
+  slotId,
+  styleId,
+  templateId,
+  variantId,
+  zoneId,
+} from '../domain/ids';
+import { DomainError } from '../domain/errors';
+
+/** Shape of src/content/*.json as the files are written: plain strings, no branded ids. */
+export interface RawContent {
+  readonly styles: readonly { id: string; defaultUnlocked: boolean }[];
+  readonly rooms: readonly {
+    id: string;
+    zones: readonly { id: string; shared: boolean }[];
+    grid: { width: number; height: number };
+    dirtSpots: readonly { u: number; v: number; kinds: readonly string[] }[];
+    dirtCounts: Record<DirtKind, Range>;
+  }[];
+  readonly variants: readonly {
+    id: string;
+    styleId: string;
+    zoneId: string;
+    roomTypeId: string;
+    assetId: string;
+    tier: string;
+  }[];
+  readonly clients: readonly {
+    id: string;
+    nameKey: string;
+    portrait: { skin: string; hair: string; outfit: string };
+    favoriteStyleId: string;
+  }[];
+  readonly orderTemplates: readonly {
+    id: string;
+    roomTypeIds: readonly string[];
+    baseReward: Range;
+    weight: number;
+  }[];
+  readonly manualOrders: readonly {
+    id: string;
+    clientId: string;
+    roomTypeIds: readonly string[];
+    wishStyleId: string;
+    basePayout: number;
+    seed: number;
+  }[];
+  readonly houses: readonly {
+    id: string;
+    facadePalette: string;
+    slots: readonly { id: string; roomTypeId: string }[];
+  }[];
+  readonly economy: Omit<Economy, 'stars'> & {
+    readonly stars: { thresholds: readonly number[]; multipliers: readonly number[] };
+  };
+}
+
+/**
+ * Brands the raw JSON and indexes it. Referential integrity is checked at build time by
+ * tools/validate-content; here only duplicate ids are rejected, as they would be silently lost.
+ */
+export function buildContent(raw: RawContent): GameContent {
+  return {
+    styles: indexById(
+      raw.styles.map((s): Style => ({ id: styleId(s.id), defaultUnlocked: s.defaultUnlocked })),
+      'style',
+    ),
+    roomTypes: indexById(
+      raw.rooms.map((r): RoomType => ({
+        id: roomTypeId(r.id),
+        zones: r.zones.map((z) => ({ id: zoneId(z.id), shared: z.shared })),
+        grid: r.grid,
+        dirtSpots: r.dirtSpots.map((s): DirtSpot => ({ ...s, kinds: s.kinds as DirtKind[] })),
+        dirtCounts: r.dirtCounts,
+      })),
+      'room type',
+    ),
+    variants: indexById(
+      raw.variants.map((v): Variant => ({
+        id: variantId(v.id),
+        styleId: styleId(v.styleId),
+        zoneId: zoneId(v.zoneId),
+        roomTypeId: roomTypeId(v.roomTypeId),
+        assetId: assetId(v.assetId),
+        tier: v.tier as VariantTier,
+      })),
+      'variant',
+    ),
+    clients: indexById(
+      raw.clients.map((c): Client => ({
+        id: clientId(c.id),
+        nameKey: c.nameKey,
+        portrait: c.portrait,
+        favoriteStyleId: styleId(c.favoriteStyleId),
+      })),
+      'client',
+    ),
+    templates: raw.orderTemplates.map((t): OrderTemplate => ({
+      id: templateId(t.id),
+      roomTypeIds: t.roomTypeIds.map(roomTypeId),
+      baseReward: t.baseReward,
+      weight: t.weight,
+    })),
+    manualOrders: raw.manualOrders.map((o): ManualOrder => ({
+      id: orderId(o.id),
+      clientId: clientId(o.clientId),
+      roomTypeIds: o.roomTypeIds.map(roomTypeId),
+      wishStyleId: styleId(o.wishStyleId),
+      basePayout: o.basePayout,
+      seed: o.seed,
+    })),
+    houses: checkUnique(
+      raw.houses.map((h): House => ({
+        id: houseId(h.id),
+        facadePalette: h.facadePalette,
+        slots: h.slots.map((s) => ({ id: slotId(s.id), roomTypeId: roomTypeId(s.roomTypeId) })),
+      })),
+      'house',
+    ),
+    economy: buildEconomy(raw.economy),
+  };
+}
+
+function buildEconomy(raw: RawContent['economy']): Economy {
+  const { thresholds, multipliers } = raw.stars;
+  const [t1, t2, t3] = thresholds;
+  const [m0, m1, m2, m3] = multipliers;
+  if (
+    thresholds.length !== 3 ||
+    multipliers.length !== 4 ||
+    t1 === undefined ||
+    t2 === undefined ||
+    t3 === undefined ||
+    m0 === undefined ||
+    m1 === undefined ||
+    m2 === undefined ||
+    m3 === undefined
+  ) {
+    throw new DomainError(
+      'INVALID_ARGUMENT',
+      'economy.stars: expected 3 thresholds, 4 multipliers',
+    );
+  }
+  return { ...raw, stars: { thresholds: [t1, t2, t3], multipliers: [m0, m1, m2, m3] } };
+}
+
+function checkUnique<T extends { id: string }>(items: T[], label: string): T[] {
+  indexById(items, label);
+  return items;
+}
+
+function indexById<T extends { id: K }, K extends string>(
+  items: readonly T[],
+  label: string,
+): Map<K, T> {
+  const map = new Map<K, T>();
+  for (const item of items) {
+    if (map.has(item.id))
+      throw new DomainError('INVALID_ARGUMENT', `Duplicate ${label} id ${item.id}`);
+    map.set(item.id, item);
+  }
+  return map;
+}

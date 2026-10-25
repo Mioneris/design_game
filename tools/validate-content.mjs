@@ -1,0 +1,364 @@
+// T4: validates src/content/*.json — shapes (zod, tools only) and cross-file references.
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import * as z from 'zod';
+
+const CONTENT_DIR = 'src/content';
+const ID = z.string().regex(/^[a-z][a-z0-9_]*$/, 'lowercase snake_case id');
+const SLASH_ID = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*(\/[a-z][a-z0-9_]*)*$/, 'id like room/zone_style');
+const UINT32 = z.number().int().min(0).max(0xffffffff);
+const TODO = z.string().optional();
+const range = z.strictObject({ min: z.number().int().min(0), max: z.number().int().min(0) });
+
+const schemas = {
+  styles: z.array(z.strictObject({ id: ID, defaultUnlocked: z.boolean() })),
+  rooms: z.array(
+    z.strictObject({
+      id: ID,
+      zones: z.array(z.strictObject({ id: ID, shared: z.boolean() })).min(1),
+      grid: z.strictObject({ width: z.number().int().min(1), height: z.number().int().min(1) }),
+      dirtSpots: z.array(
+        z.strictObject({
+          u: z.number().int().min(0),
+          v: z.number().int().min(0),
+          kinds: z.array(z.enum(['trash', 'stain'])).min(1),
+        }),
+      ),
+      dirtCounts: z.strictObject({ trash: range, stain: range }),
+    }),
+  ),
+  variants: z.array(
+    z.strictObject({
+      id: SLASH_ID,
+      styleId: ID,
+      zoneId: ID,
+      roomTypeId: ID,
+      assetId: SLASH_ID,
+      tier: z.enum(['standard', 'premium']),
+    }),
+  ),
+  clients: z.array(
+    z.strictObject({
+      id: ID,
+      nameKey: z.string().min(1),
+      portrait: z.strictObject({ skin: ID, hair: ID, outfit: ID }),
+      favoriteStyleId: ID,
+    }),
+  ),
+  orderTemplates: z.array(
+    z.strictObject({
+      id: ID,
+      roomTypeIds: z.array(ID).min(1).max(2),
+      baseReward: range,
+      weight: z.number().positive(),
+    }),
+  ),
+  manualOrders: z.array(
+    z.strictObject({
+      id: ID,
+      clientId: ID,
+      roomTypeIds: z.array(ID).min(1).max(2),
+      wishStyleId: ID,
+      basePayout: z.number().int().min(1),
+      seed: UINT32,
+    }),
+  ),
+  houses: z
+    .array(
+      z.strictObject({
+        id: ID,
+        facadePalette: ID,
+        slots: z.array(z.strictObject({ id: SLASH_ID, roomTypeId: ID })).min(1),
+      }),
+    )
+    .min(1),
+  economy: z.strictObject({
+    todo: TODO,
+    startingCoins: z.number().int().min(0),
+    stars: z.strictObject({
+      todo: TODO,
+      thresholds: z.tuple([z.number(), z.number(), z.number()]),
+      multipliers: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    }),
+    cleaning: z.strictObject({ todo: TODO, stainDoneThreshold: z.number().gt(0).max(1) }),
+    generator: z.strictObject({
+      todo: TODO,
+      baseSeed: UINT32,
+      closedStyleChance: z.number().min(0).max(1),
+    }),
+    catalog: z.strictObject({
+      todo: TODO,
+      stylePrices: z.record(z.string(), z.number().int().min(1)),
+      variantPrice: z.number().int().min(1),
+    }),
+  }),
+  i18n: z.record(z.string(), z.string()),
+};
+
+const FILES = {
+  styles: 'styles.json',
+  rooms: 'rooms.json',
+  variants: 'variants.json',
+  clients: 'clients.json',
+  orderTemplates: 'order-templates.json',
+  manualOrders: 'orders.manual.json',
+  houses: 'houses.json',
+  economy: 'economy.json',
+  'i18n.en': 'i18n/en.json',
+  'i18n.ru': 'i18n/ru.json',
+};
+
+/** Reads and validates every content file. Returns { errors, content } — empty errors means valid. */
+export function validateContent(dir = CONTENT_DIR) {
+  const errors = [];
+  const content = {};
+  for (const [key, file] of Object.entries(FILES)) {
+    let json;
+    try {
+      json = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    } catch (error) {
+      errors.push(`${file}: ${error.message}`);
+      continue;
+    }
+    const schema = schemas[key.startsWith('i18n') ? 'i18n' : key];
+    const parsed = schema.safeParse(json);
+    if (parsed.success) content[key] = parsed.data;
+    else {
+      for (const issue of parsed.error.issues) {
+        errors.push(`${file}: ${issue.path.join('.') || '(root)'}: ${issue.message}`);
+      }
+    }
+  }
+  if (errors.length === 0) errors.push(...crossChecks(content));
+  return { errors, content };
+}
+
+function duplicates(ids) {
+  return ids.filter((id, i) => ids.indexOf(id) !== i);
+}
+
+function crossChecks(c) {
+  const errors = [];
+  const err = (message) => errors.push(message);
+  const uniq = (file, label, ids) => {
+    for (const id of new Set(duplicates(ids))) err(`${file}: duplicate ${label} id "${id}"`);
+  };
+
+  const styleIds = new Set(c.styles.map((s) => s.id));
+  const roomIds = new Set(c.rooms.map((r) => r.id));
+  const clientIds = new Set(c.clients.map((x) => x.id));
+  const roomsById = new Map(c.rooms.map((r) => [r.id, r]));
+
+  uniq(
+    'styles.json',
+    'style',
+    c.styles.map((s) => s.id),
+  );
+  uniq(
+    'rooms.json',
+    'room',
+    c.rooms.map((r) => r.id),
+  );
+  uniq(
+    'variants.json',
+    'variant',
+    c.variants.map((v) => v.id),
+  );
+  uniq(
+    'variants.json',
+    'asset',
+    c.variants.map((v) => v.assetId),
+  );
+  uniq(
+    'clients.json',
+    'client',
+    c.clients.map((x) => x.id),
+  );
+  uniq(
+    'order-templates.json',
+    'template',
+    c.orderTemplates.map((t) => t.id),
+  );
+  uniq(
+    'orders.manual.json',
+    'order',
+    c.manualOrders.map((o) => o.id),
+  );
+  uniq(
+    'houses.json',
+    'house',
+    c.houses.map((h) => h.id),
+  );
+  uniq(
+    'houses.json',
+    'slot',
+    c.houses.flatMap((h) => h.slots.map((s) => s.id)),
+  );
+
+  if (!c.styles.some((s) => s.defaultUnlocked))
+    err('styles.json: no style is unlocked from the start');
+
+  // Rooms: zones, dirt layout capacity.
+  for (const room of c.rooms) {
+    uniq(
+      'rooms.json',
+      `zone of ${room.id}`,
+      room.zones.map((z) => z.id),
+    );
+    for (const kind of ['trash', 'stain']) {
+      const { min, max } = room.dirtCounts[kind];
+      if (min > max) err(`rooms.json: ${room.id}.dirtCounts.${kind}: min > max`);
+      const capacity = room.dirtSpots.filter((s) => s.kinds.includes(kind)).length;
+      if (capacity < max)
+        err(`rooms.json: ${room.id}: ${capacity} ${kind} spots, up to ${max} needed`);
+    }
+    const need = room.dirtCounts.trash.max + room.dirtCounts.stain.max;
+    if (room.dirtSpots.length < need)
+      err(`rooms.json: ${room.id}: ${room.dirtSpots.length} spots, up to ${need} needed`);
+    uniq(
+      'rooms.json',
+      `dirt spot of ${room.id}`,
+      room.dirtSpots.map((s) => `${s.u},${s.v}`),
+    );
+    for (const s of room.dirtSpots) {
+      if (s.u >= room.grid.width || s.v >= room.grid.height)
+        err(`rooms.json: ${room.id}: spot ${s.u},${s.v} is outside the grid`);
+    }
+  }
+
+  // Variants: references, id convention, one standard variant per (room, zone, style).
+  const standard = new Map();
+  for (const v of c.variants) {
+    const room = roomsById.get(v.roomTypeId);
+    if (!styleIds.has(v.styleId)) err(`variants.json: ${v.id}: unknown style "${v.styleId}"`);
+    if (!room) err(`variants.json: ${v.id}: unknown room "${v.roomTypeId}"`);
+    else if (!room.zones.some((z) => z.id === v.zoneId))
+      err(`variants.json: ${v.id}: zone "${v.zoneId}" is not in ${v.roomTypeId}`);
+    const expected = `${v.roomTypeId}/${v.zoneId}_${v.styleId}${v.tier === 'premium' ? '_premium' : ''}`;
+    if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
+    if (v.assetId !== v.id)
+      err(`variants.json: ${v.id}: assetId must equal id until F2 names the SVGs`);
+    if (v.tier === 'standard') {
+      const key = `${v.roomTypeId}/${v.zoneId}/${v.styleId}`;
+      standard.set(key, (standard.get(key) ?? 0) + 1);
+    }
+  }
+  for (const room of c.rooms) {
+    for (const zone of room.zones) {
+      for (const style of styleIds) {
+        const n = standard.get(`${room.id}/${zone.id}/${style}`) ?? 0;
+        if (n !== 1)
+          err(
+            `variants.json: ${room.id}/${zone.id} has ${n} standard variants of style "${style}", expected 1`,
+          );
+      }
+      if (
+        !c.variants.some(
+          (v) => v.roomTypeId === room.id && v.zoneId === zone.id && v.tier === 'premium',
+        )
+      ) {
+        err(`variants.json: ${room.id}/${zone.id} has no premium variant for the tray`);
+      }
+    }
+  }
+
+  // Clients, templates, manual orders, houses.
+  for (const x of c.clients) {
+    if (!styleIds.has(x.favoriteStyleId))
+      err(`clients.json: ${x.id}: unknown style "${x.favoriteStyleId}"`);
+  }
+  for (const t of c.orderTemplates) {
+    if (t.baseReward.min > t.baseReward.max)
+      err(`order-templates.json: ${t.id}: baseReward min > max`);
+    for (const r of t.roomTypeIds)
+      if (!roomIds.has(r)) err(`order-templates.json: ${t.id}: unknown room "${r}"`);
+    if (
+      !c.houses.some((h) =>
+        fits(
+          t.roomTypeIds,
+          h.slots.map((s) => s.roomTypeId),
+        ),
+      )
+    ) {
+      err(`order-templates.json: ${t.id}: no house has the rooms this template needs`);
+    }
+  }
+  const usedRooms = new Set(c.houses.flatMap((h) => h.slots.map((s) => s.roomTypeId)));
+  for (const room of usedRooms) {
+    if (!c.orderTemplates.some((t) => t.roomTypeIds.length === 1 && t.roomTypeIds[0] === room)) {
+      err(
+        `order-templates.json: no single-room template for "${room}"; a house could stall on its last room`,
+      );
+    }
+  }
+  for (const o of c.manualOrders) {
+    if (!clientIds.has(o.clientId))
+      err(`orders.manual.json: ${o.id}: unknown client "${o.clientId}"`);
+    if (!styleIds.has(o.wishStyleId))
+      err(`orders.manual.json: ${o.id}: unknown style "${o.wishStyleId}"`);
+    for (const r of o.roomTypeIds)
+      if (!roomIds.has(r)) err(`orders.manual.json: ${o.id}: unknown room "${r}"`);
+  }
+  for (const h of c.houses) {
+    for (const s of h.slots)
+      if (!roomIds.has(s.roomTypeId)) err(`houses.json: ${s.id}: unknown room "${s.roomTypeId}"`);
+  }
+
+  // Economy.
+  const { stars, catalog, generator } = c.economy;
+  const [t1, t2, t3] = stars.thresholds;
+  if (!(0 < t1 && t1 < t2 && t2 < t3 && t3 <= 1))
+    err('economy.json: stars.thresholds must be ascending within (0, 1]');
+  if (stars.multipliers.some((m) => !(m > 0)))
+    err('economy.json: stars.multipliers must all be above 0 (any result pays)');
+  if (stars.multipliers.some((m, i, all) => i > 0 && m < all[i - 1]))
+    err('economy.json: stars.multipliers must not decrease');
+  for (const id of Object.keys(catalog.stylePrices)) {
+    if (!styleIds.has(id)) err(`economy.json: catalog.stylePrices: unknown style "${id}"`);
+  }
+  for (const s of c.styles) {
+    if (!s.defaultUnlocked && catalog.stylePrices[s.id] === undefined)
+      err(`economy.json: closed style "${s.id}" has no price`);
+  }
+  if (generator.closedStyleChance > 0 && c.styles.every((s) => s.defaultUnlocked)) {
+    err('economy.json: closedStyleChance is set but every style is unlocked');
+  }
+
+  // i18n: both languages carry the same keys, and every key the content points at exists.
+  const en = Object.keys(c['i18n.en']);
+  const ru = new Set(Object.keys(c['i18n.ru']));
+  for (const key of en) if (!ru.has(key)) err(`i18n/ru.json: missing key "${key}"`);
+  for (const key of ru) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
+  const needKeys = [
+    ...c.styles.map((s) => `style.${s.id}`),
+    ...c.rooms.map((r) => `room.${r.id}`),
+    ...c.rooms.flatMap((r) => r.zones.map((z) => `zone.${z.id}`)),
+    ...c.clients.map((x) => x.nameKey),
+  ];
+  for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
+  return errors;
+}
+
+/** True when every wanted room type has its own slot among the available ones. */
+function fits(wanted, available) {
+  const free = [...available];
+  for (const type of wanted) {
+    const i = free.indexOf(type);
+    if (i < 0) return false;
+    free.splice(i, 1);
+  }
+  return true;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const { errors } = validateContent();
+  if (errors.length > 0) {
+    for (const message of errors) console.error(`FAIL: ${message}`);
+    console.error(`\n${errors.length} content error(s)`);
+    process.exit(1);
+  }
+  console.log('content OK');
+}

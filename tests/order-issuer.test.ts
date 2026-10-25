@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { Catalog } from '../src/domain/catalog';
+import { issueOrder } from '../src/domain/order-issuer';
+import { Street } from '../src/domain/street';
+import { S, SL, testContent } from './helpers/content';
+
+function ctx(patch?: Parameters<typeof testContent>[0]) {
+  const content = testContent(patch);
+  return { content, catalog: Catalog.initial(content), street: Street.initial(content) };
+}
+
+describe('issueOrder: manual first, then the generator (T5)', () => {
+  it('hands out the hand-written order at its index, bound to the open house', () => {
+    const order = issueOrder(0, ctx())!;
+    expect(order).toMatchObject({
+      id: 'm1',
+      clientId: 'bob',
+      wishStyleId: 'b',
+      basePayout: 100,
+      seed: 11,
+    });
+    expect(order.rooms.map((r) => r.id)).toEqual(['h1/r1']);
+  });
+
+  it('the manual order for a closed style carries the trial', () => {
+    expect(issueOrder(0, ctx())!.trialStyleId).toBe('b');
+  });
+
+  it('generates later orders, and the same index always gives the same order', () => {
+    const c = ctx();
+    const a = issueOrder(5, c)!;
+    expect(a.id).toBe('gen_5');
+    expect(issueOrder(5, c)).toEqual(a);
+    const ids = new Set([1, 2, 3, 4, 6, 7, 8].map((i) => JSON.stringify(issueOrder(i, c))));
+    expect(ids.size).toBeGreaterThan(1);
+  });
+
+  it('a different base seed changes the generated orders', () => {
+    const a = issueOrder(3, ctx())!;
+    const b = issueOrder(
+      3,
+      ctx((raw) => void (raw.economy.generator.baseSeed = 43)),
+    )!;
+    expect(JSON.stringify(a)).not.toBe(JSON.stringify(b));
+  });
+
+  it('the wished style is the client favorite, and the order fits the template range', () => {
+    const c = ctx();
+    for (let i = 1; i < 40; i++) {
+      const order = issueOrder(i, c)!;
+      expect(order.wishStyleId).toBe(c.content.clients.get(order.clientId)!.favoriteStyleId);
+      const reward =
+        order.rooms.length === 2
+          ? [300, 400]
+          : order.rooms[0]!.roomTypeId === 'r2'
+            ? [50, 60]
+            : [100, 200];
+      expect(order.basePayout).toBeGreaterThanOrEqual(reward[0]!);
+      expect(order.basePayout).toBeLessThanOrEqual(reward[1]!);
+    }
+  });
+
+  it('uses the two-room template while the house has two rooms, single rooms afterwards', () => {
+    const c = ctx();
+    const sizes = new Set(Array.from({ length: 30 }, (_, i) => issueOrder(i + 1, c)!.rooms.length));
+    expect(sizes).toEqual(new Set([1, 2]));
+    c.street.completeSlots([SL('h1/r1'), SL('h1/r2')]);
+    for (let i = 1; i < 30; i++) expect(issueOrder(i, c)!.rooms).toHaveLength(1);
+  });
+
+  it('closedStyleChance 0 only asks for unlocked styles, 1 only for closed ones', () => {
+    const open = ctx((raw) => void (raw.economy.generator.closedStyleChance = 0));
+    const closed = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
+    for (let i = 1; i < 30; i++) {
+      expect(issueOrder(i, open)!.wishStyleId).toBe('a');
+      expect(issueOrder(i, open)!.trialStyleId).toBeNull();
+      expect(['b', 'c']).toContain(issueOrder(i, closed)!.wishStyleId);
+    }
+  });
+
+  it('gives a trial only while it is unspent', () => {
+    const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
+    const before = issueOrder(7, c)!;
+    expect(before.trialStyleId).toBe(before.wishStyleId);
+    c.catalog.consumeTrial(before.wishStyleId);
+    expect(issueOrder(7, c)!.trialStyleId).toBeNull();
+  });
+
+  it('falls back to the other pool when the wanted one is empty', () => {
+    const c = ctx((raw) => void (raw.economy.generator.closedStyleChance = 1));
+    c.catalog.unlockStyle(S('b'), 100);
+    c.catalog.unlockStyle(S('c'), 200);
+    expect(issueOrder(9, c)).not.toBeNull();
+  });
+
+  it('skips a manual order that no longer fits the open house and generates instead', () => {
+    const c = ctx();
+    c.street.completeSlots([SL('h1/r1')]);
+    // Only r2 is left in h1, so the r1 manual order cannot be placed.
+    const order = issueOrder(0, c)!;
+    expect(order.id).toBe('gen_0');
+    expect(order.rooms.map((r) => r.id)).toEqual(['h1/r2']);
+  });
+
+  it('returns null when no template can cover what is left', () => {
+    const c = ctx((raw) => void raw.orderTemplates.pop());
+    c.street.completeSlots([SL('h1/r1')]);
+    expect(issueOrder(0, c)).toBeNull();
+  });
+
+  it('returns null when the street is finished', () => {
+    const c = ctx();
+    c.street.completeSlots([SL('h1/r1'), SL('h1/r2')]);
+    c.street.completeSlots([SL('h2/r1')]);
+    expect(issueOrder(0, c)).toBeNull();
+  });
+});

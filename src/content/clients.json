@@ -1,0 +1,62 @@
+[
+  {
+    "id": "anna",
+    "nameKey": "client.anna.name",
+    "portrait": {
+      "skin": "skin_1",
+      "hair": "hair_2",
+      "outfit": "outfit_1"
+    },
+    "favoriteStyleId": "scandi"
+  },
+  {
+    "id": "boris",
+    "nameKey": "client.boris.name",
+    "portrait": {
+      "skin": "skin_2",
+      "hair": "hair_1",
+      "outfit": "outfit_2"
+    },
+    "favoriteStyleId": "loft"
+  },
+  {
+    "id": "chloe",
+    "nameKey": "client.chloe.name",
+    "portrait": {
+      "skin": "skin_3",
+      "hair": "hair_3",
+      "outfit": "outfit_3"
+    },
+    "favoriteStyleId": "boho"
+  },
+  {
+    "id": "dmitri",
+    "nameKey": "client.dmitri.name",
+    "portrait": {
+      "skin": "skin_2",
+      "hair": "hair_4",
+      "outfit": "outfit_1"
+    },
+    "favoriteStyleId": "scandi"
+  },
+  {
+    "id": "elena",
+    "nameKey": "client.elena.name",
+    "portrait": {
+      "skin": "skin_1",
+      "hair": "hair_2",
+      "outfit": "outfit_3"
+    },
+    "favoriteStyleId": "loft"
+  },
+  {
+    "id": "farid",
+    "nameKey": "client.farid.name",
+    "portrait": {
+      "skin": "skin_3",
+      "hair": "hair_1",
+      "outfit": "outfit_2"
+    },
+    "favoriteStyleId": "boho"
+  }
+]

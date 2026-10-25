@@ -1,0 +1,202 @@
+[
+  {
+    "id": "house_01",
+    "facadePalette": "brick",
+    "slots": [
+      {
+        "id": "house_01/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_02",
+    "facadePalette": "sand",
+    "slots": [
+      {
+        "id": "house_02/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_03",
+    "facadePalette": "mint",
+    "slots": [
+      {
+        "id": "house_03/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_04",
+    "facadePalette": "sky",
+    "slots": [
+      {
+        "id": "house_04/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_05",
+    "facadePalette": "brick",
+    "slots": [
+      {
+        "id": "house_05/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_06",
+    "facadePalette": "sand",
+    "slots": [
+      {
+        "id": "house_06/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_07",
+    "facadePalette": "mint",
+    "slots": [
+      {
+        "id": "house_07/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_08",
+    "facadePalette": "sky",
+    "slots": [
+      {
+        "id": "house_08/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_09",
+    "facadePalette": "brick",
+    "slots": [
+      {
+        "id": "house_09/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_10",
+    "facadePalette": "sand",
+    "slots": [
+      {
+        "id": "house_10/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_11",
+    "facadePalette": "mint",
+    "slots": [
+      {
+        "id": "house_11/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_12",
+    "facadePalette": "sky",
+    "slots": [
+      {
+        "id": "house_12/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_13",
+    "facadePalette": "brick",
+    "slots": [
+      {
+        "id": "house_13/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_14",
+    "facadePalette": "sand",
+    "slots": [
+      {
+        "id": "house_14/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_15",
+    "facadePalette": "mint",
+    "slots": [
+      {
+        "id": "house_15/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_16",
+    "facadePalette": "sky",
+    "slots": [
+      {
+        "id": "house_16/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_17",
+    "facadePalette": "brick",
+    "slots": [
+      {
+        "id": "house_17/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_18",
+    "facadePalette": "sand",
+    "slots": [
+      {
+        "id": "house_18/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_19",
+    "facadePalette": "mint",
+    "slots": [
+      {
+        "id": "house_19/living",
+        "roomTypeId": "living"
+      }
+    ]
+  },
+  {
+    "id": "house_20",
+    "facadePalette": "sky",
+    "slots": [
+      {
+        "id": "house_20/living",
+        "roomTypeId": "living"
+      }
+    ]
+  }
+]

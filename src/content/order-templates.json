@@ -1,0 +1,11 @@
+[
+  {
+    "id": "single_living",
+    "roomTypeIds": ["living"],
+    "baseReward": {
+      "min": 80,
+      "max": 140
+    },
+    "weight": 1
+  }
+]

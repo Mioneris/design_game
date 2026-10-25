@@ -1,0 +1,226 @@
+[
+  {
+    "id": "living/floor_scandi",
+    "styleId": "scandi",
+    "zoneId": "floor",
+    "roomTypeId": "living",
+    "assetId": "living/floor_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/floor_loft",
+    "styleId": "loft",
+    "zoneId": "floor",
+    "roomTypeId": "living",
+    "assetId": "living/floor_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/floor_boho",
+    "styleId": "boho",
+    "zoneId": "floor",
+    "roomTypeId": "living",
+    "assetId": "living/floor_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/floor_scandi_premium",
+    "styleId": "scandi",
+    "zoneId": "floor",
+    "roomTypeId": "living",
+    "assetId": "living/floor_scandi_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/walls_scandi",
+    "styleId": "scandi",
+    "zoneId": "walls",
+    "roomTypeId": "living",
+    "assetId": "living/walls_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/walls_loft",
+    "styleId": "loft",
+    "zoneId": "walls",
+    "roomTypeId": "living",
+    "assetId": "living/walls_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/walls_boho",
+    "styleId": "boho",
+    "zoneId": "walls",
+    "roomTypeId": "living",
+    "assetId": "living/walls_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/walls_loft_premium",
+    "styleId": "loft",
+    "zoneId": "walls",
+    "roomTypeId": "living",
+    "assetId": "living/walls_loft_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/sofa_scandi",
+    "styleId": "scandi",
+    "zoneId": "sofa",
+    "roomTypeId": "living",
+    "assetId": "living/sofa_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/sofa_loft",
+    "styleId": "loft",
+    "zoneId": "sofa",
+    "roomTypeId": "living",
+    "assetId": "living/sofa_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/sofa_boho",
+    "styleId": "boho",
+    "zoneId": "sofa",
+    "roomTypeId": "living",
+    "assetId": "living/sofa_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/sofa_boho_premium",
+    "styleId": "boho",
+    "zoneId": "sofa",
+    "roomTypeId": "living",
+    "assetId": "living/sofa_boho_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/rug_scandi",
+    "styleId": "scandi",
+    "zoneId": "rug",
+    "roomTypeId": "living",
+    "assetId": "living/rug_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/rug_loft",
+    "styleId": "loft",
+    "zoneId": "rug",
+    "roomTypeId": "living",
+    "assetId": "living/rug_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/rug_boho",
+    "styleId": "boho",
+    "zoneId": "rug",
+    "roomTypeId": "living",
+    "assetId": "living/rug_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/rug_scandi_premium",
+    "styleId": "scandi",
+    "zoneId": "rug",
+    "roomTypeId": "living",
+    "assetId": "living/rug_scandi_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/curtains_scandi",
+    "styleId": "scandi",
+    "zoneId": "curtains",
+    "roomTypeId": "living",
+    "assetId": "living/curtains_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/curtains_loft",
+    "styleId": "loft",
+    "zoneId": "curtains",
+    "roomTypeId": "living",
+    "assetId": "living/curtains_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/curtains_boho",
+    "styleId": "boho",
+    "zoneId": "curtains",
+    "roomTypeId": "living",
+    "assetId": "living/curtains_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/curtains_loft_premium",
+    "styleId": "loft",
+    "zoneId": "curtains",
+    "roomTypeId": "living",
+    "assetId": "living/curtains_loft_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/light_scandi",
+    "styleId": "scandi",
+    "zoneId": "light",
+    "roomTypeId": "living",
+    "assetId": "living/light_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/light_loft",
+    "styleId": "loft",
+    "zoneId": "light",
+    "roomTypeId": "living",
+    "assetId": "living/light_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/light_boho",
+    "styleId": "boho",
+    "zoneId": "light",
+    "roomTypeId": "living",
+    "assetId": "living/light_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/light_boho_premium",
+    "styleId": "boho",
+    "zoneId": "light",
+    "roomTypeId": "living",
+    "assetId": "living/light_boho_premium",
+    "tier": "premium"
+  },
+  {
+    "id": "living/plants_scandi",
+    "styleId": "scandi",
+    "zoneId": "plants",
+    "roomTypeId": "living",
+    "assetId": "living/plants_scandi",
+    "tier": "standard"
+  },
+  {
+    "id": "living/plants_loft",
+    "styleId": "loft",
+    "zoneId": "plants",
+    "roomTypeId": "living",
+    "assetId": "living/plants_loft",
+    "tier": "standard"
+  },
+  {
+    "id": "living/plants_boho",
+    "styleId": "boho",
+    "zoneId": "plants",
+    "roomTypeId": "living",
+    "assetId": "living/plants_boho",
+    "tier": "standard"
+  },
+  {
+    "id": "living/plants_scandi_premium",
+    "styleId": "scandi",
+    "zoneId": "plants",
+    "roomTypeId": "living",
+    "assetId": "living/plants_scandi_premium",
+    "tier": "premium"
+  }
+]

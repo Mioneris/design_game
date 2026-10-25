@@ -1,0 +1,22 @@
+export type DomainErrorCode =
+  | 'INVALID_ARGUMENT'
+  | 'UNKNOWN_REF'
+  | 'INSUFFICIENT_FUNDS'
+  | 'ALREADY_UNLOCKED'
+  | 'NOT_FOR_SALE'
+  | 'ROOM_NOT_CLEANED'
+  | 'VARIANT_LOCKED'
+  | 'VARIANT_MISPLACED'
+  | 'ORDER_NOT_READY'
+  | 'ORDER_FINISHED'
+  | 'HOUSE_NOT_OPEN';
+
+export class DomainError extends Error {
+  constructor(
+    readonly code: DomainErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DomainError';
+  }
+}

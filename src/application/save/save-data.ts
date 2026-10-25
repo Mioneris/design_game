@@ -1,0 +1,167 @@
+import type { CatalogSnapshot } from '../../domain/catalog';
+import type { CleaningTaskSnapshot } from '../../domain/cleaning';
+import {
+  clientId,
+  orderId,
+  roomTypeId,
+  slotId,
+  styleId,
+  variantId,
+  zoneId,
+  type VariantId,
+  type ZoneId,
+} from '../../domain/ids';
+import type { Order } from '../../domain/order';
+import type { OrderSessionSnapshot } from '../../domain/order-session';
+import type { RoomStateSnapshot } from '../../domain/room-state';
+import type { StreetSnapshot } from '../../domain/street';
+import type { WalletSnapshot } from '../../domain/wallet';
+
+export const CURRENT_SAVE_VERSION = 1;
+
+/** Save format v1 (T3). Any change to this shape needs a new version and a migration. */
+export interface SaveDataV1 {
+  readonly version: 1;
+  readonly wallet: WalletSnapshot;
+  readonly catalog: CatalogSnapshot;
+  readonly street: StreetSnapshot;
+  /** Orders finished so far; also the index of the next order handed out. */
+  readonly ordersCompleted: number;
+  readonly activeOrder: OrderSessionSnapshot | null;
+}
+
+export class SaveFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SaveFormatError';
+  }
+}
+
+type Json = Record<string, unknown>;
+
+function record(value: unknown, path: string): Json {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new SaveFormatError(`${path}: expected object`);
+  }
+  return value as Json;
+}
+
+function text(value: unknown, path: string): string {
+  if (typeof value !== 'string') throw new SaveFormatError(`${path}: expected string`);
+  return value;
+}
+
+function count(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new SaveFormatError(`${path}: expected non-negative integer`);
+  }
+  return value;
+}
+
+function unit(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !(value >= 0 && value <= 1)) {
+    throw new SaveFormatError(`${path}: expected number in [0, 1]`);
+  }
+  return value;
+}
+
+function list(value: unknown, path: string): unknown[] {
+  if (!Array.isArray(value)) throw new SaveFormatError(`${path}: expected array`);
+  return value;
+}
+
+function texts<T>(value: unknown, path: string, brand: (raw: string) => T): T[] {
+  return list(value, path).map((item, i) => brand(text(item, `${path}[${i}]`)));
+}
+
+function parseTask(value: unknown, path: string): CleaningTaskSnapshot {
+  const t = record(value, path);
+  const kind = text(t['kind'], `${path}.kind`);
+  if (kind !== 'trash' && kind !== 'stain') throw new SaveFormatError(`${path}.kind: ${kind}`);
+  if (typeof t['done'] !== 'boolean') throw new SaveFormatError(`${path}.done: expected boolean`);
+  return {
+    id: text(t['id'], `${path}.id`),
+    kind,
+    u: count(t['u'], `${path}.u`),
+    v: count(t['v'], `${path}.v`),
+    completeAt: unit(t['completeAt'], `${path}.completeAt`),
+    progress: unit(t['progress'], `${path}.progress`),
+    done: t['done'],
+  };
+}
+
+function parseRoom(value: unknown, path: string): RoomStateSnapshot {
+  const r = record(value, path);
+  return {
+    slotId: slotId(text(r['slotId'], `${path}.slotId`)),
+    tasks: list(r['tasks'], `${path}.tasks`).map((t, i) => parseTask(t, `${path}.tasks[${i}]`)),
+    selections: list(r['selections'], `${path}.selections`).map((pair, i) => {
+      const [zone, variant] = list(pair, `${path}.selections[${i}]`);
+      return [
+        zoneId(text(zone, `${path}.selections[${i}][0]`)),
+        variantId(text(variant, `${path}.selections[${i}][1]`)),
+      ] as readonly [ZoneId, VariantId];
+    }),
+  };
+}
+
+function parseOrder(value: unknown, path: string): Order {
+  const o = record(value, path);
+  const trial = o['trialStyleId'];
+  return {
+    id: orderId(text(o['id'], `${path}.id`)),
+    clientId: clientId(text(o['clientId'], `${path}.clientId`)),
+    rooms: list(o['rooms'], `${path}.rooms`).map((slot, i) => {
+      const s = record(slot, `${path}.rooms[${i}]`);
+      return {
+        id: slotId(text(s['id'], `${path}.rooms[${i}].id`)),
+        roomTypeId: roomTypeId(text(s['roomTypeId'], `${path}.rooms[${i}].roomTypeId`)),
+      };
+    }),
+    wishStyleId: styleId(text(o['wishStyleId'], `${path}.wishStyleId`)),
+    basePayout: count(o['basePayout'], `${path}.basePayout`),
+    trialStyleId: trial === null ? null : styleId(text(trial, `${path}.trialStyleId`)),
+    seed: count(o['seed'], `${path}.seed`),
+  };
+}
+
+/** Validates data that already went through migrations; the cast is earned by the checks. */
+export function parseSaveV1(value: unknown): SaveDataV1 {
+  const data = record(value, 'save');
+  if (data['version'] !== 1) throw new SaveFormatError('save.version: expected 1');
+  const catalog = record(data['catalog'], 'save.catalog');
+  const active = data['activeOrder'];
+  let activeOrder: OrderSessionSnapshot | null = null;
+  if (active !== null && active !== undefined) {
+    const a = record(active, 'save.activeOrder');
+    activeOrder = {
+      order: parseOrder(a['order'], 'save.activeOrder.order'),
+      rooms: list(a['rooms'], 'save.activeOrder.rooms').map((r, i) =>
+        parseRoom(r, `save.activeOrder.rooms[${i}]`),
+      ),
+      premiumGrants: texts(a['premiumGrants'], 'save.activeOrder.premiumGrants', variantId),
+    };
+  }
+  return {
+    version: 1,
+    wallet: { coins: count(record(data['wallet'], 'save.wallet')['coins'], 'save.wallet.coins') },
+    catalog: {
+      unlockedStyles: texts(catalog['unlockedStyles'], 'save.catalog.unlockedStyles', styleId),
+      unlockedVariants: texts(
+        catalog['unlockedVariants'],
+        'save.catalog.unlockedVariants',
+        variantId,
+      ),
+      usedTrials: texts(catalog['usedTrials'], 'save.catalog.usedTrials', styleId),
+    },
+    street: {
+      completedSlots: texts(
+        record(data['street'], 'save.street')['completedSlots'],
+        'save.street.completedSlots',
+        slotId,
+      ),
+    },
+    ordersCompleted: count(data['ordersCompleted'], 'save.ordersCompleted'),
+    activeOrder,
+  };
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "scandi",
+    "defaultUnlocked": true
+  },
+  {
+    "id": "loft",
+    "defaultUnlocked": false
+  },
+  {
+    "id": "boho",
+    "defaultUnlocked": false
+  }
+]

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "living",
+    "zones": [
+      {
+        "id": "floor",
+        "shared": true
+      },
+      {
+        "id": "walls",
+        "shared": true
+      },
+      {
+        "id": "sofa",
+        "shared": false
+      },
+      {
+        "id": "rug",
+        "shared": false
+      },
+      {
+        "id": "curtains",
+        "shared": true
+      },
+      {
+        "id": "light",
+        "shared": true
+      },
+      {
+        "id": "plants",
+        "shared": true
+      }
+    ],
+    "grid": {
+      "width": 8,
+      "height": 8
+    },
+    "dirtSpots": [
+      {
+        "u": 1,
+        "v": 1,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 2,
+        "v": 5,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 3,
+        "v": 2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4,
+        "v": 4,
+        "kinds": ["stain"]
+      },
+      {
+        "u": 5,
+        "v": 1,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 5,
+        "v": 6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 6,
+        "v": 3,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 2,
+        "v": 3,
+        "kinds": ["stain"]
+      },
+      {
+        "u": 6,
+        "v": 6,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 4,
+        "v": 7,
+        "kinds": ["trash", "stain"]
+      }
+    ],
+    "dirtCounts": {
+      "trash": {
+        "min": 3,
+        "max": 5
+      },
+      "stain": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  }
+]

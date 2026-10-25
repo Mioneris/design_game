@@ -1,0 +1,121 @@
+// F4.8: plays N orders headless with three bot strategies and prints the economy trace.
+// Loads the TypeScript sources through Vite SSR, so the sim runs the exact game code.
+import { createServer } from 'vite';
+
+const args = process.argv.slice(2);
+const flag = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? Number(args[i + 1]) : fallback;
+};
+const ORDERS = flag('orders', 20);
+const BOT_SEED = flag('seed', 7);
+
+const server = await createServer({
+  configFile: false,
+  appType: 'custom',
+  logLevel: 'silent',
+  server: { middlewareMode: true, hmr: false, ws: false },
+  optimizeDeps: { noDiscovery: true },
+});
+
+try {
+  const { loadGameContent } = await server.ssrLoadModule('/src/content/index.ts');
+  const { GameSession } = await server.ssrLoadModule('/src/application/game-session.ts');
+  const { Rng } = await server.ssrLoadModule('/src/domain/rng.ts');
+  const content = loadGameContent();
+
+  const memoryStore = () => {
+    let raw = null;
+    return {
+      load: async () => raw,
+      save: async (value) => void (raw = value),
+      clear: async () => void (raw = null),
+    };
+  };
+
+  // A bot decides which selectable standard variant to put in a zone.
+  const bots = {
+    // Always aims at the client's style; falls back to what it owns when the trial is spent.
+    perfect: ({ wish, options }) => options.find((v) => v.styleId === wish) ?? options[0],
+    // Picks anything it is allowed to pick.
+    random: ({ rng, options }) => rng.pick(options),
+    // Never reads the wish: always takes scandi.
+    stubborn: ({ options }) => options.find((v) => v.styleId === 'scandi') ?? options[0],
+  };
+
+  const pad = (value, width) => String(value).padEnd(width);
+  const lines = [];
+  const out = (line = '') => lines.push(line);
+
+  for (const [name, choose] of Object.entries(bots)) {
+    const game = await GameSession.create({ content, store: memoryStore() });
+    const rng = new Rng(BOT_SEED);
+    const events = [];
+    game.subscribe((e) => events.push(e));
+    const stats = { stars: [0, 0, 0, 0], payout: 0, bought: [], trials: 0, houses: 0, rows: [] };
+
+    for (let n = 1; n <= ORDERS; n++) {
+      const order = game.startOrder();
+      if (!order) {
+        out(`  (street finished after ${n - 1} orders)`);
+        break;
+      }
+      events.length = 0;
+      const session = game.activeOrder;
+      for (const room of session.rooms) {
+        for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+        for (const zone of room.roomType.zones) {
+          const options = [...content.variants.values()].filter(
+            (v) =>
+              v.roomTypeId === room.roomType.id &&
+              v.zoneId === zone.id &&
+              v.tier === 'standard' &&
+              session.isSelectable(v, game.catalog),
+          );
+          const variant = choose({ wish: order.wishStyleId, options, rng });
+          game.selectVariant(room.slotId, variant.id);
+        }
+      }
+      const result = game.finishOrder();
+      const trial = order.trialStyleId !== null;
+      const opened = events.filter((e) => e.type === 'HouseOpened').length;
+      stats.stars[result.stars]++;
+      stats.payout += result.payout;
+      stats.trials += trial ? 1 : 0;
+      stats.houses += opened;
+      // Policy shared by all bots: buy a closed style once its trial is spent and the wallet allows.
+      // The offer event fires once, so the bot keeps buying later too, like a player would.
+      for (const id of content.styles.keys()) {
+        const closed = !game.catalog.isStyleUnlocked(id);
+        if (
+          closed &&
+          !game.catalog.isTrialAvailable(id) &&
+          game.balance >= game.catalog.stylePrice(id)
+        ) {
+          game.purchaseStyle(id);
+          stats.bought.push(`${id}@#${n}`);
+        }
+      }
+      stats.rows.push(
+        `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 8)}${pad(order.wishStyleId, 8)}` +
+          `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}` +
+          `${pad('★'.repeat(result.stars) || '0', 5)}${pad(`+${result.payout}`, 6)}` +
+          `${pad(game.balance, 7)}${opened ? 'house opened' : ''}`,
+      );
+    }
+
+    out(`## Bot "${name}" — ${ORDERS} orders, bot seed ${BOT_SEED}`);
+    out('  #  order     client  wish    trial matched stars pay   coins');
+    lines.push(...stats.rows);
+    const played = stats.stars.reduce((a, b) => a + b, 0);
+    out(
+      `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
+        ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
+        ` | bought: ${stats.bought.join(', ') || 'none'}`,
+    );
+    out();
+  }
+  console.log(lines.join('\n'));
+} finally {
+  await server.close();
+}

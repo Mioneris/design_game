@@ -8,14 +8,16 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
-    "build:preview": "tsc --noEmit && vite build --mode preview",
+    "build": "npm run validate-content && tsc --noEmit && vite build",
+    "build:preview": "npm run validate-content && tsc --noEmit && vite build --mode preview",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "pack": "npm run build && node tools/pack-zip.mjs",
     "check-size": "node tools/check-size.mjs",
     "check-urls": "node tools/check-urls.mjs",
+    "validate-content": "node tools/validate-content.mjs",
+    "sim": "node tools/sim.mjs",
     "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls"
   },
   "dependencies": {
@@ -32,6 +34,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.0",
     "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "zod": "^4.6.7"
   }
 }

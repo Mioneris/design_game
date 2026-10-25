@@ -1,0 +1,80 @@
+import type {
+  Coins,
+  Emotion,
+  HouseId,
+  OrderId,
+  SlotId,
+  Stars,
+  StyleId,
+  VariantId,
+  ZoneId,
+} from './ids';
+
+/** Facts the domain announces; presentation subscribes and animates (rule 4 in CLAUDE.md). */
+export type DomainEvent =
+  | {
+      readonly type: 'OrderStarted';
+      readonly orderId: OrderId;
+      readonly slotIds: readonly SlotId[];
+      readonly wishStyleId: StyleId;
+      readonly trialStyleId: StyleId | null;
+    }
+  | {
+      readonly type: 'CleaningProgressed';
+      readonly slotId: SlotId;
+      readonly taskId: string;
+      readonly progress: number;
+    }
+  | { readonly type: 'CleaningTaskCompleted'; readonly slotId: SlotId; readonly taskId: string }
+  | { readonly type: 'RoomCleaned'; readonly slotId: SlotId }
+  | { readonly type: 'PremiumGranted'; readonly variantId: VariantId }
+  | {
+      readonly type: 'VariantSelected';
+      readonly slotId: SlotId;
+      readonly zoneId: ZoneId;
+      readonly variantId: VariantId;
+      readonly previousVariantId: VariantId | null;
+      readonly matchesWish: boolean;
+      readonly emotion: Emotion;
+    }
+  | {
+      readonly type: 'OrderFinished';
+      readonly orderId: OrderId;
+      readonly matched: number;
+      readonly total: number;
+      readonly score: number;
+      readonly stars: Stars;
+      readonly payout: Coins;
+    }
+  | { readonly type: 'WalletCredited'; readonly amount: Coins; readonly balance: Coins }
+  | { readonly type: 'WalletDebited'; readonly amount: Coins; readonly balance: Coins }
+  | { readonly type: 'TrialConsumed'; readonly styleId: StyleId }
+  | { readonly type: 'StylePurchaseOffered'; readonly styleId: StyleId; readonly price: Coins }
+  | { readonly type: 'StylePurchased'; readonly styleId: StyleId; readonly price: Coins }
+  | { readonly type: 'VariantPurchased'; readonly variantId: VariantId; readonly price: Coins }
+  | { readonly type: 'RoomSlotCompleted'; readonly houseId: HouseId; readonly slotId: SlotId }
+  | { readonly type: 'HouseCompleted'; readonly houseId: HouseId }
+  | { readonly type: 'HouseOpened'; readonly houseId: HouseId }
+  | { readonly type: 'StreetCompleted' };
+
+export type DomainEventType = DomainEvent['type'];
+
+/** Base for aggregates: records events while handling a command, caller drains them afterwards. */
+export abstract class EventSource {
+  private pending: DomainEvent[] = [];
+
+  protected record(event: DomainEvent): void {
+    this.pending.push(event);
+  }
+
+  pullEvents(): DomainEvent[] {
+    const events = this.pending;
+    this.pending = [];
+    return events;
+  }
+}
+
+/** Drains several aggregates in the given order, which is the order subscribers see. */
+export function drainEvents(...sources: readonly EventSource[]): DomainEvent[] {
+  return sources.flatMap((source) => source.pullEvents());
+}
