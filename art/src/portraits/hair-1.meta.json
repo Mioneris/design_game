@@ -30,7 +30,7 @@
   "kind": "portrait-part",
   "part": "hair",
   "tokens": [
-    "hair1.base",
-    "hair1.line"
+    "hairc.base",
+    "hairc.line"
   ]
 }
