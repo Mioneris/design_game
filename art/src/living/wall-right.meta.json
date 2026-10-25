@@ -1,0 +1,36 @@
+{
+  "id": "wall-right",
+  "file": "wall-right.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    162,
+    222
+  ],
+  "anchor": [
+    3,
+    141
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 6,
+    "dv": 0
+  },
+  "sortKey": 6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "trim.base",
+    "trim.line",
+    "wall.base",
+    "wall.line"
+  ]
+}

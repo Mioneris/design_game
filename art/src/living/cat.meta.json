@@ -1,0 +1,40 @@
+{
+  "id": "cat",
+  "file": "cat.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    47,
+    55
+  ],
+  "anchor": [
+    16,
+    39
+  ],
+  "place": {
+    "u": 3.7,
+    "v": 3.55,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 8.25,
+  "order": 0,
+  "animation": {
+    "type": "breathe",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "tokens": [
+    "cat.base",
+    "cat.line",
+    "cat.top",
+    "cat2.base",
+    "ink.base"
+  ]
+}

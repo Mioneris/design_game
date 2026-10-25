@@ -1,0 +1,44 @@
+{
+  "id": "box-stack",
+  "file": "box-stack.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    62,
+    71
+  ],
+  "anchor": [
+    31,
+    39
+  ],
+  "place": {
+    "u": 4.6,
+    "v": 4,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 1
+  },
+  "sortKey": 10.6,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "cardboard.base",
+    "cardboard.line",
+    "cardboard.right",
+    "cardboard.top",
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right",
+    "cardboard2.top",
+    "ink.base"
+  ]
+}

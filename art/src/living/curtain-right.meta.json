@@ -1,0 +1,37 @@
+{
+  "id": "curtain-right",
+  "file": "curtain-right.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    31,
+    106
+  ],
+  "anchor": [
+    3,
+    91
+  ],
+  "place": {
+    "u": 3.75,
+    "v": 0,
+    "z": 34
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1,
+    "dv": 0
+  },
+  "sortKey": 4.75,
+  "order": 2,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "tokens": [
+    "curtain.base",
+    "curtain.line"
+  ]
+}

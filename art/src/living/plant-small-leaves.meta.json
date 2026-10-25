@@ -1,0 +1,39 @@
+{
+  "id": "plant-small-leaves",
+  "file": "plant-small-leaves.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    43,
+    39
+  ],
+  "anchor": [
+    21,
+    35
+  ],
+  "place": {
+    "u": 5.25,
+    "v": 0.75,
+    "z": 13
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 7.41,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "tokens": [
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line"
+  ]
+}

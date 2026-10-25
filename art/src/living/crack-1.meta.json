@@ -1,0 +1,33 @@
+{
+  "id": "crack-1",
+  "file": "crack-1.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    26,
+    63
+  ],
+  "anchor": [
+    7,
+    47
+  ],
+  "place": {
+    "u": 5.125,
+    "v": 0,
+    "z": 84
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.6,
+    "dv": 0
+  },
+  "sortKey": 5.73,
+  "order": 4,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "crack.base"
+  ]
+}

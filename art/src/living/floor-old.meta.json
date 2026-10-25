@@ -1,0 +1,35 @@
+{
+  "id": "floor-old",
+  "file": "floor-old.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "floor",
+  "zone": "floor",
+  "size": [
+    318,
+    162
+  ],
+  "anchor": [
+    159,
+    3
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "floorold.base",
+    "floorold.line",
+    "floorold.top"
+  ]
+}

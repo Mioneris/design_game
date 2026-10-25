@@ -1,0 +1,49 @@
+{
+  "id": "coffee-table",
+  "file": "coffee-table.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    77,
+    64
+  ],
+  "anchor": [
+    32,
+    24
+  ],
+  "place": {
+    "u": 2.45,
+    "v": 2.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.5,
+    "dv": 1
+  },
+  "sortKey": 7.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "book2.base",
+    "book2.line",
+    "book2.right",
+    "book2.top",
+    "ink.base",
+    "trim.base",
+    "trim.line",
+    "trim.right",
+    "trim.top",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

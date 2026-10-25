@@ -1,0 +1,39 @@
+{
+  "id": "bag-a",
+  "file": "bag-a.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    49,
+    57
+  ],
+  "anchor": [
+    24,
+    38
+  ],
+  "place": {
+    "u": 5.1,
+    "v": 5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.55,
+    "dv": 0.55
+  },
+  "sortKey": 11.2,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bag.base",
+    "bag.line",
+    "bag.right",
+    "ink.base"
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "id": "boho",
+  "name": "Бохо",
+  "ad": false,
+  "base": {
+    "ink": "#2f1f4d",
+    "slab": "#c18f66",
+    "floor": "#e1b27a",
+    "wall": "#f3dcb8",
+    "trim": "#fff3dc",
+    "sofa": "#2fa3a0",
+    "sofacush": "#e8a33d",
+    "rug": "#d9663e",
+    "rug2": "#f6d27a",
+    "curtain": "#f3b8a0",
+    "shade": "#f6d27a",
+    "glow": "#ffdc7a",
+    "lampmetal": "#a8693f",
+    "leaf": "#6fb86a",
+    "leaf2": "#3f9a5a",
+    "pot": "#d9663e",
+    "wood": "#b97a4c",
+    "metal": "#a8693f",
+    "frame": "#fff3dc",
+    "art1": "#d9663e",
+    "art2": "#2fa3a0",
+    "art3": "#e8a33d",
+    "cat": "#f0a35c",
+    "cat2": "#fff1dc",
+    "sky": "#bfe5f7",
+    "sky2": "#e4f6fd",
+    "book1": "#d9663e",
+    "book2": "#2fa3a0",
+    "book3": "#e8a33d",
+    "vase": "#f3b8a0",
+    "glass": "#cfeaf5",
+    "sofaseat": "#44acaa",
+    "woodleg": "#a36b43",
+    "floorold": "#b99f78",
+    "wallold": "#cdbf99",
+    "plaster": "#a89a86",
+    "oldsofa": "#8c7a62",
+    "oldsofaseat": "#7a6a54",
+    "oldwood": "#7b5b3d",
+    "cardboard": "#c3935b",
+    "cardboard2": "#a97a46",
+    "bag": "#59606b",
+    "bottle": "#7fae8a",
+    "can": "#c4c9d1",
+    "paper": "#efe9da",
+    "pizza": "#e8c27a",
+    "stain": "#5b4636",
+    "wstain": "#8b7a45",
+    "crack": "#4a3c3a",
+    "web": "#f5f5f5",
+    "debris": "#8d7a5f"
+  },
+  "materials": {
+    "ink": {
+      "base": "#2f1f4d",
+      "top": "#504369",
+      "right": "#27193f",
+      "line": "#2f1f4d"
+    },
+    "slab": {
+      "base": "#c18f66",
+      "top": "#cba17e",
+      "right": "#9e7554",
+      "line": "#664a57"
+    },
+    "floor": {
+      "base": "#e1b27a",
+      "top": "#e6be8f",
+      "right": "#b99264",
+      "line": "#73575e"
+    },
+    "wall": {
+      "base": "#f3dcb8",
+      "top": "#f5e2c3",
+      "right": "#c7b497",
+      "line": "#796776"
+    },
+    "trim": {
+      "base": "#fff3dc",
+      "top": "#fff5e2",
+      "right": "#d1c7b4",
+      "line": "#7e7083"
+    },
+    "sofa": {
+      "base": "#2fa3a0",
+      "top": "#50b2af",
+      "right": "#278683",
+      "line": "#2f516d"
+    },
+    "sofacush": {
+      "base": "#e8a33d",
+      "top": "#ecb25c",
+      "right": "#be8632",
+      "line": "#755147"
+    },
+    "rug": {
+      "base": "#d9663e",
+      "top": "#df7e5d",
+      "right": "#b25433",
+      "line": "#703a47"
+    },
+    "rug2": {
+      "base": "#f6d27a",
+      "top": "#f7d98f",
+      "right": "#caac64",
+      "line": "#7b635e"
+    },
+    "curtain": {
+      "base": "#f3b8a0",
+      "top": "#f5c3af",
+      "right": "#c79783",
+      "line": "#79596d"
+    },
+    "shade": {
+      "base": "#f6d27a",
+      "top": "#f7d98f",
+      "right": "#caac64",
+      "line": "#7b635e"
+    },
+    "glow": {
+      "base": "#ffdc7a",
+      "top": "#ffe28f",
+      "right": "#d1b464",
+      "line": "#7e675e"
+    },
+    "lampmetal": {
+      "base": "#a8693f",
+      "top": "#b6815e",
+      "right": "#8a5634",
+      "line": "#5d3b48"
+    },
+    "leaf": {
+      "base": "#6fb86a",
+      "top": "#86c382",
+      "right": "#5b9757",
+      "line": "#475958"
+    },
+    "leaf2": {
+      "base": "#3f9a5a",
+      "top": "#5eaa74",
+      "right": "#347e4a",
+      "line": "#354e52"
+    },
+    "pot": {
+      "base": "#d9663e",
+      "top": "#df7e5d",
+      "right": "#b25433",
+      "line": "#703a47"
+    },
+    "wood": {
+      "base": "#b97a4c",
+      "top": "#c48f69",
+      "right": "#98643e",
+      "line": "#63424d"
+    },
+    "metal": {
+      "base": "#a8693f",
+      "top": "#b6815e",
+      "right": "#8a5634",
+      "line": "#5d3b48"
+    },
+    "frame": {
+      "base": "#fff3dc",
+      "top": "#fff5e2",
+      "right": "#d1c7b4",
+      "line": "#7e7083"
+    },
+    "art1": {
+      "base": "#d9663e",
+      "top": "#df7e5d",
+      "right": "#b25433",
+      "line": "#703a47"
+    },
+    "art2": {
+      "base": "#2fa3a0",
+      "top": "#50b2af",
+      "right": "#278683",
+      "line": "#2f516d"
+    },
+    "art3": {
+      "base": "#e8a33d",
+      "top": "#ecb25c",
+      "right": "#be8632",
+      "line": "#755147"
+    },
+    "cat": {
+      "base": "#f0a35c",
+      "top": "#f2b276",
+      "right": "#c5864b",
+      "line": "#785153"
+    },
+    "cat2": {
+      "base": "#fff1dc",
+      "top": "#fff3e2",
+      "right": "#d1c6b4",
+      "line": "#7e6f83"
+    },
+    "sky": {
+      "base": "#bfe5f7",
+      "top": "#c9e9f8",
+      "right": "#9dbccb",
+      "line": "#666a8e"
+    },
+    "sky2": {
+      "base": "#e4f6fd",
+      "top": "#e8f7fd",
+      "right": "#bbcacf",
+      "line": "#747190"
+    },
+    "book1": {
+      "base": "#d9663e",
+      "top": "#df7e5d",
+      "right": "#b25433",
+      "line": "#703a47"
+    },
+    "book2": {
+      "base": "#2fa3a0",
+      "top": "#50b2af",
+      "right": "#278683",
+      "line": "#2f516d"
+    },
+    "book3": {
+      "base": "#e8a33d",
+      "top": "#ecb25c",
+      "right": "#be8632",
+      "line": "#755147"
+    },
+    "vase": {
+      "base": "#f3b8a0",
+      "top": "#f5c3af",
+      "right": "#c79783",
+      "line": "#79596d"
+    },
+    "glass": {
+      "base": "#cfeaf5",
+      "top": "#d7edf7",
+      "right": "#aac0c9",
+      "line": "#6c6c8d"
+    },
+    "sofaseat": {
+      "base": "#44acaa",
+      "top": "#62b9b8",
+      "right": "#388d8b",
+      "line": "#375570"
+    },
+    "woodleg": {
+      "base": "#a36b43",
+      "top": "#b28361",
+      "right": "#865837",
+      "line": "#5b3c49"
+    },
+    "floorold": {
+      "base": "#b99f78",
+      "top": "#c4ae8e",
+      "right": "#988262",
+      "line": "#63505d"
+    },
+    "wallold": {
+      "base": "#cdbf99",
+      "top": "#d5c9a9",
+      "right": "#a89d7d",
+      "line": "#6b5c6a"
+    },
+    "plaster": {
+      "base": "#a89a86",
+      "top": "#b6aa99",
+      "right": "#8a7e6e",
+      "line": "#5d4e63"
+    },
+    "oldsofa": {
+      "base": "#8c7a62",
+      "top": "#9e8f7b",
+      "right": "#736450",
+      "line": "#524255"
+    },
+    "oldsofaseat": {
+      "base": "#7a6a54",
+      "top": "#8f826f",
+      "right": "#645745",
+      "line": "#4c3c50"
+    },
+    "oldwood": {
+      "base": "#7b5b3d",
+      "top": "#90755c",
+      "right": "#654b32",
+      "line": "#4c3647"
+    },
+    "cardboard": {
+      "base": "#c3935b",
+      "top": "#cda475",
+      "right": "#a0794b",
+      "line": "#674b52"
+    },
+    "cardboard2": {
+      "base": "#a97a46",
+      "top": "#b78f64",
+      "right": "#8b6439",
+      "line": "#5d424a"
+    },
+    "bag": {
+      "base": "#59606b",
+      "top": "#747983",
+      "right": "#494f58",
+      "line": "#3f3858"
+    },
+    "bottle": {
+      "base": "#7fae8a",
+      "top": "#93bb9d",
+      "right": "#688f71",
+      "line": "#4d5564"
+    },
+    "can": {
+      "base": "#c4c9d1",
+      "top": "#cdd2d8",
+      "right": "#a1a5ab",
+      "line": "#68607f"
+    },
+    "paper": {
+      "base": "#efe9da",
+      "top": "#f2ede0",
+      "right": "#c4bfb3",
+      "line": "#786c83"
+    },
+    "pizza": {
+      "base": "#e8c27a",
+      "top": "#eccc8f",
+      "right": "#be9f64",
+      "line": "#755d5e"
+    },
+    "stain": {
+      "base": "#5b4636",
+      "top": "#756456",
+      "right": "#4b392c",
+      "line": "#402e44"
+    },
+    "wstain": {
+      "base": "#8b7a45",
+      "top": "#9e8f63",
+      "right": "#726439",
+      "line": "#52424a"
+    },
+    "crack": {
+      "base": "#4a3c3a",
+      "top": "#675b5a",
+      "right": "#3d3130",
+      "line": "#392a46"
+    },
+    "web": {
+      "base": "#f5f5f5",
+      "top": "#f7f7f7",
+      "right": "#c9c9c9",
+      "line": "#7a708d"
+    },
+    "debris": {
+      "base": "#8d7a5f",
+      "top": "#9f8f79",
+      "right": "#74644e",
+      "line": "#534254"
+    }
+  }
+}

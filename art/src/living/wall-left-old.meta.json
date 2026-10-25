@@ -1,0 +1,34 @@
+{
+  "id": "wall-left-old",
+  "file": "wall-left-old.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    162,
+    222
+  ],
+  "anchor": [
+    159,
+    141
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "wallold.line",
+    "wallold.right"
+  ]
+}

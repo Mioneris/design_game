@@ -1,0 +1,37 @@
+{
+  "id": "pouf",
+  "file": "pouf.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    51,
+    45
+  ],
+  "anchor": [
+    27,
+    21
+  ],
+  "place": {
+    "u": 4.55,
+    "v": 2.6,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 0.8
+  },
+  "sortKey": 8.75,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "sofacush.base",
+    "sofacush.line",
+    "sofacush.right",
+    "sofacush.top"
+  ]
+}

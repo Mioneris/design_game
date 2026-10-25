@@ -1,0 +1,54 @@
+{
+  "id": "shelf",
+  "file": "shelf.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    50,
+    57
+  ],
+  "anchor": [
+    37,
+    29
+  ],
+  "place": {
+    "u": 0,
+    "v": 3.75,
+    "z": 70
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0.4,
+    "dv": 1.4
+  },
+  "sortKey": 5.55,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "book1.base",
+    "book1.line",
+    "book1.right",
+    "book1.top",
+    "book2.base",
+    "book2.line",
+    "book2.right",
+    "book2.top",
+    "book3.base",
+    "book3.line",
+    "book3.right",
+    "book3.top",
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line",
+    "vase.base",
+    "vase.line",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top"
+  ]
+}

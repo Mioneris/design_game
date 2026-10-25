@@ -1,0 +1,44 @@
+{
+  "id": "old-sofa",
+  "file": "old-sofa.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    124,
+    105
+  ],
+  "anchor": [
+    37,
+    41
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "can.line",
+    "cardboard.base",
+    "cardboard.line",
+    "ink.base",
+    "oldsofa.base",
+    "oldsofa.line",
+    "oldsofa.right",
+    "oldsofa.top",
+    "oldsofaseat.base",
+    "oldsofaseat.line",
+    "oldsofaseat.right",
+    "oldsofaseat.top"
+  ]
+}

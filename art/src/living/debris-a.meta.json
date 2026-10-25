@@ -1,0 +1,33 @@
+{
+  "id": "debris-a",
+  "file": "debris-a.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    32,
+    19
+  ],
+  "anchor": [
+    12,
+    -1
+  ],
+  "place": {
+    "u": 3.4,
+    "v": 4.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 0.6
+  },
+  "sortKey": 9,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "debris.base"
+  ]
+}

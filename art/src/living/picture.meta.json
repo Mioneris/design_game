@@ -1,0 +1,38 @@
+{
+  "id": "picture",
+  "file": "picture.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    46,
+    76
+  ],
+  "anchor": [
+    43,
+    53
+  ],
+  "place": {
+    "u": 0,
+    "v": 1.7,
+    "z": 62
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 1.6
+  },
+  "sortKey": 3.3,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art1.base",
+    "art1.line",
+    "art2.base",
+    "art3.base",
+    "frame.base",
+    "wood.line"
+  ]
+}

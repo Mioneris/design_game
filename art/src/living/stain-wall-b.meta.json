@@ -1,0 +1,75 @@
+{
+  "id": "stain-wall-b",
+  "file": "stain-wall-b.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    26,
+    66
+  ],
+  "anchor": [
+    3,
+    37
+  ],
+  "place": {
+    "u": 0.525,
+    "v": 0,
+    "z": 36
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.85,
+    "dv": 0
+  },
+  "sortKey": 1.38,
+  "order": 5,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        20,
+        -10
+      ],
+      [
+        19,
+        -22
+      ],
+      [
+        13,
+        -33
+      ],
+      [
+        6,
+        -34
+      ],
+      [
+        0,
+        -27
+      ],
+      [
+        0,
+        -13
+      ],
+      [
+        6,
+        -2
+      ],
+      [
+        13,
+        7
+      ],
+      [
+        18,
+        0
+      ]
+    ]
+  },
+  "tokens": [
+    "wstain.base",
+    "wstain.right"
+  ]
+}

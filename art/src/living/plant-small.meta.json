@@ -1,0 +1,37 @@
+{
+  "id": "plant-small",
+  "file": "plant-small.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    26,
+    27
+  ],
+  "anchor": [
+    13,
+    20
+  ],
+  "place": {
+    "u": 5.25,
+    "v": 0.75,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 7.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "pot.base",
+    "pot.line",
+    "pot.right",
+    "pot.top"
+  ]
+}

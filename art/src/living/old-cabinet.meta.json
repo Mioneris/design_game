@@ -1,0 +1,39 @@
+{
+  "id": "old-cabinet",
+  "file": "old-cabinet.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    72,
+    99
+  ],
+  "anchor": [
+    45,
+    61
+  ],
+  "place": {
+    "u": 0.1,
+    "v": 2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.5
+  },
+  "sortKey": 4.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "can.base",
+    "can.line",
+    "ink.base",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "oldwood.top"
+  ]
+}

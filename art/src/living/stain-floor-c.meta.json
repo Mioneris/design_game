@@ -1,0 +1,75 @@
+{
+  "id": "stain-floor-c",
+  "file": "stain-floor-c.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    45,
+    26
+  ],
+  "anchor": [
+    21,
+    3
+  ],
+  "place": {
+    "u": 4.62,
+    "v": 2.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.76,
+    "dv": 0.76
+  },
+  "sortKey": 8.26,
+  "order": 2,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        17,
+        10
+      ],
+      [
+        12,
+        15
+      ],
+      [
+        4,
+        21
+      ],
+      [
+        -8,
+        17
+      ],
+      [
+        -17,
+        13
+      ],
+      [
+        -17,
+        7
+      ],
+      [
+        -9,
+        2
+      ],
+      [
+        4,
+        -1
+      ],
+      [
+        12,
+        5
+      ]
+    ]
+  },
+  "tokens": [
+    "stain.base",
+    "stain.right"
+  ]
+}

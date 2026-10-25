@@ -1,0 +1,35 @@
+{
+  "id": "curtain-rod",
+  "file": "curtain-rod.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    105,
+    63
+  ],
+  "anchor": [
+    6,
+    12
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 120
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 3.4,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "metal.base",
+    "metal.line",
+    "metal.top"
+  ]
+}

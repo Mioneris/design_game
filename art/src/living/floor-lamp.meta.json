@@ -1,0 +1,40 @@
+{
+  "id": "floor-lamp",
+  "file": "floor-lamp.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    44,
+    152
+  ],
+  "anchor": [
+    22,
+    135
+  ],
+  "place": {
+    "u": 0.7,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "lampmetal.base",
+    "lampmetal.line",
+    "lampmetal.right",
+    "lampmetal.top",
+    "shade.base",
+    "shade.line",
+    "shade.top"
+  ]
+}

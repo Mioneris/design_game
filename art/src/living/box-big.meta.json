@@ -1,0 +1,41 @@
+{
+  "id": "box-big",
+  "file": "box-big.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    54,
+    52
+  ],
+  "anchor": [
+    24,
+    23
+  ],
+  "place": {
+    "u": 1.65,
+    "v": 4.4,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.9,
+    "dv": 0.9
+  },
+  "sortKey": 7.85,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "cardboard.base",
+    "cardboard.line",
+    "cardboard.right",
+    "cardboard.top",
+    "ink.base",
+    "paper.base"
+  ]
+}

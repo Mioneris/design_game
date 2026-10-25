@@ -1,0 +1,37 @@
+{
+  "id": "torn-l2",
+  "file": "torn-l2.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    32,
+    53
+  ],
+  "anchor": [
+    29,
+    42
+  ],
+  "place": {
+    "u": 0,
+    "v": 4.25,
+    "z": 30
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 1
+  },
+  "sortKey": 5.25,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "plaster.base",
+    "plaster.line",
+    "plaster.right",
+    "wallold.line",
+    "wallold.top"
+  ]
+}

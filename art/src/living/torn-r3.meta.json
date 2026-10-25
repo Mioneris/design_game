@@ -1,0 +1,37 @@
+{
+  "id": "torn-r3",
+  "file": "torn-r3.svg",
+  "room": "living",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    25,
+    42
+  ],
+  "anchor": [
+    3,
+    32
+  ],
+  "place": {
+    "u": 2.5,
+    "v": 0,
+    "z": 8
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.75,
+    "dv": 0
+  },
+  "sortKey": 3.25,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "plaster.base",
+    "plaster.line",
+    "plaster.right",
+    "wallold.line",
+    "wallold.top"
+  ]
+}
