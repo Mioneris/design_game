@@ -1,0 +1,44 @@
+{
+  "id": "btn-primary",
+  "file": "btn-primary.svg",
+  "room": "ui",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    102,
+    50
+  ],
+  "anchor": [
+    51,
+    25
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "part": "button",
+  "nineSlice": [
+    23,
+    0,
+    23,
+    0
+  ],
+  "tokens": [
+    "btn.base",
+    "btn.line",
+    "btn.right",
+    "btn.top"
+  ]
+}

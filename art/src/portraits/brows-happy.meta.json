@@ -1,0 +1,36 @@
+{
+  "id": "brows-happy",
+  "file": "brows-happy.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    38,
+    34
+  ],
+  "anchor": [
+    19,
+    17
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 55,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "brows",
+  "emotion": "happy",
+  "tokens": [
+    "ink.line"
+  ]
+}

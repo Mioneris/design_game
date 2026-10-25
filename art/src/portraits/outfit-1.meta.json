@@ -1,0 +1,37 @@
+{
+  "id": "outfit-1",
+  "file": "outfit-1.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    98,
+    29
+  ],
+  "anchor": [
+    49,
+    -38
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 40,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "outfit",
+  "tokens": [
+    "outfit1.base",
+    "outfit1.line",
+    "outfit1.top"
+  ]
+}

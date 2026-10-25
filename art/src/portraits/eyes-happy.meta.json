@@ -1,0 +1,36 @@
+{
+  "id": "eyes-happy",
+  "file": "eyes-happy.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    36,
+    10
+  ],
+  "anchor": [
+    18,
+    5
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 50,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "eyes",
+  "emotion": "happy",
+  "tokens": [
+    "ink.line"
+  ]
+}

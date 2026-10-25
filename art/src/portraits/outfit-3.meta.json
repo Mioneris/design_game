@@ -1,0 +1,39 @@
+{
+  "id": "outfit-3",
+  "file": "outfit-3.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    98,
+    29
+  ],
+  "anchor": [
+    49,
+    -38
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 40,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "outfit",
+  "tokens": [
+    "collar.base",
+    "collar.line",
+    "outfit3.base",
+    "outfit3.line",
+    "outfit3.top"
+  ]
+}

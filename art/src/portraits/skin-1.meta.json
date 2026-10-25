@@ -1,0 +1,37 @@
+{
+  "id": "skin-1",
+  "file": "skin-1.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    70,
+    80
+  ],
+  "anchor": [
+    35,
+    33
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 20,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "skin",
+  "tokens": [
+    "skin1.base",
+    "skin1.line",
+    "skin1.right"
+  ]
+}

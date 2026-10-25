@@ -1,0 +1,43 @@
+{
+  "id": "tab-on",
+  "file": "tab-on.svg",
+  "room": "ui",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    74,
+    30
+  ],
+  "anchor": [
+    37,
+    15
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "part": "tab",
+  "nineSlice": [
+    22,
+    0,
+    22,
+    0
+  ],
+  "tokens": [
+    "tabon.base",
+    "tabon.line",
+    "tabon.top"
+  ]
+}

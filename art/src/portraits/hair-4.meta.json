@@ -1,0 +1,36 @@
+{
+  "id": "hair-4",
+  "file": "hair-4.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    70,
+    46
+  ],
+  "anchor": [
+    35,
+    49
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 60,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "hair",
+  "tokens": [
+    "hair4.base",
+    "hair4.line"
+  ]
+}

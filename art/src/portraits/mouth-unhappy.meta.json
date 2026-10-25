@@ -1,0 +1,36 @@
+{
+  "id": "mouth-unhappy",
+  "file": "mouth-unhappy.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    18,
+    44
+  ],
+  "anchor": [
+    9,
+    22
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 52,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "mouth",
+  "emotion": "unhappy",
+  "tokens": [
+    "ink.line"
+  ]
+}
