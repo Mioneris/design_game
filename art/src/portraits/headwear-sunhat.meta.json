@@ -1,0 +1,39 @@
+{
+  "id": "headwear-sunhat",
+  "file": "headwear-sunhat.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    110,
+    51
+  ],
+  "anchor": [
+    55,
+    51
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 70,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "headwear",
+  "tokens": [
+    "scarf.base",
+    "scarf.line",
+    "straw.base",
+    "straw.line",
+    "straw.top"
+  ]
+}

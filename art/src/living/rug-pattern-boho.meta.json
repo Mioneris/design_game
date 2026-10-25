@@ -1,0 +1,40 @@
+{
+  "id": "rug-pattern-boho",
+  "file": "rug-pattern-boho.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    94,
+    50
+  ],
+  "anchor": [
+    35,
+    -13
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "boho",
+  "slotOrder": 1,
+  "tokens": [
+    "curtain2.base",
+    "rug2.base",
+    "rug3.base",
+    "rug3.line"
+  ]
+}

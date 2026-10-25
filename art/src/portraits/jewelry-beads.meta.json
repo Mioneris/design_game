@@ -1,0 +1,38 @@
+{
+  "id": "jewelry-beads",
+  "file": "jewelry-beads.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    44,
+    19
+  ],
+  "anchor": [
+    22,
+    -37
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 45,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "jewelry",
+  "tokens": [
+    "bead.base",
+    "bead.line",
+    "rim.base",
+    "rim.line"
+  ]
+}

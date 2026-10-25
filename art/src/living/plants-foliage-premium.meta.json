@@ -1,0 +1,44 @@
+{
+  "id": "plants-foliage-premium",
+  "file": "plants-foliage-premium.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    102,
+    161
+  ],
+  "anchor": [
+    51,
+    176
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "foliage",
+  "style": "premium",
+  "slotOrder": 2,
+  "tokens": [
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line",
+    "wood.base"
+  ]
+}

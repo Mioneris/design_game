@@ -1,0 +1,37 @@
+{
+  "id": "jewelry-scarf",
+  "file": "jewelry-scarf.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    56,
+    36
+  ],
+  "anchor": [
+    27,
+    -33
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 46,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "jewelry",
+  "tokens": [
+    "scarf.base",
+    "scarf.line",
+    "scarf.right"
+  ]
+}

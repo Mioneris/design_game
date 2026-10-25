@@ -1,0 +1,39 @@
+{
+  "id": "rug-base-boho",
+  "file": "rug-base-boho.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    116,
+    63
+  ],
+  "anchor": [
+    46,
+    -8
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "boho",
+  "slotOrder": 0,
+  "tokens": [
+    "rug.base",
+    "rug.line",
+    "rug.right"
+  ]
+}

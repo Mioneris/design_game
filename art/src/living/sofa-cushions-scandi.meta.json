@@ -1,0 +1,42 @@
+{
+  "id": "sofa-cushions-scandi",
+  "file": "sofa-cushions-scandi.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    100,
+    59
+  ],
+  "anchor": [
+    28,
+    27
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "cushions",
+  "style": "scandi",
+  "slotOrder": 3,
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "sofacush.base",
+    "sofacush.line",
+    "sofacush.right",
+    "sofacush.top"
+  ]
+}

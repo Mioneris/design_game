@@ -1,0 +1,37 @@
+{
+  "id": "rug-edge-loft",
+  "file": "rug-edge-loft.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    145,
+    75
+  ],
+  "anchor": [
+    61,
+    -1
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "edge",
+  "style": "loft",
+  "slotOrder": 2,
+  "tokens": [
+    "rug.base"
+  ]
+}

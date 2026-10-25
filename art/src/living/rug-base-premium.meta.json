@@ -1,0 +1,40 @@
+{
+  "id": "rug-base-premium",
+  "file": "rug-base-premium.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    154,
+    83
+  ],
+  "anchor": [
+    65,
+    2
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "premium",
+  "slotOrder": 0,
+  "tokens": [
+    "gold.base",
+    "rug3.base",
+    "rug3.line",
+    "rug3.right"
+  ]
+}

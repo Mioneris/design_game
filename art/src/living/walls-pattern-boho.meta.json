@@ -1,0 +1,41 @@
+{
+  "id": "walls-pattern-boho",
+  "file": "walls-pattern-boho.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    302,
+    155
+  ],
+  "anchor": [
+    151,
+    94
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "boho",
+  "slotOrder": 0,
+  "tokens": [
+    "wall.top",
+    "wall2.base",
+    "wall2.line",
+    "wall2.right",
+    "wall2.top"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "sofa-frame-premium",
+  "file": "sofa-frame-premium.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    118,
+    104
+  ],
+  "anchor": [
+    34,
+    55
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "premium",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 12,
+    "backW": 0.36,
+    "backH": 30,
+    "armW": 0.38,
+    "armH": 24,
+    "hump": 16
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top"
+  ]
+}

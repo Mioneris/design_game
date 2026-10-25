@@ -1,0 +1,51 @@
+{
+  "id": "sofa-frame-boho",
+  "file": "sofa-frame-boho.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    118,
+    91
+  ],
+  "anchor": [
+    34,
+    38
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "boho",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 8,
+    "backW": 0.3,
+    "backH": 18,
+    "armW": 0.34,
+    "armH": 22
+  },
+  "tokens": [
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top",
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top"
+  ]
+}

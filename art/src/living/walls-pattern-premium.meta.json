@@ -1,0 +1,37 @@
+{
+  "id": "walls-pattern-premium",
+  "file": "walls-pattern-premium.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    310,
+    191
+  ],
+  "anchor": [
+    155,
+    127
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "premium",
+  "slotOrder": 0,
+  "tokens": [
+    "wall2.base"
+  ]
+}

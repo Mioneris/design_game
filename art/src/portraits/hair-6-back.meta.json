@@ -1,0 +1,36 @@
+{
+  "id": "hair-6-back",
+  "file": "hair-6-back.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    80,
+    94
+  ],
+  "anchor": [
+    40,
+    41
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 5,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "hairback",
+  "tokens": [
+    "hairc.line",
+    "hairc.right"
+  ]
+}

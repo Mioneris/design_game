@@ -79,7 +79,25 @@
     "lock": "#c3bcd1",
     "trial": "#5ec27a",
     "ad": "#9b5de5",
-    "bubble": "#fffdf6"
+    "bubble": "#fffdf6",
+    "floor2": "#c9885a",
+    "wall2": "#e8a584",
+    "rug3": "#2fa3a0",
+    "curtain2": "#e8a33d",
+    "concrete": "#d8c7b0",
+    "rattan": "#c9965a",
+    "rim": "#d9a441",
+    "lens": "#cfeaf5",
+    "knit": "#ff8f6b",
+    "capc": "#5b7fa6",
+    "straw": "#efcf86",
+    "bead": "#e2725b",
+    "scarf": "#d84a6b",
+    "hair5": "#b9bdca",
+    "hair6": "#d4602e",
+    "outfit4": "#5aa0e0",
+    "outfit5": "#e8c14a",
+    "hairc": "#5a3a2a"
   },
   "materials": {
     "ink": {
@@ -543,6 +561,114 @@
       "top": "#fffdf7",
       "right": "#d1cfca",
       "line": "#7e738d"
+    },
+    "floor2": {
+      "base": "#c9885a",
+      "top": "#d29b74",
+      "right": "#a5704a",
+      "line": "#6a4752"
+    },
+    "wall2": {
+      "base": "#e8a584",
+      "top": "#ecb398",
+      "right": "#be876c",
+      "line": "#755262"
+    },
+    "rug3": {
+      "base": "#2fa3a0",
+      "top": "#50b2af",
+      "right": "#278683",
+      "line": "#2f516d"
+    },
+    "curtain2": {
+      "base": "#e8a33d",
+      "top": "#ecb25c",
+      "right": "#be8632",
+      "line": "#755147"
+    },
+    "concrete": {
+      "base": "#d8c7b0",
+      "top": "#ded0bd",
+      "right": "#b1a390",
+      "line": "#6f5f73"
+    },
+    "rattan": {
+      "base": "#c9965a",
+      "top": "#d2a774",
+      "right": "#a57b4a",
+      "line": "#6a4c52"
+    },
+    "rim": {
+      "base": "#d9a441",
+      "top": "#dfb35f",
+      "right": "#b28635",
+      "line": "#705248"
+    },
+    "lens": {
+      "base": "#cfeaf5",
+      "top": "#d7edf7",
+      "right": "#aac0c9",
+      "line": "#6c6c8d"
+    },
+    "knit": {
+      "base": "#ff8f6b",
+      "top": "#ffa183",
+      "right": "#d17558",
+      "line": "#7e4a58"
+    },
+    "capc": {
+      "base": "#5b7fa6",
+      "top": "#7593b4",
+      "right": "#4b6888",
+      "line": "#40436f"
+    },
+    "straw": {
+      "base": "#efcf86",
+      "top": "#f2d799",
+      "right": "#c4aa6e",
+      "line": "#786263"
+    },
+    "bead": {
+      "base": "#e2725b",
+      "top": "#e78975",
+      "right": "#b95d4b",
+      "line": "#733f52"
+    },
+    "scarf": {
+      "base": "#d84a6b",
+      "top": "#de6783",
+      "right": "#b13d58",
+      "line": "#6f2f58"
+    },
+    "hair5": {
+      "base": "#b9bdca",
+      "top": "#c4c8d2",
+      "right": "#989ba6",
+      "line": "#635b7d"
+    },
+    "hair6": {
+      "base": "#d4602e",
+      "top": "#db794f",
+      "right": "#ae4f26",
+      "line": "#6e3841"
+    },
+    "outfit4": {
+      "base": "#5aa0e0",
+      "top": "#74afe5",
+      "right": "#4a83b8",
+      "line": "#3f5085"
+    },
+    "outfit5": {
+      "base": "#e8c14a",
+      "top": "#eccb67",
+      "right": "#be9e3d",
+      "line": "#755d4c"
+    },
+    "hairc": {
+      "base": "#5a3a2a",
+      "top": "#745a4c",
+      "right": "#4a3022",
+      "line": "#3f2940"
     }
   }
 }

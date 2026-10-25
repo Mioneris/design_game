@@ -1,0 +1,44 @@
+{
+  "id": "plants-stand-scandi",
+  "file": "plants-stand-scandi.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    43,
+    38
+  ],
+  "anchor": [
+    21,
+    14
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stand",
+  "style": "scandi",
+  "slotOrder": 0,
+  "provides": {
+    "standH": 12
+  },
+  "tokens": [
+    "ink.base",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top"
+  ]
+}

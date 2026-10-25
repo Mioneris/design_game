@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Детали и рецепты — эталон</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Раскладка: одна колонка 360 px, липкая вкладочная панель, сцена-диорама сверху, управление большими сегментами. */
+:root{
+  --bg:#f1f0f7; --card:#ffffff; --fg:#2f1f4d; --muted:#6a6086; --line:#dcd8ea; --stage:#e6e3f3;
+  --accent:#c9461f; --on-accent:#ffffff; --own:#a86a00; --own-bg:#fff2d2; --ok:#1f8a63;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17122a; --card:#231b3b; --fg:#efeaff; --muted:#a79dc6; --line:#3b3160; --stage:#2b2347;
+  --accent:#ff8a5c; --on-accent:#2a1208; --own:#f2c14e; --own-bg:#3b2f14; --ok:#5fd3a2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17122a; --card:#231b3b; --fg:#efeaff; --muted:#a79dc6; --line:#3b3160; --stage:#2b2347;
+  --accent:#ff8a5c; --on-accent:#2a1208; --own:#f2c14e; --own-bg:#3b2f14; --ok:#5fd3a2; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);padding-block:0 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.app{max-width:392px;margin:0 auto}
+code{font-family:var(--mono);font-size:.82em;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{padding:18px 0 10px}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:700 26px/1.05 var(--display);margin:6px 0 4px;text-wrap:balance;letter-spacing:-.01em}
+.sub{margin:0;color:var(--muted);font-size:13px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.tab{border:0;background:transparent;padding:10px 2px;border-radius:10px;font:600 13px/1 var(--body);color:var(--muted);min-height:40px}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+.panel{padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;background:var(--stage);border-radius:16px;padding:2px 0 0;overflow:hidden}
+.stage .ghost{position:absolute;top:8px;right:8px;background:var(--card);min-height:36px}
+.scene{display:block;width:100%;height:auto}
+.allrow{display:flex;align-items:center;gap:8px}
+.lbl{font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);width:64px;flex:none}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;flex:1;min-width:0}
+.seg{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 0;min-height:40px;font:600 12px/1 var(--body);min-width:0;overflow:hidden;text-overflow:clip}
+.seg[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:9px;padding:0 10px;min-height:40px;font:600 12px/1 var(--body)}
+.zones{display:flex;flex-direction:column;gap:6px}
+.zrow{display:flex;align-items:center;gap:8px}
+.zname{width:64px;flex:none;border:0;background:transparent;text-align:left;padding:0;font:700 13px/1.1 var(--display);min-height:40px;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+.note{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline;border:1px solid var(--fg);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;min-height:36px;font:600 12px/1 var(--body);display:inline-flex;align-items:center}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip[aria-pressed="true"] .dot{border-color:var(--bg)}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+/* детали по слотам */
+.slotgrid{display:flex;flex-direction:column;gap:6px}
+.gh{display:grid;grid-template-columns:repeat(var(--cols),var(--w));gap:8px;padding-left:0}
+.gh span{font:600 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.grow{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--line)}
+.gstyle{display:flex;align-items:center;font:700 13px/1 var(--display)}
+.gcells{display:grid;grid-template-columns:repeat(var(--cols),var(--w));gap:8px}
+.gcells figure{margin:0;min-width:0}
+.tile{display:block;background:var(--stage);border-radius:10px;max-width:100%}
+.tile.empty{display:flex;align-items:center;justify-content:center;font:500 10px/1 var(--mono);color:var(--muted);border:1px dashed var(--line);background:transparent}
+.mount circle{fill:var(--accent);stroke:#fff;stroke-width:1}
+.mount path{stroke:var(--accent);stroke-width:1.4;fill:none}
+figcaption{font:400 9.5px/1.25 var(--mono);color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+/* рецепты */
+.sum{font:600 13px/1.4 var(--body);padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.sum span{color:var(--muted);margin:0 2px}
+.rz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.rz h3{margin:0;font:700 16px/1 var(--display);display:flex;justify-content:space-between;align-items:baseline}
+.rz h3 small{font:400 10px/1 var(--mono);color:var(--muted)}
+.rrow{display:flex;flex-direction:column;gap:5px;padding-top:8px;border-top:1px solid var(--line)}
+.rid{display:flex;align-items:center;font-size:12px}
+.rrow ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.rrow li{display:flex;flex-direction:column;gap:1px;background:var(--bg);border-radius:8px;padding:5px 7px;min-width:0}
+.rrow li span{font:600 9px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.clist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+/* портреты */
+.gen{display:flex;gap:12px;align-items:flex-start}
+.genface{flex:none;width:150px}
+.genface svg{display:block;width:150px;height:auto}
+.gendata{min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.seed{font:400 12px/1 var(--mono);color:var(--muted)}
+.seed b{color:var(--fg)}
+.acc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.acc li{display:flex;flex-direction:column;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.acc li span{font:500 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.acc li.own{background:var(--own-bg);border-color:var(--own)}
+.acc li.own b{color:var(--own);font-size:11px}
+.acc li.none{color:var(--muted);font-weight:500}
+.genctl{display:flex;gap:8px;align-items:center}
+.primary{border:0;background:var(--accent);color:var(--on-accent);border-radius:11px;padding:0 14px;min-height:44px;font:700 14px/1 var(--body);flex:none}
+.genctl .segs{grid-template-columns:repeat(3,1fr)}
+.lblrow{font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font:700 16px/1.1 var(--display)}
+.slider{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:12px;color:var(--muted)}
+.slider input{grid-column:1/3;width:100%;accent-color:var(--accent);min-height:28px}
+.slider b{color:var(--fg);font-variant-numeric:tabular-nums}
+.bigstat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bigstat div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.bigstat b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.bigstat span{font-size:11px;color:var(--muted);line-height:1.25}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bar{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;font-size:12px}
+.bthumb svg{display:block;width:44px;height:auto}
+.bmeta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bmeta span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btrack{height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.btrack i{display:block;height:100%;background:var(--muted);border-radius:4px}
+.bar.own .btrack i{background:var(--own)}
+.bar.own .bmeta span{color:var(--own)}
+.bar b{text-align:right;font:500 11px/1 var(--mono);font-variant-numeric:tabular-nums}
+.own-table{display:flex;flex-direction:column;gap:6px}
+.orow{display:flex;align-items:baseline;gap:6px;font-size:12.5px;flex-wrap:wrap}
+.orow b{font-family:var(--display);min-width:56px}
+.orow span{color:var(--muted);flex:1;min-width:140px}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px}
+.thumb{border:2px solid transparent;background:var(--stage);border-radius:10px;padding:2px;line-height:0}
+.thumb[aria-pressed="true"]{border-color:var(--accent)}
+.thumb svg{width:52px;height:auto}
+.accrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.accrow figure{margin:0;border-radius:10px;background:var(--stage);padding:4px 4px 6px;min-width:0}
+.accrow figure.own{outline:2px solid var(--own)}
+.accrow svg{display:block;width:100%;height:auto}
+.accrow code{display:block;font-size:8.5px;color:var(--muted);margin-top:1px}
+.accrow figcaption{font:600 10.5px/1.25 var(--body);color:var(--fg)}
+.named{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.named figure{margin:0;min-width:0;text-align:center}
+.named svg{display:block;width:100%;height:auto;background:var(--stage);border-radius:10px}
+.named figcaption{font:600 12px/1.2 var(--body);color:var(--fg);margin-top:4px}
+.named small{display:block;font:400 10px/1.2 var(--mono);color:var(--muted)}
+.named small.ownmark{color:var(--own);font-weight:500}
+/* анимации сцены */
+.sway svg{transform-box:fill-box}
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 5s ease-in-out infinite}
+.breathe{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+.glow{animation:pulse 3.2s ease-in-out infinite}
+@keyframes sway{50%{transform:skewX(-1.6deg)}}
+@keyframes breathe{50%{transform:scaleY(1.03)}}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.sway,.breathe,.glow{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="eyebrow">Room Flip · Ф5.0b · на утверждении</div>
+    <h1>Детали и рецепты — эталон</h1>
+    <p class="sub">Гостиная собрана из деталей по рецептам. Переключайте стиль по каждой зоне.</p>
+  </header>
+  <nav class="tabs" aria-label="Разделы">
+    <button type="button" class="tab" data-tab="room" aria-selected="true">Комната</button>
+    <button type="button" class="tab" data-tab="parts" aria-selected="false">Детали</button>
+    <button type="button" class="tab" data-tab="recipes" aria-selected="false">Рецепты</button>
+    <button type="button" class="tab" data-tab="faces" aria-selected="false">Портреты</button>
+  </nav>
+  <main>
+    <section class="panel" id="room"></section>
+    <section class="panel" id="parts" hidden></section>
+    <section class="panel" id="recipes" hidden></section>
+    <section class="panel" id="faces" hidden></section>
+  </main>
+</div>
+<script>window.DATA={"pal":{"scandi":{"ink":{"base":"#2f1f4d","top":"#504369","right":"#27193f","line":"#2f1f4d"},"slab":{"base":"#cdb48c","top":"#d5c09e","right":"#a89473","line":"#6b5865"},"floor":{"base":"#ead3a4","top":"#eddab3","right":"#c0ad86","line":"#76636e"},"wall":{"base":"#d9efe4","top":"#dff2e8","right":"#b2c4bb","line":"#706e86"},"trim":{"base":"#fbf6ea","top":"#fcf7ed","right":"#cecac0","line":"#7d7189"},"sofa":{"base":"#7fb3d5","top":"#93bfdc","right":"#6893af","line":"#4d5781"},"sofacush":{"base":"#f2c26b","top":"#f4cc83","right":"#c69f58","line":"#795d58"},"rug":{"base":"#f6ecd9","top":"#f7efdf","right":"#cac2b2","line":"#7b6d82"},"rug2":{"base":"#e9a9a0","top":"#edb7af","right":"#bf8b83","line":"#76536d"},"curtain":{"base":"#f7dcc0","top":"#f8e2ca","right":"#cbb49d","line":"#7b6779"},"shade":{"base":"#fbe7a4","top":"#fcebb3","right":"#cebd86","line":"#7d6b6e"},"glow":{"base":"#ffe98f","top":"#ffeda1","right":"#d1bf75","line":"#7e6c66"},"lampmetal":{"base":"#c9a56b","top":"#d2b383","right":"#a58758","line":"#6a5258"},"leaf":{"base":"#74c47c","top":"#8acd91","right":"#5fa166","line":"#495e5f"},"leaf2":{"base":"#4ea45d","top":"#6ab377","right":"#40864c","line":"#3b5253"},"pot":{"base":"#eb9a72","top":"#eeaa89","right":"#c17e5d","line":"#764e5b"},"wood":{"base":"#dcab70","top":"#e2b887","right":"#b48c5c","line":"#71545a"},"metal":{"base":"#9aa3b2","top":"#aab2be","right":"#7e8692","line":"#585173"},"frame":{"base":"#fbf6ea","top":"#fcf7ed","right":"#cecac0","line":"#7d7189"},"art1":{"base":"#e5805f","top":"#e99479","right":"#bc694e","line":"#744454"},"art2":{"base":"#86b79e","top":"#99c3ae","right":"#6e9682","line":"#50596c"},"art3":{"base":"#f2c26b","top":"#f4cc83","right":"#c69f58","line":"#795d58"},"cat":{"base":"#f0a35c","top":"#f2b276","right":"#c5864b","line":"#785153"},"cat2":{"base":"#fff1dc","top":"#fff3e2","right":"#d1c6b4","line":"#7e6f83"},"sky":{"base":"#bfe5f7","top":"#c9e9f8","right":"#9dbccb","line":"#666a8e"},"sky2":{"base":"#e4f6fd","top":"#e8f7fd","right":"#bbcacf","line":"#747190"},"book1":{"base":"#e5805f","top":"#e99479","right":"#bc694e","line":"#744454"},"book2":{"base":"#7fb3d5","top":"#93bfdc","right":"#6893af","line":"#4d5781"},"book3":{"base":"#86b79e","top":"#99c3ae","right":"#6e9682","line":"#50596c"},"vase":{"base":"#f6ecd9","top":"#f7efdf","right":"#cac2b2","line":"#7b6d82"},"glass":{"base":"#cfeaf5","top":"#d7edf7","right":"#aac0c9","line":"#6c6c8d"},"sofaseat":{"base":"#8cbbd9","top":"#9ec6df","right":"#7399b2","line":"#525a82"},"woodleg":{"base":"#c29663","top":"#cca77c","right":"#9f7b51","line":"#674c55"},"floorold":{"base":"#b99f78","top":"#c4ae8e","right":"#988262","line":"#63505d"},"wallold":{"base":"#cdbf99","top":"#d5c9a9","right":"#a89d7d","line":"#6b5c6a"},"plaster":{"base":"#a89a86","top":"#b6aa99","right":"#8a7e6e","line":"#5d4e63"},"oldsofa":{"base":"#8c7a62","top":"#9e8f7b","right":"#736450","line":"#524255"},"oldsofaseat":{"base":"#7a6a54","top":"#8f826f","right":"#645745","line":"#4c3c50"},"oldwood":{"base":"#7b5b3d","top":"#90755c","right":"#654b32","line":"#4c3647"},"cardboard":{"base":"#c3935b","top":"#cda475","right":"#a0794b","line":"#674b52"},"cardboard2":{"base":"#a97a46","top":"#b78f64","right":"#8b6439","line":"#5d424a"},"bag":{"base":"#59606b","top":"#747983","right":"#494f58","line":"#3f3858"},"bottle":{"base":"#7fae8a","top":"#93bb9d","right":"#688f71","line":"#4d5564"},"can":{"base":"#c4c9d1","top":"#cdd2d8","right":"#a1a5ab","line":"#68607f"},"paper":{"base":"#efe9da","top":"#f2ede0","right":"#c4bfb3","line":"#786c83"},"pizza":{"base":"#e8c27a","top":"#eccc8f","right":"#be9f64","line":"#755d5e"},"stain":{"base":"#5b4636","top":"#756456","right":"#4b392c","line":"#402e44"},"wstain":{"base":"#8b7a45","top":"#9e8f63","right":"#726439","line":"#52424a"},"crack":{"base":"#4a3c3a","top":"#675b5a","right":"#3d3130","line":"#392a46"},"web":{"base":"#f5f5f5","top":"#f7f7f7","right":"#c9c9c9","line":"#7a708d"},"debris":{"base":"#8d7a5f","top":"#9f8f79","right":"#74644e","line":"#534254"},"skin1":{"base":"#f6d3b8","top":"#f7dac3","right":"#caad97","line":"#7b6376"},"skin2":{"base":"#e3ad82","top":"#e7ba96","right":"#ba8e6b","line":"#735561"},"skin3":{"base":"#bd7e55","top":"#c89370","right":"#9b6746","line":"#654350"},"skin4":{"base":"#8d5a3a","top":"#9f745a","right":"#744a30","line":"#533546"},"hair1":{"base":"#5a3a2a","top":"#745a4c","right":"#4a3022","line":"#3f2940"},"hair2":{"base":"#e0ac45","top":"#e5b963","right":"#b88d39","line":"#72554a"},"hair3":{"base":"#9a4a2c","top":"#aa674e","right":"#7e3d24","line":"#582f40"},"hair4":{"base":"#35384f","top":"#55586b","right":"#2b2e41","line":"#31294e"},"outfit1":{"base":"#79c8a6","top":"#8ed1b4","right":"#63a488","line":"#4b5f6f"},"outfit2":{"base":"#f2905f","top":"#f4a279","right":"#c6764e","line":"#794a54"},"outfit3":{"base":"#8e7ddb","top":"#a092e1","right":"#7467b4","line":"#534383"},"collar":{"base":"#fff4e0","top":"#fff6e5","right":"#d1c8b8","line":"#7e7085"},"mouth":{"base":"#c8465f","top":"#d16479","right":"#a4394e","line":"#692e54"},"blush":{"base":"#ff8fa3","top":"#ffa1b2","right":"#d17586","line":"#7e4a6e"},"btn":{"base":"#ff4d7d","top":"#ff6992","right":"#d13f67","line":"#7e305f"},"btn2":{"base":"#7fd1c1","top":"#93d8cb","right":"#68ab9e","line":"#4d6379"},"done":{"base":"#4cc38a","top":"#69cd9d","right":"#3ea071","line":"#3a5d64"},"tray":{"base":"#fff2dc","top":"#fff4e2","right":"#d1c6b4","line":"#7e6f83"},"tab":{"base":"#d6dcff","top":"#dde2ff","right":"#afb4d1","line":"#6e6791"},"tabon":{"base":"#7c6cf0","top":"#9184f2","right":"#6659c5","line":"#4c3c8b"},"gold":{"base":"#ffc83d","top":"#ffd15c","right":"#d1a432","line":"#7e5f47"},"starempty":{"base":"#ddd5ea","top":"#e2dced","right":"#b5afc0","line":"#716489"},"lock":{"base":"#c3bcd1","top":"#cdc7d8","right":"#a09aab","line":"#675b7f"},"trial":{"base":"#5ec27a","top":"#78cc8f","right":"#4d9f64","line":"#415d5e"},"ad":{"base":"#9b5de5","top":"#ab77e9","right":"#7f4cbc","line":"#583787"},"bubble":{"base":"#fffdf6","top":"#fffdf7","right":"#d1cfca","line":"#7e738d"}},"loft":{"ink":{"base":"#2f1f4d","top":"#504369","right":"#27193f","line":"#2f1f4d"},"slab":{"base":"#6f6a66","top":"#86827e","right":"#5b5754","line":"#473c57"},"floor":{"base":"#7a5f4a","top":"#8f7967","right":"#644e3d","line":"#4c374c"},"wall":{"base":"#aeb2b5","top":"#bbbec1","right":"#8f9294","line":"#5f5775"},"trim":{"base":"#4a4d52","top":"#67696e","right":"#3d3f43","line":"#39304f"},"sofa":{"base":"#9b6a45","top":"#ab8263","right":"#7f5739","line":"#583c4a"},"sofacush":{"base":"#c9ccd1","top":"#d2d4d8","right":"#a5a7ab","line":"#6a617f"},"rug":{"base":"#7e8286","top":"#939699","right":"#676b6e","line":"#4d4563"},"rug2":{"base":"#d1a054","top":"#d8af6f","right":"#ab8345","line":"#6d5050"},"curtain":{"base":"#5b616b","top":"#757a83","right":"#4b5058","line":"#403858"},"shade":{"base":"#3d4046","top":"#5c5f64","right":"#323439","line":"#342c4a"},"glow":{"base":"#ffcf70","top":"#ffd787","right":"#d1aa5c","line":"#7e625a"},"lampmetal":{"base":"#25272c","top":"#484a4e","right":"#1e2024","line":"#2b2240"},"leaf":{"base":"#5ea46a","top":"#78b382","right":"#4d8657","line":"#415258"},"leaf2":{"base":"#3f7f52","top":"#5e936e","right":"#346843","line":"#35434f"},"pot":{"base":"#4c4f55","top":"#696b70","right":"#3e4146","line":"#3a3150"},"wood":{"base":"#8a6446","top":"#9d7d64","right":"#715239","line":"#52394a"},"metal":{"base":"#3a3d43","top":"#5a5c61","right":"#303237","line":"#332a49"},"frame":{"base":"#2a2c31","top":"#4c4e52","right":"#222428","line":"#2d2442"},"art1":{"base":"#d1a054","top":"#d8af6f","right":"#ab8345","line":"#6d5050"},"art2":{"base":"#7e8286","top":"#939699","right":"#676b6e","line":"#4d4563"},"art3":{"base":"#c0573e","top":"#ca725d","right":"#9d4733","line":"#663447"},"cat":{"base":"#8d8d96","top":"#9f9fa7","right":"#74747b","line":"#534969"},"cat2":{"base":"#e8e8ee","top":"#ececf1","right":"#bebec3","line":"#756b8a"},"sky":{"base":"#a9c6d8","top":"#b7cfde","right":"#8ba2b1","line":"#5d5e82"},"sky2":{"base":"#d7e7f0","top":"#ddebf2","right":"#b0bdc5","line":"#6f6b8b"},"book1":{"base":"#c0573e","top":"#ca725d","right":"#9d4733","line":"#663447"},"book2":{"base":"#d1a054","top":"#d8af6f","right":"#ab8345","line":"#6d5050"},"book3":{"base":"#7e8286","top":"#939699","right":"#676b6e","line":"#4d4563"},"vase":{"base":"#c9ccd1","top":"#d2d4d8","right":"#a5a7ab","line":"#6a617f"},"glass":{"base":"#bcd2de","top":"#c7d9e3","right":"#9aacb6","line":"#656384"},"sofaseat":{"base":"#a57958","top":"#b38e73","right":"#876348","line":"#5c4151"},"woodleg":{"base":"#79583e","top":"#8e735d","right":"#634833","line":"#4b3547"},"floorold":{"base":"#b99f78","top":"#c4ae8e","right":"#988262","line":"#63505d"},"wallold":{"base":"#cdbf99","top":"#d5c9a9","right":"#a89d7d","line":"#6b5c6a"},"plaster":{"base":"#a89a86","top":"#b6aa99","right":"#8a7e6e","line":"#5d4e63"},"oldsofa":{"base":"#8c7a62","top":"#9e8f7b","right":"#736450","line":"#524255"},"oldsofaseat":{"base":"#7a6a54","top":"#8f826f","right":"#645745","line":"#4c3c50"},"oldwood":{"base":"#7b5b3d","top":"#90755c","right":"#654b32","line":"#4c3647"},"cardboard":{"base":"#c3935b","top":"#cda475","right":"#a0794b","line":"#674b52"},"cardboard2":{"base":"#a97a46","top":"#b78f64","right":"#8b6439","line":"#5d424a"},"bag":{"base":"#59606b","top":"#747983","right":"#494f58","line":"#3f3858"},"bottle":{"base":"#7fae8a","top":"#93bb9d","right":"#688f71","line":"#4d5564"},"can":{"base":"#c4c9d1","top":"#cdd2d8","right":"#a1a5ab","line":"#68607f"},"paper":{"base":"#efe9da","top":"#f2ede0","right":"#c4bfb3","line":"#786c83"},"pizza":{"base":"#e8c27a","top":"#eccc8f","right":"#be9f64","line":"#755d5e"},"stain":{"base":"#5b4636","top":"#756456","right":"#4b392c","line":"#402e44"},"wstain":{"base":"#8b7a45","top":"#9e8f63","right":"#726439","line":"#52424a"},"crack":{"base":"#4a3c3a","top":"#675b5a","right":"#3d3130","line":"#392a46"},"web":{"base":"#f5f5f5","top":"#f7f7f7","right":"#c9c9c9","line":"#7a708d"},"debris":{"base":"#8d7a5f","top":"#9f8f79","right":"#74644e","line":"#534254"},"skin1":{"base":"#f6d3b8","top":"#f7dac3","right":"#caad97","line":"#7b6376"},"skin2":{"base":"#e3ad82","top":"#e7ba96","right":"#ba8e6b","line":"#735561"},"skin3":{"base":"#bd7e55","top":"#c89370","right":"#9b6746","line":"#654350"},"skin4":{"base":"#8d5a3a","top":"#9f745a","right":"#744a30","line":"#533546"},"hair1":{"base":"#5a3a2a","top":"#745a4c","right":"#4a3022","line":"#3f2940"},"hair2":{"base":"#e0ac45","top":"#e5b963","right":"#b88d39","line":"#72554a"},"hair3":{"base":"#9a4a2c","top":"#aa674e","right":"#7e3d24","line":"#582f40"},"hair4":{"base":"#35384f","top":"#55586b","right":"#2b2e41","line":"#31294e"},"outfit1":{"base":"#79c8a6","top":"#8ed1b4","right":"#63a488","line":"#4b5f6f"},"outfit2":{"base":"#f2905f","top":"#f4a279","right":"#c6764e","line":"#794a54"},"outfit3":{"base":"#8e7ddb","top":"#a092e1","right":"#7467b4","line":"#534383"},"collar":{"base":"#fff4e0","top":"#fff6e5","right":"#d1c8b8","line":"#7e7085"},"mouth":{"base":"#c8465f","top":"#d16479","right":"#a4394e","line":"#692e54"},"blush":{"base":"#ff8fa3","top":"#ffa1b2","right":"#d17586","line":"#7e4a6e"},"btn":{"base":"#ff4d7d","top":"#ff6992","right":"#d13f67","line":"#7e305f"},"btn2":{"base":"#7fd1c1","top":"#93d8cb","right":"#68ab9e","line":"#4d6379"},"done":{"base":"#4cc38a","top":"#69cd9d","right":"#3ea071","line":"#3a5d64"},"tray":{"base":"#fff2dc","top":"#fff4e2","right":"#d1c6b4","line":"#7e6f83"},"tab":{"base":"#d6dcff","top":"#dde2ff","right":"#afb4d1","line":"#6e6791"},"tabon":{"base":"#7c6cf0","top":"#9184f2","right":"#6659c5","line":"#4c3c8b"},"gold":{"base":"#ffc83d","top":"#ffd15c","right":"#d1a432","line":"#7e5f47"},"starempty":{"base":"#ddd5ea","top":"#e2dced","right":"#b5afc0","line":"#716489"},"lock":{"base":"#c3bcd1","top":"#cdc7d8","right":"#a09aab","line":"#675b7f"},"trial":{"base":"#5ec27a","top":"#78cc8f","right":"#4d9f64","line":"#415d5e"},"ad":{"base":"#9b5de5","top":"#ab77e9","right":"#7f4cbc","line":"#583787"},"bubble":{"base":"#fffdf6","top":"#fffdf7","right":"#d1cfca","line":"#7e738d"}},"boho":{"ink":{"base":"#2f1f4d","top":"#504369","right":"#27193f","line":"#2f1f4d"},"slab":{"base":"#c18f66","top":"#cba17e","right":"#9e7554","line":"#664a57"},"floor":{"base":"#e1b27a","top":"#e6be8f","right":"#b99264","line":"#73575e"},"wall":{"base":"#f3dcb8","top":"#f5e2c3","right":"#c7b497","line":"#796776"},"trim":{"base":"#fff3dc","top":"#fff5e2","right":"#d1c7b4","line":"#7e7083"},"sofa":{"base":"#2fa3a0","top":"#50b2af","right":"#278683","line":"#2f516d"},"sofacush":{"base":"#e8a33d","top":"#ecb25c","right":"#be8632","line":"#755147"},"rug":{"base":"#d9663e","top":"#df7e5d","right":"#b25433","line":"#703a47"},"rug2":{"base":"#f6d27a","top":"#f7d98f","right":"#caac64","line":"#7b635e"},"curtain":{"base":"#f3b8a0","top":"#f5c3af","right":"#c79783","line":"#79596d"},"shade":{"base":"#f6d27a","top":"#f7d98f","right":"#caac64","line":"#7b635e"},"glow":{"base":"#ffdc7a","top":"#ffe28f","right":"#d1b464","line":"#7e675e"},"lampmetal":{"base":"#a8693f","top":"#b6815e","right":"#8a5634","line":"#5d3b48"},"leaf":{"base":"#6fb86a","top":"#86c382","right":"#5b9757","line":"#475958"},"leaf2":{"base":"#3f9a5a","top":"#5eaa74","right":"#347e4a","line":"#354e52"},"pot":{"base":"#d9663e","top":"#df7e5d","right":"#b25433","line":"#703a47"},"wood":{"base":"#b97a4c","top":"#c48f69","right":"#98643e","line":"#63424d"},"metal":{"base":"#a8693f","top":"#b6815e","right":"#8a5634","line":"#5d3b48"},"frame":{"base":"#fff3dc","top":"#fff5e2","right":"#d1c7b4","line":"#7e7083"},"art1":{"base":"#d9663e","top":"#df7e5d","right":"#b25433","line":"#703a47"},"art2":{"base":"#2fa3a0","top":"#50b2af","right":"#278683","line":"#2f516d"},"art3":{"base":"#e8a33d","top":"#ecb25c","right":"#be8632","line":"#755147"},"cat":{"base":"#f0a35c","top":"#f2b276","right":"#c5864b","line":"#785153"},"cat2":{"base":"#fff1dc","top":"#fff3e2","right":"#d1c6b4","line":"#7e6f83"},"sky":{"base":"#bfe5f7","top":"#c9e9f8","right":"#9dbccb","line":"#666a8e"},"sky2":{"base":"#e4f6fd","top":"#e8f7fd","right":"#bbcacf","line":"#747190"},"book1":{"base":"#d9663e","top":"#df7e5d","right":"#b25433","line":"#703a47"},"book2":{"base":"#2fa3a0","top":"#50b2af","right":"#278683","line":"#2f516d"},"book3":{"base":"#e8a33d","top":"#ecb25c","right":"#be8632","line":"#755147"},"vase":{"base":"#f3b8a0","top":"#f5c3af","right":"#c79783","line":"#79596d"},"glass":{"base":"#cfeaf5","top":"#d7edf7","right":"#aac0c9","line":"#6c6c8d"},"sofaseat":{"base":"#44acaa","top":"#62b9b8","right":"#388d8b","line":"#375570"},"woodleg":{"base":"#a36b43","top":"#b28361","right":"#865837","line":"#5b3c49"},"floorold":{"base":"#b99f78","top":"#c4ae8e","right":"#988262","line":"#63505d"},"wallold":{"base":"#cdbf99","top":"#d5c9a9","right":"#a89d7d","line":"#6b5c6a"},"plaster":{"base":"#a89a86","top":"#b6aa99","right":"#8a7e6e","line":"#5d4e63"},"oldsofa":{"base":"#8c7a62","top":"#9e8f7b","right":"#736450","line":"#524255"},"oldsofaseat":{"base":"#7a6a54","top":"#8f826f","right":"#645745","line":"#4c3c50"},"oldwood":{"base":"#7b5b3d","top":"#90755c","right":"#654b32","line":"#4c3647"},"cardboard":{"base":"#c3935b","top":"#cda475","right":"#a0794b","line":"#674b52"},"cardboard2":{"base":"#a97a46","top":"#b78f64","right":"#8b6439","line":"#5d424a"},"bag":{"base":"#59606b","top":"#747983","right":"#494f58","line":"#3f3858"},"bottle":{"base":"#7fae8a","top":"#93bb9d","right":"#688f71","line":"#4d5564"},"can":{"base":"#c4c9d1","top":"#cdd2d8","right":"#a1a5ab","line":"#68607f"},"paper":{"base":"#efe9da","top":"#f2ede0","right":"#c4bfb3","line":"#786c83"},"pizza":{"base":"#e8c27a","top":"#eccc8f","right":"#be9f64","line":"#755d5e"},"stain":{"base":"#5b4636","top":"#756456","right":"#4b392c","line":"#402e44"},"wstain":{"base":"#8b7a45","top":"#9e8f63","right":"#726439","line":"#52424a"},"crack":{"base":"#4a3c3a","top":"#675b5a","right":"#3d3130","line":"#392a46"},"web":{"base":"#f5f5f5","top":"#f7f7f7","right":"#c9c9c9","line":"#7a708d"},"debris":{"base":"#8d7a5f","top":"#9f8f79","right":"#74644e","line":"#534254"},"skin1":{"base":"#f6d3b8","top":"#f7dac3","right":"#caad97","line":"#7b6376"},"skin2":{"base":"#e3ad82","top":"#e7ba96","right":"#ba8e6b","line":"#735561"},"skin3":{"base":"#bd7e55","top":"#c89370","right":"#9b6746","line":"#654350"},"skin4":{"base":"#8d5a3a","top":"#9f745a","right":"#744a30","line":"#533546"},"hair1":{"base":"#5a3a2a","top":"#745a4c","right":"#4a3022","line":"#3f2940"},"hair2":{"base":"#e0ac45","top":"#e5b963","right":"#b88d39","line":"#72554a"},"hair3":{"base":"#9a4a2c","top":"#aa674e","right":"#7e3d24","line":"#582f40"},"hair4":{"base":"#35384f","top":"#55586b","right":"#2b2e41","line":"#31294e"},"outfit1":{"base":"#79c8a6","top":"#8ed1b4","right":"#63a488","line":"#4b5f6f"},"outfit2":{"base":"#f2905f","top":"#f4a279","right":"#c6764e","line":"#794a54"},"outfit3":{"base":"#8e7ddb","top":"#a092e1","right":"#7467b4","line":"#534383"},"collar":{"base":"#fff4e0","top":"#fff6e5","right":"#d1c8b8","line":"#7e7085"},"mouth":{"base":"#c8465f","top":"#d16479","right":"#a4394e","line":"#692e54"},"blush":{"base":"#ff8fa3","top":"#ffa1b2","right":"#d17586","line":"#7e4a6e"},"btn":{"base":"#ff4d7d","top":"#ff6992","right":"#d13f67","line":"#7e305f"},"btn2":{"base":"#7fd1c1","top":"#93d8cb","right":"#68ab9e","line":"#4d6379"},"done":{"base":"#4cc38a","top":"#69cd9d","right":"#3ea071","line":"#3a5d64"},"tray":{"base":"#fff2dc","top":"#fff4e2","right":"#d1c6b4","line":"#7e6f83"},"tab":{"base":"#d6dcff","top":"#dde2ff","right":"#afb4d1","line":"#6e6791"},"tabon":{"base":"#7c6cf0","top":"#9184f2","right":"#6659c5","line":"#4c3c8b"},"gold":{"base":"#ffc83d","top":"#ffd15c","right":"#d1a432","line":"#7e5f47"},"starempty":{"base":"#ddd5ea","top":"#e2dced","right":"#b5afc0","line":"#716489"},"lock":{"base":"#c3bcd1","top":"#cdc7d8","right":"#a09aab","line":"#675b7f"},"trial":{"base":"#5ec27a","top":"#78cc8f","right":"#4d9f64","line":"#415d5e"},"ad":{"base":"#9b5de5","top":"#ab77e9","right":"#7f4cbc","line":"#583787"},"bubble":{"base":"#fffdf6","top":"#fffdf7","right":"#d1cfca","line":"#7e738d"}},"premium":{"ink":{"base":"#2f1f4d","top":"#504369","right":"#27193f","line":"#2f1f4d"},"slab":{"base":"#3c2f4f","top":"#5b506b","right":"#312741","line":"#34254e"},"floor":{"base":"#4a3a5e","top":"#675a78","right":"#3d304d","line":"#392953"},"wall":{"base":"#2f4a46","top":"#506764","right":"#273d39","line":"#2f2f4a"},"trim":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"sofa":{"base":"#6d3c9c","top":"#845bac","right":"#593180","line":"#472a6b"},"sofacush":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"rug":{"base":"#7a2f45","top":"#8f5063","right":"#642739","line":"#4c254a"},"rug2":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"curtain":{"base":"#8a3d4f","top":"#9d5c6b","right":"#713241","line":"#522a4e"},"shade":{"base":"#f3e2ae","top":"#f5e7bb","right":"#c7b98f","line":"#796972"},"glow":{"base":"#ffe28a","top":"#ffe79d","right":"#d1b971","line":"#7e6964"},"lampmetal":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"leaf":{"base":"#4fae7e","top":"#6bbb93","right":"#418f67","line":"#3b5560"},"leaf2":{"base":"#2f8a63","top":"#509d7c","right":"#277151","line":"#2f4855"},"pot":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"wood":{"base":"#6e4b36","top":"#856856","right":"#5a3e2c","line":"#473044"},"metal":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"frame":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"art1":{"base":"#8a3d4f","top":"#9d5c6b","right":"#713241","line":"#522a4e"},"art2":{"base":"#2f8a63","top":"#509d7c","right":"#277151","line":"#2f4855"},"art3":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"cat":{"base":"#d9d4e8","top":"#dfdbec","right":"#b2aebe","line":"#706488"},"cat2":{"base":"#fbf8ff","top":"#fcf9ff","right":"#cecbd1","line":"#7d7191"},"sky":{"base":"#8fb5d9","top":"#a1c1df","right":"#7594b2","line":"#535882"},"sky2":{"base":"#c8dbf0","top":"#d1e1f2","right":"#a4b4c5","line":"#69668b"},"book1":{"base":"#8a3d4f","top":"#9d5c6b","right":"#713241","line":"#522a4e"},"book2":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"book3":{"base":"#2f8a63","top":"#509d7c","right":"#277151","line":"#2f4855"},"vase":{"base":"#e0c27a","top":"#e5cc8f","right":"#b89f64","line":"#725d5e"},"glass":{"base":"#a6c4df","top":"#b4cde4","right":"#88a1b7","line":"#5c5e84"},"sofaseat":{"base":"#7c50a6","top":"#916cb4","right":"#664288","line":"#4c326f"},"woodleg":{"base":"#614230","top":"#7a6051","right":"#503627","line":"#422c42"},"floorold":{"base":"#b99f78","top":"#c4ae8e","right":"#988262","line":"#63505d"},"wallold":{"base":"#cdbf99","top":"#d5c9a9","right":"#a89d7d","line":"#6b5c6a"},"plaster":{"base":"#a89a86","top":"#b6aa99","right":"#8a7e6e","line":"#5d4e63"},"oldsofa":{"base":"#8c7a62","top":"#9e8f7b","right":"#736450","line":"#524255"},"oldsofaseat":{"base":"#7a6a54","top":"#8f826f","right":"#645745","line":"#4c3c50"},"oldwood":{"base":"#7b5b3d","top":"#90755c","right":"#654b32","line":"#4c3647"},"cardboard":{"base":"#c3935b","top":"#cda475","right":"#a0794b","line":"#674b52"},"cardboard2":{"base":"#a97a46","top":"#b78f64","right":"#8b6439","line":"#5d424a"},"bag":{"base":"#59606b","top":"#747983","right":"#494f58","line":"#3f3858"},"bottle":{"base":"#7fae8a","top":"#93bb9d","right":"#688f71","line":"#4d5564"},"can":{"base":"#c4c9d1","top":"#cdd2d8","right":"#a1a5ab","line":"#68607f"},"paper":{"base":"#efe9da","top":"#f2ede0","right":"#c4bfb3","line":"#786c83"},"pizza":{"base":"#e8c27a","top":"#eccc8f","right":"#be9f64","line":"#755d5e"},"stain":{"base":"#5b4636","top":"#756456","right":"#4b392c","line":"#402e44"},"wstain":{"base":"#8b7a45","top":"#9e8f63","right":"#726439","line":"#52424a"},"crack":{"base":"#4a3c3a","top":"#675b5a","right":"#3d3130","line":"#392a46"},"web":{"base":"#f5f5f5","top":"#f7f7f7","right":"#c9c9c9","line":"#7a708d"},"debris":{"base":"#8d7a5f","top":"#9f8f79","right":"#74644e","line":"#534254"},"skin1":{"base":"#f6d3b8","top":"#f7dac3","right":"#caad97","line":"#7b6376"},"skin2":{"base":"#e3ad82","top":"#e7ba96","right":"#ba8e6b","line":"#735561"},"skin3":{"base":"#bd7e55","top":"#c89370","right":"#9b6746","line":"#654350"},"skin4":{"base":"#8d5a3a","top":"#9f745a","right":"#744a30","line":"#533546"},"hair1":{"base":"#5a3a2a","top":"#745a4c","right":"#4a3022","line":"#3f2940"},"hair2":{"base":"#e0ac45","top":"#e5b963","right":"#b88d39","line":"#72554a"},"hair3":{"base":"#9a4a2c","top":"#aa674e","right":"#7e3d24","line":"#582f40"},"hair4":{"base":"#35384f","top":"#55586b","right":"#2b2e41","line":"#31294e"},"outfit1":{"base":"#79c8a6","top":"#8ed1b4","right":"#63a488","line":"#4b5f6f"},"outfit2":{"base":"#f2905f","top":"#f4a279","right":"#c6764e","line":"#794a54"},"outfit3":{"base":"#8e7ddb","top":"#a092e1","right":"#7467b4","line":"#534383"},"collar":{"base":"#fff4e0","top":"#fff6e5","right":"#d1c8b8","line":"#7e7085"},"mouth":{"base":"#c8465f","top":"#d16479","right":"#a4394e","line":"#692e54"},"blush":{"base":"#ff8fa3","top":"#ffa1b2","right":"#d17586","line":"#7e4a6e"},"btn":{"base":"#ff4d7d","top":"#ff6992","right":"#d13f67","line":"#7e305f"},"btn2":{"base":"#7fd1c1","top":"#93d8cb","right":"#68ab9e","line":"#4d6379"},"done":{"base":"#4cc38a","top":"#69cd9d","right":"#3ea071","line":"#3a5d64"},"tray":{"base":"#fff2dc","top":"#fff4e2","right":"#d1c6b4","line":"#7e6f83"},"tab":{"base":"#d6dcff","top":"#dde2ff","right":"#afb4d1","line":"#6e6791"},"tabon":{"base":"#7c6cf0","top":"#9184f2","right":"#6659c5","line":"#4c3c8b"},"gold":{"base":"#ffc83d","top":"#ffd15c","right":"#d1a432","line":"#7e5f47"},"starempty":{"base":"#ddd5ea","top":"#e2dced","right":"#b5afc0","line":"#716489"},"lock":{"base":"#c3bcd1","top":"#cdc7d8","right":"#a09aab","line":"#675b7f"},"trial":{"base":"#5ec27a","top":"#78cc8f","right":"#4d9f64","line":"#415d5e"},"ad":{"base":"#9b5de5","top":"#ab77e9","right":"#7f4cbc","line":"#583787"},"bubble":{"base":"#fffdf6","top":"#fffdf7","right":"#d1cfca","line":"#7e738d"}}},"living":{"slab":{"id":"slab","meta":{"layer":"slab","order":0,"sortKey":12,"place":{"u":0,"v":0,"z":0},"size":[318,126],"anchor":[159,-75],"plane":null,"animation":null},"inner":"<path d=\"M-156 78L0 156L0 174L-156 96Z\" fill=\"{{slab.base}}\" stroke=\"{{slab.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 156L156 78L156 96L0 174Z\" fill=\"{{slab.right}}\" stroke=\"{{slab.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"0\" cy=\"178\" rx=\"124\" ry=\"22\" fill=\"{{ink.base}}\" opacity=\"0.2\"/>\n"},"floor":{"id":"floor","meta":{"layer":"floor","order":0,"sortKey":12,"place":{"u":0,"v":0,"z":0},"size":[318,162],"anchor":[159,3],"plane":null,"animation":null},"inner":"<path d=\"M0 0L156 78L0 156L-156 78Z\" fill=\"{{floor.base}}\" stroke=\"{{floor.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M26 13L52 26L-104 104L-130 91Z\" fill=\"{{floor.top}}\"/><path d=\"M78 39L104 52L-52 130L-78 117Z\" fill=\"{{floor.top}}\"/><path d=\"M130 65L156 78L0 156L-26 143Z\" fill=\"{{floor.top}}\"/><path d=\"M26 13L-130 91\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.3\"/><path d=\"M52 26L-104 104\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.3\"/><path d=\"M78 39L-78 117\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.3\"/><path d=\"M104 52L-52 130\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.3\"/><path d=\"M130 65L-26 143\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.3\"/><path d=\"M-41.5 24.6L-23.3 33.7\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M-88.1 48L-69.9 57.1\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M8.1 25.8L26.3 34.9\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M-30.8 45.3L-12.6 54.4\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M31.7 40L49.9 49.1\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M-81.1 96.5L-62.9 105.6\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M9.9 76.9L28.1 86\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M-9.2 86.5L9 95.6\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M-5 110.4L13.2 119.5\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M33.1 91.3L51.3 100.4\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M73.1 97.4L91.3 106.5\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M106.8 80.5L125 89.6\" fill=\"none\" stroke=\"{{floor.line}}\" stroke-width=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.25\"/><path d=\"M0 0L156 78L0 156L-156 78Z\" fill=\"{{floor.base}}\" stroke=\"{{floor.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" fill-opacity=\"0\"/>\n"},"wall-left":{"id":"wall-left","meta":{"layer":"wall","order":0,"sortKey":6,"place":{"u":0,"v":0,"z":0},"size":[162,222],"anchor":[159,141],"plane":"L","animation":null},"inner":"<path d=\"M0 0L-156 78L-156 -60L0 -138Z\" fill=\"{{wall.right}}\" stroke=\"{{wall.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-39 9.5L-39 -110.5\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M-78 29L-78 -91\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M-117 48.5L-117 -71.5\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M0 0L-156 78L-156 69L0 -9Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -131L-156 -53L-156 -60L0 -138Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"wall-right":{"id":"wall-right","meta":{"layer":"wall","order":0,"sortKey":6,"place":{"u":0,"v":0,"z":0},"size":[162,222],"anchor":[3,141],"plane":"R","animation":null},"inner":"<path d=\"M0 0L156 78L156 -60L0 -138Z\" fill=\"{{wall.base}}\" stroke=\"{{wall.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M39 9.5L39 -110.5\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M78 29L78 -91\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M117 48.5L117 -71.5\" fill=\"none\" stroke=\"{{wall.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.14\"/><path d=\"M0 0L156 78L156 69L0 -9Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -131L156 -53L156 -60L0 -138Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"window":{"id":"window","meta":{"layer":"wall-decor","order":0,"sortKey":4.25,"place":{"u":1.65,"v":0,"z":38},"size":[78,127],"anchor":[4,86],"plane":"R","animation":null},"inner":"<path d=\"M1.3 -83.3L68.9 -49.6L68.9 32.4L1.3 -1.3Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M5.2 -75.4L65 -45.5L65 24.5L5.2 -5.4Z\" fill=\"{{sky.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M5.2 -35.4L65 -5.5L65 -45.5L5.2 -75.4Z\" fill=\"{{sky.top}}\"/><path d=\"M5.2 -5.4L65 24.5L65 8.5L44.2 -7.9L23.4 -8.3L5.2 -25.4Z\" fill=\"{{leaf.base}}\" opacity=\"0.8\"/><path d=\"M57.2 -31.4C57.2 -28.6 53.1 -28.4 48.1 -30.9C43.1 -33.5 39 -37.7 39 -40.5C39 -43.3 43.1 -43.5 48.1 -40.9C53.1 -38.4 57.2 -34.2 57.2 -31.4Z\" fill=\"{{trim.base}}\" opacity=\"0.9\"/><path d=\"M35.1 9.6L35.1 -60.4\" fill=\"none\" stroke=\"{{trim.base}}\" stroke-width=\"3.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M5.2 -40.4L65 -10.5\" fill=\"none\" stroke=\"{{trim.base}}\" stroke-width=\"3.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.3 1.4L71.5 37.8L71.5 32.8L-1.3 -3.6Z\" fill=\"{{trim.base}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M10.4 -10.8L20.8 -21.6\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M10.4 -22.8L14.3 -26.8\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"picture":{"id":"picture","meta":{"layer":"wall-decor","order":3,"sortKey":3.3,"place":{"u":0,"v":1.7,"z":62},"size":[46,76],"anchor":[43,53],"plane":"L","animation":null},"inner":"<path d=\"M0 -50L-40.3 -29.9L-40.3 20.1L0 0Z\" fill=\"{{frame.base}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-3.9 -42.1L-36.4 -25.8L-36.4 12.2L-3.9 -4.1Z\" fill=\"{{art2.base}}\"/><path d=\"M-3.9 -4.1L-36.4 12.2L-36.4 -1.8L-23.4 -16.3L-13 -11.5L-3.9 -24.1Z\" fill=\"{{art3.base}}\"/><path d=\"M-31.2 -16.4C-31.2 -12 -28.9 -9.6 -26 -11C-23.1 -12.4 -20.8 -17.2 -20.8 -21.6C-20.8 -26 -23.1 -28.4 -26 -27C-28.9 -25.6 -31.2 -20.8 -31.2 -16.4Z\" fill=\"{{art1.base}}\" stroke=\"{{art1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"shelf":{"id":"shelf","meta":{"layer":"wall-decor","order":3,"sortKey":5.55,"place":{"u":0,"v":3.75,"z":70},"size":[50,57],"anchor":[37,29],"plane":"L","animation":null},"inner":"<path d=\"M-7.3 11.6L-5.5 12.6L-5.5 4.6L-7.3 3.6Z\" fill=\"{{wood.base}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-0.8 10.2L-5.5 12.6L-5.5 4.6L-0.8 2.2Z\" fill=\"{{wood.right}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-31.2 23.6L-29.4 24.5L-29.4 16.5L-31.2 15.6Z\" fill=\"{{wood.base}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24.7 22.2L-29.4 24.5L-29.4 16.5L-24.7 14.2Z\" fill=\"{{wood.right}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-33.8 16.9L-23.9 21.8L-23.9 17.3L-33.8 12.4Z\" fill=\"{{wood.base}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M9.9 4.9L-23.9 21.8L-23.9 17.3L9.9 0.4Z\" fill=\"{{wood.right}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -4.5L9.9 0.4L-23.9 17.3L-33.8 12.4Z\" fill=\"{{wood.top}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-31.1 12.2L-27.8 13.8\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M-4.2 -1.1L3.1 2.5L3.1 -14.5L-4.2 -18.1Z\" fill=\"{{book1.base}}\" stroke=\"{{book1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6.5 0.8L3.1 2.5L3.1 -14.5L6.5 -16.2Z\" fill=\"{{book1.right}}\" stroke=\"{{book1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-0.8 -19.8L6.5 -16.2L3.1 -14.5L-4.2 -18.1Z\" fill=\"{{book1.top}}\" stroke=\"{{book1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-8.3 1L-1 4.6L-1 -8.4L-8.3 -12Z\" fill=\"{{book2.base}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M2.3 2.9L-1 4.6L-1 -8.4L2.3 -10.1Z\" fill=\"{{book2.right}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-4.9 -13.7L2.3 -10.1L-1 -8.4L-8.3 -12Z\" fill=\"{{book2.top}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-12.5 3L-5.2 6.7L-5.2 -8.3L-12.5 -12Z\" fill=\"{{book3.base}}\" stroke=\"{{book3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.8 5L-5.2 6.7L-5.2 -8.3L-1.8 -10Z\" fill=\"{{book3.right}}\" stroke=\"{{book3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-9.1 -13.6L-1.8 -10L-5.2 -8.3L-12.5 -12Z\" fill=\"{{book3.top}}\" stroke=\"{{book3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-23.7 8.8C-25.7 0.8 -20.7 -3.2 -20.2 -11.2L-15.2 -11.2C-14.7 -3.2 -9.7 0.8 -11.7 8.8Z\" fill=\"{{vase.base}}\" stroke=\"{{vase.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-17.7 -11.2Q-16.3 -18.3 -20.8 -23.9Q-22.2 -16.8 -17.7 -11.2Z\" fill=\"{{leaf.base}}\" stroke=\"{{leaf.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-17.7 -11.2Q-12.7 -17.6 -13.5 -25.7Q-18.5 -19.3 -17.7 -11.2Z\" fill=\"{{leaf2.base}}\" stroke=\"{{leaf2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"coffee-table":{"id":"coffee-table","meta":{"layer":"object","order":0,"sortKey":7.25,"place":{"u":2.45,"v":2.3,"z":0},"size":[77,64],"anchor":[32,24],"plane":null,"animation":null},"inner":"<path d=\"M0 1.6L43.7 23.4L13 38.7L-30.7 16.9Z\" fill=\"{{ink.base}}\" opacity=\"0.16\"/><path d=\"M-3.1 3.6L0 5.2L0 -10.8L-3.1 -12.4Z\" fill=\"{{woodleg.base}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M3.1 3.6L0 5.2L0 -10.8L3.1 -12.4Z\" fill=\"{{woodleg.right}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -13.9L3.1 -12.4L0 -10.8L-3.1 -12.4Z\" fill=\"{{woodleg.top}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M28.6 19.5L31.7 21.1L31.7 5.1L28.6 3.5Z\" fill=\"{{woodleg.base}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M34.8 19.5L31.7 21.1L31.7 5.1L34.8 3.5Z\" fill=\"{{woodleg.right}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M31.7 1.9L34.8 3.5L31.7 5.1L28.6 3.5Z\" fill=\"{{woodleg.top}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-21.8 13L-18.7 14.6L-18.7 -1.4L-21.8 -3Z\" fill=\"{{woodleg.base}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-15.6 13L-18.7 14.6L-18.7 -1.4L-15.6 -3Z\" fill=\"{{woodleg.right}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-18.7 -4.6L-15.6 -3L-18.7 -1.4L-21.8 -3Z\" fill=\"{{woodleg.top}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M9.9 28.9L13 30.4L13 14.4L9.9 12.9Z\" fill=\"{{woodleg.base}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M16.1 28.9L13 30.4L13 14.4L16.1 12.9Z\" fill=\"{{woodleg.right}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M13 11.3L16.1 12.9L13 14.4L9.9 12.9Z\" fill=\"{{woodleg.top}}\" stroke=\"{{woodleg.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-26 -3L13 16.5L13 11.5L-26 -8Z\" fill=\"{{wood.base}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M39 3.5L13 16.5L13 11.5L39 -1.5Z\" fill=\"{{wood.right}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -21L39 -1.5L13 11.5L-26 -8Z\" fill=\"{{wood.top}}\" stroke=\"{{wood.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-19.8 -6.4L-6.9 0\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M-10.4 -10.6L2.6 -4.1L2.6 -7.1L-10.4 -13.6Z\" fill=\"{{book2.base}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M13 -9.3L2.6 -4.1L2.6 -7.1L13 -12.3Z\" fill=\"{{book2.right}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -18.8L13 -12.3L2.6 -7.1L-10.4 -13.6Z\" fill=\"{{book2.top}}\" stroke=\"{{book2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M8 -6.2L8 -0.2C8 1.2 10.2 2.3 13 2.3C15.8 2.3 18 1.2 18 -0.2L18 -6.2Z\" fill=\"{{trim.base}}\"/><path d=\"M13.8 -6.2L13.8 2.3L14.6 2.2L15.4 2L16.2 1.7L16.8 1.4L17.3 1.1L17.7 0.7L17.9 0.2L18 -0.2L18 -6.2Z\" fill=\"{{trim.right}}\"/><path d=\"M8 -6.2L8 -0.2C8 1.2 10.2 2.3 13 2.3C15.8 2.3 18 1.2 18 -0.2L18 -6.2\" fill=\"none\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M18 -6.2C18 -4.8 15.8 -3.7 13 -3.7C10.2 -3.7 8 -4.8 8 -6.2C8 -7.6 10.2 -8.7 13 -8.7C15.8 -8.7 18 -7.6 18 -6.2Z\" fill=\"{{trim.top}}\" stroke=\"{{trim.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"cat":{"id":"cat","meta":{"layer":"object","order":0,"sortKey":8.25,"place":{"u":3.7,"v":3.55,"z":0},"size":[47,55],"anchor":[16,39],"plane":null,"animation":{"type":"breathe","pivot":"bottom"}},"inner":"<ellipse cx=\"0\" cy=\"7.5\" rx=\"15\" ry=\"7\" fill=\"{{ink.base}}\" opacity=\"0.2\"/><path d=\"M8 4.5C26 4.5 26 -15.5 16 -13.5\" fill=\"none\" stroke=\"{{cat.line}}\" stroke-width=\"6.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M8 4.5C26 4.5 26 -15.5 16 -13.5\" fill=\"none\" stroke=\"{{cat.base}}\" stroke-width=\"3.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M12 -4.5C12 2.1 6.6 7.5 0 7.5C-6.6 7.5 -12 2.1 -12 -4.5C-12 -11.1 -6.6 -16.5 0 -16.5C6.6 -16.5 12 -11.1 12 -4.5Z\" fill=\"{{cat.base}}\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M7 2.5C7 4.7 4.3 6.5 1 6.5C-2.3 6.5 -5 4.7 -5 2.5C-5 0.3 -2.3 -1.5 1 -1.5C4.3 -1.5 7 0.3 7 2.5Z\" fill=\"{{cat2.base}}\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M9 -22.5C9 -17.5 4.5 -13.5 -1 -13.5C-6.5 -13.5 -11 -17.5 -11 -22.5C-11 -27.5 -6.5 -31.5 -1 -31.5C4.5 -31.5 9 -27.5 9 -22.5Z\" fill=\"{{cat.top}}\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-10 -24.5L-9 -36.5L-2 -29.5Z\" fill=\"{{cat.top}}\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M8 -24.5L8 -36.5L1 -29.5Z\" fill=\"{{cat.top}}\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M4 -18.5C4 -16.6 1.8 -15 -1 -15C-3.8 -15 -6 -16.6 -6 -18.5C-6 -20.4 -3.8 -22 -1 -22C1.8 -22 4 -20.4 4 -18.5Z\" fill=\"{{cat2.base}}\"/><path d=\"M-3.6 -23.5C-3.6 -22.5 -4.2 -21.7 -5 -21.7C-5.8 -21.7 -6.4 -22.5 -6.4 -23.5C-6.4 -24.5 -5.8 -25.3 -5 -25.3C-4.2 -25.3 -3.6 -24.5 -3.6 -23.5Z\" fill=\"{{ink.base}}\"/><path d=\"M4.4 -23.5C4.4 -22.5 3.8 -21.7 3 -21.7C2.2 -21.7 1.6 -22.5 1.6 -23.5C1.6 -24.5 2.2 -25.3 3 -25.3C3.8 -25.3 4.4 -24.5 4.4 -23.5Z\" fill=\"{{ink.base}}\"/><path d=\"M-11 0.5L-11 6.5\" fill=\"none\" stroke=\"{{cat.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"pouf":{"id":"pouf","meta":{"layer":"object","order":0,"sortKey":8.75,"place":{"u":4.55,"v":2.6,"z":0},"size":[51,45],"anchor":[27,21],"plane":null,"animation":null},"inner":"<ellipse cx=\"-1.3\" cy=\"11.1\" rx=\"24\" ry=\"11\" fill=\"{{ink.base}}\" opacity=\"0.2\"/><path d=\"M-17 -9.6L-17 10.4C-17 15.1 -9.4 18.9 0 18.9C9.4 18.9 17 15.1 17 10.4L17 -9.6Z\" fill=\"{{sofacush.base}}\"/><path d=\"M2.6 -9.6L2.6 18.8L5.5 18.4L8.2 17.8L10.7 17L12.9 15.9L14.6 14.7L15.9 13.4L16.7 11.9L17 10.4L17 -9.6Z\" fill=\"{{sofacush.right}}\"/><path d=\"M-17 -9.6L-17 10.4C-17 15.1 -9.4 18.9 0 18.9C9.4 18.9 17 15.1 17 10.4L17 -9.6\" fill=\"none\" stroke=\"{{sofacush.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M17 -9.6C17 -4.9 9.4 -1.1 0 -1.1C-9.4 -1.1 -17 -4.9 -17 -9.6C-17 -14.3 -9.4 -18.1 0 -18.1C9.4 -18.1 17 -14.3 17 -9.6Z\" fill=\"{{sofacush.top}}\" stroke=\"{{sofacush.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-10.5 -10.6Q-10.2 -15 -2 -16.2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M-17 -1.6C-17 6.4 17 6.4 17 -1.6\" fill=\"none\" stroke=\"{{sofacush.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.7\"/>\n"},"lamp-glow":{"id":"lamp-glow","meta":{"layer":"fx","order":0,"sortKey":3.2,"place":{"u":0.7,"v":1.5,"z":0},"size":[96,177],"anchor":[48,153],"plane":null,"animation":{"type":"pulse","pivot":"center"}},"inner":"<path d=\"M46 -111.5C46 -89.4 25.4 -71.5 0 -71.5C-25.4 -71.5 -46 -89.4 -46 -111.5C-46 -133.6 -25.4 -151.5 0 -151.5C25.4 -151.5 46 -133.6 46 -111.5Z\" fill=\"{{glow.base}}\" opacity=\"0.1\"/><path d=\"M32 -111.5C32 -96 17.7 -83.5 0 -83.5C-17.7 -83.5 -32 -96 -32 -111.5C-32 -127 -17.7 -139.5 0 -139.5C17.7 -139.5 32 -127 32 -111.5Z\" fill=\"{{glow.base}}\" opacity=\"0.14\"/><path d=\"M20 -111.5C20 -101.6 11 -93.5 0 -93.5C-11 -93.5 -20 -101.6 -20 -111.5C-20 -121.4 -11 -129.5 0 -129.5C11 -129.5 20 -121.4 20 -111.5Z\" fill=\"{{glow.top}}\" opacity=\"0.2\"/><path d=\"M36 6.5C36 15.3 19.9 22.5 0 22.5C-19.9 22.5 -36 15.3 -36 6.5C-36 -2.3 -19.9 -9.5 0 -9.5C19.9 -9.5 36 -2.3 36 6.5Z\" fill=\"{{glow.base}}\" opacity=\"0.14\"/>\n"}},"portraits":{"blush":{"id":"blush","meta":{"layer":"object","order":0,"sortKey":51,"place":{"u":0,"v":0,"z":0},"size":[50,30],"anchor":[25,15],"plane":null,"animation":null,"part":"blush"},"inner":"<path d=\"M-13 11C-13 13 -15.7 14.6 -19 14.6C-22.3 14.6 -25 13 -25 11C-25 9 -22.3 7.4 -19 7.4C-15.7 7.4 -13 9 -13 11Z\" fill=\"{{blush.base}}\" fill-opacity=\"0.55\"/><path d=\"M25 11C25 13 22.3 14.6 19 14.6C15.7 14.6 13 13 13 11C13 9 15.7 7.4 19 7.4C22.3 7.4 25 9 25 11Z\" fill=\"{{blush.base}}\" fill-opacity=\"0.55\"/>\n"},"brows-delighted":{"id":"brows-delighted","meta":{"layer":"object","order":0,"sortKey":55,"place":{"u":0,"v":0,"z":0},"size":[38,44],"anchor":[19,22],"plane":null,"animation":null,"part":"brows","emotion":"delighted"},"inner":"<path d=\"M-18 -14Q-12 -21 -6 -15\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 -15Q12 -21 18 -14\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"brows-doubtful":{"id":"brows-doubtful","meta":{"layer":"object","order":0,"sortKey":55,"place":{"u":0,"v":0,"z":0},"size":[38,40],"anchor":[19,20],"plane":null,"animation":null,"part":"brows","emotion":"doubtful"},"inner":"<path d=\"M-18 -13Q-12 -19 -6 -14\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 -7L18 -10\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"brows-happy":{"id":"brows-happy","meta":{"layer":"object","order":0,"sortKey":55,"place":{"u":0,"v":0,"z":0},"size":[38,34],"anchor":[19,17],"plane":null,"animation":null,"part":"brows","emotion":"happy"},"inner":"<path d=\"M-18 -11Q-12 -16 -6 -12\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 -12Q12 -16 18 -11\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"brows-neutral":{"id":"brows-neutral","meta":{"layer":"object","order":0,"sortKey":55,"place":{"u":0,"v":0,"z":0},"size":[38,26],"anchor":[19,13],"plane":null,"animation":null,"part":"brows","emotion":"neutral"},"inner":"<path d=\"M-18 -9Q-12 -12 -6 -9\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 -9Q12 -12 18 -9\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"brows-unhappy":{"id":"brows-unhappy","meta":{"layer":"object","order":0,"sortKey":55,"place":{"u":0,"v":0,"z":0},"size":[38,28],"anchor":[19,14],"plane":null,"animation":null,"part":"brows","emotion":"unhappy"},"inner":"<path d=\"M-18 -13L-6 -8\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 -8L18 -13\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"eyes-delighted":{"id":"eyes-delighted","meta":{"layer":"object","order":0,"sortKey":50,"place":{"u":0,"v":0,"z":0},"size":[36,16],"anchor":[18,8],"plane":null,"animation":null,"part":"eyes","emotion":"delighted"},"inner":"<path d=\"M-6.6 1C-6.6 4.6 -9 7.6 -12 7.6C-15 7.6 -17.4 4.6 -17.4 1C-17.4 -2.6 -15 -5.6 -12 -5.6C-9 -5.6 -6.6 -2.6 -6.6 1Z\" fill=\"{{ink.base}}\"/><path d=\"M-7.8 -2C-7.8 -0.8 -8.8 0.2 -10 0.2C-11.2 0.2 -12.2 -0.8 -12.2 -2C-12.2 -3.2 -11.2 -4.2 -10 -4.2C-8.8 -4.2 -7.8 -3.2 -7.8 -2Z\" fill=\"#ffffff\" opacity=\"1\"/><path d=\"M-12.8 3.5C-12.8 4.2 -13.3 4.7 -14 4.7C-14.7 4.7 -15.2 4.2 -15.2 3.5C-15.2 2.8 -14.7 2.3 -14 2.3C-13.3 2.3 -12.8 2.8 -12.8 3.5Z\" fill=\"#ffffff\" opacity=\"0.9\"/><path d=\"M17.4 1C17.4 4.6 15 7.6 12 7.6C9 7.6 6.6 4.6 6.6 1C6.6 -2.6 9 -5.6 12 -5.6C15 -5.6 17.4 -2.6 17.4 1Z\" fill=\"{{ink.base}}\"/><path d=\"M16.2 -2C16.2 -0.8 15.2 0.2 14 0.2C12.8 0.2 11.8 -0.8 11.8 -2C11.8 -3.2 12.8 -4.2 14 -4.2C15.2 -4.2 16.2 -3.2 16.2 -2Z\" fill=\"#ffffff\" opacity=\"1\"/><path d=\"M11.2 3.5C11.2 4.2 10.7 4.7 10 4.7C9.3 4.7 8.8 4.2 8.8 3.5C8.8 2.8 9.3 2.3 10 2.3C10.7 2.3 11.2 2.8 11.2 3.5Z\" fill=\"#ffffff\" opacity=\"0.9\"/>\n"},"eyes-doubtful":{"id":"eyes-doubtful","meta":{"layer":"object","order":0,"sortKey":50,"place":{"u":0,"v":0,"z":0},"size":[38,14],"anchor":[19,7],"plane":null,"animation":null,"part":"eyes","emotion":"doubtful"},"inner":"<path d=\"M-8.4 2C-8.4 4.5 -10 6.6 -12 6.6C-14 6.6 -15.6 4.5 -15.6 2C-15.6 -0.5 -14 -2.6 -12 -2.6C-10 -2.6 -8.4 -0.5 -8.4 2Z\" fill=\"{{ink.base}}\"/><path d=\"M-9.5 0.2C-9.5 0.8 -10.1 1.4 -10.7 1.4C-11.4 1.4 -12 0.8 -12 0.2C-12 -0.5 -11.4 -1.1 -10.7 -1.1C-10.1 -1.1 -9.5 -0.5 -9.5 0.2Z\" fill=\"#ffffff\" opacity=\"1\"/><path d=\"M15.4 4C15.4 5.7 13.9 7 12 7C10.1 7 8.6 5.7 8.6 4C8.6 2.3 10.1 1 12 1C13.9 1 15.4 2.3 15.4 4Z\" fill=\"{{ink.base}}\"/><path d=\"M6.5 1.5L17.5 0.5\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"eyes-happy":{"id":"eyes-happy","meta":{"layer":"object","order":0,"sortKey":50,"place":{"u":0,"v":0,"z":0},"size":[36,10],"anchor":[18,5],"plane":null,"animation":null,"part":"eyes","emotion":"happy"},"inner":"<path d=\"M-17 4Q-12 -4 -7 4\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M7 4Q12 -4 17 4\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"eyes-neutral":{"id":"eyes-neutral","meta":{"layer":"object","order":0,"sortKey":50,"place":{"u":0,"v":0,"z":0},"size":[32,14],"anchor":[16,7],"plane":null,"animation":null,"part":"eyes","emotion":"neutral"},"inner":"<path d=\"M-8.4 2C-8.4 4.5 -10 6.6 -12 6.6C-14 6.6 -15.6 4.5 -15.6 2C-15.6 -0.5 -14 -2.6 -12 -2.6C-10 -2.6 -8.4 -0.5 -8.4 2Z\" fill=\"{{ink.base}}\"/><path d=\"M-9.5 0.2C-9.5 0.8 -10.1 1.4 -10.7 1.4C-11.4 1.4 -12 0.8 -12 0.2C-12 -0.5 -11.4 -1.1 -10.7 -1.1C-10.1 -1.1 -9.5 -0.5 -9.5 0.2Z\" fill=\"#ffffff\" opacity=\"1\"/><path d=\"M15.6 2C15.6 4.5 14 6.6 12 6.6C10 6.6 8.4 4.5 8.4 2C8.4 -0.5 10 -2.6 12 -2.6C14 -2.6 15.6 -0.5 15.6 2Z\" fill=\"{{ink.base}}\"/><path d=\"M14.5 0.2C14.5 0.8 13.9 1.4 13.3 1.4C12.6 1.4 12 0.8 12 0.2C12 -0.5 12.6 -1.1 13.3 -1.1C13.9 -1.1 14.5 -0.5 14.5 0.2Z\" fill=\"#ffffff\" opacity=\"1\"/>\n"},"eyes-unhappy":{"id":"eyes-unhappy","meta":{"layer":"object","order":0,"sortKey":50,"place":{"u":0,"v":0,"z":0},"size":[38,16],"anchor":[19,8],"plane":null,"animation":null,"part":"eyes","emotion":"unhappy"},"inner":"<path d=\"M-8.8 4C-8.8 6 -10.2 7.6 -12 7.6C-13.8 7.6 -15.2 6 -15.2 4C-15.2 2 -13.8 0.4 -12 0.4C-10.2 0.4 -8.8 2 -8.8 4Z\" fill=\"{{ink.base}}\"/><path d=\"M-18 0L-6 0\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M15.2 4C15.2 6 13.8 7.6 12 7.6C10.2 7.6 8.8 6 8.8 4C8.8 2 10.2 0.4 12 0.4C13.8 0.4 15.2 2 15.2 4Z\" fill=\"{{ink.base}}\"/><path d=\"M6 0L18 0\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-1":{"id":"hair-1","meta":{"layer":"object","order":0,"sortKey":60,"place":{"u":0,"v":0,"z":0},"size":[70,38],"anchor":[35,39],"plane":null,"animation":null,"part":"hair"},"inner":"<path d=\"M-30 -2C-34 -26 -20 -38 0 -38C20 -38 34 -26 30 -2C27 -10 24 -16 20 -20C10 -14 -8 -14 -20 -20C-24 -14 -28 -8 -30 -2Z\" fill=\"{{hairc.base}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-16 -30Q-6 -35 6 -34\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M8 -33Q12 -28 14 -22\" fill=\"none\" stroke=\"{{hairc.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-2":{"id":"hair-2","meta":{"layer":"object","order":0,"sortKey":60,"place":{"u":0,"v":0,"z":0},"size":[74,46],"anchor":[37,41],"plane":null,"animation":null,"part":"hair"},"inner":"<path d=\"M-31 4C-36 -28 -18 -40 0 -40C18 -40 36 -28 31 4C29 -4 26 -10 22 -14C10 -8 -10 -8 -22 -14C-26 -10 -29 -4 -31 4Z\" fill=\"{{hairc.base}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-16 -30Q-6 -35 6 -34\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M8 -33Q12 -28 14 -22\" fill=\"none\" stroke=\"{{hairc.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-2-back":{"id":"hair-2-back","meta":{"layer":"object","order":0,"sortKey":5,"place":{"u":0,"v":0,"z":0},"size":[74,68],"anchor":[37,39],"plane":null,"animation":null,"part":"hairback"},"inner":"<path d=\"M-8 -38L8 -38C23.5 -38 36 -25.5 36 -10L36 0C36 15.5 23.5 28 8 28L-8 28C-23.5 28 -36 15.5 -36 0L-36 -10C-36 -25.5 -23.5 -38 -8 -38Z\" fill=\"{{hairc.right}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-3":{"id":"hair-3","meta":{"layer":"object","order":0,"sortKey":60,"place":{"u":0,"v":0,"z":0},"size":[75,42],"anchor":[38,41],"plane":null,"animation":null,"part":"hair"},"inner":"<path d=\"M-31 0C-37 -28 -18 -40 2 -40C22 -40 36 -28 31 0C28 -8 22 -16 14 -20C4 -10 -14 -12 -31 0Z\" fill=\"{{hairc.base}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-16 -30Q-6 -35 6 -34\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M8 -33Q12 -28 14 -22\" fill=\"none\" stroke=\"{{hairc.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-3-back":{"id":"hair-3-back","meta":{"layer":"object","order":0,"sortKey":5,"place":{"u":0,"v":0,"z":0},"size":[76,106],"anchor":[38,39],"plane":null,"animation":null,"part":"hairback"},"inner":"<path d=\"M-7 -38L7 -38C23.6 -38 37 -24.6 37 -8L37 36C37 52.6 23.6 66 7 66L-7 66C-23.6 66 -37 52.6 -37 36L-37 -8C-37 -24.6 -23.6 -38 -7 -38Z\" fill=\"{{hairc.right}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"hair-4":{"id":"hair-4","meta":{"layer":"object","order":0,"sortKey":60,"place":{"u":0,"v":0,"z":0},"size":[70,46],"anchor":[35,49],"plane":null,"animation":null,"part":"hair"},"inner":"<path d=\"M-29 -4C-34 -20 -26 -30 -12 -36C-10 -46 14 -48 22 -38C32 -30 34 -14 29 -4C26 -10 24 -14 20 -16C8 -22 -10 -20 -20 -14C-24 -12 -27 -8 -29 -4Z\" fill=\"{{hairc.base}}\" stroke=\"{{hairc.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-16 -30Q-6 -35 6 -34\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/><path d=\"M8 -33Q12 -28 14 -22\" fill=\"none\" stroke=\"{{hairc.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"mouth-delighted":{"id":"mouth-delighted","meta":{"layer":"object","order":0,"sortKey":52,"place":{"u":0,"v":0,"z":0},"size":[24,56],"anchor":[12,28],"plane":null,"animation":null,"part":"mouth","emotion":"delighted"},"inner":"<path d=\"M-11 13Q0 15 11 13C11 27 -11 27 -11 13Z\" fill=\"{{mouth.base}}\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-9 14Q0 16 9 14L9 17Q0 19 -9 17Z\" fill=\"#ffffff\" opacity=\"1\"/>\n"},"mouth-doubtful":{"id":"mouth-doubtful","meta":{"layer":"object","order":0,"sortKey":52,"place":{"u":0,"v":0,"z":0},"size":[18,44],"anchor":[9,22],"plane":null,"animation":null,"part":"mouth","emotion":"doubtful"},"inner":"<path d=\"M-8 18C-3 14 1 21 8 16\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"mouth-happy":{"id":"mouth-happy","meta":{"layer":"object","order":0,"sortKey":52,"place":{"u":0,"v":0,"z":0},"size":[20,50],"anchor":[10,25],"plane":null,"animation":null,"part":"mouth","emotion":"happy"},"inner":"<path d=\"M-9 14Q0 24 9 14\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"mouth-neutral":{"id":"mouth-neutral","meta":{"layer":"object","order":0,"sortKey":52,"place":{"u":0,"v":0,"z":0},"size":[12,36],"anchor":[6,18],"plane":null,"animation":null,"part":"mouth","emotion":"neutral"},"inner":"<path d=\"M-5 17L5 17\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"mouth-unhappy":{"id":"mouth-unhappy","meta":{"layer":"object","order":0,"sortKey":52,"place":{"u":0,"v":0,"z":0},"size":[18,44],"anchor":[9,22],"plane":null,"animation":null,"part":"mouth","emotion":"unhappy"},"inner":"<path d=\"M-8 21Q0 13 8 21\" fill=\"none\" stroke=\"{{ink.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"outfit-1":{"id":"outfit-1","meta":{"layer":"object","order":0,"sortKey":40,"place":{"u":0,"v":0,"z":0},"size":[98,29],"anchor":[49,-38],"plane":null,"animation":null,"part":"outfit"},"inner":"<path d=\"M-48 66L-48 56C-48 46 -36 42 -20 39C-14 44 14 44 20 39C36 42 48 46 48 56L48 66Z\" fill=\"{{outfit1.base}}\" stroke=\"{{outfit1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-20 39C-14 44 14 44 20 39L23 44C14 53 -14 53 -23 44Z\" fill=\"{{outfit1.top}}\" stroke=\"{{outfit1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-40 52Q-36 47 -30 45\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"outfit-2":{"id":"outfit-2","meta":{"layer":"object","order":0,"sortKey":40,"place":{"u":0,"v":0,"z":0},"size":[102,30],"anchor":[51,-37],"plane":null,"animation":null,"part":"outfit"},"inner":"<path d=\"M-50 66L-50 56C-50 46 -38 42 -22 38C-14 46 14 46 22 38C38 42 50 46 50 56L50 66Z\" fill=\"{{outfit2.base}}\" stroke=\"{{outfit2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-22 38C-14 46 14 46 22 38L26 44C16 58 -16 58 -26 44Z\" fill=\"{{outfit2.right}}\" stroke=\"{{outfit2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-6 51L-7 62\" fill=\"none\" stroke=\"{{collar.base}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M6 51L7 62\" fill=\"none\" stroke=\"{{collar.base}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-4.6 63C-4.6 64.3 -5.7 65.4 -7 65.4C-8.3 65.4 -9.4 64.3 -9.4 63C-9.4 61.7 -8.3 60.6 -7 60.6C-5.7 60.6 -4.6 61.7 -4.6 63Z\" fill=\"{{collar.base}}\" stroke=\"{{collar.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M9.4 63C9.4 64.3 8.3 65.4 7 65.4C5.7 65.4 4.6 64.3 4.6 63C4.6 61.7 5.7 60.6 7 60.6C8.3 60.6 9.4 61.7 9.4 63Z\" fill=\"{{collar.base}}\" stroke=\"{{collar.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-42 52Q-38 47 -32 45\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"outfit-3":{"id":"outfit-3","meta":{"layer":"object","order":0,"sortKey":40,"place":{"u":0,"v":0,"z":0},"size":[98,29],"anchor":[49,-38],"plane":null,"animation":null,"part":"outfit"},"inner":"<path d=\"M-48 66L-48 56C-48 46 -36 42 -20 39L20 39C36 42 48 46 48 56L48 66Z\" fill=\"{{outfit3.base}}\" stroke=\"{{outfit3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-14 39L14 39L0 64Z\" fill=\"{{collar.base}}\" stroke=\"{{collar.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-20 39L-14 39L0 64L-9 66L-24 48Z\" fill=\"{{outfit3.top}}\" stroke=\"{{outfit3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M20 39L14 39L0 64L9 66L24 48Z\" fill=\"{{outfit3.top}}\" stroke=\"{{outfit3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-40 52Q-36 47 -30 45\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"skin-1":{"id":"skin-1","meta":{"layer":"object","order":0,"sortKey":20,"place":{"u":0,"v":0,"z":0},"size":[70,80],"anchor":[35,33],"plane":null,"animation":null,"part":"skin"},"inner":"<path d=\"M-4 20L4 20C6.8 20 9 22.2 9 25L9 41C9 43.8 6.8 46 4 46L-4 46C-6.8 46 -9 43.8 -9 41L-9 25C-9 22.2 -6.8 20 -4 20Z\" fill=\"{{skin1.right}}\" stroke=\"{{skin1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24 3C-24 6.9 -26.2 10 -29 10C-31.8 10 -34 6.9 -34 3C-34 -0.9 -31.8 -4 -29 -4C-26.2 -4 -24 -0.9 -24 3Z\" fill=\"{{skin1.right}}\" stroke=\"{{skin1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M34 3C34 6.9 31.8 10 29 10C26.2 10 24 6.9 24 3C24 -0.9 26.2 -4 29 -4C31.8 -4 34 -0.9 34 3Z\" fill=\"{{skin1.right}}\" stroke=\"{{skin1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 0C29 17.7 16 32 0 32C-16 32 -29 17.7 -29 0C-29 -17.7 -16 -32 0 -32C16 -32 29 -17.7 29 0Z\" fill=\"{{skin1.base}}\" stroke=\"{{skin1.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.5 7Q1.5 9 2.5 8.5\" fill=\"none\" stroke=\"{{skin1.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-21 -14Q-20 -22 -12 -26\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"skin-2":{"id":"skin-2","meta":{"layer":"object","order":0,"sortKey":20,"place":{"u":0,"v":0,"z":0},"size":[70,80],"anchor":[35,33],"plane":null,"animation":null,"part":"skin"},"inner":"<path d=\"M-4 20L4 20C6.8 20 9 22.2 9 25L9 41C9 43.8 6.8 46 4 46L-4 46C-6.8 46 -9 43.8 -9 41L-9 25C-9 22.2 -6.8 20 -4 20Z\" fill=\"{{skin2.right}}\" stroke=\"{{skin2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24 3C-24 6.9 -26.2 10 -29 10C-31.8 10 -34 6.9 -34 3C-34 -0.9 -31.8 -4 -29 -4C-26.2 -4 -24 -0.9 -24 3Z\" fill=\"{{skin2.right}}\" stroke=\"{{skin2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M34 3C34 6.9 31.8 10 29 10C26.2 10 24 6.9 24 3C24 -0.9 26.2 -4 29 -4C31.8 -4 34 -0.9 34 3Z\" fill=\"{{skin2.right}}\" stroke=\"{{skin2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 0C29 17.7 16 32 0 32C-16 32 -29 17.7 -29 0C-29 -17.7 -16 -32 0 -32C16 -32 29 -17.7 29 0Z\" fill=\"{{skin2.base}}\" stroke=\"{{skin2.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.5 7Q1.5 9 2.5 8.5\" fill=\"none\" stroke=\"{{skin2.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-21 -14Q-20 -22 -12 -26\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"skin-3":{"id":"skin-3","meta":{"layer":"object","order":0,"sortKey":20,"place":{"u":0,"v":0,"z":0},"size":[70,80],"anchor":[35,33],"plane":null,"animation":null,"part":"skin"},"inner":"<path d=\"M-4 20L4 20C6.8 20 9 22.2 9 25L9 41C9 43.8 6.8 46 4 46L-4 46C-6.8 46 -9 43.8 -9 41L-9 25C-9 22.2 -6.8 20 -4 20Z\" fill=\"{{skin3.right}}\" stroke=\"{{skin3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24 3C-24 6.9 -26.2 10 -29 10C-31.8 10 -34 6.9 -34 3C-34 -0.9 -31.8 -4 -29 -4C-26.2 -4 -24 -0.9 -24 3Z\" fill=\"{{skin3.right}}\" stroke=\"{{skin3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M34 3C34 6.9 31.8 10 29 10C26.2 10 24 6.9 24 3C24 -0.9 26.2 -4 29 -4C31.8 -4 34 -0.9 34 3Z\" fill=\"{{skin3.right}}\" stroke=\"{{skin3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 0C29 17.7 16 32 0 32C-16 32 -29 17.7 -29 0C-29 -17.7 -16 -32 0 -32C16 -32 29 -17.7 29 0Z\" fill=\"{{skin3.base}}\" stroke=\"{{skin3.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.5 7Q1.5 9 2.5 8.5\" fill=\"none\" stroke=\"{{skin3.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-21 -14Q-20 -22 -12 -26\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"},"skin-4":{"id":"skin-4","meta":{"layer":"object","order":0,"sortKey":20,"place":{"u":0,"v":0,"z":0},"size":[70,80],"anchor":[35,33],"plane":null,"animation":null,"part":"skin"},"inner":"<path d=\"M-4 20L4 20C6.8 20 9 22.2 9 25L9 41C9 43.8 6.8 46 4 46L-4 46C-6.8 46 -9 43.8 -9 41L-9 25C-9 22.2 -6.8 20 -4 20Z\" fill=\"{{skin4.right}}\" stroke=\"{{skin4.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24 3C-24 6.9 -26.2 10 -29 10C-31.8 10 -34 6.9 -34 3C-34 -0.9 -31.8 -4 -29 -4C-26.2 -4 -24 -0.9 -24 3Z\" fill=\"{{skin4.right}}\" stroke=\"{{skin4.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M34 3C34 6.9 31.8 10 29 10C26.2 10 24 6.9 24 3C24 -0.9 26.2 -4 29 -4C31.8 -4 34 -0.9 34 3Z\" fill=\"{{skin4.right}}\" stroke=\"{{skin4.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 0C29 17.7 16 32 0 32C-16 32 -29 17.7 -29 0C-29 -17.7 -16 -32 0 -32C16 -32 29 -17.7 29 0Z\" fill=\"{{skin4.base}}\" stroke=\"{{skin4.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-1.5 7Q1.5 9 2.5 8.5\" fill=\"none\" stroke=\"{{skin4.line}}\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-21 -14Q-20 -22 -12 -26\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/>\n"}},"ui":{"portrait-back":{"id":"portrait-back","meta":{"layer":"object","order":0,"sortKey":0,"place":{"u":0,"v":0,"z":0},"size":[106,114],"anchor":[53,45],"plane":null,"animation":null,"part":"portrait-frame"},"inner":"<path d=\"M-36 -44L36 -44C44.8 -44 52 -36.8 52 -28L52 52C52 60.8 44.8 68 36 68L-36 68C-44.8 68 -52 60.8 -52 52L-52 -28C-52 -36.8 -44.8 -44 -36 -44Z\" fill=\"{{tray.top}}\" stroke=\"{{tray.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"},"portrait-ring":{"id":"portrait-ring","meta":{"layer":"object","order":0,"sortKey":0,"place":{"u":0,"v":0,"z":0},"size":[114,122],"anchor":[57,49],"plane":null,"animation":null,"part":"portrait-frame"},"inner":"<path d=\"M-36 -48L36 -48C47 -48 56 -39 56 -28L56 52C56 63 47 72 36 72L-36 72C-47 72 -56 63 -56 52L-56 -28C-56 -39 -47 -48 -36 -48ZM-36 -43L36 -43C44.3 -43 51 -36.3 51 -28L51 52C51 60.3 44.3 67 36 67L-36 67C-44.3 67 -51 60.3 -51 52L-51 -28C-51 -36.3 -44.3 -43 -36 -43Z\" fill=\"{{tabon.base}}\" fill-rule=\"evenodd\" stroke=\"{{tabon.line}}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n"}}};</script>
+<script>
+/* kit.js — ядро генератора ассетов «Мультфильм»: изометрия 2:1, токены цвета, контур, три тона граней.
+   Работает и в браузере (глобал LivingKit), и в Node (require). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.LivingKit = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- константы стиля (должны совпадать с art/STYLE.md) ---------- */
+  const ISO = { N: 6, HW: 26, HH: 13, OX: 180, OY: 268, WH: 138, T: 0.32, SLAB: 18 };
+  const ST = {
+    outline: 2, // толщина контура, px при масштабе 1×
+    detail: 1.2, // тонкие линии внутри предмета (складки, швы), px
+    lineMix: 0.62, // контур = смесь цвета материала и чернил
+    tones: { top: 0.16, base: 0, right: -0.18 },
+    shineW: 2.4,
+    shineOp: 0.75,
+    shadowOp: 0.2,
+    ink: '#2f1f4d',
+  };
+  const K = 0.5523;
+
+  /* ---------- цвет ---------- */
+  function clamp(n) { return Math.max(0, Math.min(255, Math.round(n))); }
+  function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function rgb2hex(r, g, b) { return '#' + ((1 << 24) | (clamp(r) << 16) | (clamp(g) << 8) | clamp(b)).toString(16).slice(1); }
+  function tone(hex, amt) {
+    const [r, g, b] = hex2rgb(hex); const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+    return rgb2hex((t - r) * p + r, (t - g) * p + g, (t - b) * p + b);
+  }
+  function mix(a, b, t) {
+    const A = hex2rgb(a), B = hex2rgb(b);
+    return rgb2hex(A[0] * (1 - t) + B[0] * t, A[1] * (1 - t) + B[1] * t, A[2] * (1 - t) + B[2] * t);
+  }
+  /* материал → четыре значения: base (левая грань), top, right, line (контур) */
+  function expand(base) {
+    return { base, top: tone(base, ST.tones.top), right: tone(base, ST.tones.right), line: mix(base, ST.ink, ST.lineMix) };
+  }
+
+  /* ---------- проекция ---------- */
+  const I = (u, v, z = 0) => [ISO.OX + (u - v) * ISO.HW, ISO.OY + (u + v) * ISO.HH - z];
+  const WRp = (x, z) => I(x / 40, 0, z); // плоскость правой стены (v=0), x — пиксели вдоль u (40 px = 1 клетка)
+  const WLp = (x, z) => I(0, x / 40, z); // плоскость левой стены (u=0), x — пиксели вдоль v
+
+  function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+  /* ---------- команды пути ---------- */
+  const M = (x, y) => ['M', x, y], L = (x, y) => ['L', x, y];
+  const C = (a, b, c, d, x, y) => ['C', a, b, c, d, x, y], Q = (a, b, x, y) => ['Q', a, b, x, y], Z = () => ['Z'];
+  function polyCmds(pts, close = true) {
+    const c = pts.map((p, i) => (i ? L(p[0], p[1]) : M(p[0], p[1])));
+    if (close) c.push(Z());
+    return c;
+  }
+  function ellCmds(cx, cy, rx, ry) {
+    return [M(cx + rx, cy), C(cx + rx, cy + ry * K, cx + rx * K, cy + ry, cx, cy + ry), C(cx - rx * K, cy + ry, cx - rx, cy + ry * K, cx - rx, cy),
+      C(cx - rx, cy - ry * K, cx - rx * K, cy - ry, cx, cy - ry), C(cx + rx * K, cy - ry, cx + rx, cy - ry * K, cx + rx, cy), Z()];
+  }
+  function rrCmds(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    if (r <= 0) return polyCmds([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+    const k = r * K;
+    return [M(x + r, y), L(x + w - r, y), C(x + w - r + k, y, x + w, y + r - k, x + w, y + r), L(x + w, y + h - r),
+      C(x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h), L(x + r, y + h), C(x + r - k, y + h, x, y + h - r + k, x, y + h - r),
+      L(x, y + r), C(x, y + r - k, x + r - k, y, x + r, y), Z()];
+  }
+  /* гладкая замкнутая кривая через точки (Catmull-Rom → Безье) */
+  function blobCmds(pts) {
+    const n = pts.length, out = [M(pts[0][0], pts[0][1])];
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      out.push(C(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]));
+    }
+    out.push(Z());
+    return out;
+  }
+  function mapCmds(cmds, f) {
+    return cmds.map((c) => {
+      if (c[0] === 'Z') return c;
+      const o = [c[0]];
+      for (let i = 1; i < c.length; i += 2) { const p = f([c[i], c[i + 1]]); o.push(p[0], p[1]); }
+      return o;
+    });
+  }
+  const rotPt = (cx, cy, deg) => { const a = (deg * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a); return (p) => [cx + (p[0] - cx) * c - (p[1] - cy) * s, cy + (p[0] - cx) * s + (p[1] - cy) * c]; };
+  const centroid = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+  const scaleAbout = (pts, c, k) => pts.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]);
+
+  /* ---------- художник одного ассета ---------- */
+  function Art(id, place) {
+    const [ox, oy] = I(place.u, place.v, place.z || 0);
+    const out = [];
+    const used = new Set();
+    const bb = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+    const r1 = (n) => Math.round(n * 10) / 10;
+    function track(cmds, pad) {
+      for (const c of cmds) {
+        if (c[0] === 'Z') continue;
+        for (let i = 1; i < c.length; i += 2) {
+          const x = c[i] - ox, y = c[i + 1] - oy;
+          if (x - pad < bb.x0) bb.x0 = x - pad; if (y - pad < bb.y0) bb.y0 = y - pad;
+          if (x + pad > bb.x1) bb.x1 = x + pad; if (y + pad > bb.y1) bb.y1 = y + pad;
+        }
+      }
+    }
+    function tk(m, f) { used.add(m + '.' + f); return '{{' + m + '.' + f + '}}'; }
+    function d(cmds) {
+      return cmds.map((c) => (c[0] === 'Z' ? 'Z' : c[0] + c.slice(1).map((v, i) => r1(v - (i % 2 ? oy : ox))).join(' '))).join('');
+    }
+    /* fill: [материал, грань] или null; o.line — материал контура (по умолчанию материал заливки) или false */
+    function shape(cmds, fill, o = {}) {
+      const at = ['d="' + d(cmds) + '"'];
+      at.push(fill ? 'fill="' + tk(fill[0], fill[1]) + '"' : 'fill="none"');
+      const lm = o.line === false ? null : o.line || (fill && fill[0]);
+      const lw = o.lw || ST.outline;
+      if (lm) at.push('stroke="' + tk(lm, o.lineFace || 'line') + '" stroke-width="' + lw + '" stroke-linejoin="round" stroke-linecap="round"');
+      if (o.dash) at.push('stroke-dasharray="' + o.dash + '"');
+      if (o.fop != null) at.push('fill-opacity="' + o.fop + '"');
+      if (o.op != null) at.push('opacity="' + o.op + '"');
+      track(cmds, (lm ? lw / 2 : 0) + 0.5);
+      out.push('<path ' + at.join(' ') + '/>');
+    }
+    const A = {
+      id, place, origin: [ox, oy], I, shape, tk,
+      poly: (pts, m, f, o) => shape(polyCmds(pts), [m, f], o),
+      ell: (cx, cy, rx, ry, m, f, o) => shape(ellCmds(cx, cy, rx, ry), [m, f], o),
+      rr: (x, y, w, h, r, m, f, o) => shape(rrCmds(x, y, w, h, r), [m, f], o),
+      /* линия/мазок без заливки: цвет материала, грань face */
+      stroke: (cmds, m, f, w, o = {}) => shape(cmds, null, Object.assign({ line: m, lineFace: f, lw: w }, o)),
+      /* белый блик — литерал #ffffff, не токен */
+      shine(cmds, w = ST.shineW, op = ST.shineOp) {
+        track(cmds, w / 2);
+        out.push('<path d="' + d(cmds) + '" fill="none" stroke="#ffffff" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + op + '"/>');
+      },
+      white(cmds, op) {
+        track(cmds, 0.5);
+        out.push('<path d="' + d(cmds) + '" fill="#ffffff" opacity="' + op + '"/>');
+      },
+      shadow(cx, cy, rx, ry, k = 1) {
+        track(ellCmds(cx, cy, rx, ry), 0);
+        out.push('<ellipse cx="' + r1(cx - ox) + '" cy="' + r1(cy - oy) + '" rx="' + rx + '" ry="' + ry + '" fill="' + tk('ink', 'base') + '" opacity="' + r1(ST.shadowOp * k * 100) / 100 + '"/>');
+      },
+      foot(u, v, du, dv, k = 1) {
+        const pts = [I(u + 0.06, v + 0.06), I(u + du + 0.24, v + 0.06), I(u + du + 0.24, v + dv + 0.24), I(u + 0.06, v + dv + 0.24)];
+        const c = polyCmds(pts); track(c, 0);
+        out.push('<path d="' + d(c) + '" fill="' + tk('ink', 'base') + '" opacity="' + r1(ST.shadowOp * k * 100) / 100 + '"/>');
+      },
+      box(u, v, z, du, dv, dz, m, o = {}) {
+        const Lf = [I(u, v + dv, z), I(u + du, v + dv, z), I(u + du, v + dv, z + dz), I(u, v + dv, z + dz)];
+        const Rt = [I(u + du, v, z), I(u + du, v + dv, z), I(u + du, v + dv, z + dz), I(u + du, v, z + dz)];
+        const Tp = [I(u, v, z + dz), I(u + du, v, z + dz), I(u + du, v + dv, z + dz), I(u, v + dv, z + dz)];
+        if (!o.noLeft) A.poly(Lf, m, 'base', o);
+        if (!o.noRight) A.poly(Rt, m, 'right', o);
+        if (!o.noTop) A.poly(Tp, m, 'top', o);
+        if (o.shine !== false && !o.noTop && du > 0.35 && dv > 0.2) {
+          const a = I(u + du * 0.12, v + dv - 0.06, z + dz), b = I(u + du * Math.min(0.45, 0.12 + 0.9 / du), v + dv - 0.06, z + dz);
+          A.shine([M(a[0], a[1]), L(b[0], b[1])]);
+        }
+      },
+      /* цилиндр на полу; возвращает центр верхнего эллипса */
+      cyl(u, v, z, r, h, m, o = {}) {
+        const [cx, cy] = I(u, v, z), ry = r / 2;
+        const side = [M(cx - r, cy - h), L(cx - r, cy), C(cx - r, cy + ry * K, cx - r * K, cy + ry, cx, cy + ry), C(cx + r * K, cy + ry, cx + r, cy + ry * K, cx + r, cy), L(cx + r, cy - h), Z()];
+        shape(side, [m, 'base'], { line: false });
+        const t0 = Math.acos(0.15), pts = [[cx + r * 0.15, cy - h]];
+        for (let i = 0; i <= 8; i++) { const t = t0 * (1 - i / 8); pts.push([cx + r * Math.cos(t), cy + ry * Math.sin(t)]); }
+        pts.push([cx + r, cy - h]);
+        shape(polyCmds(pts), [m, 'right'], { line: false });
+        shape(side.slice(0, 5), null, { line: m, lw: ST.outline });
+        shape(ellCmds(cx, cy - h, r, ry), [m, 'top'], { line: m });
+        if (r >= 14 && o.shine !== false) A.shine([M(cx - r * 0.62, cy - h - ry * 0.12), Q(cx - r * 0.6, cy - h - ry * 0.64, cx - r * 0.12, cy - h - ry * 0.78)], 2.6);
+        return { cx, cy, top: cy - h };
+      },
+      raw(s) { out.push(s); },
+      group(open, fn) { out.push('<g ' + open + '>'); fn(); out.push('</g>'); },
+      finish() {
+        const pad = 1;
+        const x0 = Math.floor(bb.x0 - pad), y0 = Math.floor(bb.y0 - pad), x1 = Math.ceil(bb.x1 + pad), y1 = Math.ceil(bb.y1 + pad);
+        return {
+          id, vb: [x0, y0, x1 - x0, y1 - y0], anchor: [-x0, -y0], inner: out.join(''), tokens: [...used].sort(),
+          art: [Math.round(bb.x0 + 0.5), Math.round(bb.y0 + 0.5), Math.round(bb.x1 - 0.5), Math.round(bb.y1 - 0.5)],
+        };
+      },
+    };
+    return A;
+  }
+
+  /* подстановка {{материал.грань}} */
+  function subst(str, fn) { return str.replace(/\{\{([a-z0-9-]+)\.(base|top|right|line)\}\}/g, (m, a, b) => fn(a, b)); }
+
+  return { ISO, ST, K, tone, mix, expand, I, WRp, WLp, seeded, M, L, C, Q, Z, polyCmds, ellCmds, rrCmds, blobCmds, mapCmds, rotPt, centroid, scaleAbout, Art, subst, hex2rgb, rgb2hex };
+});
+
+</script>
+<script>
+/* core.js — палитры, реестр деталей, рендер детали в SVG-фрагмент с токенами */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./kit.js'), require('./data.json'));
+  else root.PartsCore = factory(root.LivingKit, root.DATA);
+})(typeof self !== 'undefined' ? self : this, function (KIT, DATA) {
+  'use strict';
+  const { I, M, L, C, Q, Z, polyCmds, ellCmds, rrCmds, blobCmds, mapCmds, rotPt, tone, mix, expand, seeded, Art } = KIT;
+  const STYLES = ['scandi', 'loft', 'boho', 'premium'];
+  const STYLE_NAME = { scandi: 'Сканди', loft: 'Лофт', boho: 'Бохо', premium: 'Премиум' };
+
+  /* новые материалы, стили 5.0b: меняются по стилю */
+  const NEWMAT = {
+    floor2: { scandi: '#d9bf8c', loft: '#5f4838', boho: '#c9885a', premium: '#efe9f6' },
+    wall2: { scandi: '#c3dfd1', loft: '#a8583f', boho: '#e8a584', premium: '#e0c27a' },
+    rug3: { scandi: '#c9d9e3', loft: '#2f3236', boho: '#2fa3a0', premium: '#2a1b3d' },
+    curtain2: { scandi: '#e9c9a6', loft: '#7a5a3a', boho: '#e8a33d', premium: '#e0c27a' },
+    concrete: { scandi: '#c9cdd2', loft: '#8f949b', boho: '#d8c7b0', premium: '#b9b3c4' },
+    rattan: { scandi: '#e3c88f', loft: '#9a7b52', boho: '#c9965a', premium: '#c9a56b' },
+  };
+  /* портретные материалы: одинаковы во всех палитрах */
+  const PORTMAT = {
+    hair1: '#5a3a2a', hair2: '#e0ac45', hair3: '#9a4a2c', hair4: '#35384f', hair5: '#b9bdca', hair6: '#d4602e',
+    outfit4: '#5aa0e0', outfit5: '#e8c14a',
+    rim: '#d9a441', lens: '#cfeaf5', knit: '#ff8f6b', capc: '#5b7fa6', straw: '#efcf86', bead: '#e2725b', scarf: '#d84a6b',
+  };
+  const HAIRS = ['hair1', 'hair2', 'hair3', 'hair4', 'hair5', 'hair6'];
+  const HAIR_NAME = { hair1: 'каштан', hair2: 'блонд', hair3: 'рыжий', hair4: 'тёмно-синий', hair5: 'седой', hair6: 'медный' };
+
+  const PALS = {};
+  for (const s of STYLES) {
+    const p = Object.assign({}, DATA.pal[s]);
+    for (const m in NEWMAT) p[m] = expand(NEWMAT[m][s]);
+    for (const m in PORTMAT) p[m] = expand(PORTMAT[m]);
+    p.hairc = expand(PORTMAT.hair1);
+    PALS[s] = p;
+  }
+  function palWith(style, extra) { return Object.assign({}, PALS[style], extra || {}); }
+  function hairPal(style, hairId) { return palWith(style, { hairc: PALS[style][hairId] }); }
+  function sub(str, pal) {
+    return str.replace(/\{\{([a-z0-9-]+)\.(base|top|right|line)\}\}/g, (m, a, b) => (pal[a] ? pal[a][b] : '#ff00ff'));
+  }
+
+  /* ---------- реестр деталей и рецептов ---------- */
+  const PARTS = {};
+  function part(id, o) { PARTS[id] = Object.assign({ id }, o); return PARTS[id]; }
+
+  /* предметы зон: место, футпринт, слот-схема (порядок слоёв внутри предмета) */
+  const ITEMS = {
+    sofa: { label: 'Диван', place: { u: 1.3, v: 0.12, z: 0 }, du: 3.1, dv: 1.2, layer: 'object', sortKey: 5.72, order: [['legs', 0], ['frame', 0], ['arms', 0], ['cushions', 0], ['arms', 1]], slots: { legs: 'ножки', frame: 'каркас', arms: 'подлокотники', cushions: 'подушки' } },
+    light: { label: 'Свет', place: { u: 0.7, v: 1.5, z: 0 }, du: 0.5, dv: 0.5, layer: 'object', sortKey: 3.2, order: [['base', 0], ['stem', 0], ['shade', 0]], slots: { base: 'основание', stem: 'стойка', shade: 'абажур' } },
+    plants: { label: 'Растения', place: { u: 0.8, v: 4.7, z: 0 }, du: 0.7, dv: 0.7, layer: 'object', sortKey: 6.9, order: [['stand', 0], ['pot', 0], ['foliage', 0]], slots: { stand: 'подставка', pot: 'горшок', foliage: 'листва' } },
+    rug: { label: 'Ковёр', place: { u: 1.7, v: 1.7, z: 0 }, du: 3.4, dv: 2.5, layer: 'floor-decal', sortKey: 9.3, order: [['base', 0], ['pattern', 0], ['edge', 0]], slots: { base: 'форма', pattern: 'узор', edge: 'кромка' } },
+    curtains: { label: 'Шторы', place: { u: 1.2, v: 0, z: 0 }, du: 4.0, dv: 0, plane: 'R', layer: 'wall-decor', sortKey: 2.35, order: [['panel', 0], ['rod', 0]], slots: { rod: 'карниз', panel: 'полотно' } },
+    floor: { label: 'Пол', place: { u: 0, v: 0, z: 0 }, du: 6, dv: 6, layer: 'floor', sortKey: 12, order: [['pattern', 0]], slots: { base: 'основа (общая)', pattern: 'узор' } },
+    walls: { label: 'Стены', place: { u: 0, v: 0, z: 0 }, du: 6, dv: 6, layer: 'wall', sortKey: 6, order: [['pattern', 0]], slots: { base: 'основа (общая)', pattern: 'узор' } },
+  };
+  const ZONE_ORDER = ['floor', 'walls', 'sofa', 'rug', 'curtains', 'light', 'plants'];
+
+  /* рецепты: зона × стиль → детали по слотам (28 штук) — заполняются в recipes.js */
+  const RECIPES = {};
+
+  function geomOf(zone, style) {
+    const it = ITEMS[zone];
+    const g = { u0: it.place.u, v0: it.place.v, du: it.du, dv: it.dv, style, zone };
+    const rc = RECIPES[zone] && RECIPES[zone][style];
+    if (rc) for (const slot in rc) { const p = PARTS[rc[slot]]; if (p && p.provides) Object.assign(g, p.provides); }
+    return g;
+  }
+
+  /* рендер одной детали: возвращает { inner, vb, anchor, tokens, size } */
+  function renderPart(id, g, pass) {
+    const p = PARTS[id];
+    const it = ITEMS[p.zone];
+    const A = Art(id + (pass != null ? '#' + pass : ''), Object.assign({}, it.place));
+    p.draw(A, g, pass || 0);
+    const r = A.finish();
+    r.size = [r.vb[2], r.vb[3]];
+    return r;
+  }
+
+  /* собрать предмет зоны по рецепту: список фрагментов в порядке слоёв */
+  function assemble(zone, style) {
+    const it = ITEMS[zone];
+    const rc = RECIPES[zone][style];
+    const g = geomOf(zone, style);
+    const out = [];
+    for (const [slot, pass] of it.order) {
+      const id = rc[slot];
+      if (!id) continue;
+      const p = PARTS[id];
+      if (p.passes == null && pass > 0) continue;
+      const r = renderPart(id, g, pass);
+      out.push({ id, slot, pass, anim: p.anim || null, r });
+    }
+    return out;
+  }
+  function originOf(zone) { const pl = ITEMS[zone].place; return I(pl.u, pl.v, pl.z || 0); }
+
+  /* общие геометрические помощники */
+  function clipPoly(pts, x0, y0, x1, y1) {
+    const edges = [[(p) => p[0] >= x0, (a, b) => { const t = (x0 - a[0]) / (b[0] - a[0]); return [x0, a[1] + t * (b[1] - a[1])]; }],
+      [(p) => p[0] <= x1, (a, b) => { const t = (x1 - a[0]) / (b[0] - a[0]); return [x1, a[1] + t * (b[1] - a[1])]; }],
+      [(p) => p[1] >= y0, (a, b) => { const t = (y0 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y0]; }],
+      [(p) => p[1] <= y1, (a, b) => { const t = (y1 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y1]; }]];
+    let out = pts;
+    for (const [inside, inter] of edges) {
+      const inp = out; out = [];
+      for (let i = 0; i < inp.length; i++) {
+        const a = inp[i], b = inp[(i + 1) % inp.length];
+        if (inside(b)) { if (!inside(a)) out.push(inter(a, b)); out.push(b); } else if (inside(a)) out.push(inter(a, b));
+      }
+      if (!out.length) return null;
+    }
+    return out.length >= 3 ? out : null;
+  }
+  const lw = (A, cmds, m, f, w, o) => A.stroke(cmds, m, f, w, o);
+
+  return { KIT, I, M, L, C, Q, Z, polyCmds, ellCmds, rrCmds, blobCmds, mapCmds, rotPt, tone, mix, expand, seeded, Art, STYLES, STYLE_NAME, NEWMAT, PORTMAT, HAIRS, HAIR_NAME, PALS, palWith, hairPal, sub, PARTS, part, ITEMS, ZONE_ORDER, RECIPES, geomOf, renderPart, assemble, originOf, clipPoly, DATA, lw };
+});
+
+</script>
+<script>
+/* parts-furniture.js — детали дивана, света и растений (зоны sofa / light / plants) */
+(function (P) {
+  'use strict';
+  const { I, M, L, C, Q, Z, polyCmds, ellCmds, blobCmds, rotPt } = P;
+  const H = (P.H = P.H || {});
+
+  /* ---------- общие помощники ---------- */
+  /* лист: основание (cx,cy), длина, ширина, угол (0 = вверх, по часовой) */
+  H.leafCmds = (cx, cy, len, wid, ang) => {
+    const a = (ang * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a), px = -dy, py = dx;
+    const at = (t, s) => [cx + dx * len * t + px * wid * s, cy + dy * len * t + py * wid * s];
+    const tip = at(1, 0), p1 = at(0.3, 1), p2 = at(0.78, 0.6), q1 = at(0.78, -0.6), q2 = at(0.3, -1);
+    return [M(cx, cy), C(p1[0], p1[1], p2[0], p2[1], tip[0], tip[1]), C(q1[0], q1[1], q2[0], q2[1], cx, cy), Z()];
+  };
+  H.leaf = (A, cx, cy, len, wid, ang, m, o = {}) => {
+    A.shape(H.leafCmds(cx, cy, len, wid, ang), [m, o.face || 'base'], { line: m });
+    if (o.rib !== false && len > 14) {
+      const a = (ang * Math.PI) / 180;
+      A.stroke([M(cx, cy), L(cx + Math.sin(a) * len * 0.82, cy - Math.cos(a) * len * 0.82)], m, 'line', 1.2, { op: 0.8 });
+    }
+  };
+  /* вертикальная грань в плоскости u–z при v = const (левая/лицевая) и в плоскости v–z при u = const (правая) */
+  H.faceL = (A, pts, m, f, o) => A.poly(pts.map(([u, v, z]) => I(u, v, z)), m, f, o);
+
+  const sofaTop = (g) => g.legH + g.seatH;
+
+  /* =========================================================
+     ДИВАН. Слоты: legs → frame → arms(0: дальний) → cushions → arms(1: ближний)
+     Точка крепления: всё в координатах предмета (u0,v0, du,dv); legs задаёт legH,
+     frame — seatH/backW/backH/armW/armH, дальше считают от них.
+     ========================================================= */
+  /* ---- ножки ---- */
+  P.part('sofa-legs-scandi', {
+    zone: 'sofa', slot: 'legs', label: 'ножки: деревянные, высокие', provides: { legH: 14 },
+    draw(A, g) {
+      A.foot(g.u0, g.v0, g.du, g.dv);
+      for (const [u, v] of [[0.12, 0.12], [g.du - 0.28, 0.12], [0.12, g.dv - 0.28], [g.du - 0.28, g.dv - 0.28]]) A.box(g.u0 + u, g.v0 + v, 0, 0.16, 0.16, 14, 'wood', { shine: false });
+    },
+  });
+  P.part('sofa-legs-loft', {
+    zone: 'sofa', slot: 'legs', label: 'ножки: металлические полозья', provides: { legH: 7 },
+    draw(A, g) {
+      A.foot(g.u0, g.v0, g.du, g.dv);
+      A.box(g.u0 + 0.1, g.v0 + 0.14, 0, g.du - 0.2, 0.12, 7, 'metal', { shine: false });
+      A.box(g.u0 + 0.1, g.v0 + g.dv - 0.26, 0, g.du - 0.2, 0.12, 7, 'metal', { shine: false });
+    },
+  });
+  P.part('sofa-legs-boho', {
+    zone: 'sofa', slot: 'legs', label: 'основание: плетёный цоколь', provides: { legH: 6 },
+    draw(A, g) {
+      A.foot(g.u0, g.v0, g.du, g.dv);
+      A.box(g.u0 + 0.08, g.v0 + 0.08, 0, g.du - 0.16, g.dv - 0.16, 6, 'rattan', { shine: false });
+      const z = 3; // плетёные риски на лицевой грани
+      for (let i = 1; i < 14; i++) {
+        const u = g.u0 + 0.08 + ((g.du - 0.16) * i) / 14, a = I(u, g.v0 + g.dv - 0.08, 1), b = I(u + 0.07, g.v0 + g.dv - 0.08, 5);
+        A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'rattan', 'line', 1.2, { op: 0.7 });
+      }
+    },
+  });
+  P.part('sofa-legs-premium', {
+    zone: 'sofa', slot: 'legs', label: 'ножки: золотые, с колпачками', provides: { legH: 10 },
+    draw(A, g) {
+      A.foot(g.u0, g.v0, g.du, g.dv);
+      for (const [u, v] of [[0.2, 0.2], [g.du - 0.2, 0.2], [0.2, g.dv - 0.2], [g.du - 0.2, g.dv - 0.2]]) {
+        const [cx, cy] = I(g.u0 + u, g.v0 + v, 0);
+        A.shape([M(cx - 4, cy - 10), L(cx + 4, cy - 10), L(cx + 2, cy + 1), L(cx - 2, cy + 1), Z()], ['gold', 'base'], { line: 'gold' });
+        A.ell(cx, cy + 1, 3.4, 1.8, 'gold', 'top');
+      }
+    },
+  });
+
+  /* ---- каркас ---- */
+  const seat = (A, g, cap) => A.box(g.u0, g.v0, g.legH, g.du, g.dv, g.seatH, 'sofa', cap);
+  P.part('sofa-frame-scandi', {
+    zone: 'sofa', slot: 'frame', label: 'каркас: тонкий, низкая спинка',
+    provides: { seatH: 10, backW: 0.24, backH: 26, armW: 0.2, armH: 17 },
+    draw(A, g) {
+      seat(A, g);
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa');
+    },
+  });
+  P.part('sofa-frame-loft', {
+    zone: 'sofa', slot: 'frame', label: 'каркас: массивный, стёганая спинка',
+    provides: { seatH: 14, backW: 0.42, backH: 38, armW: 0.46, armH: 30 },
+    draw(A, g) {
+      seat(A, g);
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa');
+      /* пуговицы стяжки на лицевой грани спинки */
+      const vf = g.v0 + g.backW;
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) {
+        const u = g.u0 + g.armW + 0.16 + ((g.du - 2 * g.armW - 0.32) * (c + (r % 2) * 0.5)) / 7.5, z = sofaTop(g) + 10 + r * 14;
+        if (u > g.u0 + g.du - g.armW - 0.1) continue;
+        const [x, y] = I(u, vf, z);
+        A.ell(x, y, 1.9, 1.6, 'sofa', 'line', { line: false });
+        const [a, b] = [I(u - 0.18, vf, z + 5), I(u + 0.18, vf, z + 5)];
+        A.stroke([M(a[0], a[1]), L(x, y), L(b[0], b[1])], 'sofa', 'line', 1.2, { op: 0.45 });
+      }
+    },
+  });
+  P.part('sofa-frame-boho', {
+    zone: 'sofa', slot: 'frame', label: 'каркас: низкий, плетёная спинка',
+    provides: { seatH: 8, backW: 0.3, backH: 18, armW: 0.34, armH: 22 },
+    draw(A, g) {
+      seat(A, g);
+      A.box(g.u0, g.v0, sofaTop(g), g.du, g.backW, g.backH, 'sofa');
+      A.box(g.u0, g.v0, sofaTop(g) + g.backH, g.du, g.backW, 3, 'rattan', { shine: false }); /* плетёная планка по верху спинки */
+      const vf = g.v0 + g.backW;
+      for (let c = 0; c < 20; c++) { /* ромбы плетения на планке */
+        const u = g.u0 + (g.du * c) / 20 + 0.02, z0 = sofaTop(g) + g.backH, a = I(u, vf, z0), b = I(u + 0.08, vf, z0 + 3);
+        A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'rattan', 'line', 1, { op: 0.7 });
+      }
+    },
+  });
+  P.part('sofa-frame-premium', {
+    zone: 'sofa', slot: 'frame', label: 'каркас: «верблюжья» спинка',
+    provides: { seatH: 12, backW: 0.36, backH: 30, armW: 0.38, armH: 24, hump: 16 },
+    draw(A, g) {
+      seat(A, g);
+      const zb = sofaTop(g), u0 = g.u0, u1 = g.u0 + g.du, v0 = g.v0, vf = g.v0 + g.backW;
+      const prof = (u) => { const t = (u - u0) / (u1 - u0); return g.backH + g.hump * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.3) / 0.4)))) * 1; };
+      const n = 24, us = Array.from({ length: n + 1 }, (_, i) => u0 + ((u1 - u0) * i) / n);
+      const top = us.map((u) => I(u, vf, zb + prof(u))), topB = us.map((u) => I(u, v0, zb + prof(u)));
+      /* верх (лента между задней и лицевой кромками), правый торец, лицевая грань */
+      A.poly([...topB, ...top.slice().reverse()], 'sofa', 'top');
+      A.poly([I(u1, v0, zb), I(u1, vf, zb), I(u1, vf, zb + prof(u1)), I(u1, v0, zb + prof(u1))], 'sofa', 'right');
+      A.poly([I(u0, vf, zb), I(u1, vf, zb), ...top.slice().reverse()], 'sofa', 'base');
+      /* золотая кромка по гребню */
+      A.stroke(top.map((p, i) => (i ? L(p[0], p[1]) : M(p[0], p[1]))), 'gold', 'base', 1.6);
+      const [bx, by] = I((u0 + u1) / 2, vf, zb + prof((u0 + u1) / 2) - 5);
+      A.ell(bx, by, 2.2, 1.8, 'gold', 'base');
+    },
+  });
+
+  /* ---- подлокотники (pass 0 — дальний левый, pass 1 — ближний правый) ---- */
+  const armU = (g, pass) => (pass ? g.u0 + g.du - g.armW : g.u0);
+  P.part('sofa-arms-scandi', {
+    zone: 'sofa', slot: 'arms', label: 'подлокотники: тонкие, с деревянной планкой', passes: 2,
+    draw(A, g, pass) {
+      const u = armU(g, pass), z = g.legH;
+      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
+      A.box(u - 0.02, g.v0, z + g.seatH + g.armH, g.armW + 0.04, g.dv, 3, 'wood', { shine: false });
+    },
+  });
+  P.part('sofa-arms-loft', {
+    zone: 'sofa', slot: 'arms', label: 'подлокотники: толстые блоки со строчкой', passes: 2,
+    draw(A, g, pass) {
+      const u = armU(g, pass), z = g.legH;
+      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
+      const a = I(u + g.armW, g.v0 + 0.12, z + g.seatH + g.armH - 5), b = I(u + g.armW, g.v0 + g.dv - 0.1, z + g.seatH + g.armH - 5);
+      A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'sofa', 'line', 1.2, { op: 0.6, dash: '3 2' });
+    },
+  });
+  P.part('sofa-arms-boho', {
+    zone: 'sofa', slot: 'arms', label: 'подлокотники: ротанговые дуги', passes: 2,
+    draw(A, g, pass) {
+      const u = armU(g, pass), z = g.legH;
+      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'rattan', { shine: false });
+      /* дуга-валик сверху (круглая форма) */
+      const a = I(u + g.armW / 2, g.v0 + 0.05, z + g.seatH + g.armH), b = I(u + g.armW / 2, g.v0 + g.dv - 0.05, z + g.seatH + g.armH);
+      A.shape([M(a[0] - 5, a[1]), L(b[0] - 5, b[1]), C(b[0] - 5, b[1] - 9, b[0] + 5, b[1] - 9, b[0] + 5, b[1]), L(a[0] + 5, a[1]), C(a[0] + 5, a[1] - 9, a[0] - 5, a[1] - 9, a[0] - 5, a[1]), Z()], ['rattan', 'top'], { line: 'rattan' });
+      const e = I(u + g.armW, g.v0 + g.dv, z + 2), f = I(u + g.armW, g.v0 + g.dv, z + g.seatH + g.armH - 3);
+      for (let k = 1; k < 5; k++) { const y = e[1] + ((f[1] - e[1]) * k) / 5; A.stroke([M(e[0] - 9, y + 3), L(e[0] + 1, y)], 'rattan', 'line', 1.1, { op: 0.6 }); }
+    },
+  });
+  P.part('sofa-arms-premium', {
+    zone: 'sofa', slot: 'arms', label: 'подлокотники: валики с золотыми шарами', passes: 2,
+    draw(A, g, pass) {
+      const u = armU(g, pass), z = g.legH;
+      A.box(u, g.v0, z, g.armW, g.dv, g.seatH + g.armH, 'sofa');
+      const [x, y] = I(u + g.armW / 2, g.v0 + g.dv - 0.02, z + g.seatH + g.armH);
+      A.ell(x - 1, y + 2, 5.4, 5.4, 'gold', 'base', { line: 'gold' });
+      A.shine([M(x - 4, y), Q(x - 4, y - 3, x - 1, y - 3.4)], 1.6);
+      const a = I(u, g.v0 + g.dv, z + g.seatH + 4), b = I(u + g.armW, g.v0 + g.dv, z + g.seatH + 4), c = I(u + g.armW, g.v0 + g.dv + 0, z + g.seatH + 4);
+      A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'gold', 'base', 1.8);
+    },
+  });
+
+  /* ---- подушки ---- */
+  const inner = (g) => ({ ua: g.u0 + g.armW + 0.02, ub: g.u0 + g.du - g.armW - 0.02, va: g.v0 + g.backW, vb: g.v0 + g.dv - 0.02 });
+  P.part('sofa-cushions-scandi', {
+    zone: 'sofa', slot: 'cushions', label: 'подушки: два сиденья + охристая подушка',
+    draw(A, g) {
+      const { ua, ub, va, vb } = inner(g), z = sofaTop(g), m = (ub - ua) / 2;
+      A.box(ua, va, z, m - 0.02, vb - va, 6, 'sofacush');
+      A.box(ua + m + 0.02, va, z, m - 0.02, vb - va, 6, 'sofacush');
+      const [x, y] = I(ua + m * 1.5, va + 0.12, z + 6 + 9);
+      A.shape(P.rrCmds(x - 9, y - 9, 18, 18, 5), ['curtain2', 'base'], { line: 'curtain2' });
+      A.shine([M(x - 6, y - 5), Q(x - 5, y - 7, x - 2, y - 7)], 1.6);
+    },
+  });
+  P.part('sofa-cushions-loft', {
+    zone: 'sofa', slot: 'cushions', label: 'подушки: два больших кожаных блока',
+    draw(A, g) {
+      const { ua, ub, va, vb } = inner(g), z = sofaTop(g), m = (ub - ua) / 2;
+      A.box(ua, va, z, m - 0.02, vb - va, 9, 'sofa');
+      A.box(ua + m + 0.02, va, z, m - 0.02, vb - va, 9, 'sofa');
+      for (const k of [0, 1]) { /* шов по краю подушки */
+        const a = I(ua + k * (m + 0.02) + 0.06, vb, z + 5), b = I(ua + k * (m + 0.02) + m - 0.08, vb, z + 5);
+        A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'sofa', 'line', 1.1, { op: 0.55 });
+      }
+    },
+  });
+  P.part('sofa-cushions-boho', {
+    zone: 'sofa', slot: 'cushions', label: 'подушки: длинный матрас + круглые подушки',
+    draw(A, g) {
+      const { ua, ub, va, vb } = inner(g), z = sofaTop(g);
+      A.box(ua, va, z, ub - ua, vb - va, 5, 'sofacush');
+      const spots = [[ua + 0.45, 'sofacush', 'rug'], [ua + 1.15, 'rug', 'curtain2'], [ub - 0.5, 'curtain2', 'sofacush']];
+      for (const [u, m1, m2] of spots) {
+        const [x, y] = I(u, va + 0.22, z + 5 + 11);
+        A.ell(x, y, 11, 11, m1, 'base', { line: m1 });
+        A.ell(x, y, 6, 6, m2, 'base', { line: m2, lw: 1.2 });
+        A.ell(x, y, 2, 2, m1, 'line', { line: false });
+        A.shine([M(x - 8, y - 4), Q(x - 7, y - 8, x - 3, y - 9)], 1.8);
+      }
+    },
+  });
+  P.part('sofa-cushions-premium', {
+    zone: 'sofa', slot: 'cushions', label: 'подушки: три стёганых + валик',
+    draw(A, g) {
+      const { ua, ub, va, vb } = inner(g), z = sofaTop(g), m = (ub - ua) / 3;
+      for (let k = 0; k < 3; k++) {
+        const u = ua + k * m;
+        A.box(u, va, z, m - 0.02, vb - va, 7, 'sofacush');
+        const [x, y] = I(u + m / 2 - 0.01, (va + vb) / 2, z + 7);
+        A.ell(x, y, 1.8, 1.2, 'gold', 'base', { line: false });
+      }
+      /* валик-болстер на подлокотнике: круглая форма */
+      const [x, y] = I(ub - 0.35, va + 0.2, z + 7 + 8);
+      A.shape(P.rrCmds(x - 17, y - 7, 34, 14, 7), ['rug', 'base'], { line: 'rug' });
+      A.ell(x + 15, y, 3, 6, 'gold', 'base', { line: 'gold', lw: 1.2 });
+      A.ell(x - 15, y, 3, 6, 'gold', 'base', { line: 'gold', lw: 1.2 });
+      A.shine([M(x - 11, y - 3), L(x + 8, y - 3)], 1.8);
+    },
+  });
+
+  /* =========================================================
+     СВЕТ. Слоты: base → stem → shade.
+     Точки крепления: base задаёт baseH; stem — shadeDX/shadeDZ (где висит абажур)
+     ========================================================= */
+  const lc = (g) => I(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0);
+  P.part('light-base-scandi', {
+    zone: 'light', slot: 'base', label: 'основание: деревянный диск', provides: { baseH: 3 },
+    draw(A, g) { const [x, y] = lc(g); A.shadow(x, y + 3, 16, 7); A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0, 11, 3, 'wood', { shine: false }); },
+  });
+  P.part('light-base-loft', {
+    zone: 'light', slot: 'base', label: 'основание: тяжёлый металлический блок', provides: { baseH: 7 },
+    draw(A, g) { const [x, y] = lc(g); A.shadow(x, y + 3, 19, 8); A.box(g.u0 + 0.04, g.v0 + 0.04, 0, g.du - 0.08, g.dv - 0.08, 7, 'metal'); },
+  });
+  P.part('light-base-boho', {
+    zone: 'light', slot: 'base', label: 'основание: плетёный диск', provides: { baseH: 3 },
+    draw(A, g) {
+      const [x, y] = lc(g); A.shadow(x, y + 3, 18, 8);
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0, 13, 3, 'rattan', { shine: false });
+      A.stroke([M(x - 8, y - 1), Q(x - 6, y + 4, x - 2, y + 5), M(x + 2, y + 5), Q(x + 7, y + 4, x + 9, y - 1)], 'rattan', 'line', 1.1, { op: 0.7 });
+    },
+  });
+  P.part('light-base-premium', {
+    zone: 'light', slot: 'base', label: 'основание: золотая урна', provides: { baseH: 18 },
+    draw(A, g) {
+      const [x, y] = lc(g); A.shadow(x, y + 3, 19, 8);
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0, 12, 5, 'gold', { shine: false });
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 5, 7, 11, 'gold');
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 16, 9, 2, 'gold', { shine: false });
+    },
+  });
+
+  P.part('light-stem-scandi', {
+    zone: 'light', slot: 'stem', label: 'стойка: тонкая деревянная', provides: { shadeDX: 0, shadeDZ: 104 },
+    draw(A, g) {
+      const [x, y] = lc(g), z0 = g.baseH;
+      A.poly([[x - 2.6, y - z0], [x + 2.6, y - z0], [x + 1.6, y - 104], [x - 1.6, y - 104]], 'wood', 'base');
+      A.poly([[x, y - z0], [x + 2.6, y - z0], [x + 1.6, y - 104], [x, y - 104]], 'wood', 'right', { line: false });
+    },
+  });
+  P.part('light-stem-loft', {
+    zone: 'light', slot: 'stem', label: 'стойка: дуга над диваном', provides: { shadeDX: 40, shadeDZ: 112 },
+    draw(A, g) {
+      const [x, y] = lc(g), z0 = g.baseH;
+      A.stroke([M(x, y - z0), C(x, y - 128, x + 14, y - 142, x + 40, y - 116)], 'lampmetal', 'base', 3.6, { line: 'lampmetal' });
+      A.shine([M(x + 1, y - 30), L(x + 1, y - 90)], 1.6, 0.5);
+    },
+  });
+  P.part('light-stem-boho', {
+    zone: 'light', slot: 'stem', label: 'стойка: треножник из дерева', provides: { shadeDX: 0, shadeDZ: 66 },
+    draw(A, g) {
+      const [x, y] = lc(g), z0 = g.baseH;
+      for (const dx of [-15, 15, 0]) A.stroke([M(x + dx, y + (dx ? 0 : 5) - z0 + 1), L(x, y - 66)], 'wood', 'base', 3, { line: 'wood' });
+    },
+  });
+  P.part('light-stem-premium', {
+    zone: 'light', slot: 'stem', label: 'стойка: золотая с кольцами', provides: { shadeDX: 0, shadeDZ: 96 },
+    draw(A, g) {
+      const [x, y] = lc(g), z0 = g.baseH;
+      A.poly([[x - 2.4, y - z0], [x + 2.4, y - z0], [x + 2.4, y - 96], [x - 2.4, y - 96]], 'gold', 'base');
+      A.poly([[x, y - z0], [x + 2.4, y - z0], [x + 2.4, y - 96], [x, y - 96]], 'gold', 'right', { line: false });
+      for (const z of [34, 58]) A.ell(x, y - z, 4.4, 3, 'gold', 'top', { line: 'gold' });
+    },
+  });
+
+  P.part('light-shade-scandi', {
+    zone: 'light', slot: 'shade', label: 'абажур: конус из ткани', provides: { glowDY: -8 },
+    draw(A, g) {
+      const [x, y0] = lc(g), y = y0 - g.shadeDZ;
+      const top = y - 22, bot = y + 6;
+      A.shape([M(x - 8, top), L(x + 8, top), L(x + 15, bot), L(x - 15, bot), Z()], ['shade', 'base'], { line: 'shade' });
+      A.shape([M(x, top), L(x + 8, top), L(x + 15, bot), L(x, bot), Z()], ['shade', 'right'], { line: false });
+      A.ell(x, top, 8, 2.6, 'shade', 'top', { line: 'shade' });
+      A.shape([M(x - 15, bot), C(x - 15, bot + 5, x + 15, bot + 5, x + 15, bot)], null, { line: 'shade', lineFace: 'line' });
+      A.shine([M(x - 10, top + 5), L(x - 12, bot - 4)], 2);
+    },
+  });
+  P.part('light-shade-loft', {
+    zone: 'light', slot: 'shade', label: 'абажур: металлический купол', provides: { glowDY: 6 },
+    draw(A, g) {
+      const [x0, y0] = lc(g), x = x0 + g.shadeDX, y = y0 - g.shadeDZ;
+      A.ell(x, y + 2, 15, 4.5, 'glow', 'base', { line: false });
+      A.shape([M(x - 17, y + 2), C(x - 17, y - 22, x + 17, y - 22, x + 17, y + 2), C(x + 10, y + 7, x - 10, y + 7, x - 17, y + 2), Z()], ['lampmetal', 'base'], { line: 'lampmetal' });
+      A.shine([M(x - 12, y - 6), Q(x - 10, y - 14, x - 3, y - 15)], 2);
+    },
+  });
+  P.part('light-shade-boho', {
+    zone: 'light', slot: 'shade', label: 'абажур: плетёный шар', provides: { glowDY: -18 },
+    draw(A, g) {
+      const [x, y0] = lc(g), y = y0 - g.shadeDZ - 18;
+      A.ell(x, y, 19, 19, 'rattan', 'base', { line: 'rattan' });
+      A.stroke([M(x - 19, y), C(x - 8, y + 6, x + 8, y + 6, x + 19, y), M(x - 17, y - 8), C(x - 7, y - 2, x + 7, y - 2, x + 17, y - 8), M(x - 14, y + 11), C(x - 6, y + 15, x + 6, y + 15, x + 14, y + 11)], 'rattan', 'line', 1.1, { op: 0.7 });
+      A.stroke([M(x, y - 19), C(x - 9, y - 8, x - 9, y + 8, x, y + 19), M(x, y - 19), C(x + 9, y - 8, x + 9, y + 8, x, y + 19)], 'rattan', 'line', 1.1, { op: 0.7 });
+      A.shine([M(x - 13, y - 8), Q(x - 11, y - 14, x - 5, y - 16)], 2.2);
+    },
+  });
+  P.part('light-shade-premium', {
+    zone: 'light', slot: 'shade', label: 'абажур: плиссе-барабан с золотым ободом', provides: { glowDY: -6 },
+    draw(A, g) {
+      const [x, y0] = lc(g), y = y0 - g.shadeDZ;
+      const top = y - 20, bot = y + 8;
+      A.shape([M(x - 13, top), L(x + 13, top), L(x + 17, bot), L(x - 17, bot), Z()], ['shade', 'base'], { line: 'shade' });
+      A.shape([M(x, top), L(x + 13, top), L(x + 17, bot), L(x, bot), Z()], ['shade', 'right'], { line: false });
+      for (let k = -3; k <= 3; k++) A.stroke([M(x + k * 4.1, top), L(x + k * 5.1, bot)], 'shade', 'line', 1, { op: 0.45 });
+      A.ell(x, top, 13, 3.4, 'shade', 'top', { line: 'gold' });
+      A.stroke([M(x - 17, bot), C(x - 17, bot + 6, x + 17, bot + 6, x + 17, bot)], 'gold', 'base', 2.2);
+    },
+  });
+
+  /* =========================================================
+     РАСТЕНИЯ. Слоты: stand → pot → foliage.
+     stand задаёт standH, pot — potTop (высота от пола), листва растёт из (центр, potTop)
+     ========================================================= */
+  const pc = (g) => I(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0);
+  P.part('plants-stand-scandi', {
+    zone: 'plants', slot: 'stand', label: 'подставка: деревянный столик на ножках', provides: { standH: 12 },
+    draw(A, g) {
+      const [x, y] = pc(g); A.shadow(x, y + 5, 20, 8);
+      for (const dx of [-11, 11, 0]) A.stroke([M(x + dx, y + (dx ? 0 : 4)), L(x + dx * 0.8, y - 12)], 'wood', 'base', 3, { line: 'wood' });
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 10, 16, 2.5, 'wood', { shine: false });
+    },
+  });
+  P.part('plants-pot-scandi', {
+    zone: 'plants', slot: 'pot', label: 'горшок: керамика, конус на столике', provides: { potTop: 20 },
+    draw(A, g) {
+      const [x, y0] = pc(g), y = y0 - g.standH;
+      A.shape([M(x - 13, y - 20), L(x + 13, y - 20), L(x + 9, y), C(x + 6, y + 4, x - 6, y + 4, x - 9, y), Z()], ['pot', 'base'], { line: 'pot' });
+      A.shape([M(x, y - 20), L(x + 13, y - 20), L(x + 9, y), C(x + 6, y + 4, x + 3, y + 4.4, x, y + 4.5), Z()], ['pot', 'right'], { line: false });
+      A.ell(x, y - 20, 13, 4, 'pot', 'top', { line: 'pot' });
+      A.ell(x, y - 20, 10, 2.8, 'plaster', 'right', { line: false });
+      A.shine([M(x - 9, y - 14), L(x - 7, y - 4)], 2.2);
+    },
+  });
+  P.part('plants-pot-loft', {
+    zone: 'plants', slot: 'pot', label: 'кашпо: бетонный куб', provides: { potTop: 24 },
+    draw(A, g) {
+      const [x, y] = pc(g); A.shadow(x, y + 3, 25, 11);
+      A.box(g.u0 + 0.08, g.v0 + 0.08, 0, g.du - 0.16, g.dv - 0.16, 24, 'concrete');
+      const [a, b] = [I(g.u0 + 0.08, g.v0 + g.dv - 0.08, 18), I(g.u0 + g.du - 0.08, g.v0 + g.dv - 0.08, 18)];
+      A.stroke([M(a[0], a[1]), L(b[0], b[1])], 'concrete', 'line', 1.1, { op: 0.4 });
+    },
+  });
+  P.part('plants-pot-boho', {
+    zone: 'plants', slot: 'pot', label: 'кашпо: плетёная корзина', provides: { potTop: 20 },
+    draw(A, g) {
+      const [x, y] = pc(g); A.shadow(x, y + 3, 24, 10);
+      const o = A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0, 15, 20, 'rattan');
+      for (let k = 1; k < 4; k++) A.stroke([M(x - 15, y - k * 5), C(x - 6, y - k * 5 + 5, x + 6, y - k * 5 + 5, x + 15, y - k * 5)], 'rattan', 'line', 1.1, { op: 0.65 });
+      for (const dx of [-8, 0, 8]) A.stroke([M(x + dx, y - 19), L(x + dx * 0.9, y + 1)], 'rattan', 'line', 1.1, { op: 0.45 });
+    },
+  });
+  P.part('plants-pot-premium', {
+    zone: 'plants', slot: 'pot', label: 'кашпо: золотая урна', provides: { potTop: 30 },
+    draw(A, g) {
+      const [x, y] = pc(g); A.shadow(x, y + 3, 20, 9);
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 0, 11, 5, 'gold', { shine: false });
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 5, 8, 17, 'gold');
+      A.cyl(g.u0 + g.du / 2, g.v0 + g.dv / 2, 22, 13, 8, 'gold', { shine: false });
+    },
+  });
+
+  P.part('plants-foliage-scandi', {
+    zone: 'plants', slot: 'foliage', label: 'листва: олива — тонкий ствол, редкие листья', anim: 'sway',
+    draw(A, g) {
+      const [x, y0] = pc(g), y = y0 - (g.standH || 0) - g.potTop + 2;
+      A.stroke([M(x, y), C(x - 3, y - 26, x + 4, y - 44, x - 2, y - 72)], 'wood', 'base', 3, { line: 'wood' });
+      A.stroke([M(x + 1, y - 34), L(x + 15, y - 52), M(x - 1, y - 46), L(x - 14, y - 62), M(x - 1, y - 60), L(x + 10, y - 76)], 'wood', 'base', 1.8, { line: 'wood' });
+      const spots = [[15, -52, 50], [8, -62, 20], [-14, -62, -50], [-6, -72, -20], [10, -76, 25], [-2, -80, 0], [18, -44, 80], [-16, -52, -75], [4, -56, 60], [-9, -42, -80], [2, -90, 8]];
+      spots.forEach(([dx, dy, ang], i) => H.leaf(A, x + dx, y + dy, 17, 4.6, ang, i % 2 ? 'leaf2' : 'leaf', { rib: false }));
+    },
+  });
+  P.part('plants-foliage-loft', {
+    zone: 'plants', slot: 'foliage', label: 'листва: сансевьерия — прямые острые листья', anim: 'sway',
+    draw(A, g) {
+      const [x, y0] = pc(g), y = y0 - g.potTop + 2;
+      const blades = [[-12, 56, -9], [-6, 74, -3], [0, 88, 0], [7, 70, 4], [13, 54, 9], [-2, 62, -6], [4, 80, 2]];
+      blades.forEach(([dx, h, ang], i) => {
+        H.leaf(A, x + dx, y, h, 6.2, ang, i % 2 ? 'leaf2' : 'leaf', { rib: false });
+        A.stroke([M(x + dx + ang * 0.2, y - 6), L(x + dx + ang * 0.2 + ang * h * 0.007, y - h * 0.6)], 'leaf', 'line', 1.1, { op: 0.4 });
+      });
+    },
+  });
+  P.part('plants-foliage-boho', {
+    zone: 'plants', slot: 'foliage', label: 'листва: монстера — большие резные листья', anim: 'sway',
+    draw(A, g) {
+      const [x, y0] = pc(g), y = y0 - g.potTop + 2;
+      const lv = [[-22, -40, 22, -30], [20, -44, 24, 30], [-4, -62, 26, 0], [-26, -58, 20, -55], [26, -62, 20, 55]];
+      for (const [dx, dy, r, ang] of lv) {
+        A.stroke([M(x, y), Q(x + dx * 0.2, y + dy * 0.8, x + dx, y + dy)], 'leaf', 'line', 1.8);
+        const cx = x + dx, cy = y + dy - r * 0.55;
+        const pts = [];
+        for (let i = 0; i < 9; i++) { const t = (i / 9) * Math.PI * 2, k = 1 + (i % 2 ? -0.16 : 0.08); pts.push([cx + Math.sin(t) * r * 0.85 * k, cy - Math.cos(t) * r * 0.7 * k]); }
+        A.shape(blobCmds(pts), [lv.indexOf([dx, dy, r, ang]) % 2 ? 'leaf2' : 'leaf', 'base'], { line: 'leaf' });
+        A.stroke([M(cx, cy + r * 0.6), L(cx, cy - r * 0.6), M(cx, cy + r * 0.1), L(cx - r * 0.5, cy - r * 0.2), M(cx, cy + r * 0.1), L(cx + r * 0.5, cy - r * 0.2)], 'leaf', 'line', 1.2, { op: 0.75 });
+        A.shine([M(cx - r * 0.5, cy - r * 0.15), Q(cx - r * 0.4, cy - r * 0.5, cx - r * 0.1, cy - r * 0.6)], 2);
+      }
+    },
+  });
+  P.part('plants-foliage-premium', {
+    zone: 'plants', slot: 'foliage', label: 'листва: пальма — дугой изогнутые опахала', anim: 'sway',
+    draw(A, g) {
+      const [x, y0] = pc(g), y = y0 - g.potTop + 2;
+      const fr = [[-46, -40, -62, -60, 'leaf'], [46, -40, 62, -60, 'leaf2'], [-30, -76, -52, -88, 'leaf2'], [30, -76, 52, -88, 'leaf'], [0, -96, 0, -112, 'leaf']];
+      A.stroke([M(x, y), L(x, y - 56)], 'wood', 'base', 3.4, { line: 'wood' });
+      for (const [ex, ey, ex2, ey2, m] of fr) {
+        const sx = x, sy = y - 54;
+        const px = sx + ex, py = sy + (ey + 54) * 0.5;
+        A.stroke([M(sx, sy), Q(sx + ex * 0.4, sy + ey * 0.9 - 14, sx + ex * 0.95, sy + ey * 0.55 + 14)], m, 'line', 1.6);
+        for (let k = 1; k <= 6; k++) {
+          const t = k / 7, bx = sx + (ex * 0.95) * t * (1 - t * 0.0), by = sy + (ey * 0.9 - 14) * 2 * t * (1 - t) + (ey * 0.55 + 14) * t * t;
+          H.leaf(A, bx, by, 18 - k * 1.2, 3.6, Math.sign(ex || 1) * 110 - (ex ? 0 : 0), m, { rib: false });
+          H.leaf(A, bx, by, 16 - k * 1.1, 3.6, Math.sign(ex || 1) * 20 - (ex ? 0 : 0), m, { rib: false });
+        }
+      }
+      H.leaf(A, x, y - 54, 52, 7, 0, 'leaf', { rib: true });
+    },
+  });
+})(typeof PartsCore !== 'undefined' ? PartsCore : require('./core.js'));
+
+</script>
+<script>
+/* parts-surfaces.js — узоры пола и стен, ковёр, шторы */
+(function (P) {
+  'use strict';
+  const { I, M, L, C, Q, Z, polyCmds, blobCmds, clipPoly } = P;
+  const H = (P.H = P.H || {});
+  const R = (x, z) => I(x / 40, 0, z); /* правая стена: x вдоль u, пикселей */
+  const Lw = (x, z) => I(0, x / 40, z); /* левая стена */
+  const uv = (pts) => pts.map(([u, v]) => I(u, v));
+  const sq = (u, v, w, h) => [[u, v], [u + w, v], [u + w, v + h], [u, v + h]];
+  const cl = (pts, a, b, c, d) => clipPoly(pts, a, b, c, d);
+  const multi = (polys, map) => polys.flatMap((p) => polyCmds(map ? p.map(map) : p));
+  const tri = (v, per, amp) => { const t = (((v / per) % 1) + 1) % 1; return amp * Math.abs(t * 2 - 1); };
+
+  /* ================= ПОЛ: узор поверх общей основы floor ================= */
+  const outline = (A) => A.stroke(polyCmds(uv([[0, 0], [6, 0], [6, 6], [0, 6]])), 'floor', 'line', 2);
+  P.part('floor-pattern-scandi', {
+    zone: 'floor', slot: 'pattern', label: 'узор: ёлочка из светлых досок',
+    draw(A) {
+      const a = [], b = [];
+      for (let k = -4; k < 14; k++) {
+        const pts = [];
+        for (let v = 0; v <= 6.001; v += 0.5) pts.push([k * 0.5 + tri(v, 1, 0.5), v]);
+        for (let v = 6; v >= -0.001; v -= 0.5) pts.push([k * 0.5 + 0.5 + tri(v, 1, 0.5), v]);
+        const c = cl(pts, 0, 0, 6, 6);
+        if (c) (k % 2 ? b : a).push(c);
+      }
+      A.shape(multi(a, (p) => I(p[0], p[1])), ['floor2', 'base'], { line: false });
+      A.shape(multi(b, (p) => I(p[0], p[1])), ['floor2', 'top'], { line: 'floor2', lw: 1.1, op: 1 });
+      A.shape(multi(a, (p) => I(p[0], p[1])), null, { line: 'floor2', lw: 1.1 });
+      outline(A);
+    },
+  });
+  P.part('floor-pattern-loft', {
+    zone: 'floor', slot: 'pattern', label: 'узор: широкие тёмные доски со стыками',
+    draw(A) {
+      const a = [], b = [];
+      for (let r = 0; r < 10; r++) {
+        const v0 = r * 0.6, off = (r * 1.7) % 2.3;
+        for (let u = -off; u < 6; u += 2.3) { const c = cl(sq(u, v0, 2.3, 0.6), 0, 0, 6, 6); if (c) ((r + Math.round(u)) % 2 ? b : a).push(c); }
+      }
+      A.shape(multi(a, (p) => I(p[0], p[1])), ['floor2', 'base'], { line: false });
+      A.shape(multi(b, (p) => I(p[0], p[1])), ['floor2', 'top'], { line: false });
+      A.shape(multi(a.concat(b), (p) => I(p[0], p[1])), null, { line: 'floor2', lw: 1.2 });
+      outline(A);
+    },
+  });
+  P.part('floor-pattern-boho', {
+    zone: 'floor', slot: 'pattern', label: 'узор: цементная плитка с ромбами',
+    draw(A) {
+      const a = [], b = [], d = [];
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+        const u = i * 0.75, v = j * 0.75, c = cl(sq(u, v, 0.75, 0.75), 0, 0, 6, 6);
+        if (!c) continue;
+        ((i + j) % 2 ? b : a).push(c);
+        if (u + 0.75 <= 6 && v + 0.75 <= 6) d.push([[u + 0.375, v + 0.12], [u + 0.63, v + 0.375], [u + 0.375, v + 0.63], [u + 0.12, v + 0.375]]);
+      }
+      A.shape(multi(a, (p) => I(p[0], p[1])), ['floor2', 'base'], { line: false });
+      A.shape(multi(b, (p) => I(p[0], p[1])), ['floor', 'top'], { line: false });
+      A.shape(multi(d, (p) => I(p[0], p[1])), ['floor', 'top'], { line: 'floor2', lw: 1.1 });
+      A.shape(multi(a.concat(b), (p) => I(p[0], p[1])), null, { line: 'floor2', lw: 1.1, op: 0.7 });
+      outline(A);
+    },
+  });
+  P.part('floor-pattern-premium', {
+    zone: 'floor', slot: 'pattern', label: 'узор: мраморная шахматка с золотой вставкой',
+    draw(A) {
+      const a = [], b = [];
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) ((i + j) % 2 ? b : a).push(sq(i * 0.5, j * 0.5, 0.5, 0.5));
+      A.shape(multi(a, (p) => I(p[0], p[1])), ['floor2', 'base'], { line: false });
+      A.shape(multi(b, (p) => I(p[0], p[1])), ['floor', 'base'], { line: false });
+      A.shape(multi(a.concat(b), (p) => I(p[0], p[1])), null, { line: 'floor', lw: 1.1, lineFace: 'line', op: 0.45 });
+      A.shape(polyCmds(uv([[0.5, 0.5], [5.5, 0.5], [5.5, 5.5], [0.5, 5.5]])), null, { line: 'gold', lineFace: 'base', lw: 2 });
+      A.shape(polyCmds(uv([[3, 0.5], [5.5, 3], [3, 5.5], [0.5, 3]])), null, { line: 'gold', lineFace: 'base', lw: 1.4 });
+      outline(A);
+    },
+  });
+
+  /* ================= СТЕНЫ: узор на обеих плоскостях ================= */
+  const Z0 = 10, Z1 = 131;
+  const planes = (A, fn) => { fn(R, 'base'); fn(Lw, 'right'); };
+  P.part('walls-pattern-scandi', {
+    zone: 'walls', slot: 'pattern', label: 'узор: вертикальные рейки',
+    draw(A) {
+      planes(A, (map, f) => {
+        const polys = [];
+        for (let x = 12; x < 236; x += 24) polys.push([[x, 24], [x + 9, 24], [x + 9, Z1 - 4], [x, Z1 - 4]]);
+        A.shape(multi(polys, (p) => map(p[0], p[1])), ['wall2', f], { line: 'wall2', lw: 1.2 });
+        A.stroke([M(...map(0, 24)), L(...map(240, 24))], 'wall2', 'line', 1.4, { op: 0.6 });
+      });
+    },
+  });
+  P.part('walls-pattern-loft', {
+    zone: 'walls', slot: 'pattern', label: 'узор: кирпичная кладка',
+    draw(A) {
+      planes(A, (map, f) => {
+        A.poly([map(0, Z0), map(240, Z0), map(240, Z1), map(0, Z1)], 'wall2', f, { line: false });
+        const cmds = [];
+        for (let r = 0, z = Z0 + 9; z < Z1; r++, z += 9) {
+          cmds.push(M(...map(0, z)), L(...map(240, z)));
+          for (let x = r % 2 ? 11 : 0; x < 240; x += 22) if (x > 0) cmds.push(M(...map(x, z - 9)), L(...map(x, z)));
+        }
+        A.shape(cmds, null, { line: 'wall', lineFace: 'top', lw: 1.3, op: 0.85 });
+      });
+    },
+  });
+  P.part('walls-pattern-boho', {
+    zone: 'walls', slot: 'pattern', label: 'узор: арочные ниши',
+    draw(A) {
+      planes(A, (map, f) => {
+        for (const c of [30, 90, 150, 210]) {
+          const arch = (hw, z0, z1, rise) => {
+            const pts = [[c - hw, z0], [c - hw, z1 - rise]];
+            for (let i = 1; i < 12; i++) { const t = (Math.PI * i) / 12; pts.push([c - hw * Math.cos(t), z1 - rise + rise * Math.sin(t)]); }
+            pts.push([c + hw, z1 - rise], [c + hw, z0]);
+            return pts.map(([x, z]) => map(x, z));
+          };
+          A.poly(arch(17, 16, 100, 17), 'wall2', f, { line: 'wall2' });
+          A.stroke(polyCmds(arch(11, 16, 92, 11), false), 'wall', 'top', 1.2, { op: 0.9 });
+          A.poly([map(c - 15, 16), map(c + 15, 16), map(c + 15, 21), map(c - 15, 21)], 'wall2', 'top', { line: 'wall2', lw: 1.2 });
+        }
+      });
+    },
+  });
+  const clipSeg = (a, b, x0, y0, x1, y1) => {
+    let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]]) {
+      if (p === 0) { if (q < 0) return null; } else { const r = q / p; if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } }
+    }
+    return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
+  };
+  P.part('walls-pattern-premium', {
+    zone: 'walls', slot: 'pattern', label: 'узор: золотая решётка арт-деко',
+    draw(A) {
+      planes(A, (map) => {
+        const cmds = [], dots = [];
+        for (let k = -8; k < 16; k++) for (const s of [1, -1]) {
+          const a = [k * 30, Z0], b = [k * 30 + s * 108.9, Z1];
+          const sg = clipSeg(a, b, 6, Z0 + 5, 234, Z1 - 5);
+          if (sg) cmds.push(M(...map(...sg[0])), L(...map(...sg[1])));
+        }
+        A.shape(cmds, null, { line: 'wall2', lineFace: 'base', lw: 1.2, op: 0.9 });
+        A.shape(polyCmds([map(6, Z0 + 5), map(234, Z0 + 5), map(234, Z1 - 5), map(6, Z1 - 5)]), null, { line: 'wall2', lineFace: 'base', lw: 1.8 });
+      });
+    },
+  });
+
+  /* ================= КОВЁР: форма → узор → кромка ================= */
+  const rugRect = (g, inset, r) => { /* скруглённый прямоугольник в uv, точки */
+    const u0 = g.u0 + inset, v0 = g.v0 + inset, u1 = g.u0 + g.du - inset, v1 = g.v0 + g.dv - inset, pts = [];
+    const arc = (cu, cv, a0) => { for (let i = 0; i <= 4; i++) { const t = a0 + (Math.PI / 2) * (i / 4); pts.push([cu + r * Math.cos(t), cv + r * Math.sin(t)]); } };
+    arc(u1 - r, v0 + r, -Math.PI / 2); arc(u1 - r, v1 - r, 0); arc(u0 + r, v1 - r, Math.PI / 2); arc(u0 + r, v0 + r, Math.PI);
+    return pts;
+  };
+  const rugEll = (g, k) => { const cu = g.u0 + g.du / 2, cv = g.v0 + g.dv / 2, pts = []; for (let i = 0; i < 40; i++) { const t = (i / 40) * Math.PI * 2; pts.push([cu + (g.du / 2) * k * Math.cos(t), cv + (g.dv / 2) * k * Math.sin(t)]); } return pts; };
+  const toI = (pts, dz) => pts.map(([u, v]) => { const p = I(u, v); return [p[0], p[1] - (dz || 0)]; });
+  const thick = (A, pts, m) => { /* кромка-толщина ковра */
+    const t = toI(pts), b = t.map(([x, y]) => [x, y + 2.5]);
+    A.shape(polyCmds(b), [m, 'right'], { line: m });
+  };
+  const RUGBASE = { scandi: 'rug', loft: 'rug3', boho: 'rug', premium: 'rug3' };
+  P.part('rug-base-scandi', { zone: 'rug', slot: 'base', label: 'форма: прямоугольник, мягкие углы', draw(A, g) { const p = rugRect(g, 0, 0.25); thick(A, p, 'rug'); A.shape(polyCmds(toI(p)), ['rug', 'base'], { line: 'rug' }); } });
+  P.part('rug-base-loft', { zone: 'rug', slot: 'base', label: 'форма: прямоугольник, почти острые углы', draw(A, g) { const p = rugRect(g, 0, 0.08); thick(A, p, 'rug3'); A.shape(polyCmds(toI(p)), ['rug3', 'base'], { line: 'rug3' }); } });
+  P.part('rug-base-boho', { zone: 'rug', slot: 'base', label: 'форма: овал', draw(A, g) { const p = rugEll(g, 1); thick(A, p, 'rug'); A.shape(blobCmds(toI(p.filter((_, i) => i % 2 === 0))), ['rug', 'base'], { line: 'rug' }); } });
+  P.part('rug-base-premium', { zone: 'rug', slot: 'base', label: 'форма: прямоугольник, золотая окантовка', draw(A, g) { const p = rugRect(g, 0, 0.18); thick(A, p, 'rug3'); A.shape(polyCmds(toI(p)), ['rug3', 'base'], { line: 'gold', lineFace: 'base' }); } });
+
+  P.part('rug-pattern-scandi', {
+    zone: 'rug', slot: 'pattern', label: 'узор: тонкие полосы',
+    draw(A, g) {
+      const polys = []; for (let v = g.v0 + 0.3; v < g.v0 + g.dv - 0.4; v += 0.36) polys.push(sq(g.u0 + 0.28, v, g.du - 0.56, 0.16));
+      A.shape(multi(polys, (p) => I(p[0], p[1])), ['rug2', 'base'], { line: false });
+    },
+  });
+  P.part('rug-pattern-loft', {
+    zone: 'rug', slot: 'pattern', label: 'узор: геометрические рамки',
+    draw(A, g) {
+      for (const [k, w] of [[0.28, 1.8], [0.55, 1.4]]) A.shape(polyCmds(toI(rugRect(g, k, 0.04))), null, { line: 'rug', lineFace: 'base', lw: w });
+      const cu = g.u0 + g.du / 2, cv = g.v0 + g.dv / 2;
+      A.shape(polyCmds(uv([[cu, cv - 0.7], [cu + 0.9, cv], [cu, cv + 0.7], [cu - 0.9, cv]])), ['rug', 'base'], { line: 'rug', lineFace: 'top', lw: 1.4 });
+      A.shape(polyCmds(uv([[cu, cv - 0.3], [cu + 0.4, cv], [cu, cv + 0.3], [cu - 0.4, cv]])), ['rug3', 'base'], { line: false });
+    },
+  });
+  P.part('rug-pattern-boho', {
+    zone: 'rug', slot: 'pattern', label: 'узор: кольца и ромбы',
+    draw(A, g) {
+      const ring = (k, m, w) => A.shape(blobCmds(toI(rugEll(g, k).filter((_, i) => i % 2 === 0))), null, { line: m, lineFace: 'base', lw: w });
+      ring(0.8, 'rug2', 2.2); ring(0.5, 'curtain2', 2.2);
+      const cu = g.u0 + g.du / 2, cv = g.v0 + g.dv / 2;
+      for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2, u = cu + g.du * 0.31 * Math.cos(t), v = cv + g.dv * 0.31 * Math.sin(t); A.shape(polyCmds(uv([[u, v - 0.16], [u + 0.2, v], [u, v + 0.16], [u - 0.2, v]])), ['rug3', 'base'], { line: false }); }
+      A.shape(blobCmds(toI(rugEll(g, 0.2).filter((_, i) => i % 2 === 0))), ['rug3', 'base'], { line: 'rug3', lw: 1.2 });
+    },
+  });
+  P.part('rug-pattern-premium', {
+    zone: 'rug', slot: 'pattern', label: 'узор: медальон и золотая кайма',
+    draw(A, g) {
+      A.shape(polyCmds(toI(rugRect(g, 0.34, 0.1))), null, { line: 'gold', lineFace: 'base', lw: 1.4 });
+      const cu = g.u0 + g.du / 2, cv = g.v0 + g.dv / 2;
+      A.shape(polyCmds(uv([[cu, cv - 0.95], [cu + 1.35, cv], [cu, cv + 0.95], [cu - 1.35, cv]])), ['rug', 'base'], { line: 'gold', lineFace: 'base', lw: 1.6 });
+      A.shape(polyCmds(uv([[cu, cv - 0.5], [cu + 0.72, cv], [cu, cv + 0.5], [cu - 0.72, cv]])), ['rug3', 'base'], { line: 'gold', lineFace: 'base', lw: 1.2 });
+      const [x, y] = I(cu, cv); A.ell(x, y, 5, 3, 'gold', 'base', { line: false });
+    },
+  });
+  P.part('rug-edge-scandi', {
+    zone: 'rug', slot: 'edge', label: 'кромка: тканая окантовка',
+    draw(A, g) { A.shape(polyCmds(toI(rugRect(g, 0.1, 0.18))), null, { line: 'rug', lineFace: 'top', lw: 1.4, dash: '6 3' }); },
+  });
+  P.part('rug-edge-loft', {
+    zone: 'rug', slot: 'edge', label: 'кромка: строчка по краю',
+    draw(A, g) { A.shape(polyCmds(toI(rugRect(g, 0.12, 0.05))), null, { line: 'rug', lineFace: 'base', lw: 1.2, dash: '2 3' }); },
+  });
+  P.part('rug-edge-boho', {
+    zone: 'rug', slot: 'edge', label: 'кромка: помпоны по овалу',
+    draw(A, g) {
+      const p = rugEll(g, 0.96);
+      for (let i = 0; i < 40; i += 2) { const [x, y] = I(p[i][0], p[i][1]); A.ell(x, y, 2.6, 2.2, i % 4 ? 'curtain2' : 'rug2', 'base', { line: false }); }
+    },
+  });
+  P.part('rug-edge-premium', {
+    zone: 'rug', slot: 'edge', label: 'кромка: бахрома по коротким сторонам',
+    draw(A, g) {
+      const cmds = [];
+      for (let k = 0; k < 17; k++) {
+        const v = g.v0 + 0.25 + ((g.dv - 0.5) * k) / 16;
+        const a = I(g.u0 + 0.0, v), b = I(g.u0 - 0.22, v + 0.02);
+        const c = I(g.u0 + g.du, v), d = I(g.u0 + g.du + 0.22, v + 0.02);
+        cmds.push(M(a[0], a[1]), L(b[0], b[1]), M(c[0], c[1]), L(d[0], d[1]));
+      }
+      A.shape(cmds, null, { line: 'gold', lineFace: 'base', lw: 1.5 });
+    },
+  });
+
+  /* ================= ШТОРЫ: карниз → полотно (два панно) ================= */
+  const PANELS = [[52, 92], [148, 188]];
+  const drape = (A, x0, x1, ztop, zbot, m, folds) => { /* прямой край, волнистый низ */
+    const w = x1 - x0, bottom = [];
+    for (let i = 0; i <= 8; i++) bottom.push(R(x0 + (w * i) / 8, zbot + (i % 2 ? 3 : 0)));
+    const cmds = [M(...R(x0, ztop)), L(...R(x1, ztop)), L(...bottom[8])];
+    for (let i = 7; i >= 0; i--) cmds.push(Q(...[(bottom[i + 1][0] + bottom[i][0]) / 2, bottom[i][1] + 3].concat(bottom[i])));
+    cmds.push(Z());
+    return cmds;
+  };
+  const foldLines = (A, x0, x1, ztop, zbot, m, n, op) => {
+    const cmds = []; for (let i = 1; i < n; i++) { const x = x0 + ((x1 - x0) * i) / n; cmds.push(M(...R(x, ztop - 2)), L(...R(x + (i % 2 ? 1.5 : -1.5), zbot + 2))); }
+    A.shape(cmds, null, { line: m, lineFace: 'line', lw: 1.2, op });
+  };
+  const rod = (A, x0, x1, z, m, f, w, ends) => {
+    A.stroke([M(...R(x0, z)), L(...R(x1, z))], m, f, w, { line: m });
+    if (ends) for (const x of [x0, x1]) { const [px, py] = R(x, z); A.ell(px, py, 3.4, 3.4, ends, 'base', { line: ends }); }
+  };
+  P.part('curtains-rod-scandi', { zone: 'curtains', slot: 'rod', label: 'карниз: тонкий деревянный с шарами', draw(A) { rod(A, 44, 196, 120, 'wood', 'base', 3, 'wood'); } });
+  P.part('curtains-rod-loft', { zone: 'curtains', slot: 'rod', label: 'карниз: чёрная труба-ролик', draw(A) { rod(A, 60, 180, 122, 'lampmetal', 'base', 4, null); A.shine([M(...R(66, 123)), L(...R(120, 123))], 1.4, 0.5); } });
+  P.part('curtains-rod-boho', { zone: 'curtains', slot: 'rod', label: 'карниз: ветка из дерева', draw(A) { rod(A, 40, 200, 120, 'wood', 'base', 4, null); A.stroke([M(...R(70, 120)), L(...R(82, 128)), M(...R(160, 120)), L(...R(152, 127))], 'wood', 'base', 2.2); } });
+  P.part('curtains-rod-premium', { zone: 'curtains', slot: 'rod', label: 'карниз: золотой с наконечниками', draw(A) { rod(A, 40, 200, 120, 'gold', 'base', 3.4, 'gold'); for (const x of [40, 200]) { const [px, py] = R(x, 120); A.ell(px, py, 5.4, 5.4, 'gold', 'base', { line: 'gold' }); } } });
+
+  P.part('curtains-panel-scandi', {
+    zone: 'curtains', slot: 'panel', label: 'полотно: льняные прямые шторы', anim: 'sway',
+    draw(A) { for (const [a, b] of PANELS) { A.shape(drape(A, a, b, 118, 34), ['curtain2', 'base'], { line: 'curtain2' }); foldLines(A, a, b, 118, 34, 'curtain2', 4, 0.55); } },
+  });
+  P.part('curtains-panel-loft', {
+    zone: 'curtains', slot: 'panel', label: 'полотно: рулонная штора-жалюзи', anim: 'sway',
+    draw(A) {
+      const x0 = 66, x1 = 166, z0 = 124, z1 = 70;
+      A.poly([R(x0, z0), R(x1, z0), R(x1, z1), R(x0, z1)], 'curtain2', 'base', {});
+      const cmds = []; for (let z = z0 - 6; z > z1; z -= 6) cmds.push(M(...R(x0, z)), L(...R(x1, z)));
+      A.shape(cmds, null, { line: 'curtain2', lineFace: 'line', lw: 1.2, op: 0.7 });
+      A.poly([R(x0 - 2, z1), R(x1 + 2, z1), R(x1 + 2, z1 - 4), R(x0 - 2, z1 - 4)], 'curtain2', 'top', {});
+      A.stroke([M(...R((x0 + x1) / 2, z1 - 4)), L(...R((x0 + x1) / 2, z1 - 16))], 'curtain2', 'line', 1.4);
+    },
+  });
+  P.part('curtains-panel-boho', {
+    zone: 'curtains', slot: 'panel', label: 'полотно: макраме с бахромой', anim: 'sway',
+    draw(A) {
+      for (const [a, b] of PANELS) {
+        A.poly([R(a, 118), R(b, 118), R(b, 40), R(a, 40)], 'curtain2', 'base', {});
+        const cmds = [];
+        for (let z = 112; z > 52; z -= 12) for (let x = a + 6; x < b - 4; x += 12) { cmds.push(M(...R(x - 6, z)), L(...R(x, z - 6)), L(...R(x + 6, z)), L(...R(x, z + 6)), L(...R(x - 6, z))); }
+        A.shape(cmds, null, { line: 'curtain2', lineFace: 'line', lw: 1.1, op: 0.75 });
+        const fr = []; for (let x = a + 2; x <= b - 1; x += 4) fr.push(M(...R(x, 40)), L(...R(x + 0.5, 28)));
+        A.shape(fr, null, { line: 'curtain2', lineFace: 'base', lw: 1.6 });
+      }
+    },
+  });
+  P.part('curtains-panel-premium', {
+    zone: 'curtains', slot: 'panel', label: 'полотно: бархат со свагом и подхватом', anim: 'sway',
+    draw(A) {
+      for (const [a, b] of PANELS) { A.shape(drape(A, a, b, 118, 30), ['curtain', 'base'], { line: 'curtain' }); foldLines(A, a, b, 118, 30, 'curtain', 5, 0.6); const cx = (a + b) / 2; A.stroke([M(...R(a - 1, 62)), Q(...R(cx, 56).concat(R(b + 1, 62)))], 'gold', 'base', 2.6); }
+      /* ламбрекен-свaг между панелями */
+      A.shape([M(...R(48, 122)), L(...R(192, 122)), Q(...R(170, 100).concat(R(144, 106))), Q(...R(120, 94).concat(R(96, 106))), Q(...R(70, 100).concat(R(48, 122))), Z()], ['curtain', 'top'], { line: 'curtain' });
+      A.stroke([M(...R(70, 112)), Q(...R(80, 104).concat(R(96, 106))), M(...R(144, 106)), Q(...R(160, 104).concat(R(170, 112)))], 'curtain', 'line', 1.2, { op: 0.7 });
+    },
+  });
+})(typeof PartsCore !== 'undefined' ? PartsCore : require('./core.js'));
+
+</script>
+<script>
+/* parts-portraits.js — аксессуары, причёски, наряды портрета и генератор внешности */
+(function (P) {
+  'use strict';
+  const { M, L, C, Q, Z, mapCmds, rrCmds, ellCmds, polyCmds, seeded } = P;
+  const DATA = P.DATA;
+
+  /* ---------- существующие детали из art/src/portraits (сырые фрагменты) ---------- */
+  const RAW = {};
+  for (const id in DATA.portraits) {
+    const d = DATA.portraits[id];
+    RAW[id] = { id, raw: true, zone: 'portrait', slot: d.meta.part, emotion: d.meta.emotion || null, sortKey: d.meta.sortKey, inner: d.inner, size: d.meta.size, anchor: d.meta.anchor };
+  }
+  for (const k of ['portrait-back', 'portrait-ring']) { const d = DATA.ui[k]; RAW['ui-' + k.split('-')[1]] = { id: 'ui-' + k.split('-')[1], raw: true, zone: 'portrait', slot: k, inner: d.inner, size: d.meta.size, anchor: d.meta.anchor }; }
+  P.PORTRAIT_RAW = RAW;
+
+  /* ---------- новые детали: рисуем в системе портрета (0,0 — центр лица) ---------- */
+  const PP = {};
+  function pp(id, slot, label, sortKey, draw, extra) { PP[id] = Object.assign({ id, zone: 'portrait', slot, label, sortKey, draw }, extra || {}); }
+  P.PORTRAIT_NEW = PP;
+  const lc = (A) => (cmds) => mapCmds(cmds, ([x, y]) => [x + A.origin[0], y + A.origin[1]]);
+  const ring = (A, cx, cy, r, m, f, w, o = {}) => A.shape(lc(A)(ellCmds(cx, cy, r, r)), null, Object.assign({ line: m, lineFace: f, lw: w }, o));
+
+  /* ----- очки ----- */
+  pp('glasses-round', 'glasses', 'очки: круглые тонкие', 56, (A) => {
+    const l = lc(A);
+    for (const s of [-1, 1]) { A.shape(l(ellCmds(s * 12, 2, 9, 9)), ['lens', 'base'], { line: 'rim', fop: 0.4 }); A.shine(l([M(s * 12 - 6, -2), Q(s * 12 - 5, -5, s * 12 - 2, -6)]), 1.6); }
+    A.stroke(l([M(-3, 0), Q(0, -2, 3, 0), M(-21, 1), L(-29, 0), M(21, 1), L(29, 0)]), 'rim', 'base', 1.8);
+  });
+  pp('glasses-square', 'glasses', 'очки: прямоугольные в тёмной оправе', 56, (A) => {
+    const l = lc(A);
+    for (const s of [-1, 1]) { A.shape(l(rrCmds(s * 12 - 10, -5, 20, 14, 3)), ['lens', 'base'], { line: 'ink', lineFace: 'base', lw: 2.4, fop: 0.35 }); A.shine(l([M(s * 12 - 6, -1), L(s * 12 - 1, -1)]), 1.6); }
+    A.stroke(l([M(-2, 0), L(2, 0), M(-22, -1), L(-29, -1), M(22, -1), L(29, -1)]), 'ink', 'base', 2.4);
+  });
+  pp('glasses-sun', 'glasses', 'очки: тёмные солнечные', 56, (A) => {
+    const l = lc(A);
+    for (const s of [-1, 1]) { A.shape(l([M(s * 3, -4), L(s * 22, -4), C(s * 22, 8, s * 17, 12, s * 12, 12), C(s * 7, 12, s * 3, 8, s * 3, -4), Z()]), ['ink', 'base'], { line: 'ink' }); A.shine(l([M(s * 9 - 3, -1), L(s * 9 + 2, -1)]), 1.6, 0.8); }
+    A.stroke(l([M(-3, -3), L(3, -3), M(-22, -3), L(-29, -3), M(22, -3), L(29, -3)]), 'ink', 'base', 2.2);
+  });
+
+  /* ----- головные уборы (после волос) ----- */
+  pp('headwear-beanie', 'headwear', 'шапка: вязаная с помпоном', 70, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-32, -4), C(-36, -30, -20, -46, 0, -46), C(20, -46, 36, -30, 32, -4), C(20, -9, -20, -9, -32, -4), Z()]), ['knit', 'base'], { line: 'knit' });
+    A.shape(l([M(-33, -5), C(-20, -11, 20, -11, 33, -5), L(34, 3), C(20, -3, -20, -3, -34, 3), Z()]), ['knit', 'top'], { line: 'knit' });
+    A.stroke(l([M(-24, -5), L(-24, 0), M(-12, -7), L(-12, -2), M(0, -8), L(0, -3), M(12, -7), L(12, -2), M(24, -5), L(24, 0)]), 'knit', 'line', 1.2, { op: 0.7 });
+    A.shape(l(ellCmds(0, -48, 6, 6)), ['knit', 'top'], { line: 'knit' });
+    A.shine(l([M(-18, -34), Q(-10, -41, 2, -41)]), 2.2);
+  });
+  pp('headwear-cap', 'headwear', 'кепка: козырёк и пуговка', 70, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-31, -5), C(-36, -32, -18, -44, 0, -44), C(18, -44, 36, -32, 31, -5), C(18, -10, -18, -10, -31, -5), Z()]), ['capc', 'base'], { line: 'capc' });
+    A.shape(l([M(-31, -5), C(-30, 6, 30, 6, 31, -5), C(18, -11, -18, -11, -31, -5), Z()]), ['capc', 'right'], { line: 'capc' });
+    A.shape(l(ellCmds(0, -44, 3, 2.4)), ['capc', 'top'], { line: 'capc', lw: 1.4 });
+    A.stroke(l([M(0, -42), L(0, -12)]), 'capc', 'line', 1.2, { op: 0.6 });
+    A.shine(l([M(-20, -32), Q(-12, -39, -2, -39)]), 2.2);
+  });
+  pp('headwear-sunhat', 'headwear', 'шляпа: соломенная с лентой', 70, (A) => {
+    const l = lc(A);
+    A.shape(l(ellCmds(0, -14, 52, 11)), ['straw', 'top'], { line: 'straw' });
+    A.shape(l([M(-27, -14), C(-30, -40, -14, -48, 0, -48), C(14, -48, 30, -40, 27, -14), C(14, -9, -14, -9, -27, -14), Z()]), ['straw', 'base'], { line: 'straw' });
+    A.shape(l([M(-28, -19), C(-14, -14, 14, -14, 28, -19), L(27, -13), C(14, -8, -14, -8, -27, -13), Z()]), ['scarf', 'base'], { line: 'scarf' });
+    A.stroke(l([M(-42, -12), Q(-42, -9, -30, -7), M(42, -12), Q(42, -9, 30, -7)]), 'straw', 'line', 1.2, { op: 0.6 });
+    A.shine(l([M(-18, -38), Q(-10, -44, 0, -44)]), 2.2);
+  });
+
+  /* ----- борода и усы (цвет волос) ----- */
+  pp('facial-moustache', 'facial', 'усы: ухоженные', 53, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-11, 11), Q(-5, 6, 0, 10), Q(5, 6, 11, 11), Q(5, 15, 0, 12.5), Q(-5, 15, -11, 11), Z()]), ['hairc', 'base'], { line: 'hairc' });
+  });
+  pp('facial-beard', 'facial', 'борода: полная по контуру лица', 21, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-28, 6), C(-29, 24, -17, 33, 0, 33), C(17, 33, 29, 24, 28, 6), C(26, 12, 20, 14, 14, 15), C(15, 21, 13, 27, 0, 28), C(-13, 27, -15, 21, -14, 15), C(-20, 14, -26, 12, -28, 6), Z()]), ['hairc', 'base'], { line: 'hairc' });
+    A.stroke(l([M(-20, 22), Q(-17, 27, -10, 29), M(20, 22), Q(17, 27, 10, 29)]), 'hairc', 'line', 1.2, { op: 0.7 });
+  });
+  pp('facial-goatee', 'facial', 'эспаньолка', 53, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-9, 24), C(-9, 36, 9, 36, 9, 24), C(5, 28, -5, 28, -9, 24), Z()]), ['hairc', 'base'], { line: 'hairc' });
+  });
+
+  /* ----- украшения ----- */
+  pp('jewelry-hoops', 'jewelry', 'серьги: золотые кольца', 72, (A) => {
+    for (const s of [-1, 1]) ring(A, s * 29, 14, 4.4, 'rim', 'base', 2);
+  });
+  pp('jewelry-beads', 'jewelry', 'бусы: цветные шарики', 45, (A) => {
+    for (let i = 0; i <= 8; i++) { const t = i / 8, x = -17 + 34 * t, y = 42 + 9 * Math.sin(Math.PI * t); A.shape(lc(A)(ellCmds(x, y, 2.6, 2.6)), [i % 2 ? 'curtain2' : 'bead', 'base'], { line: i % 2 ? 'curtain2' : 'bead', lw: 1.2 }); }
+  });
+  pp('jewelry-scarf', 'jewelry', 'шарф: вязаный с хвостом', 46, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-21, 36), C(-12, 46, 12, 46, 21, 36), L(24, 47), C(12, 57, -12, 57, -24, 47), Z()]), ['scarf', 'base'], { line: 'scarf' });
+    A.shape(l([M(10, 49), L(22, 47), L(26, 64), L(14, 66), Z()]), ['scarf', 'right'], { line: 'scarf' });
+    A.stroke(l([M(16, 55), L(23, 54)]), 'scarf', 'line', 1.2, { op: 0.7 });
+    A.shine(l([M(-18, 41), Q(-10, 47, 0, 48)]), 2);
+  });
+
+  /* ----- причёски (цвет — токен hairc) ----- */
+  pp('hair-5', 'hair', 'причёска: кок-чуб', 60, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-30, 0), C(-37, -26, -22, -44, 2, -46), C(22, -48, 36, -34, 30, 0), C(27, -8, 22, -16, 14, -21), C(2, -28, -10, -23, -20, -16), C(-24, -12, -28, -6, -30, 0), Z()]), ['hairc', 'base'], { line: 'hairc' });
+    A.shine(l([M(-14, -35), Q(-4, -42, 10, -41)]), 2.4);
+    A.stroke(l([M(6, -43), Q(12, -34, 10, -26)]), 'hairc', 'line', 1.2);
+  });
+  pp('hair-6', 'hair', 'причёска: длинные прямые', 60, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-31, 6), C(-38, -26, -18, -40, 0, -40), C(18, -40, 38, -26, 31, 6), C(29, -4, 24, -12, 16, -19), C(6, -12, -6, -12, -16, -19), C(-24, -12, -29, -4, -31, 6), Z()]), ['hairc', 'base'], { line: 'hairc' });
+    for (const s of [-1, 1]) A.shape(l([M(s * 31, 2), C(s * 39, 14, s * 39, 34, s * 33, 44), L(s * 26, 44), C(s * 30, 30, s * 30, 14, s * 27, 4), Z()]), ['hairc', 'base'], { line: 'hairc' });
+    A.shine(l([M(-16, -30), Q(-6, -35, 6, -34)]), 2.4);
+    A.stroke(l([M(0, -39), Q(2, -28, 6, -19)]), 'hairc', 'line', 1.2);
+  });
+  pp('hair-6-back', 'hairback', 'причёска: длинные — задний слой', 5, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-9, -38), L(9, -38), C(25, -38, 37, -26, 37, -10), L(37, 36), C(37, 48, 28, 46, 22, 48), C(14, 42, 6, 50, 0, 46), C(-6, 50, -14, 42, -22, 48), C(-28, 46, -37, 48, -37, 36), L(-37, -10), C(-37, -26, -25, -38, -9, -38), Z()]), ['hairc', 'right'], { line: 'hairc' });
+  });
+  pp('hair-7', 'hair', 'причёска: короткая с пучком', 60, (A) => {
+    const l = lc(A);
+    A.shape(l(ellCmds(0, -42, 8, 7.5)), ['hairc', 'top'], { line: 'hairc' });
+    A.shape(l([M(-30, -2), C(-34, -24, -20, -36, 0, -36), C(20, -36, 34, -24, 30, -2), C(27, -10, 24, -16, 20, -20), C(10, -14, -8, -14, -20, -20), C(-24, -14, -28, -8, -30, -2), Z()]), ['hairc', 'base'], { line: 'hairc' });
+    A.stroke(l([M(-7, -37), Q(0, -35, 7, -37)]), 'hairc', 'line', 1.4);
+    A.shine(l([M(-16, -29), Q(-6, -33, 6, -32)]), 2.2);
+  });
+
+  /* ----- наряды ----- */
+  pp('outfit-4', 'outfit', 'наряд: худи с капюшоном', 40, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-48, 66), L(-48, 56), C(-48, 46, -36, 42, -22, 38), C(-14, 46, 14, 46, 22, 38), C(36, 42, 48, 46, 48, 56), L(48, 66), Z()]), ['outfit4', 'base'], { line: 'outfit4' });
+    A.shape(l([M(-24, 38), C(-14, 52, 14, 52, 24, 38), C(16, 40, -16, 40, -24, 38), Z()]), ['outfit4', 'right'], { line: 'outfit4' });
+    A.stroke(l([M(-6, 47), L(-7, 60), M(6, 47), L(7, 60)]), 'outfit4', 'top', 1.8);
+    A.shape(l([M(-18, 60), L(18, 60), L(16, 66), L(-16, 66), Z()]), ['outfit4', 'right'], { line: 'outfit4', lw: 1.2 });
+    A.shine(l([M(-40, 52), Q(-36, 47, -30, 45)]));
+  }, { anchor: [49, -38] });
+  pp('outfit-5', 'outfit', 'наряд: водолазка с высоким воротом', 40, (A) => {
+    const l = lc(A);
+    A.shape(l([M(-48, 66), L(-48, 56), C(-48, 46, -36, 42, -12, 38), L(12, 38), C(36, 42, 48, 46, 48, 56), L(48, 66), Z()]), ['outfit5', 'base'], { line: 'outfit5' });
+    A.shape(l([M(-11, 26), L(11, 26), L(12, 42), C(6, 45, -6, 45, -12, 42), Z()]), ['outfit5', 'top'], { line: 'outfit5' });
+    A.stroke(l([M(-9, 31), L(9, 31), M(-10, 36), L(10, 36)]), 'outfit5', 'line', 1.2, { op: 0.7 });
+    A.shine(l([M(-40, 52), Q(-36, 47, -30, 45)]));
+  });
+
+  /* порядок слоёв портрета (снизу вверх) */
+  const ORDER = ['back', 'hairback', 'skin', 'facial-under', 'outfit', 'jewelry-neck', 'eyes', 'brows', 'mouth', 'facial-over', 'blush', 'glasses', 'hair', 'headwear', 'jewelry-ear', 'ring'];
+  P.PORTRAIT = {
+    ORDER,
+    SKINS: ['skin-1', 'skin-2', 'skin-3', 'skin-4'],
+    HAIRS: ['hair-1', 'hair-2', 'hair-3', 'hair-4', 'hair-5', 'hair-6', 'hair-7'],
+    OUTFITS: ['outfit-1', 'outfit-2', 'outfit-3', 'outfit-4', 'outfit-5'],
+    EMOTIONS: ['neutral', 'happy', 'delighted', 'doubtful', 'unhappy'],
+    ACC: { glasses: ['glasses-round', 'glasses-square', 'glasses-sun'], headwear: ['headwear-beanie', 'headwear-cap', 'headwear-sunhat'], facial: ['facial-moustache', 'facial-beard', 'facial-goatee'], jewelry: ['jewelry-hoops', 'jewelry-beads', 'jewelry-scarf'] },
+    SLOT_NAME: { glasses: 'очки', headwear: 'головной убор', facial: 'борода/усы', jewelry: 'украшения' },
+    /* стиль → свои аксессуары (1–2) */
+    STYLE_OWN: { scandi: ['headwear-beanie', 'glasses-round'], loft: ['headwear-cap', 'facial-beard'], boho: ['headwear-sunhat', 'jewelry-beads'], premium: [] },
+    /* вес «своих» — гипотеза, в конфиге: доля «своего» среди выпавших аксессуаров этого слота */
+    CONFIG: { slotChance: { glasses: 0.3, headwear: 0.3, facial: 0.3, jewelry: 0.3 }, ownShare: 0.7 },
+  };
+  const HAIR_BACK = { 'hair-2': 'hair-2-back', 'hair-3': 'hair-3-back', 'hair-6': 'hair-6-back' };
+  P.PORTRAIT.HAIR_BACK = HAIR_BACK;
+
+  /* ---------- рендер ---------- */
+  function renderPortraitPart(id) {
+    if (RAW[id]) { const r = RAW[id]; return { id, inner: r.inner, vb: [-r.anchor[0], -r.anchor[1], r.size[0], r.size[1]] }; }
+    const p = PP[id];
+    const A = P.Art(id, { u: 0, v: 0, z: 0 });
+    p.draw(A);
+    const r = A.finish();
+    if (id.startsWith('outfit')) { /* общий кадр с другими нарядами */ }
+    return { id, inner: r.inner, vb: r.vb, tokens: r.tokens };
+  }
+  const partInfo = (id) => RAW[id] || PP[id];
+  /* сборка портрета: appearance = {skin, hair, hairColor, outfit, emotion, acc:{slot:id}} → строка svg */
+  function portraitSvg(ap, style, size) {
+    const pal = P.hairPal(style || 'scandi', ap.hairColor || 'hair1');
+    const emo = ap.emotion || 'neutral';
+    const list = [];
+    const add = (id, order) => { if (id && partInfo(id)) list.push({ id, order }); };
+    add('ui-back', 0);
+    if (HAIR_BACK[ap.hair]) add(HAIR_BACK[ap.hair], 1);
+    add(ap.skin, 2);
+    if (ap.acc.facial === 'facial-beard') add('facial-beard', 3);
+    add(ap.outfit, 4);
+    if (ap.acc.jewelry === 'jewelry-beads' || ap.acc.jewelry === 'jewelry-scarf') add(ap.acc.jewelry, 5);
+    add('eyes-' + emo, 6); add('brows-' + emo, 7); add('mouth-' + emo, 8);
+    if (ap.acc.facial && ap.acc.facial !== 'facial-beard') add(ap.acc.facial, 9);
+    add('blush', 10); add(ap.acc.glasses, 11); add(ap.hair, 12); add(ap.acc.headwear, 13); if (ap.acc.jewelry === 'jewelry-hoops') add('jewelry-hoops', 14);
+    add('ui-ring', 15);
+    list.sort((a, b) => a.order - b.order);
+    let body = '';
+    for (const it of list) {
+      const r = renderPortraitPart(it.id);
+      body += '<svg x="' + r.vb[0] + '" y="' + r.vb[1] + '" width="' + r.vb[2] + '" height="' + r.vb[3] + '" viewBox="' + r.vb.join(' ') + '" overflow="visible">' + P.sub(r.inner, pal) + '</svg>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-58 -50 116 124" width="' + (size || 116) + '" height="' + Math.round(((size || 116) * 124) / 116) + '">' + body + '</svg>';
+  }
+
+  /* ---------- генератор внешности: seeded RNG, «свои» аксессуары стиля выпадают чаще ---------- */
+  function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function generate(seed, mainStyle, cfg) {
+    cfg = cfg || P.PORTRAIT.CONFIG;
+    const rnd = mulberry32(seed);
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const ap = { skin: pick(P.PORTRAIT.SKINS), hair: pick(P.PORTRAIT.HAIRS), hairColor: pick(P.HAIRS), outfit: pick(P.PORTRAIT.OUTFITS), emotion: 'neutral', acc: {}, own: [] };
+    const own = P.PORTRAIT.STYLE_OWN[mainStyle] || [];
+    for (const slot in P.PORTRAIT.ACC) {
+      if (rnd() >= cfg.slotChance[slot]) continue;
+      const items = P.PORTRAIT.ACC[slot], myOwn = items.filter((i) => own.includes(i)), others = items.filter((i) => !own.includes(i));
+      let id;
+      if (myOwn.length && rnd() < cfg.ownShare) id = pick(myOwn); else id = pick(others.length ? others : items);
+      ap.acc[slot] = id; if (own.includes(id)) ap.own.push(id);
+    }
+    return ap;
+  }
+  Object.assign(P, { renderPortraitPart, portraitSvg, generate, partInfo });
+})(typeof PartsCore !== 'undefined' ? PartsCore : require('./core.js'));
+
+</script>
+<script>
+/* recipes.js — 28 курируемых рецептов: зона × стиль → деталь в каждом слоте */
+(function (P) {
+  'use strict';
+  const R = P.RECIPES;
+  const S = ['scandi', 'loft', 'boho', 'premium'];
+  const fill = (zone, slots) => { R[zone] = {}; for (const s of S) { R[zone][s] = {}; for (const slot of slots) { const id = zone + '-' + slot + '-' + s; if (P.PARTS[id]) R[zone][s][slot] = id; } } };
+  fill('sofa', ['legs', 'frame', 'arms', 'cushions']);
+  fill('light', ['base', 'stem', 'shade']);
+  fill('plants', ['stand', 'pot', 'foliage']);
+  fill('rug', ['base', 'pattern', 'edge']);
+  fill('curtains', ['rod', 'panel']);
+  fill('floor', ['pattern']);
+  fill('walls', ['pattern']);
+  /* общие детали между стилями (если появятся) задаются здесь явно */
+})(typeof PartsCore !== 'undefined' ? PartsCore : require('./core.js'));
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const P = window.PartsCore, D = P.DATA, I = P.I;
+  const SN = P.STYLE_NAME, STY = P.STYLES;
+  const ZN = { floor: 'Пол', walls: 'Стены', sofa: 'Диван', rug: 'Ковёр', curtains: 'Шторы', light: 'Свет', plants: 'Растения' };
+  const SLOTN = { legs: 'ножки', frame: 'каркас', arms: 'подлокотники', cushions: 'подушки', base: 'основание', stem: 'стойка', shade: 'абажур', stand: 'подставка', pot: 'горшок', foliage: 'листва', pattern: 'узор', edge: 'кромка', rod: 'карниз', panel: 'полотно' };
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------- состояние ---------- */
+  const S = { tab: 'room', sel: {}, zone: 'sofa', mounts: true, seed: 1042, style: 'scandi', emotion: 'happy', own: 70, over: {}, history: [] };
+  P.ZONE_ORDER.forEach((z) => (S.sel[z] = 'scandi'));
+  const store = { get(k, d) { try { const v = localStorage.getItem('rf5b.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('rf5b.' + k, JSON.stringify(v)); } catch (e) { /* без хранилища работаем в памяти */ } } };
+  S.tab = store.get('tab', 'room'); S.zone = store.get('zone', 'sofa');
+
+  /* ---------- вложенный фрагмент: каждая деталь — отдельный <svg> в своих координатах ---------- */
+  const nest = (inner, vb, origin, pal, cls) => {
+    const s = '<svg x="' + (origin[0] + vb[0]) + '" y="' + (origin[1] + vb[1]) + '" width="' + vb[2] + '" height="' + vb[3] + '" viewBox="' + vb.join(' ') + '" overflow="visible">' + P.sub(inner, pal) + '</svg>';
+    return cls ? '<g class="' + cls + '">' + s + '</g>' : s;
+  };
+  const baseAsset = (id, pal, cls) => { const a = D.living[id], m = a.meta, o = I(m.place.u, m.place.v, m.place.z || 0); return nest(a.inner, [-m.anchor[0], -m.anchor[1], m.size[0], m.size[1]], o, pal, cls); };
+  const itemFragments = (zone, style, only) => {
+    const pal = P.PALS[style], o = P.originOf(zone);
+    return P.assemble(zone, style).filter((f) => !only || only(f)).map((f) => nest(f.r.inner, f.r.vb, o, pal, f.anim ? f.anim === 'sway' ? 'sway' : '' : ''));
+  };
+
+  /* ---------- сцена ---------- */
+  function sceneSvg() {
+    const s = S.sel, pf = P.PALS[s.floor], pw = P.PALS[s.walls];
+    let out = '';
+    out += baseAsset('slab', pw);
+    out += baseAsset('floor', pf) + itemFragments('floor', s.floor).join('');
+    out += baseAsset('wall-left', pw) + baseAsset('wall-right', pw) + itemFragments('walls', s.walls).join('');
+    out += baseAsset('window', pw) + baseAsset('picture', pw) + baseAsset('shelf', pw);
+    out += itemFragments('curtains', s.curtains).join('');
+    out += itemFragments('rug', s.rug).join('');
+    const objs = [
+      { d: 2.7, h: itemFragments('light', s.light).join('') },
+      { d: 3.6, h: itemFragments('sofa', s.sofa).join('') },
+      { d: 5.0, h: baseAsset('coffee-table', pw) },
+      { d: 6.2, h: itemFragments('plants', s.plants).join('') },
+      { d: 7.2, h: baseAsset('cat', pw, 'breathe') },
+      { d: 7.3, h: baseAsset('pouf', pw) },
+    ].sort((a, b) => a.d - b.d);
+    out += objs.map((o) => o.h).join('');
+    /* свечение лампы: следует за точкой крепления абажура */
+    const g = P.geomOf('light', s.light), c = I(g.u0 + g.du / 2, g.v0 + g.dv / 2), gx = c[0] + g.shadeDX, gy = c[1] - g.shadeDZ + g.glowDY;
+    const gp = P.PALS[s.light];
+    out += '<g class="glow">' + [[38, 0.1], [26, 0.14], [15, 0.2]].map(([r, o]) => '<ellipse cx="' + gx + '" cy="' + gy + '" rx="' + r + '" ry="' + r * 0.9 + '" fill="' + gp.glow.base + '" opacity="' + o + '"/>').join('') + '</g>';
+    return '<svg class="scene" viewBox="0 112 360 336" role="img" aria-label="Гостиная, собранная из деталей по рецептам">' + out + '</svg>';
+  }
+  const chipDot = (st) => '<i class="dot" style="background:' + P.PALS[st].sofa.base + '"></i>';
+  const styleBtns = (name, cur, extra) => STY.map((st) => '<button type="button" class="seg" data-' + name + '="' + st + '" aria-pressed="' + (cur === st) + '"' + (extra || '') + '>' + SN[st] + '</button>').join('');
+
+  function renderRoom() {
+    const root = $('#room');
+    const same = P.ZONE_ORDER.every((z) => S.sel[z] === S.sel.floor) ? S.sel.floor : null;
+    root.innerHTML =
+      '<div class="stage">' + sceneSvg() + '<button type="button" class="ghost" id="mix">Случайный микс</button></div>' +
+      '<div class="allrow"><span class="lbl">Все зоны</span><div class="segs" id="allsegs">' + styleBtns('all', same) + '</div></div>' +
+      '<div class="zones">' + P.ZONE_ORDER.map((z) => '<div class="zrow" data-z="' + z + '"><button type="button" class="zname" data-focus="' + z + '">' + ZN[z] + '</button><div class="segs">' + STY.map((st) => '<button type="button" class="seg" data-zone="' + z + '" data-style="' + st + '" aria-pressed="' + (S.sel[z] === st) + '">' + SN[st] + '</button>').join('') + '</div></div>').join('') + '</div>' +
+      '<p class="note">Каждая зона собрана из деталей по рецепту своего стиля. Деревянные и металлические формы прямые, ткань, растения и лампы округлые.</p>';
+  }
+
+  /* ---------- детали по слотам ---------- */
+  const unionFrame = (zone) => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const st of STY) for (const f of P.assemble(zone, st)) { const v = f.r.vb; x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0] + v[2]); y1 = Math.max(y1, v[1] + v[3]); }
+    return [x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8];
+  };
+  function partTile(zone, style, partId, uf, w) {
+    const pal = P.PALS[style], g = P.geomOf(zone, style), it = P.ITEMS[zone], p = P.PARTS[partId];
+    let body = '';
+    const passes = p.passes || 1;
+    for (let k = 0; k < passes; k++) { const r = P.renderPart(partId, g, k); body += '<svg x="' + r.vb[0] + '" y="' + r.vb[1] + '" width="' + r.vb[2] + '" height="' + r.vb[3] + '" viewBox="' + r.vb.join(' ') + '" overflow="visible">' + P.sub(r.inner, pal) + '</svg>'; }
+    const mk = S.mounts ? '<g class="mount"><circle cx="0" cy="0" r="3.2"/><path d="M-7 0H7M0 -7V7"/></g>' : '';
+    const h = Math.round((w * uf[3]) / uf[2]);
+    return '<svg class="tile" width="' + w + '" height="' + h + '" viewBox="' + uf.join(' ') + '" role="img" aria-label="' + esc(p.label) + '">' + body + mk + '</svg>';
+  }
+  function renderParts() {
+    const root = $('#parts');
+    const z = S.zone, it = P.ITEMS[z];
+    const slots = Object.keys(it.slots).filter((k) => k !== 'base' || z === 'rug' || z === 'light' || z === 'plants' || z === 'sofa');
+    const real = slots.filter((sl) => STY.some((st) => P.PARTS[z + '-' + sl + '-' + st]));
+    const W = Math.min(360, root.clientWidth || 360), n = real.length, w = Math.min(150, Math.floor((W - 8 * (n - 1)) / n)), uf = unionFrame(z);
+    let h = '<div class="chips" id="zonechips">' + P.ZONE_ORDER.map((k) => '<button type="button" class="chip" data-zsel="' + k + '" aria-pressed="' + (k === z) + '">' + ZN[k] + '</button>').join('') + '</div>';
+    h += '<label class="check"><input type="checkbox" id="mountchk"' + (S.mounts ? ' checked' : '') + '> точки крепления</label>';
+    h += '<p class="note">Все детали зоны лежат в одной системе координат предмета: крестик — точка (0, 0), в неё встаёт каждая деталь. Так предмет собирается в рантайме без подгонки.</p>';
+    h += '<div class="slotgrid" style="--cols:' + n + ';--w:' + w + 'px"><div class="gh">' + real.map((sl) => '<span>' + SLOTN[sl] + '</span>').join('') + '</div>';
+    for (const st of STY) {
+      h += '<div class="grow"><div class="gstyle">' + chipDot(st) + SN[st] + '</div><div class="gcells">' + real.map((sl) => { const id = z + '-' + sl + '-' + st; if (!P.PARTS[id]) return '<figure><div class="tile empty" style="width:' + w + 'px;height:' + Math.round((w * uf[3]) / uf[2]) + 'px">нет детали</div><figcaption>слот пуст в этом рецепте</figcaption></figure>'; return '<figure>' + partTile(z, st, id, uf, w) + '<figcaption>' + id + '</figcaption></figure>'; }).join('') + '</div></div>';
+    }
+    h += '</div>';
+    if (z === 'floor' || z === 'walls') h += '<p class="note">Основа (цвет, контур, плинтус) общая для всех стилей и остаётся в <code>' + (z === 'floor' ? 'floor.svg' : 'wall-left/right.svg') + '</code>. Деталь — узор поверх неё.</p>';
+    if (z === 'curtains') h += '<p class="note">Полотно покачивается: <code>animation: sway, pivot: top</code>. Рулонная штора лофта — одна панель на оба проёма.</p>';
+    if (z === 'sofa') h += '<p class="note">Подлокотники — две пары спрайтов: дальний рисуется до подушек, ближний после. Иначе подушки встают «сквозь» правый подлокотник.</p>';
+    root.innerHTML = h;
+  }
+
+  /* ---------- рецепты ---------- */
+  function renderRecipes() {
+    const root = $('#recipes');
+    let n = 0, parts = Object.keys(P.PARTS).length;
+    let h = '<div class="sum"><b>' + P.ZONE_ORDER.length * 4 + '</b> рецептов <span>·</span> <b>' + parts + '</b> деталей зон <span>·</span> <b>' + Object.keys(P.PORTRAIT_NEW).length + '</b> новых деталей портрета</div>';
+    for (const z of P.ZONE_ORDER) {
+      h += '<section class="rz"><h3>' + ZN[z] + ' <small>' + P.ITEMS[z].layer + '</small></h3>';
+      for (const st of STY) {
+        const rc = P.RECIPES[z][st], slots = Object.keys(rc);
+        h += '<div class="rrow"><div class="rid">' + chipDot(st) + '<code>' + z + '/' + st + '</code></div><ul>' + slots.map((sl) => '<li><span>' + SLOTN[sl] + '</span><code>' + rc[sl].replace(z + '-', '') + '</code></li>').join('') + '</ul></div>';
+        n++;
+      }
+      h += '</section>';
+    }
+    h += '<section class="rz contract"><h3>Контракт детали</h3><ul class="clist">' +
+      '<li><b>Имя.</b> <code>&lt;зона&gt;-&lt;слот&gt;-&lt;имя&gt;</code>, например <code>sofa-legs-loft</code>. Подлокотники с двумя проходами: <code>…-arms-loft.back</code> / <code>.front</code>.</li>' +
+      '<li><b>Точка крепления.</b> У всех деталей зоны общий anchor (0, 0): проекция угла футпринта предмета. Остальные точки (<code>legH</code>, <code>seatH</code>, <code>shadeAt</code>, <code>potTop</code>) деталь объявляет в <code>meta.provides</code>, следующая деталь их читает.</li>' +
+      '<li><b>Порядок слоёв внутри предмета.</b> Диван: ножки, каркас, дальний подлокотник, подушки, ближний. Свет: основание, стойка, абажур. Растение: подставка, горшок, листва.</li>' +
+      '<li><b>Токены.</b> Только заглушки материалов из <code>tokens.json</code>. Без градиентов, фильтров, маски, <code>&lt;g&gt;</code>. Белые блики — литерал <code>#ffffff</code>.</li>' +
+      '<li><b>Скругления.</b> Дерево и металл прямые, ткань, плетёнка, растения и лампы округлые.</li>' +
+      '<li><b>Узоры.</b> Пол, стены, ковёр различаются узором, а не оттенком: ёлочка / доски / плитка / шахматка; рейки / кирпич / арки / решётка.</li>' +
+      '<li><b>Рецепт — курируемый.</b> Деталь стиля нельзя подставить в чужой рецепт, случайного смешивания нет. Валидатор проверяет, что слоты закрыты.</li></ul></section>';
+    root.innerHTML = h;
+  }
+
+  /* ---------- портреты ---------- */
+  const PN = { 'glasses-round': 'круглые очки', 'glasses-square': 'очки в тёмной оправе', 'glasses-sun': 'солнечные очки', 'headwear-beanie': 'шапка с помпоном', 'headwear-cap': 'кепка', 'headwear-sunhat': 'соломенная шляпа', 'facial-moustache': 'усы', 'facial-beard': 'борода', 'facial-goatee': 'эспаньолка', 'jewelry-hoops': 'серьги-кольца', 'jewelry-beads': 'бусы', 'jewelry-scarf': 'шарф' };
+  const SLOTRU = P.PORTRAIT.SLOT_NAME;
+  const NAMED = [['Анна', 'skin-1', 'hair-2', 'hair2', 'outfit-1', 'scandi'], ['Борис', 'skin-2', 'hair-1', 'hair1', 'outfit-2', 'loft'], ['Хлоя', 'skin-3', 'hair-3', 'hair3', 'outfit-3', 'boho'], ['Дмитрий', 'skin-2', 'hair-4', 'hair4', 'outfit-1', 'scandi'], ['Елена', 'skin-1', 'hair-2', 'hair2', 'outfit-3', 'loft'], ['Фарид', 'skin-3', 'hair-1', 'hair1', 'outfit-2', 'boho']];
+  const cfg = () => ({ slotChance: P.PORTRAIT.CONFIG.slotChance, ownShare: S.own / 100 });
+  const current = () => { const ap = P.generate(S.seed, S.style, cfg()); Object.assign(ap, S.over); ap.emotion = S.emotion; if (S.over.acc) ap.acc = S.over.acc; return ap; };
+  const ownSet = (st) => P.PORTRAIT.STYLE_OWN[st] || [];
+  function stats(style) {
+    const N = 600, cnt = {}, own = ownSet(style), ownSlots = Object.keys(P.PORTRAIT.ACC).filter((sl) => P.PORTRAIT.ACC[sl].some((i) => own.includes(i))); let ownN = 0, allN = 0, clientsWithOwn = 0, inOwnSlots = 0;
+    for (let i = 1; i <= N; i++) { const ap = P.generate(i, style, cfg()); if (ap.own.length) clientsWithOwn++; for (const sl in ap.acc) { cnt[ap.acc[sl]] = (cnt[ap.acc[sl]] || 0) + 1; allN++; if (ownSlots.includes(sl)) inOwnSlots++; if (own.includes(ap.acc[sl])) ownN++; } }
+    return { N, cnt, ownShare: allN ? ownN / allN : 0, slotShare: inOwnSlots ? ownN / inOwnSlots : 0, clientsWithOwn: clientsWithOwn / N, allN };
+  }
+  const accThumb = (id, size) => { const slot = id.split('-')[0]; return P.portraitSvg({ skin: 'skin-2', hair: 'hair-1', hairColor: 'hair1', outfit: 'outfit-1', emotion: 'neutral', acc: { [slot]: id } }, 'scandi', size); };
+  function renderFaces() {
+    const root = $('#faces'), ap = current(), own = ownSet(S.style), st = stats(S.style);
+    const accList = Object.keys(ap.acc).map((sl) => '<li class="' + (own.includes(ap.acc[sl]) ? 'own' : '') + '"><span>' + SLOTRU[sl] + '</span>' + PN[ap.acc[sl]] + (own.includes(ap.acc[sl]) ? ' <b>★ свой</b>' : '') + '</li>').join('') || '<li class="none">без аксессуаров</li>';
+    let h = '<div class="gen"><div class="genface">' + P.portraitSvg(ap, 'scandi', 150) + '</div><div class="gendata"><div class="seed">seed <b>' + S.seed + '</b></div><ul class="acc">' + accList + '</ul></div></div>';
+    h += '<div class="genctl"><button type="button" class="primary" id="newclient">Новый клиент</button><div class="segs" id="mainstyle">' + ['scandi', 'loft', 'boho'].map((s) => '<button type="button" class="seg" data-main="' + s + '" aria-pressed="' + (S.style === s) + '">' + SN[s] + '</button>').join('') + '</div></div>';
+    h += '<div class="lblrow">Эмоция</div><div class="chips" id="emos">' + P.PORTRAIT.EMOTIONS.map((e) => '<button type="button" class="chip" data-emo="' + e + '" aria-pressed="' + (S.emotion === e) + '">' + ({ neutral: 'нейтрально', happy: 'рад', delighted: 'восторг', doubtful: 'сомневается', unhappy: 'недоволен' })[e] + '</button>').join('') + '</div>';
+    /* статистика «своих» */
+    h += '<section class="card"><h3>Как часто выпадают «свои»</h3><p class="note">Основной стиль: <b>' + SN[S.style] + '</b>. Свои: ' + own.map((i) => PN[i]).join(', ') + '. Выборка: ' + st.N + ' клиентов. Шанс слота ' + Math.round(P.PORTRAIT.CONFIG.slotChance.glasses * 100) + '%.</p>';
+    h += '<label class="slider"><span>Доля «своих» среди выпавших в слоте</span><b id="ownval">' + S.own + '%</b><input type="range" id="ownrange" min="0" max="100" step="5" value="' + S.own + '"></label>';
+    h += '<div class="bigstat"><div><b>' + Math.round(st.slotShare * 100) + '%</b><span>свои среди выпавших в слотах, где у стиля есть свои</span></div><div><b>' + Math.round(st.clientsWithOwn * 100) + '%</b><span>клиентов хоть с одним своим</span></div></div>';
+    const maxc = Math.max(...Object.values(st.cnt), 1);
+    h += '<div class="bars">' + Object.values(P.PORTRAIT.ACC).flat().map((id) => { const c = st.cnt[id] || 0; return '<div class="bar' + (own.includes(id) ? ' own' : '') + '"><div class="bthumb">' + accThumb(id, 44) + '</div><div class="bmeta"><span>' + PN[id] + (own.includes(id) ? ' ★' : '') + '</span><div class="btrack"><i style="width:' + Math.round((c / st.N) * 100 * 2.4) + '%"></i></div></div><b>' + (c / st.N * 100).toFixed(1) + '%</b></div>'; }).join('') + '</div>';
+    h += '<p class="note">Доля «своих» (' + S.own + '%) — гипотеза, лежит в конфиге генератора с пометкой TODO(gate). Подсказка мягкая: чужие аксессуары тоже выпадают.</p></section>';
+    /* таблица стиль → свои */
+    h += '<section class="card"><h3>Стиль → свои аксессуары</h3><div class="own-table">' + ['scandi', 'loft', 'boho', 'premium'].map((s) => '<div class="orow">' + chipDot(s) + '<b>' + SN[s] + '</b><span>' + (ownSet(s).length ? ownSet(s).map((i) => PN[i]).join(' · ') : 'у премиума нет (клиенты его не заказывают)') + '</span></div>').join('') + '</div></section>';
+    /* детали: причёски, цвета, наряды */
+    h += '<section class="card"><h3>Причёски, цвета, наряды</h3><div class="lblrow">Причёски (7)</div><div class="thumbs" id="hairs">' + P.PORTRAIT.HAIRS.map((x) => '<button type="button" class="thumb" data-hair="' + x + '" aria-pressed="' + (ap.hair === x) + '" aria-label="' + x + '">' + P.portraitSvg({ skin: 'skin-2', hair: x, hairColor: ap.hairColor, outfit: 'outfit-1', emotion: 'neutral', acc: {} }, 'scandi', 52) + '</button>').join('') + '</div>';
+    h += '<div class="lblrow">Цвета волос (6)</div><div class="chips" id="hcols">' + P.HAIRS.map((x) => '<button type="button" class="chip hc" data-hc="' + x + '" aria-pressed="' + (ap.hairColor === x) + '"><i class="dot" style="background:' + P.PORTMAT[x] + '"></i>' + P.HAIR_NAME[x] + '</button>').join('') + '</div>';
+    h += '<div class="lblrow">Наряды (5)</div><div class="thumbs" id="outs">' + P.PORTRAIT.OUTFITS.map((x) => '<button type="button" class="thumb" data-out="' + x + '" aria-pressed="' + (ap.outfit === x) + '" aria-label="' + x + '">' + P.portraitSvg({ skin: 'skin-2', hair: ap.hair, hairColor: ap.hairColor, outfit: x, emotion: 'neutral', acc: {} }, 'scandi', 52) + '</button>').join('') + '</div></section>';
+    /* 12 аксессуаров по слотам */
+    h += '<section class="card"><h3>Аксессуары (12)</h3>' + Object.keys(P.PORTRAIT.ACC).map((sl) => '<div class="lblrow">' + SLOTRU[sl] + '</div><div class="accrow">' + P.PORTRAIT.ACC[sl].map((id) => '<figure class="' + (own.includes(id) ? 'own' : '') + '">' + accThumb(id, 88) + '<figcaption>' + PN[id] + (own.includes(id) ? ' ★' : '') + '<code>' + id + '</code></figcaption></figure>').join('') + '</div>').join('') + '</section>';
+    /* именные + история */
+    h += '<section class="card"><h3>Шесть именных</h3><div class="named">' + NAMED.map((c) => '<figure>' + P.portraitSvg({ skin: c[1], hair: c[2], hairColor: c[3], outfit: c[4], emotion: 'neutral', acc: {} }, 'scandi', 96) + '<figcaption>' + c[0] + '<small>' + SN[c[5]] + '</small></figcaption></figure>').join('') + '</div><p class="note">Цвет волос именных теперь поле клиента: у них hair1–hair4, как в сегодняшних спрайтах.</p></section>';
+    h += '<section class="card"><h3>Сгенерированные</h3><div class="named" id="hist">' + hist() + '</div></section>';
+    root.innerHTML = h;
+  }
+  function hist() {
+    const seeds = []; for (let i = 0; i < 9; i++) seeds.push(S.seed - i);
+    return seeds.filter((x) => x > 0).map((sd) => { const a = P.generate(sd, S.style, cfg()); return '<figure>' + P.portraitSvg(a, 'scandi', 96) + '<figcaption>#' + sd + (a.own.length ? '<small class="ownmark">★ ' + a.own.length + '</small>' : '<small>&nbsp;</small>') + '</figcaption></figure>'; }).join('');
+  }
+
+  /* ---------- вкладки и события ---------- */
+  const TABS = ['room', 'parts', 'recipes', 'faces'];
+  const RENDER = { room: renderRoom, parts: renderParts, recipes: renderRecipes, faces: renderFaces };
+  function show(tab) {
+    S.tab = tab; store.set('tab', tab);
+    $$('.panel').forEach((p) => (p.hidden = p.id !== tab));
+    $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    RENDER[tab]();
+    try { history.replaceState(null, '', '#' + tab); } catch (e) { /* адресная строка недоступна */ }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) return show(b.dataset.tab);
+    if (b.dataset.zone) { S.sel[b.dataset.zone] = b.dataset.style; return renderRoom(); }
+    if (b.dataset.all) { P.ZONE_ORDER.forEach((z) => (S.sel[z] = b.dataset.all)); return renderRoom(); }
+    if (b.id === 'mix') { P.ZONE_ORDER.forEach((z) => (S.sel[z] = STY[Math.floor(Math.random() * 4)])); return renderRoom(); }
+    if (b.dataset.focus) { S.zone = b.dataset.focus; store.set('zone', S.zone); return show('parts'); }
+    if (b.dataset.zsel) { S.zone = b.dataset.zsel; store.set('zone', S.zone); return renderParts(); }
+    if (b.id === 'newclient') { S.seed++; S.over = {}; return renderFaces(); }
+    if (b.dataset.main) { S.style = b.dataset.main; S.over = {}; return renderFaces(); }
+    if (b.dataset.emo) { S.emotion = b.dataset.emo; return renderFaces(); }
+    if (b.dataset.hair) { S.over.hair = b.dataset.hair; return renderFaces(); }
+    if (b.dataset.hc) { S.over.hairColor = b.dataset.hc; return renderFaces(); }
+    if (b.dataset.out) { S.over.outfit = b.dataset.out; return renderFaces(); }
+  });
+  document.addEventListener('change', (e) => { if (e.target.id === 'mountchk') { S.mounts = e.target.checked; renderParts(); } });
+  document.addEventListener('input', (e) => { if (e.target.id === 'ownrange') $('#ownval').textContent = e.target.value + '%'; });
+  document.addEventListener('change', (e) => { if (e.target.id === 'ownrange') { S.own = +e.target.value; const y = window.scrollY; renderFaces(); window.scrollTo(0, y); } });
+  /* строки «Все зоны»: кнопка подсвечена, если все зоны в одном стиле */
+  const h0 = (location.hash || '').slice(1);
+  show(TABS.includes(h0) ? h0 : TABS.includes(S.tab) ? S.tab : 'room');
+})();
+
+</script>
+</body>
+</html>

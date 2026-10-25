@@ -1,0 +1,47 @@
+{
+  "id": "sofa-frame-loft",
+  "file": "sofa-frame-loft.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    118,
+    114
+  ],
+  "anchor": [
+    34,
+    62
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "loft",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 14,
+    "backW": 0.42,
+    "backH": 38,
+    "armW": 0.46,
+    "armH": 30
+  },
+  "tokens": [
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top"
+  ]
+}

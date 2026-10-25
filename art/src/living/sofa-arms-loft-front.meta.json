@@ -1,0 +1,41 @@
+{
+  "id": "sofa-arms-loft-front",
+  "file": "sofa-arms-loft-front.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    50,
+    72
+  ],
+  "anchor": [
+    -34,
+    20
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "arms",
+  "style": "loft",
+  "slotOrder": 4,
+  "pass": "front",
+  "tokens": [
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top"
+  ]
+}

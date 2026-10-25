@@ -1,0 +1,35 @@
+{
+  "id": "jewelry-hoops",
+  "file": "jewelry-hoops.svg",
+  "room": "portraits",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    72,
+    14
+  ],
+  "anchor": [
+    36,
+    -7
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "portrait-part",
+  "part": "jewelry",
+  "tokens": [
+    "rim.base"
+  ]
+}

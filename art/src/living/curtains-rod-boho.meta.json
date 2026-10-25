@@ -1,0 +1,37 @@
+{
+  "id": "curtains-rod-boho",
+  "file": "curtains-rod-boho.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    112,
+    60
+  ],
+  "anchor": [
+    9,
+    127
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 4,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "rod",
+  "style": "boho",
+  "slotOrder": 1,
+  "tokens": [
+    "wood.base"
+  ]
+}
