@@ -131,8 +131,19 @@ room-flip/
 
 ## Команды npm
 
-Заполняются в Ф1 (подфаза 1.7). Ожидаются: `dev`, `build`, `test`, `lint`, `pack`, `check`; позже `sim` (Ф4) и `validate-content`.
+Заполнено в Ф1. Запуск — только через `npm run`. Версии: Phaser 4.2.1, TypeScript 6.0 (typescript-eslint не поддерживает 7), Vite 8, Vitest 5, Node ≥ 22.12.
 
 ```text
-(пока пусто)
+npm run dev            vite --host, с dev-панелью
+npm run build          tsc --noEmit + vite build (production, без dev-панели)
+npm run build:preview  то же с dev-панелью (Cloudflare Pages)
+npm run test           vitest run
+npm run lint           eslint . + prettier --check . (в eslint — границы слоёв T1)
+npm run format         prettier --write .
+npm run check-size     стартовая загрузка dist/ ≤ 15 МБ (всё, кроме dist/lazy/)
+npm run check-urls     внешние URL в dist/ (allowlist в tools/check-urls.mjs)
+npm run pack           build + room-flip.zip (отказ, если в dist есть dev-панель или gallery)
+npm run check          lint + test + build + check-size + check-urls
 ```
+
+Позже: `sim` (Ф4) и `validate-content`.

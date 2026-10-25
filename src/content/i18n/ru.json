@@ -1,0 +1,6 @@
+{
+  "room.placeholder.title": "Гостиная",
+  "room.placeholder.tapHint": "Тапни в любом месте",
+  "room.placeholder.taps": "Тапов: {count}",
+  "room.placeholder.paused": "Пауза"
+}

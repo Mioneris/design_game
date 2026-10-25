@@ -1,0 +1,9 @@
+dist
+node_modules
+docs
+reports
+art
+prototypes
+package-lock.json
+tests/lint-fixtures
+CLAUDE.md

@@ -1,0 +1,6 @@
+{
+  "room.placeholder.title": "Living room",
+  "room.placeholder.tapHint": "Tap anywhere",
+  "room.placeholder.taps": "Taps: {count}",
+  "room.placeholder.paused": "Paused"
+}
