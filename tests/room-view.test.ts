@@ -155,6 +155,7 @@ describe('nextEmptyZone (auto-advance)', () => {
 
 describe('FeelSettings', () => {
   const defaults: FeelValues = {
+    zoneHighlight: false,
     autoAdvance: true,
     autoAdvanceDelayMs: 500,
     reactHoldMs: 1500,

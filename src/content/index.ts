@@ -33,6 +33,7 @@ export function loadGameContent(): GameContent {
 /** Starting values of the feel sliders (content/feel.json, TODO(gate)). */
 export function loadFeelDefaults(): FeelValues {
   return {
+    zoneHighlight: feel.zoneHighlight,
     autoAdvance: feel.autoAdvance,
     autoAdvanceDelayMs: feel.autoAdvanceDelayMs,
     reactHoldMs: feel.reactHoldMs,

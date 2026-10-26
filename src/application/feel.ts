@@ -2,6 +2,8 @@ import type { Unsubscribe } from '../ports';
 
 /** Numbers that are tuned by feel, not by balance: durations of tweens and the like (rule 13). */
 export interface FeelValues {
+  /** The pulsing ring round the active zone's item in the room (the tab already shows the zone). */
+  readonly zoneHighlight: boolean;
   /** After the first pick in an empty zone, move on to the next empty one. */
   readonly autoAdvance: boolean;
   /** Pause before that move, so the player sees the item and the client's reaction. */

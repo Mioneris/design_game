@@ -1,5 +1,6 @@
 {
   "todo": "TODO(gate): feel of the room scene and its camera; tuned with the sliders of the dev panel (rule 13), then moved here",
+  "zoneHighlight": false,
   "autoAdvance": true,
   "autoAdvanceDelayMs": 500,
   "reactHoldMs": 1500,
@@ -10,11 +11,11 @@
   "glowPulseMs": 3600,
   "swayPeriodMs": 5000,
   "swayAngle": 1.5,
-  "cameraOverviewScale": 1.35,
-  "cameraMidScale": 1.6,
+  "cameraOverviewScale": 1,
+  "cameraMidScale": 1.4,
   "cameraZoneScale": 1.8,
   "cameraFocusX": 180,
-  "cameraFocusY": 290,
+  "cameraFocusY": 239,
   "cameraTravelMs": 450,
   "cameraFrictionPerSec": 6
 }

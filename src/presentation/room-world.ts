@@ -46,6 +46,9 @@ export class RoomWorld {
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly owners = new Map<string, Owner>();
   private readonly stopRing: () => void;
+  private readonly unsubscribe: () => void;
+  /** What the ring was last asked to show, to redraw it when the switch in the dev panel moves. */
+  private shown: { view: RoomView; active: ZoneId | null } | null = null;
   private built = false;
 
   constructor(
@@ -59,6 +62,9 @@ export class RoomWorld {
       () => deps.feel.get('highlightPulseMs'),
       (v) => this.ring.setAlpha(HIGHLIGHT_BEAT_FROM + (1 - HIGHLIGHT_BEAT_FROM) * v),
     );
+    this.unsubscribe = deps.feel.subscribe((key) => {
+      if (key === 'zoneHighlight' && this.shown) this.moveRing(this.shown.view, this.shown.active);
+    });
   }
 
   /** Brings the room in line with the view; the first call builds it without the appear effect. */
@@ -89,6 +95,7 @@ export class RoomWorld {
   }
 
   destroy(): void {
+    this.unsubscribe();
     this.stopRing();
     for (const owner of this.owners.values()) owner.nodes.forEach((node) => this.dispose(node));
     this.owners.clear();
@@ -129,7 +136,9 @@ export class RoomWorld {
   }
 
   private moveRing(view: RoomView, active: ZoneId | null): void {
+    this.shown = { view, active };
     this.ring.clear();
+    if (!this.deps.feel.get('zoneHighlight')) return;
     const box = active ? zoneBox(this.deps.manifest, this.deps.content, view, active) : null;
     if (!box) return;
     const cx = box.x + box.w / 2;

@@ -135,6 +135,15 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
   const advanceLabel = document.createElement('label');
   advanceLabel.append(advanceToggle, ' auto-advance');
 
+  const highlightToggle = document.createElement('input');
+  highlightToggle.type = 'checkbox';
+  highlightToggle.checked = feel.get('zoneHighlight');
+  highlightToggle.addEventListener('change', () =>
+    feel.set('zoneHighlight', highlightToggle.checked),
+  );
+  const highlightLabel = document.createElement('label');
+  highlightLabel.append(highlightToggle, ' zone ring');
+
   // Stand-in for the cleaning of Ф6: picking needs a clean room, so clean it as the order starts.
   const cleanActive = (): void => {
     const active = session.activeOrder;
@@ -170,7 +179,7 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
       button('rewarded', () => runAd('rewarded')),
     ),
     row('ad result', resultSelect),
-    row(advanceLabel),
+    row(advanceLabel, highlightLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
     row(

@@ -161,6 +161,7 @@ const schemas = {
   }),
   feel: z.strictObject({
     todo: TODO,
+    zoneHighlight: z.boolean(),
     autoAdvance: z.boolean(),
     autoAdvanceDelayMs: z.number().min(0).max(2000),
     reactHoldMs: z.number().min(200).max(5000),
