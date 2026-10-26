@@ -1,0 +1,44 @@
+{
+  "id": "bed-pillows-loft",
+  "file": "bed-pillows-loft.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    55,
+    39
+  ],
+  "anchor": [
+    40,
+    25
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pillows",
+  "style": "loft",
+  "slotOrder": 2,
+  "tokens": [
+    "bedpl.base",
+    "bedpl.line",
+    "bedpl.right",
+    "bedpl.top",
+    "bedsh.base",
+    "bedsh.line",
+    "bedsh.right",
+    "bedsh.top"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "slab",
+  "file": "slab.svg",
+  "room": "kitchen",
+  "state": "both",
+  "layer": "slab",
+  "zone": "floor",
+  "size": [
+    318,
+    126
+  ],
+  "anchor": [
+    159,
+    -75
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "slab.base",
+    "slab.line",
+    "slab.right"
+  ]
+}

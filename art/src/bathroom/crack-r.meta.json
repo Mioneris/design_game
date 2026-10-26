@@ -1,0 +1,33 @@
+{
+  "id": "crack-r",
+  "file": "crack-r.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    28,
+    58
+  ],
+  "anchor": [
+    15,
+    47
+  ],
+  "place": {
+    "u": 1.75,
+    "v": 0,
+    "z": 30
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.6,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 4,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "crack.base"
+  ]
+}

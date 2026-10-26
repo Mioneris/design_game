@@ -1,0 +1,46 @@
+{
+  "id": "cabinets-base-premium",
+  "file": "cabinets-base-premium.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    157,
+    119
+  ],
+  "anchor": [
+    31,
+    39
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "premium",
+  "slotOrder": 0,
+  "tokens": [
+    "cab.base",
+    "cab.line",
+    "cab.right",
+    "cab.top",
+    "cabhw.base",
+    "cabin.base",
+    "cabin.line",
+    "cabin.right",
+    "cabin.top",
+    "ink.base"
+  ]
+}

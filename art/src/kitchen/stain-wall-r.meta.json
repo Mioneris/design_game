@@ -1,0 +1,75 @@
+{
+  "id": "stain-wall-r",
+  "file": "stain-wall-r.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    23,
+    58
+  ],
+  "anchor": [
+    2,
+    27
+  ],
+  "place": {
+    "u": 1.875,
+    "v": 0,
+    "z": 48
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.75,
+    "dv": 0
+  },
+  "sortKey": 2.63,
+  "order": 5,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        18,
+        -5
+      ],
+      [
+        18,
+        -15
+      ],
+      [
+        11,
+        -20
+      ],
+      [
+        4,
+        -25
+      ],
+      [
+        0,
+        -19
+      ],
+      [
+        2,
+        -9
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        11,
+        3
+      ],
+      [
+        16,
+        1
+      ]
+    ]
+  },
+  "tokens": [
+    "greasy.base",
+    "greasy.right"
+  ]
+}

@@ -97,7 +97,44 @@
     "hair6": "#d4602e",
     "outfit4": "#5aa0e0",
     "outfit5": "#e8c14a",
-    "hairc": "#5a3a2a"
+    "hairc": "#5a3a2a",
+    "cab": "#f4efe4",
+    "cabtop": "#dcab70",
+    "cabhw": "#b98a55",
+    "cabin": "#cfa56a",
+    "tile": "#f1f4ee",
+    "appl": "#e9eef0",
+    "tbl": "#dcab70",
+    "tleg": "#c9a56b",
+    "chair": "#7fb3d5",
+    "bedfr": "#dcab70",
+    "bedhd": "#e9c78f",
+    "bedsh": "#f6f1e6",
+    "bedbl": "#7fb3d5",
+    "bedpl": "#f2c26b",
+    "ward": "#f4efe4",
+    "wdoor": "#e9e2d2",
+    "whw": "#b98a55",
+    "floort": "#e6ecea",
+    "tubc": "#f7f5ef",
+    "tubfx": "#c9ced6",
+    "vanity": "#dcab70",
+    "vtop": "#f7f5ef",
+    "basin": "#f7f5ef",
+    "mirr": "#cfeaf5",
+    "mirfr": "#dcab70",
+    "towel": "#7fb3d5",
+    "tapfx": "#c9ced6",
+    "cer": "#f7f5ef",
+    "oldcab": "#a88a63",
+    "oldtile": "#c9c2a8",
+    "oldbed": "#9a8a74",
+    "oldbedsh": "#cfc4a8",
+    "oldtub": "#d8d2bc",
+    "rust": "#a8603a",
+    "mold": "#6f7a4a",
+    "greasy": "#6a5a3a",
+    "oldappl": "#cfc6a8"
   },
   "materials": {
     "ink": {
@@ -669,6 +706,228 @@
       "top": "#745a4c",
       "right": "#4a3022",
       "line": "#3f2940"
+    },
+    "cab": {
+      "base": "#f4efe4",
+      "top": "#f6f2e8",
+      "right": "#c8c4bb",
+      "line": "#7a6e86"
+    },
+    "cabtop": {
+      "base": "#dcab70",
+      "top": "#e2b887",
+      "right": "#b48c5c",
+      "line": "#71545a"
+    },
+    "cabhw": {
+      "base": "#b98a55",
+      "top": "#c49d70",
+      "right": "#987146",
+      "line": "#634850"
+    },
+    "cabin": {
+      "base": "#cfa56a",
+      "top": "#d7b382",
+      "right": "#aa8757",
+      "line": "#6c5258"
+    },
+    "tile": {
+      "base": "#f1f4ee",
+      "top": "#f3f6f1",
+      "right": "#c6c8c3",
+      "line": "#79708a"
+    },
+    "appl": {
+      "base": "#e9eef0",
+      "top": "#edf1f2",
+      "right": "#bfc3c5",
+      "line": "#766e8b"
+    },
+    "tbl": {
+      "base": "#dcab70",
+      "top": "#e2b887",
+      "right": "#b48c5c",
+      "line": "#71545a"
+    },
+    "tleg": {
+      "base": "#c9a56b",
+      "top": "#d2b383",
+      "right": "#a58758",
+      "line": "#6a5258"
+    },
+    "chair": {
+      "base": "#7fb3d5",
+      "top": "#93bfdc",
+      "right": "#6893af",
+      "line": "#4d5781"
+    },
+    "bedfr": {
+      "base": "#dcab70",
+      "top": "#e2b887",
+      "right": "#b48c5c",
+      "line": "#71545a"
+    },
+    "bedhd": {
+      "base": "#e9c78f",
+      "top": "#edd0a1",
+      "right": "#bfa375",
+      "line": "#765f66"
+    },
+    "bedsh": {
+      "base": "#f6f1e6",
+      "top": "#f7f3ea",
+      "right": "#cac6bd",
+      "line": "#7b6f87"
+    },
+    "bedbl": {
+      "base": "#7fb3d5",
+      "top": "#93bfdc",
+      "right": "#6893af",
+      "line": "#4d5781"
+    },
+    "bedpl": {
+      "base": "#f2c26b",
+      "top": "#f4cc83",
+      "right": "#c69f58",
+      "line": "#795d58"
+    },
+    "ward": {
+      "base": "#f4efe4",
+      "top": "#f6f2e8",
+      "right": "#c8c4bb",
+      "line": "#7a6e86"
+    },
+    "wdoor": {
+      "base": "#e9e2d2",
+      "top": "#ede7d9",
+      "right": "#bfb9ac",
+      "line": "#766980"
+    },
+    "whw": {
+      "base": "#b98a55",
+      "top": "#c49d70",
+      "right": "#987146",
+      "line": "#634850"
+    },
+    "floort": {
+      "base": "#e6ecea",
+      "top": "#eaefed",
+      "right": "#bdc2c0",
+      "line": "#756d89"
+    },
+    "tubc": {
+      "base": "#f7f5ef",
+      "top": "#f8f7f2",
+      "right": "#cbc9c4",
+      "line": "#7b708b"
+    },
+    "tubfx": {
+      "base": "#c9ced6",
+      "top": "#d2d6dd",
+      "right": "#a5a9af",
+      "line": "#6a6281"
+    },
+    "vanity": {
+      "base": "#dcab70",
+      "top": "#e2b887",
+      "right": "#b48c5c",
+      "line": "#71545a"
+    },
+    "vtop": {
+      "base": "#f7f5ef",
+      "top": "#f8f7f2",
+      "right": "#cbc9c4",
+      "line": "#7b708b"
+    },
+    "basin": {
+      "base": "#f7f5ef",
+      "top": "#f8f7f2",
+      "right": "#cbc9c4",
+      "line": "#7b708b"
+    },
+    "mirr": {
+      "base": "#cfeaf5",
+      "top": "#d7edf7",
+      "right": "#aac0c9",
+      "line": "#6c6c8d"
+    },
+    "mirfr": {
+      "base": "#dcab70",
+      "top": "#e2b887",
+      "right": "#b48c5c",
+      "line": "#71545a"
+    },
+    "towel": {
+      "base": "#7fb3d5",
+      "top": "#93bfdc",
+      "right": "#6893af",
+      "line": "#4d5781"
+    },
+    "tapfx": {
+      "base": "#c9ced6",
+      "top": "#d2d6dd",
+      "right": "#a5a9af",
+      "line": "#6a6281"
+    },
+    "cer": {
+      "base": "#f7f5ef",
+      "top": "#f8f7f2",
+      "right": "#cbc9c4",
+      "line": "#7b708b"
+    },
+    "oldcab": {
+      "base": "#a88a63",
+      "top": "#b69d7c",
+      "right": "#8a7151",
+      "line": "#5d4855"
+    },
+    "oldtile": {
+      "base": "#c9c2a8",
+      "top": "#d2ccb6",
+      "right": "#a59f8a",
+      "line": "#6a5d70"
+    },
+    "oldbed": {
+      "base": "#9a8a74",
+      "top": "#aa9d8a",
+      "right": "#7e715f",
+      "line": "#58485c"
+    },
+    "oldbedsh": {
+      "base": "#cfc4a8",
+      "top": "#d7cdb6",
+      "right": "#aaa18a",
+      "line": "#6c5e70"
+    },
+    "oldtub": {
+      "base": "#d8d2bc",
+      "top": "#ded9c7",
+      "right": "#b1ac9a",
+      "line": "#6f6377"
+    },
+    "rust": {
+      "base": "#a8603a",
+      "top": "#b6795a",
+      "right": "#8a4f30",
+      "line": "#5d3846"
+    },
+    "mold": {
+      "base": "#6f7a4a",
+      "top": "#868f67",
+      "right": "#5b643d",
+      "line": "#47424c"
+    },
+    "greasy": {
+      "base": "#6a5a3a",
+      "top": "#82745a",
+      "right": "#574a30",
+      "line": "#453546"
+    },
+    "oldappl": {
+      "base": "#cfc6a8",
+      "top": "#d7cfb6",
+      "right": "#aaa28a",
+      "line": "#6c5e70"
     }
   }
 }

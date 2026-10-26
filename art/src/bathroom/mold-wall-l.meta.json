@@ -1,0 +1,75 @@
+{
+  "id": "mold-wall-l",
+  "file": "mold-wall-l.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    20,
+    62
+  ],
+  "anchor": [
+    19,
+    32
+  ],
+  "place": {
+    "u": 0,
+    "v": 1.15,
+    "z": 74
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 0.7
+  },
+  "sortKey": 1.85,
+  "order": 5,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        -17,
+        -8
+      ],
+      [
+        -15,
+        -17
+      ],
+      [
+        -11,
+        -29
+      ],
+      [
+        -6,
+        -24
+      ],
+      [
+        -1,
+        -20
+      ],
+      [
+        -1,
+        -10
+      ],
+      [
+        -5,
+        -2
+      ],
+      [
+        -11,
+        7
+      ],
+      [
+        -15,
+        -1
+      ]
+    ]
+  },
+  "tokens": [
+    "mold.base",
+    "mold.right"
+  ]
+}

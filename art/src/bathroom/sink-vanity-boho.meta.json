@@ -1,0 +1,45 @@
+{
+  "id": "sink-vanity-boho",
+  "file": "sink-vanity-boho.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    70,
+    75
+  ],
+  "anchor": [
+    43,
+    39
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "vanity",
+  "style": "boho",
+  "slotOrder": 0,
+  "tokens": [
+    "ink.base",
+    "mirfr.base",
+    "mirfr.line",
+    "tapfx.base",
+    "tapfx.line",
+    "vanity.base",
+    "vanity.line",
+    "vanity.right",
+    "vanity.top"
+  ]
+}

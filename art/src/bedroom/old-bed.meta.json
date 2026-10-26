@@ -1,0 +1,46 @@
+{
+  "id": "old-bed",
+  "file": "old-bed.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    140,
+    122
+  ],
+  "anchor": [
+    56,
+    51
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "oldbed.base",
+    "oldbed.line",
+    "oldbed.right",
+    "oldbed.top",
+    "oldbedsh.base",
+    "oldbedsh.line",
+    "oldbedsh.right",
+    "oldbedsh.top",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "oldwood.top",
+    "stain.base"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "window",
+  "file": "window.svg",
+  "room": "kitchen",
+  "state": "both",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    55,
+    102
+  ],
+  "anchor": [
+    8,
+    70
+  ],
+  "place": {
+    "u": 2.8,
+    "v": 0,
+    "z": 70
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.5,
+    "dv": 0
+  },
+  "sortKey": 4.3,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "sky.base",
+    "sky.line",
+    "sky2.base",
+    "trim.base",
+    "trim.line",
+    "trim.right"
+  ]
+}

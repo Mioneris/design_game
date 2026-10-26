@@ -1,0 +1,36 @@
+{
+  "id": "old-mirror",
+  "file": "old-mirror.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    31,
+    64
+  ],
+  "anchor": [
+    34,
+    112
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "crack.base",
+    "oldwood.base",
+    "oldwood.line",
+    "wstain.base"
+  ]
+}

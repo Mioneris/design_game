@@ -1,0 +1,39 @@
+{
+  "id": "frame-left",
+  "file": "frame-left.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    40,
+    63
+  ],
+  "anchor": [
+    37,
+    43
+  ],
+  "place": {
+    "u": 0,
+    "v": 2,
+    "z": 78
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 1.4
+  },
+  "sortKey": 3.4,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art1.base",
+    "art1.line",
+    "art2.base",
+    "art3.base",
+    "art3.line",
+    "frame.base",
+    "frame.line"
+  ]
+}

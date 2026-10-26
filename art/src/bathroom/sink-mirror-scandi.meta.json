@@ -1,0 +1,39 @@
+{
+  "id": "sink-mirror-scandi",
+  "file": "sink-mirror-scandi.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    31,
+    64
+  ],
+  "anchor": [
+    34,
+    112
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "mirror",
+  "style": "scandi",
+  "slotOrder": 3,
+  "tokens": [
+    "mirfr.base",
+    "mirfr.line",
+    "mirr.base"
+  ]
+}

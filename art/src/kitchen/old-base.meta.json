@@ -1,0 +1,47 @@
+{
+  "id": "old-base",
+  "file": "old-base.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    157,
+    123
+  ],
+  "anchor": [
+    31,
+    43
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "oldappl.base",
+    "oldappl.top",
+    "oldcab.base",
+    "oldcab.line",
+    "oldcab.right",
+    "oldcab.top",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "oldwood.top",
+    "rust.line",
+    "rust.right",
+    "rust.top",
+    "stain.base"
+  ]
+}

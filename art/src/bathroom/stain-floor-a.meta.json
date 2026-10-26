@@ -1,0 +1,75 @@
+{
+  "id": "stain-floor-a",
+  "file": "stain-floor-a.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    70,
+    37
+  ],
+  "anchor": [
+    36,
+    2
+  ],
+  "place": {
+    "u": 1.4,
+    "v": 1.7999999999999998,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.2,
+    "dv": 1.2
+  },
+  "sortKey": 5.6,
+  "order": 2,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        27,
+        16
+      ],
+      [
+        24,
+        26
+      ],
+      [
+        6,
+        33
+      ],
+      [
+        -17,
+        30
+      ],
+      [
+        -27,
+        21
+      ],
+      [
+        -33,
+        10
+      ],
+      [
+        -16,
+        2
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        19,
+        8
+      ]
+    ]
+  },
+  "tokens": [
+    "mold.base",
+    "mold.right"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "old-chair",
+  "file": "old-chair.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    38,
+    57
+  ],
+  "anchor": [
+    19,
+    36
+  ],
+  "place": {
+    "u": 2.75,
+    "v": 3.45,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 7.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "oldbedsh.base",
+    "oldbedsh.line",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "oldwood.top"
+  ]
+}

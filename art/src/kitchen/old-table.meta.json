@@ -1,0 +1,46 @@
+{
+  "id": "old-table",
+  "file": "old-table.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    90,
+    80
+  ],
+  "anchor": [
+    44,
+    22
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right",
+    "cardboard2.top",
+    "ink.base",
+    "oldcab.base",
+    "oldcab.line",
+    "oldcab.right",
+    "oldcab.top",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "oldwood.top",
+    "stain.base"
+  ]
+}

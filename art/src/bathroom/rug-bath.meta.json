@@ -1,0 +1,36 @@
+{
+  "id": "rug-bath",
+  "file": "rug-bath.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    67,
+    36
+  ],
+  "anchor": [
+    26,
+    1
+  ],
+  "place": {
+    "u": 1,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.6,
+    "dv": 1
+  },
+  "sortKey": 6.6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "rug.base",
+    "rug.line",
+    "rug2.base",
+    "rug2.line"
+  ]
+}

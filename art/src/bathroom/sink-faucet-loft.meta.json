@@ -1,0 +1,37 @@
+{
+  "id": "sink-faucet-loft",
+  "file": "sink-faucet-loft.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    20,
+    36
+  ],
+  "anchor": [
+    18,
+    60
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "faucet",
+  "style": "loft",
+  "slotOrder": 2,
+  "tokens": [
+    "tapfx.base"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "old-upper",
+  "file": "old-upper.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    143,
+    114
+  ],
+  "anchor": [
+    16,
+    127
+  ],
+  "place": {
+    "u": 0.95,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.75,
+    "dv": 0.5
+  },
+  "sortKey": 6.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "oldcab.base",
+    "oldcab.line",
+    "oldcab.right",
+    "oldcab.top",
+    "oldwood.line",
+    "oldwood.right"
+  ]
+}

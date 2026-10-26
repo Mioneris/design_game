@@ -1,0 +1,33 @@
+{
+  "id": "web-r",
+  "file": "web-r.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    29,
+    55
+  ],
+  "anchor": [
+    1,
+    33
+  ],
+  "place": {
+    "u": 5,
+    "v": 0,
+    "z": 100
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1,
+    "dv": 0
+  },
+  "sortKey": 6,
+  "order": 6,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "web.base"
+  ]
+}

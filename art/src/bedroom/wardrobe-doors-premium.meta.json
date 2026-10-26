@@ -1,0 +1,39 @@
+{
+  "id": "wardrobe-doors-premium",
+  "file": "wardrobe-doors-premium.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    55,
+    125
+  ],
+  "anchor": [
+    22,
+    94
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "doors",
+  "style": "premium",
+  "slotOrder": 1,
+  "tokens": [
+    "mirr.base",
+    "whw.base",
+    "whw.line"
+  ]
+}

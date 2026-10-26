@@ -1,0 +1,42 @@
+{
+  "id": "cabinets-upper-scandi",
+  "file": "cabinets-upper-scandi.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    149,
+    203
+  ],
+  "anchor": [
+    19,
+    128
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "upper",
+  "style": "scandi",
+  "slotOrder": 2,
+  "tokens": [
+    "cab.base",
+    "cab.line",
+    "cab.right",
+    "cab.top",
+    "cabhw.base",
+    "ink.base"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "bath-tub-boho",
+  "file": "bath-tub-boho.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    127,
+    98
+  ],
+  "anchor": [
+    43,
+    33
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "tub",
+  "style": "boho",
+  "slotOrder": 0,
+  "tokens": [
+    "ink.base",
+    "tubc.base",
+    "tubc.line",
+    "tubc.right",
+    "tubc.top",
+    "tubfx.base",
+    "tubfx.line",
+    "tubfx.right",
+    "tubfx.top"
+  ]
+}

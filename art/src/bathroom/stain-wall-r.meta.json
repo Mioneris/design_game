@@ -1,0 +1,75 @@
+{
+  "id": "stain-wall-r",
+  "file": "stain-wall-r.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    18,
+    51
+  ],
+  "anchor": [
+    3,
+    21
+  ],
+  "place": {
+    "u": 4.475,
+    "v": 0,
+    "z": 70
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.55,
+    "dv": 0
+  },
+  "sortKey": 5.02,
+  "order": 5,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        13,
+        -5
+      ],
+      [
+        12,
+        -13
+      ],
+      [
+        8,
+        -18
+      ],
+      [
+        4,
+        -18
+      ],
+      [
+        0,
+        -16
+      ],
+      [
+        0,
+        -8
+      ],
+      [
+        4,
+        -2
+      ],
+      [
+        8,
+        4
+      ],
+      [
+        11,
+        0
+      ]
+    ]
+  },
+  "tokens": [
+    "wstain.base",
+    "wstain.right"
+  ]
+}

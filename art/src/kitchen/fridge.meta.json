@@ -1,0 +1,38 @@
+{
+  "id": "fridge",
+  "file": "fridge.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    55,
+    140
+  ],
+  "anchor": [
+    27,
+    111
+  ],
+  "place": {
+    "u": 0.08,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.85,
+    "dv": 0.82
+  },
+  "sortKey": 1.83,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "appl.base",
+    "appl.line",
+    "appl.right",
+    "appl.top",
+    "ink.base",
+    "metal.base"
+  ]
+}

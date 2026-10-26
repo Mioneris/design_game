@@ -1,0 +1,40 @@
+{
+  "id": "trash-box-b",
+  "file": "trash-box-b.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    40,
+    42
+  ],
+  "anchor": [
+    20,
+    20
+  ],
+  "place": {
+    "u": 5,
+    "v": 4.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.55,
+    "dv": 0.55
+  },
+  "sortKey": 10.6,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right",
+    "cardboard2.top",
+    "ink.base"
+  ]
+}

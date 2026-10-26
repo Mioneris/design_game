@@ -1,0 +1,41 @@
+{
+  "id": "old-toilet",
+  "file": "old-toilet.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    52,
+    68
+  ],
+  "anchor": [
+    26,
+    41
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0.1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.75,
+    "dv": 0.75
+  },
+  "sortKey": 2.8,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "bag.base",
+    "bag.line",
+    "crack.base",
+    "ink.base",
+    "mold.base",
+    "oldtub.base",
+    "oldtub.line",
+    "oldtub.right",
+    "oldtub.top"
+  ]
+}

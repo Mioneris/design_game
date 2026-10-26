@@ -1,0 +1,44 @@
+{
+  "id": "sink-mirror-loft",
+  "file": "sink-mirror-loft.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    38,
+    81
+  ],
+  "anchor": [
+    36,
+    112
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "mirror",
+  "style": "loft",
+  "slotOrder": 3,
+  "tokens": [
+    "mirfr.base",
+    "mirfr.line",
+    "mirfr.right",
+    "mirfr.top",
+    "mirr.base",
+    "mirr.line",
+    "vtop.base",
+    "vtop.line"
+  ]
+}

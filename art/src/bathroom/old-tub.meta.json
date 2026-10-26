@@ -1,0 +1,39 @@
+{
+  "id": "old-tub",
+  "file": "old-tub.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    127,
+    103
+  ],
+  "anchor": [
+    43,
+    38
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "mold.base",
+    "oldtub.base",
+    "oldtub.line",
+    "oldtub.right",
+    "oldtub.top",
+    "rust.base"
+  ]
+}

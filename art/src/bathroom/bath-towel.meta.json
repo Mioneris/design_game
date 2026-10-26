@@ -1,0 +1,36 @@
+{
+  "id": "bath-towel",
+  "file": "bath-towel.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "bath",
+  "size": [
+    20,
+    61
+  ],
+  "anchor": [
+    19,
+    54
+  ],
+  "place": {
+    "u": 0,
+    "v": 2.6,
+    "z": 50
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 0.5
+  },
+  "sortKey": 3.1,
+  "order": 4,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "towel.base",
+    "towel.line",
+    "towel.top",
+    "tubfx.base"
+  ]
+}

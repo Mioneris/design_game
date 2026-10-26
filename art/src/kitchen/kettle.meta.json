@@ -1,0 +1,36 @@
+{
+  "id": "kettle",
+  "file": "kettle.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    29,
+    25
+  ],
+  "anchor": [
+    17,
+    14
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.3,
+    "z": 40
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.4,
+    "dv": 0.4
+  },
+  "sortKey": 10.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "appl.base",
+    "appl.line",
+    "appl.top",
+    "ink.base"
+  ]
+}

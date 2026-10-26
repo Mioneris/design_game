@@ -1,0 +1,41 @@
+{
+  "id": "fruit-bowl",
+  "file": "fruit-bowl.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    28,
+    28
+  ],
+  "anchor": [
+    14,
+    16
+  ],
+  "place": {
+    "u": 2.2,
+    "v": 0.4,
+    "z": 40
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 11.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art1.base",
+    "art1.line",
+    "art2.base",
+    "art2.line",
+    "art3.base",
+    "art3.line",
+    "ink.base",
+    "vase.base",
+    "vase.line"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "cabinets-counter-scandi",
+  "file": "cabinets-counter-scandi.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    153,
+    83
+  ],
+  "anchor": [
+    30,
+    43
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "counter",
+  "style": "scandi",
+  "slotOrder": 1,
+  "tokens": [
+    "cabtop.base",
+    "cabtop.line",
+    "cabtop.right",
+    "cabtop.top"
+  ]
+}

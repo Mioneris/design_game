@@ -1,0 +1,38 @@
+{
+  "id": "window",
+  "file": "window.svg",
+  "room": "bedroom",
+  "state": "both",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    56,
+    107
+  ],
+  "anchor": [
+    8,
+    74
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0,
+    "z": 60
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.5,
+    "dv": 0
+  },
+  "sortKey": 2.8,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "sky.base",
+    "sky.line",
+    "sky2.base",
+    "trim.base",
+    "trim.line",
+    "trim.right"
+  ]
+}

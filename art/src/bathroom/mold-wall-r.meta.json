@@ -1,0 +1,75 @@
+{
+  "id": "mold-wall-r",
+  "file": "mold-wall-r.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    26,
+    59
+  ],
+  "anchor": [
+    2,
+    27
+  ],
+  "place": {
+    "u": 2.05,
+    "v": 0,
+    "z": 86
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 0.9,
+    "dv": 0
+  },
+  "sortKey": 2.95,
+  "order": 5,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        22,
+        -3
+      ],
+      [
+        21,
+        -13
+      ],
+      [
+        13,
+        -19
+      ],
+      [
+        5,
+        -25
+      ],
+      [
+        0,
+        -19
+      ],
+      [
+        2,
+        -9
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        19,
+        2
+      ]
+    ]
+  },
+  "tokens": [
+    "mold.base",
+    "mold.right"
+  ]
+}

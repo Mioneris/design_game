@@ -1,0 +1,36 @@
+{
+  "id": "window",
+  "file": "window.svg",
+  "room": "bathroom",
+  "state": "both",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    40,
+    69
+  ],
+  "anchor": [
+    6,
+    46
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 84
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.1,
+    "dv": 0
+  },
+  "sortKey": 2.3,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "sky2.base",
+    "sky2.line",
+    "trim.base",
+    "trim.line"
+  ]
+}

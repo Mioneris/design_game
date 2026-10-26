@@ -1,0 +1,36 @@
+{
+  "id": "rug-bed",
+  "file": "rug-bed.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    137,
+    72
+  ],
+  "anchor": [
+    61,
+    1
+  ],
+  "place": {
+    "u": 2.2,
+    "v": 2.6,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 2.4
+  },
+  "sortKey": 10.2,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "rug.base",
+    "rug.line",
+    "rug2.base",
+    "rug2.line"
+  ]
+}

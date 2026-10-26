@@ -1,0 +1,43 @@
+{
+  "id": "bedside-b",
+  "file": "bedside-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    38,
+    63
+  ],
+  "anchor": [
+    19,
+    42
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 3.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art2.base",
+    "art2.line",
+    "bedfr.base",
+    "bedfr.line",
+    "bedfr.right",
+    "bedfr.top",
+    "bedpl.base",
+    "ink.base",
+    "vase.base",
+    "vase.line",
+    "vase.top"
+  ]
+}

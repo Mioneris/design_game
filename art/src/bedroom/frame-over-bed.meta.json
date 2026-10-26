@@ -1,0 +1,39 @@
+{
+  "id": "frame-over-bed",
+  "file": "frame-over-bed.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    48,
+    63
+  ],
+  "anchor": [
+    45,
+    45
+  ],
+  "place": {
+    "u": 0,
+    "v": 1.95,
+    "z": 78
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 1.6
+  },
+  "sortKey": 3.55,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art1.base",
+    "art1.line",
+    "art2.base",
+    "art2.line",
+    "art3.base",
+    "frame.base",
+    "frame.line"
+  ]
+}

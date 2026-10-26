@@ -1,0 +1,40 @@
+{
+  "id": "trash-can-a",
+  "file": "trash-can-a.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    22,
+    24
+  ],
+  "anchor": [
+    11,
+    14
+  ],
+  "place": {
+    "u": 5,
+    "v": 2.4,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.3,
+    "dv": 0.3
+  },
+  "sortKey": 8,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "can.base",
+    "can.line",
+    "can.right",
+    "can.top",
+    "ink.base"
+  ]
+}

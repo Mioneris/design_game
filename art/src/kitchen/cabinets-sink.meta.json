@@ -1,0 +1,35 @@
+{
+  "id": "cabinets-sink",
+  "file": "cabinets-sink.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    44,
+    41
+  ],
+  "anchor": [
+    -30,
+    31
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.62,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "metal.line",
+    "metal.right",
+    "metal.top"
+  ]
+}

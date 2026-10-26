@@ -1,0 +1,33 @@
+{
+  "id": "web-l",
+  "file": "web-l.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    29,
+    42
+  ],
+  "anchor": [
+    27,
+    33
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 100
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 1,
+    "dv": 0
+  },
+  "sortKey": 1,
+  "order": 6,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "web.base"
+  ]
+}

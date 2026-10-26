@@ -1,0 +1,39 @@
+{
+  "id": "trash-bag-a",
+  "file": "trash-bag-a.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    43,
+    51
+  ],
+  "anchor": [
+    21,
+    33
+  ],
+  "place": {
+    "u": 4.9,
+    "v": 3.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.55,
+    "dv": 0.55
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bag.base",
+    "bag.line",
+    "bag.right",
+    "ink.base"
+  ]
+}

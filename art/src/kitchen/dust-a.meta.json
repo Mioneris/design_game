@@ -1,0 +1,33 @@
+{
+  "id": "dust-a",
+  "file": "dust-a.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    24,
+    24
+  ],
+  "anchor": [
+    15,
+    3
+  ],
+  "place": {
+    "u": 0.6,
+    "v": 4.4,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 0.6
+  },
+  "sortKey": 6.4,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "debris.base"
+  ]
+}

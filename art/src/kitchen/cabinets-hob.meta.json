@@ -1,0 +1,37 @@
+{
+  "id": "cabinets-hob",
+  "file": "cabinets-hob.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    41,
+    24
+  ],
+  "anchor": [
+    -65,
+    -2
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.62,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "cabin.base",
+    "cabin.line",
+    "cabin.right",
+    "cabin.top",
+    "metal.top"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "trash-bottle-a",
+  "file": "trash-bottle-a.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    33,
+    17
+  ],
+  "anchor": [
+    15,
+    4
+  ],
+  "place": {
+    "u": 1.4,
+    "v": 2.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.3,
+    "dv": 0.3
+  },
+  "sortKey": 4.2,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bottle.base",
+    "bottle.line",
+    "bottle.top",
+    "ink.base"
+  ]
+}

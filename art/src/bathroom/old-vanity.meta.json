@@ -1,0 +1,46 @@
+{
+  "id": "old-vanity",
+  "file": "old-vanity.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    70,
+    79
+  ],
+  "anchor": [
+    43,
+    43
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "ink.base",
+    "mold.base",
+    "oldcab.base",
+    "oldcab.line",
+    "oldcab.right",
+    "oldcab.top",
+    "oldtub.base",
+    "oldtub.line",
+    "oldtub.right",
+    "oldtub.top",
+    "oldwood.base",
+    "oldwood.line",
+    "oldwood.right",
+    "rust.base"
+  ]
+}

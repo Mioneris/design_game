@@ -247,7 +247,9 @@ describe('build-art: living room', () => {
           : palettes.map((p) => p.id);
       for (const paletteId of wanted) {
         const name = frameName('living', id, paletteId);
-        const atlas = result.manifest.atlases.find((a) => a.palettes.includes(paletteId));
+        const atlas = result.manifest.atlases.find(
+          (a) => a.room === 'living' && a.palettes.includes(paletteId),
+        );
         expect(framesByAtlas.get(atlas!.key)?.has(name), name).toBe(true);
       }
     }
@@ -301,5 +303,5 @@ describe('build-art: living room', () => {
 
     const again = await buildArt({ gallery: true, cache: new Cache() });
     expect(again.stats.cacheMisses).toBe(0);
-  }, 120_000);
+  }, 600_000);
 });

@@ -1,0 +1,39 @@
+{
+  "id": "sink-mirror-boho",
+  "file": "sink-mirror-boho.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    37,
+    70
+  ],
+  "anchor": [
+    37,
+    115
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "mirror",
+  "style": "boho",
+  "slotOrder": 3,
+  "tokens": [
+    "mirfr.base",
+    "mirfr.line",
+    "mirr.base"
+  ]
+}
