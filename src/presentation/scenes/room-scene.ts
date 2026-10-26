@@ -16,7 +16,7 @@ import { DirtController } from '../dirt-controller';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
-import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, RENDER_ZOOM, SCREEN } from '../layout';
+import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { ResultView } from '../result-view';
@@ -25,10 +25,9 @@ import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
-import { Sfx } from '../sfx';
 import { TrayView } from '../tray-view';
 import { TutorialHint } from '../tutorial-hint';
-import { tutorialStep } from '../../application/tutorial';
+import { tutorialStep, type TutorialStep } from '../../application/tutorial';
 import { UiKit } from '../ui-kit';
 import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
@@ -55,6 +54,7 @@ export class RoomScene extends Phaser.Scene {
   private adBusy = false;
   /** How the scene was entered: through the window of the hub, or straight (a reload, a language change). */
   private from: RoomSceneData['from'] = 'cold';
+  private fromLoading = false;
   private leaving = false;
   /** Veil of the window's colour: covers the room while the hub's camera is still in the window. */
   private veil: Phaser.GameObjects.Rectangle | null = null;
@@ -73,11 +73,13 @@ export class RoomScene extends Phaser.Scene {
   private deliveryZone!: DeliveryZone;
   private dirt!: DirtController;
   private snapshot!: BeforeSnapshot;
-  private sfx!: Sfx;
   private stage!: Phaser.GameObjects.Container;
   private result: ResultView | null = null;
   /** The finger of the first order; null once the tutorial has been passed. */
   private hint: TutorialHint | null = null;
+  /** What `refresh` saw last, to tell a change from the first look (null/undefined: not seen yet). */
+  private lastCanFinish: boolean | null = null;
+  private lastStep: TutorialStep | null = null;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Room);
@@ -85,6 +87,7 @@ export class RoomScene extends Phaser.Scene {
 
   init(data?: Partial<RoomSceneData>): void {
     this.from = data?.from ?? 'cold';
+    this.fromLoading = data?.fromLoading ?? false;
   }
 
   create(): void {
@@ -97,11 +100,14 @@ export class RoomScene extends Phaser.Scene {
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
     this.hint = null;
+    this.lastCanFinish = null;
+    this.lastStep = null;
 
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
     camera.setBackgroundColor(YARD_COLOR);
     if (this.from === 'hub') this.covered(1);
+    if (this.fromLoading) camera.fadeIn(LOADING.fadeMs, ...LOADING.rgb);
 
     const order = session.startOrder();
     const first = order?.rooms[0];
@@ -138,7 +144,6 @@ export class RoomScene extends Phaser.Scene {
     });
     this.roomCamera = new RoomCamera(this, stage, feel);
     // The hands of the cleaning lie over the room and under the UI: the delivery area, the sparks.
-    this.sfx = new Sfx(this);
     this.effects = new Effects(this, feel);
     this.deliveryZone = new DeliveryZone(this, SCREEN.deliveryWindow, feel, this.animator);
     this.dirt = new DirtController({
@@ -149,7 +154,7 @@ export class RoomScene extends Phaser.Scene {
       slot: this.slot,
       feel,
       effects: this.effects,
-      sfx: this.sfx,
+      audio: this.context.audio,
       zone: this.deliveryZone,
       passThrough: [this.roomCamera.surface],
     });
@@ -177,8 +182,14 @@ export class RoomScene extends Phaser.Scene {
     );
 
     this.zoom = new ZoomButtons(this, kit, {
-      onZoomIn: () => this.roomCamera.zoomIn(this.zoneCenter(this.activeZone)),
-      onZoomOut: () => this.roomCamera.zoomOut(),
+      onZoomIn: () => {
+        this.context.audio.play('zoomClick');
+        this.roomCamera.zoomIn(this.zoneCenter(this.activeZone));
+      },
+      onZoomOut: () => {
+        this.context.audio.play('zoomClick');
+        this.roomCamera.zoomOut();
+      },
     });
     if (session.tutorialActive)
       this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
@@ -187,7 +198,10 @@ export class RoomScene extends Phaser.Scene {
 
     const unsubscribe = session.subscribe((event) => this.onEvent(event));
     // A new language rebuilds the room; once the order is finished there is no room to rebuild.
-    const unsubscribeRuntime = runtime.subscribe(() => {
+    let language = runtime.current.language;
+    const unsubscribeRuntime = runtime.subscribe((state) => {
+      if (state.language === language) return;
+      language = state.language;
       if (!this.finished) return this.scene.restart();
       const data: HubSceneData = { arrival: 'cold' };
       this.scene.start(SceneKey.Hub, data);
@@ -265,6 +279,7 @@ export class RoomScene extends Phaser.Scene {
   private leaveToHub(): void {
     if (this.leaving || this.finished || this.adBusy) return;
     this.leaving = true;
+    this.context.audio.play('tap');
     this.tweens.add({
       targets: this.covered(0),
       alpha: 1,
@@ -288,7 +303,6 @@ export class RoomScene extends Phaser.Scene {
         return;
       case 'RoomCleaned':
         if (event.slotId !== this.slot) return;
-        this.sfx.play('roomClean');
         this.refresh(false);
         return;
       case 'PremiumGranted':
@@ -311,6 +325,7 @@ export class RoomScene extends Phaser.Scene {
     this.strip.render(view, this.activeZone, t);
     this.tray.render(view, zone, t);
     this.hud.update(view, t);
+    this.cueProgress(view);
     this.hint?.set(
       tutorialStep(view),
       {
@@ -319,6 +334,17 @@ export class RoomScene extends Phaser.Scene {
       },
       t,
     );
+  }
+
+  /** "Done" waking up and a step of the tutorial being met have a sound each; the first look has none. */
+  private cueProgress(view: RoomView): void {
+    const { audio } = this.context;
+    if (this.lastCanFinish === false && view.canFinish) audio.play('ready');
+    this.lastCanFinish = view.canFinish;
+    if (!this.hint) return;
+    const step = tutorialStep(view);
+    if (this.lastStep && step !== this.lastStep) audio.play('tutorialStep');
+    this.lastStep = step;
   }
 
   /** Draws the client's face and, while a reaction is held, sets the moment to redraw it as the mood. */
@@ -349,6 +375,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private selectZone(zone: ZoneId): void {
+    this.context.audio.play('tap');
     this.advance?.remove();
     this.activeZone = zone;
     this.moveCameraTo(zone);
@@ -377,7 +404,10 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private pick(option: OptionView): void {
-    if (option.kind === 'locked') return;
+    if (option.kind === 'locked') {
+      this.context.audio.play('nope');
+      return;
+    }
     if (option.kind === 'premium-ad') {
       void this.watchAndUnlock(option);
       return;
@@ -466,7 +496,7 @@ export class RoomScene extends Phaser.Scene {
     if (curtain.begin(this.slot)) {
       await wait(350);
       if (!alive()) return;
-      this.sfx.play('curtain');
+      this.context.audio.play('curtain');
       await new Promise<void>((resolve) =>
         this.tweens.addCounter({
           from: 0,
@@ -485,7 +515,7 @@ export class RoomScene extends Phaser.Scene {
       scene: this,
       kit: new UiKit(this, manifest),
       t,
-      sfx: this.sfx,
+      audio: this.context.audio,
       effects: this.effects,
       feel,
       result,

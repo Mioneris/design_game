@@ -3,9 +3,9 @@ import type { FeelSettings } from '../application/feel';
 import type { Translate } from '../application/i18n';
 import type { Coins } from '../domain/ids';
 import type { OrderResult } from '../domain/order-session';
+import type { AudioService } from './audio';
 import type { Effects } from './effects';
 import { BASE_WIDTH, INK, RESULT_SCREEN } from './layout';
-import type { Sfx } from './sfx';
 import { onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
 /** Most coins that fly for one payout: more would only be a smear. */
@@ -18,7 +18,7 @@ export interface ResultDeps {
   readonly scene: Phaser.Scene;
   readonly kit: UiKit;
   readonly t: Translate;
-  readonly sfx: Sfx;
+  readonly audio: AudioService;
   readonly effects: Effects;
   readonly feel: FeelSettings;
   readonly result: OrderResult;
@@ -132,7 +132,7 @@ export class ResultView {
 
   /** The panel fades in, the stars strike one by one, the coins fly; the buttons wake up last. */
   async play(): Promise<void> {
-    const { kit, feel, sfx, result } = this.deps;
+    const { kit, feel, audio, result } = this.deps;
     const at = RESULT_SCREEN;
     await this.tween(this.root, { alpha: 1 }, feel.get('resultFadeMs'));
 
@@ -148,7 +148,7 @@ export class ResultView {
       return { star, unit, lit: result.stars > i };
     });
     for (const [i, { star, unit, lit }] of stars.entries()) {
-      sfx.play(lit ? 'star' : 'put', lit ? (STAR_NOTES[i] ?? 0) : 0);
+      audio.play(lit ? 'star' : 'put', lit ? (STAR_NOTES[i] ?? 0) : 0);
       await this.tween(
         star,
         { scaleX: unit, scaleY: unit },
@@ -176,7 +176,7 @@ export class ResultView {
 
   /** Coins fly from (x, y) into the counter and it counts up to the balance they make. */
   private async fly(amount: Coins, x: number, y: number): Promise<void> {
-    const { scene, kit, sfx, feel } = this.deps;
+    const { scene, kit, audio, feel } = this.deps;
     const at = RESULT_SCREEN.counter;
     const target = { x: at.x - at.w / 2 + 16, y: at.y };
     const count = Math.max(1, Math.min(MAX_FLYING_COINS, amount));
@@ -191,7 +191,7 @@ export class ResultView {
         new Promise((resolve) => {
           scene.time.delayedCall(i * COIN_STAGGER_MS, () => {
             coin.setScale(unit);
-            sfx.play('coin', Math.min(i, 8) * 40);
+            audio.play('coin', Math.min(i, 8) * 40);
             scene.tweens.add({
               targets: coin,
               x: target.x,
@@ -211,6 +211,7 @@ export class ResultView {
       );
     }
     await Promise.all(flights);
+    audio.play('coinEnd');
     this.shown = Math.round(this.shown);
     this.counter.setText(String(this.shown));
   }
@@ -227,7 +228,6 @@ export class ResultView {
         this.double.setEnabled(true);
         return;
       }
-      this.deps.sfx.play('bonus');
       this.deps.effects.burst(this.double.container.x, this.double.container.y);
       await this.tween(this.double.container, { alpha: 0 }, this.deps.feel.get('resultFadeMs'));
       this.double.container.setVisible(false);
@@ -239,6 +239,7 @@ export class ResultView {
   }
 
   private async goNext(): Promise<void> {
+    this.deps.audio.play('tap');
     if (this.busy) return;
     this.busy = true;
     this.next.setEnabled(false);

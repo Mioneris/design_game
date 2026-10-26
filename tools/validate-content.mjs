@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as z from 'zod';
+import { AUDIO_SRC_DIR, sourceOf } from './build-audio.mjs';
 
 const CONTENT_DIR = 'src/content';
 const ART_DIR = 'art';
@@ -245,6 +246,41 @@ const schemas = {
     tutorialTapMs: z.number().min(600).max(3000),
     snapshotPreview: z.boolean(),
   }),
+  sounds: z.strictObject({
+    todo: TODO,
+    mixer: z.strictObject({
+      sfx: z.number().min(0).max(1),
+      music: z.number().min(0).max(1),
+      /** Music level under a fanfare or an ad, as a share of its own. */
+      duckGain: z.number().min(0).max(1),
+      duckFadeMs: z.number().min(0).max(2000),
+      duckReleaseMs: z.number().min(0).max(4000),
+    }),
+    /** Sound of an item placed in the zone, by the material class of the zone. */
+    placeByZone: z.record(ID, z.string()),
+    sounds: z.record(
+      z
+        .string()
+        .regex(/^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$/, 'camelCase key, optional .class'),
+      z.strictObject({
+        bus: z.enum(['sfx', 'music']),
+        /** Takes of the sound; each take lists its files, one per format (Ogg first, then M4A). */
+        variants: z.array(z.tuple([z.string(), z.string()])).min(1),
+        volume: z.number().min(0).max(1),
+        /** Shift of every play, cents. */
+        detune: z.number().min(-1200).max(1200),
+        /** Random pitch spread around it, +- cents (5% is about 85). */
+        pitchSpread: z.number().min(0).max(400),
+        volumeSpread: z.number().min(0).max(0.5),
+        minGapMs: z.number().min(0).max(2000),
+        /** Music ducks for this long when the sound plays; 0 for none. */
+        duckMs: z.number().min(0).max(5000),
+        loop: z.boolean(),
+        /** Exact length of the loop, s: the loop is scheduled on it, not on the file's end (encoders pad it). */
+        loopSeconds: z.number().positive().optional(),
+      }),
+    ),
+  }),
   i18n: z.record(z.string(), z.string()),
 };
 
@@ -261,6 +297,7 @@ const FILES = {
   hub: 'hub.json',
   economy: 'economy.json',
   feel: 'feel.json',
+  sounds: 'sounds.json',
   'i18n.en': 'i18n/en.json',
   'i18n.ru': 'i18n/ru.json',
 };
@@ -603,6 +640,46 @@ function crossChecks(c, artDir) {
     ...c.manualOrders.flatMap((o) => (o.wishKey ? [o.wishKey] : [])),
   ];
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
+  errors.push(...checkSounds(c));
+  return errors;
+}
+
+/**
+ * The sound bank: every zone of every room has a placing sound, the files exist as sources, and
+ * the two files of a take are the same recording in the two formats.
+ */
+function checkSounds(c) {
+  const errors = [];
+  const { sounds, placeByZone } = c.sounds;
+  const zones = new Set(c.rooms.flatMap((r) => r.zones.map((z) => z.id)));
+  for (const zone of zones) {
+    if (!(zone in placeByZone))
+      errors.push(`sounds.json: placeByZone has no sound for zone "${zone}"`);
+  }
+  for (const [zone, key] of Object.entries(placeByZone)) {
+    if (!zones.has(zone)) errors.push(`sounds.json: placeByZone: unknown zone "${zone}"`);
+    if (!(key in sounds)) errors.push(`sounds.json: placeByZone.${zone}: no sound "${key}"`);
+  }
+  for (const [key, sound] of Object.entries(sounds)) {
+    if (sound.loop && sound.variants.length !== 1) {
+      errors.push(`sounds.json: ${key}: a looping sound has exactly one take`);
+    }
+    if (sound.loopSeconds !== undefined && !sound.loop) {
+      errors.push(`sounds.json: ${key}: loopSeconds is for a looping sound`);
+    }
+    for (const [ogg, m4a] of sound.variants) {
+      if (!ogg.endsWith('.ogg') || !m4a.endsWith('.m4a') || ogg.slice(0, -4) !== m4a.slice(0, -4)) {
+        errors.push(`sounds.json: ${key}: a take is [x.ogg, x.m4a], got [${ogg}, ${m4a}]`);
+        continue;
+      }
+      try {
+        if (!existsSync(sourceOf(ogg)))
+          errors.push(`sounds.json: ${key}: no source ${AUDIO_SRC_DIR}/… for ${ogg}`);
+      } catch (error) {
+        errors.push(`sounds.json: ${key}: ${error.message}`);
+      }
+    }
+  }
   return errors;
 }
 

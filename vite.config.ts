@@ -1,10 +1,11 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { artPlugin } from './tools/vite-plugin-art.mjs';
+import { audioPlugin } from './tools/vite-plugin-audio.mjs';
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [artPlugin()],
+  plugins: [artPlugin(), audioPlugin()],
   define: {
     // Dev panel ships in dev server and preview builds only (T17).
     __DEV_PANEL__: JSON.stringify(mode !== 'production'),

@@ -1,8 +1,10 @@
 import { FEEL_RANGES, type FeelSettings, type NumericFeelKey } from '../../application/feel';
 import type { GameSession } from '../../application/game-session';
 import { SUPPORTED_LANGUAGES } from '../../application/i18n';
+import type { SoundBank, SoundPlayer } from '../../application/sound-bank';
 import type { AdResult } from '../../ports';
 import type { DevAds } from './dev-ads';
+import { soundSection } from './dev-sound-panel';
 import type { DevPlatform } from './dev-platform';
 
 const AD_RESULTS: readonly AdResult[] = ['watched', 'closed', 'error'];
@@ -18,6 +20,7 @@ const PANEL_CSS = `
 #dev-panel .row button,#dev-panel .row select{font:inherit;padding:4px 6px}
 #dev-panel .feel{display:grid;grid-template-columns:1fr 70px 38px;gap:2px 4px;align-items:center;margin:4px 0}
 #dev-panel .feel input[type=range]{width:70px}
+#dev-panel select{max-width:130px}
 #dev-panel .log{white-space:pre-wrap;color:#9f9;min-height:6em}
 `;
 
@@ -40,10 +43,12 @@ export interface DevPanelDeps {
   readonly ads: DevAds;
   readonly session: GameSession;
   readonly feel: FeelSettings;
+  readonly sounds: SoundBank;
+  readonly audio: SoundPlayer;
 }
 
 /** DOM overlay with SDK/ads/save simulation controls and an FPS counter (T17). */
-export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): void {
+export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: DevPanelDeps): void {
   const style = document.createElement('style');
   style.textContent = PANEL_CSS;
   document.head.append(style);
@@ -191,6 +196,7 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
     row(advanceLabel, highlightLabel, snapshotLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
+    soundSection(sounds, audio),
     row(
       // The first launch is an empty save (hub: flight from the house into the room), so a wipe is it.
       button('reset to first launch', () => {

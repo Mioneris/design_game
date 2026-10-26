@@ -6,11 +6,11 @@ import type { GameContext } from '../game-context';
 import { HubBar } from '../hub-bar';
 import { BACKGROUND_TILE_WIDTH, hubDisplayOf, planHub } from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
-import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, RENDER_ZOOM } from '../layout';
+import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
 import { OrderCard } from '../order-card';
 import { SceneKey } from '../scene-keys';
+import { SettingsPanel } from '../settings-panel';
 import type { HubArrival, HubSceneData, RoomSceneData } from '../scene-data';
-import { Sfx } from '../sfx';
 import {
   focusTransform,
   IDENTITY,
@@ -38,7 +38,6 @@ export class HubScene extends Phaser.Scene {
   private busy = false;
 
   private animator!: Animator;
-  private sfx!: Sfx;
   private effects!: Effects;
   private stage!: Phaser.GameObjects.Container;
   private backdrop!: HubBackdrop;
@@ -48,6 +47,9 @@ export class HubScene extends Phaser.Scene {
   private view!: HubView;
   private bar!: HubBar;
   private card!: OrderCard;
+  private settingsPanel: SettingsPanel | null = null;
+  private reopenSettings = false;
+  private fromLoading = false;
   private veil!: Phaser.GameObjects.Rectangle;
 
   constructor(private readonly context: GameContext) {
@@ -57,6 +59,9 @@ export class HubScene extends Phaser.Scene {
   init(data?: Partial<HubSceneData>): void {
     this.arrival = data?.arrival ?? 'cold';
     this.finishedHouse = data?.finishedHouse;
+    this.reopenSettings = data?.settingsOpen ?? false;
+    this.fromLoading = data?.fromLoading ?? false;
+    this.settingsPanel = null;
     this.busy = false;
     this.houses = [];
   }
@@ -68,9 +73,9 @@ export class HubScene extends Phaser.Scene {
     camera.setBackgroundColor(hubLayout.fieldColor);
     // From the result the hub comes up out of a fade to white (the room's last picture was faded out).
     if (this.arrival === 'result') camera.fadeIn(300, 255, 255, 255);
+    if (this.fromLoading) camera.fadeIn(LOADING.fadeMs, ...LOADING.rgb);
 
     this.animator = new Animator(this, feel);
-    this.sfx = new Sfx(this);
     this.effects = new Effects(this, feel);
     const kit = new UiKit(this, manifest);
     const t = this.context.translate();
@@ -104,7 +109,7 @@ export class HubScene extends Phaser.Scene {
     }
     this.current = next ?? first;
 
-    this.bar = new HubBar(this, kit, manifest);
+    this.bar = new HubBar(this, kit, manifest, () => this.openSettings());
     this.bar.update(this.view, t);
     this.card = new OrderCard(this, kit, manifest, () => this.start());
     this.card.render(this.view, t);
@@ -116,9 +121,16 @@ export class HubScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(VEIL_DEPTH);
 
-    const unsubscribeRuntime = runtime.subscribe(() => this.scene.restart({ arrival: 'cold' }));
+    // A new language rebuilds the hub, with the settings panel still open if it was.
+    let language = runtime.current.language;
+    const unsubscribeRuntime = runtime.subscribe((state) => {
+      if (state.language === language) return;
+      language = state.language;
+      this.scene.restart({ arrival: 'cold', settingsOpen: this.settingsPanel !== null });
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribeRuntime();
+      this.settingsPanel?.destroy();
       this.animator.destroy();
       this.effects.destroy();
       this.backdrop.destroy();
@@ -127,6 +139,7 @@ export class HubScene extends Phaser.Scene {
     });
 
     this.enter(shown, next !== null);
+    if (this.reopenSettings) this.openSettings();
     // Same as the room: the platform learns the game can be tapped once the first frame is drawn.
     // The first launch flies on into the room, which says it itself.
     if (this.arrival !== 'intro') {
@@ -172,7 +185,7 @@ export class HubScene extends Phaser.Scene {
     const { feel } = this.context;
     const house = this.houses[0] as HubHouse;
     const done = shown.windows.flatMap((w, slot) => (w.state === 'done' ? [slot] : []));
-    this.sfx.play(shown.windows.every((w) => w.state === 'done') ? 'houseDone' : 'coin');
+    this.context.audio.play(shown.windows.every((w) => w.state === 'done') ? 'houseDone' : 'coin');
     done.forEach((slot, index) =>
       this.time.delayedCall(index * 120, () => {
         const at = house.windowCenters[slot];
@@ -187,7 +200,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   private pan(): void {
-    this.sfx.play('zoom');
+    this.context.audio.play('zoom');
     this.tween(0, 1, this.context.feel.get('hubPanMs'), 'Cubic.easeInOut', (p) => {
       this.stage.x = -PAN_DX * p;
     }).then(() => this.scene.restart({ arrival: 'panned' }));
@@ -210,7 +223,7 @@ export class HubScene extends Phaser.Scene {
     const { feel } = this.context;
     const target = this.windowTransform();
     this.busy = true;
-    this.sfx.play('zoom');
+    this.context.audio.play('zoom');
     void this.tween(0, 1, feel.get('hubZoomMs'), 'Sine.easeInOut', (p) =>
       this.applyZoom(target, p, withUi),
     ).then(() => {
@@ -224,7 +237,7 @@ export class HubScene extends Phaser.Scene {
     const { feel } = this.context;
     const target = this.windowTransform();
     this.applyZoom(target, 1, true);
-    this.sfx.play('zoom');
+    this.context.audio.play('zoom');
     void this.tween(1, 0, feel.get('hubZoomMs'), 'Sine.easeInOut', (p) =>
       this.applyZoom(target, p, true),
     ).then(() => {
@@ -246,6 +259,25 @@ export class HubScene extends Phaser.Scene {
     const order = this.context.session.startOrder();
     if (!order) return;
     this.zoomIn(true);
+  }
+
+  private openSettings(): void {
+    if (this.busy || this.settingsPanel) return;
+    const { audio, session, runtime } = this.context;
+    audio.play('tap');
+    this.settingsPanel = new SettingsPanel({
+      scene: this,
+      kit: new UiKit(this, this.context.manifest),
+      t: this.context.translate(),
+      audio,
+      settings: () => session.settings,
+      language: () => runtime.current.language,
+      onChange: (patch) => session.updateSettings(patch),
+      onClose: () => {
+        this.settingsPanel?.destroy();
+        this.settingsPanel = null;
+      },
+    });
   }
 
   private bindMark(): void {

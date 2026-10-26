@@ -29,6 +29,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const completed = data['ordersCompleted'];
     return { ...data, tutorial: { done: typeof completed === 'number' && completed > 0 } };
   },
+  // v4 -> v5: the settings of the player; sound on and the language left to the platform.
+  4: (data) => ({ ...data, settings: { sound: true, language: null } }),
 };
 
 export class SaveVersionError extends SaveFormatError {

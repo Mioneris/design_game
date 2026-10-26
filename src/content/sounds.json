@@ -1,0 +1,471 @@
+{
+  "todo": "TODO(gate): volumes are set from measured loudness (rms), the rest is a guess for the ear; tuned with the sound sliders of the dev panel (rule 13), then moved here",
+  "mixer": {
+    "sfx": 1,
+    "music": 1,
+    "duckGain": 0.35,
+    "duckFadeMs": 200,
+    "duckReleaseMs": 700
+  },
+  "placeByZone": {
+    "floor": "place.pattern",
+    "walls": "place.pattern",
+    "sofa": "place.soft",
+    "rug": "place.soft",
+    "curtains": "place.cloth",
+    "light": "place.lamp",
+    "plants": "place.clay"
+  },
+  "sounds": {
+    "pick": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/drop_002.ogg",
+          "audio/kenney-interface-sounds/drop_002.m4a"
+        ],
+        ["audio/kenney-interface-sounds/drop_003.ogg", "audio/kenney-interface-sounds/drop_003.m4a"]
+      ],
+      "volume": 0.35,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "magnet": {
+      "bus": "sfx",
+      "variants": [["audio/generated/magnet.ogg", "audio/generated/magnet.m4a"]],
+      "volume": 0.12,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "put": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-impact-sounds/impactSoft_medium_001.ogg",
+          "audio/kenney-impact-sounds/impactSoft_medium_001.m4a"
+        ],
+        [
+          "audio/kenney-impact-sounds/impactSoft_medium_003.ogg",
+          "audio/kenney-impact-sounds/impactSoft_medium_003.m4a"
+        ]
+      ],
+      "volume": 0.25,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 60,
+      "duckMs": 0,
+      "loop": false
+    },
+    "fling": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/minimize_008.ogg",
+          "audio/kenney-interface-sounds/minimize_008.m4a"
+        ]
+      ],
+      "volume": 0.2,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "trashDone": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/generated/crumple-1.ogg", "audio/generated/crumple-1.m4a"],
+        ["audio/generated/crumple-2.ogg", "audio/generated/crumple-2.m4a"]
+      ],
+      "volume": 1,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "scrub": {
+      "bus": "sfx",
+      "variants": [["audio/generated/scrub.ogg", "audio/generated/scrub.m4a"]],
+      "volume": 0.18,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": true
+    },
+    "stainDone": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-digital-audio/phaserUp7.ogg", "audio/kenney-digital-audio/phaserUp7.m4a"]
+      ],
+      "volume": 0.24,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "roomClean": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-music-jingles/jingles_PIZZI02.ogg",
+          "audio/kenney-music-jingles/jingles_PIZZI02.m4a"
+        ]
+      ],
+      "volume": 0.31,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 1000,
+      "loop": false
+    },
+    "zoom": {
+      "bus": "sfx",
+      "variants": [["audio/generated/zoom.ogg", "audio/generated/zoom.m4a"]],
+      "volume": 0.35,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "curtain": {
+      "bus": "sfx",
+      "variants": [["audio/generated/curtain.ogg", "audio/generated/curtain.m4a"]],
+      "volume": 0.5,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "star": {
+      "bus": "sfx",
+      "variants": [["audio/generated/star-note.ogg", "audio/generated/star-note.m4a"]],
+      "volume": 0.44,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "coin": {
+      "bus": "sfx",
+      "variants": [["audio/generated/tick.ogg", "audio/generated/tick.m4a"]],
+      "volume": 0.3,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 40,
+      "duckMs": 0,
+      "loop": false
+    },
+    "coinEnd": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-rpg-audio/handleCoins2.ogg", "audio/kenney-rpg-audio/handleCoins2.m4a"]
+      ],
+      "volume": 1,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "bonus": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-digital-audio/powerUp12.ogg", "audio/kenney-digital-audio/powerUp12.m4a"]
+      ],
+      "volume": 0.28,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 800,
+      "loop": false
+    },
+    "houseDone": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-music-jingles/jingles_STEEL02.ogg",
+          "audio/kenney-music-jingles/jingles_STEEL02.m4a"
+        ]
+      ],
+      "volume": 0.44,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 1600,
+      "loop": false
+    },
+    "tap": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/select_002.ogg",
+          "audio/kenney-interface-sounds/select_002.m4a"
+        ]
+      ],
+      "volume": 0.22,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 60,
+      "duckMs": 0,
+      "loop": false
+    },
+    "nope": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/error_008.ogg",
+          "audio/kenney-interface-sounds/error_008.m4a"
+        ]
+      ],
+      "volume": 0.54,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 150,
+      "duckMs": 0,
+      "loop": false
+    },
+    "place.soft": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-impact-sounds/impactSoft_medium_001.ogg",
+          "audio/kenney-impact-sounds/impactSoft_medium_001.m4a"
+        ],
+        [
+          "audio/kenney-impact-sounds/impactSoft_medium_003.ogg",
+          "audio/kenney-impact-sounds/impactSoft_medium_003.m4a"
+        ],
+        [
+          "audio/kenney-impact-sounds/impactSoft_medium_004.ogg",
+          "audio/kenney-impact-sounds/impactSoft_medium_004.m4a"
+        ]
+      ],
+      "volume": 0.25,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "place.lamp": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-ui-audio/click2.ogg", "audio/kenney-ui-audio/click2.m4a"],
+        ["audio/kenney-ui-audio/rollover2.ogg", "audio/kenney-ui-audio/rollover2.m4a"]
+      ],
+      "volume": 0.41,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "place.clay": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-impact-sounds/impactWood_medium_000.ogg",
+          "audio/kenney-impact-sounds/impactWood_medium_000.m4a"
+        ],
+        [
+          "audio/kenney-impact-sounds/impactWood_medium_002.ogg",
+          "audio/kenney-impact-sounds/impactWood_medium_002.m4a"
+        ],
+        [
+          "audio/kenney-impact-sounds/impactWood_medium_004.ogg",
+          "audio/kenney-impact-sounds/impactWood_medium_004.m4a"
+        ]
+      ],
+      "volume": 0.6,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "place.cloth": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-rpg-audio/cloth2.ogg", "audio/kenney-rpg-audio/cloth2.m4a"],
+        ["audio/kenney-rpg-audio/cloth3.ogg", "audio/kenney-rpg-audio/cloth3.m4a"]
+      ],
+      "volume": 1,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "place.pattern": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/generated/pattern-1.ogg", "audio/generated/pattern-1.m4a"],
+        ["audio/generated/pattern-2.ogg", "audio/generated/pattern-2.m4a"]
+      ],
+      "volume": 0.37,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.1,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "react.happy": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-digital-audio/twoTone1.ogg", "audio/kenney-digital-audio/twoTone1.m4a"]
+      ],
+      "volume": 0.24,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "react.delight": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-digital-audio/powerUp8.ogg", "audio/kenney-digital-audio/powerUp8.m4a"]
+      ],
+      "volume": 0.28,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "react.doubt": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/question_004.ogg",
+          "audio/kenney-interface-sounds/question_004.m4a"
+        ]
+      ],
+      "volume": 0.13,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "react.unhappy": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/error_006.ogg",
+          "audio/kenney-interface-sounds/error_006.m4a"
+        ]
+      ],
+      "volume": 0.41,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "ready": {
+      "bus": "sfx",
+      "variants": [["audio/generated/ping.ogg", "audio/generated/ping.m4a"]],
+      "volume": 0.25,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 200,
+      "duckMs": 0,
+      "loop": false
+    },
+    "confirm": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/select_004.ogg",
+          "audio/kenney-interface-sounds/select_004.m4a"
+        ]
+      ],
+      "volume": 0.46,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "zoomClick": {
+      "bus": "sfx",
+      "variants": [["audio/kenney-ui-audio/click1.ogg", "audio/kenney-ui-audio/click1.m4a"]],
+      "volume": 0.5,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 60,
+      "duckMs": 0,
+      "loop": false
+    },
+    "tutorialStep": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/kenney-interface-sounds/confirmation_001.ogg",
+          "audio/kenney-interface-sounds/confirmation_001.m4a"
+        ]
+      ],
+      "volume": 0.21,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": false
+    },
+    "music": {
+      "bus": "music",
+      "variants": [["audio/oga-calm-loop/calm-loop.ogg", "audio/oga-calm-loop/calm-loop.m4a"]],
+      "volume": 0.11,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0,
+      "minGapMs": 0,
+      "duckMs": 0,
+      "loop": true,
+      "loopSeconds": 19.19
+    }
+  }
+}

@@ -60,5 +60,11 @@
   "tutorial.drag": "Вытащи мусор за пределы комнаты",
   "tutorial.erase": "Потри пятно пальцем",
   "tutorial.pick": "Выбери вариант для этой зоны",
-  "tutorial.done": "Всё готово? Жми «Готово»!"
+  "tutorial.done": "Всё готово? Жми «Готово»!",
+  "settings.title": "Настройки",
+  "settings.sound": "Звук",
+  "settings.language": "Язык",
+  "settings.on": "Вкл",
+  "settings.off": "Выкл",
+  "settings.close": "Закрыть"
 }

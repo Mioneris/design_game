@@ -13,7 +13,7 @@ import { directionBetween, exitPoint, type Velocity } from './fling-math';
 import { ROOM_OUTLINE, unproject } from './iso';
 import { BASE_HEIGHT, BASE_WIDTH, SCREEN } from './layout';
 import type { DirtHandle, RoomWorld } from './room-world';
-import type { Sfx } from './sfx';
+import type { AudioService } from './audio';
 
 /** A stain reports its progress to the session each time it has grown by this much. */
 const REPORT_STEP = 0.05;
@@ -22,6 +22,7 @@ const BELOW_DONE = 0.001;
 /** A delivered piece must be this far past the screen edge when its flight ends. */
 const EXIT_MARGIN = 60;
 const MAGNET_MS = 110;
+const FRAME_MS = 16;
 const DISSOLVE_MS = 280;
 const SPIN_DEGREES = 200;
 const BASE_FRAME = { left: 0, top: 0, right: BASE_WIDTH, bottom: BASE_HEIGHT };
@@ -35,7 +36,7 @@ export interface DirtControllerDeps {
   readonly slot: SlotId;
   readonly feel: FeelSettings;
   readonly effects: Effects;
-  readonly sfx: Sfx;
+  readonly audio: AudioService;
   readonly zone: DeliveryZone;
   /** Interactive objects that may lie under a press without blocking it (the camera's surface). */
   readonly passThrough: readonly Phaser.GameObjects.GameObject[];
@@ -63,6 +64,7 @@ export class DirtController {
   private readonly reported = new Map<string, number>();
   private readonly touched = new Set<string>();
   private completeAt = new Map<string, number>();
+  private lastStrokeAt: number | null = null;
 
   constructor(private readonly deps: DirtControllerDeps) {
     this.drag = new DragGesture<Held>(SCREEN.deliveryWindow, {
@@ -88,6 +90,7 @@ export class DirtController {
     input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onUp, this);
     this.drag.cancel();
     this.brush.cancel();
+    this.deps.audio.scrubStop();
     this.deps.zone.hide();
   }
 
@@ -136,12 +139,12 @@ export class DirtController {
   // --- trash ---
 
   private grab(handle: DirtHandle, pointer: Phaser.Input.Pointer, local: Point): void {
-    const { world, zone, sfx, feel } = this.deps;
+    const { world, zone, audio, feel } = this.deps;
     const { display } = handle;
     world.lift(display);
     zone.show(this.plateOnScreen());
     this.scaleTo(display, feel.get('pickScale'), feel.get('bounceMs'), 'Back.easeOut');
-    sfx.play('pick');
+    audio.play('pick');
     this.drag.begin(
       { handle, offset: { x: local.x - display.x, y: local.y - display.y }, over: false },
       pointer,
@@ -156,6 +159,7 @@ export class DirtController {
     if (over === held.over) return;
     held.over = over;
     this.deps.zone.setHot(over);
+    if (over) this.deps.audio.play('magnet');
     const { feel } = this.deps;
     const scale = feel.get('pickScale') * (over ? feel.get('magnetScale') : 1);
     this.scaleTo(display, scale, MAGNET_MS, 'Sine.easeOut');
@@ -171,12 +175,12 @@ export class DirtController {
 
   /** Let go in the room: the piece stays where it was put, and sorts by its new place. */
   private putDown(held: Held): void {
-    const { feel, world, sfx } = this.deps;
+    const { feel, world, audio } = this.deps;
     const { display, taskId } = held.handle;
     this.scaleTo(display, 1, feel.get('bounceMs'), 'Bounce.easeOut');
     const cell = unproject(display.x, display.y);
     world.moveDirt(taskId, cell.u, cell.v);
-    sfx.play('put');
+    audio.play('put');
   }
 
   /**
@@ -185,7 +189,7 @@ export class DirtController {
    * over by the world before the report, or the room would drop it at once.
    */
   private deliver(held: Held, point: Point, flick: Velocity | null): void {
-    const { world, feel, effects, sfx, zone } = this.deps;
+    const { world, feel, effects, zone } = this.deps;
     const handle = world.release(held.handle.taskId);
     if (!handle) return;
     const { display } = handle;
@@ -196,8 +200,6 @@ export class DirtController {
     const to = this.toLocal(exitPoint(from, heading, BASE_FRAME, EXIT_MARGIN));
 
     effects.burst(from.x, from.y);
-    sfx.play('fling');
-    sfx.play('trashDone');
     this.report(handle.taskId, 1);
 
     const { scene } = this.deps;
@@ -225,13 +227,22 @@ export class DirtController {
 
   private stroke(from: Point, to: Point): void {
     const radius = this.deps.feel.get('brushRadius');
+    const speed = this.strokeSpeed(from, to);
     for (const handle of this.deps.world.dirt()) {
       const { stain } = handle;
       if (!stain || !stain.eraseSegment([from.x, from.y], [to.x, to.y], radius)) continue;
       this.touched.add(handle.taskId);
-      this.deps.sfx.play('scrub');
+      this.deps.audio.scrub(speed);
       this.afterErase(handle);
     }
+  }
+
+  /** How fast the finger moved over the last stroke, px/s; the first stroke of a gesture counts one frame. */
+  private strokeSpeed(from: Point, to: Point): number {
+    const now = this.deps.scene.time.now;
+    const dt = Math.min(100, Math.max(1, now - (this.lastStrokeAt ?? now - FRAME_MS)));
+    this.lastStrokeAt = now;
+    return (Math.hypot(to.x - from.x, to.y - from.y) / dt) * 1000;
   }
 
   private afterErase(handle: DirtHandle): void {
@@ -251,6 +262,8 @@ export class DirtController {
       if (grid > (this.reported.get(handle.taskId) ?? 0)) this.reportProgress(handle.taskId, grid);
     }
     this.touched.clear();
+    this.lastStrokeAt = null;
+    this.deps.audio.scrubStop();
   }
 
   /** Progress short of done: below `completeAt` whatever the threshold slider says. */
@@ -263,13 +276,12 @@ export class DirtController {
 
   /** The rest of the stain vanishes with sparks, and the task is reported done. */
   private finishStain(handle: DirtHandle): void {
-    const { world, effects, sfx, scene } = this.deps;
+    const { world, effects, scene } = this.deps;
     const released = world.release(handle.taskId);
     if (!released) return;
     const { display, stain } = released;
     this.touched.delete(handle.taskId);
     effects.scatter(this.sparkPoints(display, stain?.hitArea ?? []));
-    sfx.play('stainDone');
     this.report(handle.taskId, 1);
     scene.tweens.add({
       targets: display,

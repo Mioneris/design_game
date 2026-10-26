@@ -60,5 +60,11 @@
   "tutorial.drag": "Drag the trash out of the room",
   "tutorial.erase": "Rub the stain to clean it",
   "tutorial.pick": "Pick a look for this zone",
-  "tutorial.done": "All set? Tap Done!"
+  "tutorial.done": "All set? Tap Done!",
+  "settings.title": "Settings",
+  "settings.sound": "Sound",
+  "settings.language": "Language",
+  "settings.on": "On",
+  "settings.off": "Off",
+  "settings.close": "Close"
 }

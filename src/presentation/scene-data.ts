@@ -15,9 +15,15 @@ export interface HubSceneData {
   readonly arrival: HubArrival;
   /** For `result`: the house the player has just worked in (the street may already have left it). */
   readonly finishedHouse?: HouseId;
+  /** The settings panel is open (the language was changed on it and the hub started over). */
+  readonly settingsOpen?: boolean;
+  /** Entered from the loading screen: the scene fades in out of its colour. */
+  readonly fromLoading?: boolean;
 }
 
 /** `hub`: the room is entered through the window, so a veil of the glass colour fades away. */
 export interface RoomSceneData {
   readonly from: 'cold' | 'hub';
+  /** Entered from the loading screen: the scene fades in out of its colour. */
+  readonly fromLoading?: boolean;
 }

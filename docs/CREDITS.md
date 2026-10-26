@@ -2,24 +2,59 @@
 
 Лицензии внешних файлов в репозитории. Свои ассеты (SVG кодом) здесь не перечисляются.
 
-## Звуки (Ф6, заглушки)
+## Звуки (Ф8b)
 
-Источник — [kenney.nl](https://kenney.nl), лицензия CC0 1.0 (Creative Commons Zero, общественное достояние,
-ссылка на автора не требуется). Скачано 26.10.2026 со страниц паков; копия `License.txt` каждого пака лежит
-рядом с файлами в `src/assets/sfx/<пак>/`.
+Банк — `src/content/sounds.json`, исходники — `audio/src/<пак>/`; рядом с файлами лежит `License.txt` пака (у Kenney)
+или `LICENSE.txt` (остальные). Все файлы — CC0 1.0 (Creative Commons Zero, общественное достояние, ссылка на автора
+не требуется). Скачано 26.10.2026. Файлы Kenney не менялись.
+
+### Kenney ([kenney.nl](https://kenney.nl), CC0)
 
 | Пак | Страница | Файлы в игре | Где звучит |
 | --- | --- | --- | --- |
-| Interface Sounds 1.0 | https://kenney.nl/assets/interface-sounds | `minimize_008`, `confirmation_001`, `confirmation_002` | вылет мусора (взмах), пятно убрано, комната чистая |
-| RPG Audio | https://kenney.nl/assets/rpg-audio | `cloth1`, `cloth2`, `cloth3` | мазок кисти по пятну (шорох ткани) |
-| Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `footstep_grass_001`, `footstep_grass_002`, `impactSoft_medium_001`, `impactSoft_medium_003`, `impactWood_light_001`, `impactWood_light_003` | подбор мусора, мусор положен на место, мусор убран |
+| Interface Sounds 1.0 | https://kenney.nl/assets/interface-sounds | `drop_002`, `drop_003` | мусор взят пальцем (`pick`) |
+| | | `minimize_008` | мусор улетел, взмах (`fling`) |
+| | | `select_002` | тап по вкладке зоны, кнопке (`tap`) |
+| | | `select_004` | заказ закончен, «Готово» (`confirm`) |
+| | | `error_008` | тап по закрытой карточке (`nope`) |
+| | | `error_006` | клиент недоволен (`react.unhappy`) |
+| | | `question_004` | клиент сомневается (`react.doubt`) |
+| | | `confirmation_001` | шаг обучения выполнен (`tutorialStep`) |
+| Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_001`, `_003`, `_004` | мусор положен, диван и ковёр поставлены (`put`, `place.soft`) |
+| | | `impactWood_medium_000`, `_002`, `_004` | растения поставлены (`place.clay`) |
+| RPG Audio | https://kenney.nl/assets/rpg-audio | `cloth2`, `cloth3` | шторы поставлены (`place.cloth`) |
+| | | `handleCoins2` | последняя монета легла в счётчик (`coinEnd`) |
+| UI Audio | https://kenney.nl/assets/ui-audio | `click1` | кнопки «+» и «−» камеры (`zoomClick`) |
+| | | `click2`, `rollover2` | свет поставлен, щелчок лампы (`place.lamp`) |
+| Digital Audio | https://kenney.nl/assets/digital-audio | `phaserUp7` | пятно смыто, искра (`stainDone`) |
+| | | `twoTone1` | клиент рад (`react.happy`) |
+| | | `powerUp8` | клиент в восторге (`react.delight`) |
+| | | `powerUp12` | ×2 за рекламу, премиум получен (`bonus`) |
+| Music Jingles | https://kenney.nl/assets/music-jingles | `jingles_PIZZI02` | комната убрана, фанфара (`roomClean`) |
+| | | `jingles_STEEL02` | дом открыт, большая фанфара (`houseDone`) |
 
-Файлы не менялись. Раскладка «событие → файл» и громкость — `src/presentation/sfx.ts`; на каждый звук
-по 1–3 дубля, при проигрыше выбирается случайный и чуть сдвигается тон и громкость.
+### Музыка (OpenGameArt, CC0)
 
-26.10.2026: резкие интерфейсные звуки (`pluck_001`, `maximize_003`, `drop_002`, `scratch_001`, Digital Audio
-`powerUp7`) заменены на шорохи и мягкие касания по замерам (центроид спектра, время атаки). Мазок —
-`cloth1–3` из RPG Audio (ткань, центроид 1,8–2,3 кГц, нарастание 115–170 мс). Freesound не понадобился.
+| Трек | Автор | Страница | Файл в игре |
+| --- | --- | --- | --- |
+| Calm Loop (19 с, петля) | wipics | https://opengameart.org/content/calm-loop | `audio/src/oga-calm-loop/calm-loop.ogg` |
+
+Оригинал — MP3 (19,38 с: 32 удара по 0,6 с, в конце обрезан первый удар следующего круга и ~0,16 с тишины). В репозитории звук, перекодированный в Ogg Vorbis (q3) и свёрнутый в бесшовную петлю 19,19 с скриптом `tools/make-music-loop.mjs`: оборванный конец, который уже начинает следующий круг, подмешан в начало на 57 мс (equal power), тишина убрана, пик 0,89. Больше ничего не менялось. Лицензия на
+странице трека — CC0; пометка с источником лежит рядом (`LICENSE.txt`).
+
+### Синтезированные (свои, CC0)
+
+`audio/src/generated/*.ogg` делает `tools/gen-sfx.mjs` из шума и синусов, чужих сэмплов нет: `magnet`, `zoom`, `curtain`,
+`scrub` (петля кисти), `crumple-1`, `crumple-2` (хруст бумаги), `pattern-1`, `pattern-2` (смена узора), `tick` (монеты),
+`star-note` (звезда), `ping` («Готово» стало активной). Отдаются в общественное достояние под CC0 1.0, как весь банк.
+Freesound не использован: оригиналы без аккаунта не скачать, замену подобрали синтезом.
+
+### Конвертация
+
+`ffmpeg` (npm `@ffmpeg-installer/ffmpeg`, dev-зависимость, GPL-сборка ffmpeg) на сборке делает из каждого Ogg копию в M4A
+(AAC 96 кбит/с) для iOS Safari. Бинарник в игру не попадает; в `dist/audio/` лежат только Ogg и M4A.
+
+Раскладка «событие → звук» — `src/application/sound-map.ts` и сцены, громкость и разброс — `src/content/sounds.json`.
 
 ## Шрифт (Ф8a)
 

@@ -2,34 +2,49 @@ import { FeelSettings } from './application/feel';
 import { GameSession } from './application/game-session';
 import { createTranslator, type Dictionaries } from './application/i18n';
 import { RuntimeState } from './application/runtime-state';
-import { loadFeelDefaults, loadGameContent, loadHubLayout } from './content';
+import { SoundBank } from './application/sound-bank';
+import { loadFeelDefaults, loadGameContent, loadHubLayout, loadSounds } from './content';
 import en from './content/i18n/en.json';
 import ru from './content/i18n/ru.json';
 import { DevAds } from './infrastructure/dev/dev-ads';
 import { DevPlatform } from './infrastructure/dev/dev-platform';
 import { LocalStorageSaveStore } from './infrastructure/local-storage-save-store';
 import { fetchManifest } from './presentation/art-manifest';
+import { AudioService } from './presentation/audio';
 import { createGame } from './presentation/create-game';
 import { loadGameFont } from './presentation/font';
+import { SilencedAds } from './presentation/silenced-ads';
+import { SoundDirector } from './presentation/sound-director';
 
 // Composition root: the only place that knows concrete adapters.
 const dictionaries: Dictionaries = { en, ru };
 
 const saveStore = new LocalStorageSaveStore();
 const platform = new DevPlatform(saveStore);
-const ads = new DevAds();
-const runtime = new RuntimeState(platform, navigator.language);
+const devAds = new DevAds();
 const content = loadGameContent();
 const feel = new FeelSettings(loadFeelDefaults());
 const session = await GameSession.create({ content, store: saveStore });
-/** The page lives at the site root (vite `base: './'`); art paths in the manifest hang off it. */
+const runtime = new RuntimeState(platform, navigator.language, session.settings);
+// The settings panel writes to the session; the runtime state is what the scenes follow.
+session.subscribe((event) => {
+  if (event.type === 'SettingsChanged') runtime.applySettings(event.settings);
+});
+/** The page lives at the site root (vite `base: './'`); art and sound paths hang off it. */
 const root = new URL('./', location.href);
 const manifest = await fetchManifest(root);
 await loadGameFont();
 
+const sounds = new SoundBank(loadSounds());
+const audio = new AudioService(sounds, root);
+new SoundDirector(session, sounds, audio);
+const ads = new SilencedAds(devAds, audio);
+
 if (__DEV_PANEL__) {
   const { mountDevPanel } = await import('./infrastructure/dev/dev-panel');
-  mountDevPanel({ platform, ads, session, feel });
+  mountDevPanel({ platform, ads: devAds, session, feel, sounds, audio });
+  // Handle for poking the running game from the browser console and for scripted checks.
+  Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform } });
 }
 
 createGame('game', {
@@ -41,6 +56,7 @@ createGame('game', {
   feel,
   hubLayout: loadHubLayout(),
   manifest,
+  audio,
   root,
   translate: () => createTranslator(dictionaries, runtime.current.language),
 });

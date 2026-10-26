@@ -55,7 +55,9 @@ export const SCREEN = {
 export const HUB_SCREEN = {
   /** Top bar: coin counter on the left, street progress on the right. */
   coins: { x: 58, y: 26, w: 92 },
-  street: { x: 302, y: 26, w: 92 },
+  street: { x: 266, y: 26, w: 92 },
+  /** The gear that opens the settings; its touch area is wider than the picture. */
+  settings: { x: 338, y: 26, hit: 44 },
   /** The point a window is brought to by the zoom: the middle of the scene above the card. */
   focus: { x: 180, y: 240 },
   /** Order card: portrait, name, wish, chips, reward and the button. */
@@ -94,3 +96,6 @@ export const ROOM_ANCHOR = {
 /** Font of the game: Rubik from the build (`font.ts`, `assets/fonts/`); the system sans-serif if it fails. */
 export const FONT_FAMILY = "Rubik, 'Segoe UI', Roboto, sans-serif";
 export const INK = '#3a2f55';
+
+/** The loading screen (also index.html's splash): its colour, and the fade out of it into the first scene. */
+export const LOADING = { color: 0x6fa86a, rgb: [0x6f, 0xa8, 0x6a] as const, fadeMs: 300 };

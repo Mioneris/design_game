@@ -1,0 +1,5 @@
+Calm Loop by wipics
+https://opengameart.org/content/calm-loop
+License: CC0 1.0 (Creative Commons Zero), dedicated to the public domain.
+The original is an MP3; calm-loop.ogg is the same audio re-encoded (Vorbis q3) by ffmpeg, nothing else changed.
+Downloaded 2026-10-26.

@@ -6,16 +6,16 @@ import { imageOf } from './assemble';
 import { HUB_ROOM } from './hub-plan';
 import { spriteOf } from './item-plan';
 import { HUB_SCREEN, INK } from './layout';
-import type { UiKit } from './ui-kit';
+import { onTap, type UiKit } from './ui-kit';
 
-/** The top bar of the hub: the coins, and how far along the street the player is. */
+/** The top bar of the hub: the coins, how far along the street the player is, and the gear of the settings. */
 export class HubBar {
   readonly root: Phaser.GameObjects.Container;
   private readonly coins: Phaser.GameObjects.Text;
   private readonly street: Phaser.GameObjects.Text;
 
-  constructor(scene: Phaser.Scene, kit: UiKit, manifest: ArtManifest) {
-    const { coins, street } = HUB_SCREEN;
+  constructor(scene: Phaser.Scene, kit: UiKit, manifest: ArtManifest, onSettings: () => void) {
+    const { coins, street, settings } = HUB_SCREEN;
     const pill = (x: number, y: number, width: number) =>
       kit.button({ id: 'counter-pill', x, y, width, label: '', color: INK, ledge: 2 });
     const label = (x: number, y: number) =>
@@ -32,6 +32,10 @@ export class HubBar {
     ).setPosition(street.x - street.w / 2 + 18, street.y - 1);
     scene.add.existing(iconImage);
 
+    // The picture is 30 px; the touch area is a finger wide.
+    const hit = scene.add.zone(settings.x, settings.y, settings.hit, settings.hit).setInteractive();
+    onTap(hit, onSettings);
+
     this.root = scene.add.container(0, 0, [
       pill(coins.x, coins.y, coins.w).container,
       kit.image('coin', coins.x - coins.w / 2 + 16, coins.y),
@@ -39,6 +43,8 @@ export class HubBar {
       pill(street.x, street.y, street.w).container,
       iconImage,
       this.street,
+      kit.image('gear', settings.x, settings.y),
+      hit,
     ]);
   }
 

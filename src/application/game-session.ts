@@ -18,6 +18,7 @@ import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
+import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { TutorialSnapshot } from './tutorial';
 
 /** The order the player has just finished, while the result screen can still offer the rewarded ×2. */
@@ -51,6 +52,7 @@ export class GameSession {
     private completed: number,
     private active: OrderSession | null,
     private tutorial: TutorialSnapshot,
+    private prefs: Settings,
     /** Problems found while loading the save (discarded save, dropped order). */
     readonly startupNotices: readonly GameEvent[],
   ) {}
@@ -83,6 +85,7 @@ export class GameSession {
       data.ordersCompleted,
       active,
       data.tutorial,
+      data.settings,
       notices,
     );
   }
@@ -101,6 +104,7 @@ export class GameSession {
       0,
       null,
       { done: false },
+      DEFAULT_SETTINGS,
       notices,
     );
   }
@@ -114,6 +118,11 @@ export class GameSession {
 
   get balance(): number {
     return this.wallet.balance;
+  }
+
+  /** Sound and language as the player set them; a reset of the save leaves them alone. */
+  get settings(): Settings {
+    return this.prefs;
   }
 
   get ordersCompleted(): number {
@@ -235,6 +244,14 @@ export class GameSession {
     return offer.bonus;
   }
 
+  updateSettings(patch: Partial<Settings>): void {
+    const next = { ...this.prefs, ...patch };
+    if (next.sound === this.prefs.sound && next.language === this.prefs.language) return;
+    this.prefs = next;
+    this.publish({ type: 'SettingsChanged', settings: next });
+    this.persist();
+  }
+
   purchaseStyle(id: StyleId): void {
     purchaseStyle(this.catalogState, this.wallet, id);
     this.commit(this.wallet, this.catalogState);
@@ -272,6 +289,7 @@ export class GameSession {
       ordersCompleted: this.completed,
       activeOrder: this.active?.toSnapshot() ?? null,
       tutorial: this.tutorial,
+      settings: this.prefs,
     };
   }
 

@@ -18,18 +18,20 @@ import type { OrderSessionSnapshot } from '../../domain/order-session';
 import type { RoomStateSnapshot } from '../../domain/room-state';
 import type { StreetSnapshot } from '../../domain/street';
 import type { WalletSnapshot } from '../../domain/wallet';
+import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
+import type { Settings } from '../settings';
 import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 4;
+export const CURRENT_SAVE_VERSION = 5;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
  * carries `guestSeed` (generated clients, Ф5.0c). v3: the street remembers the look of each
  * finished room, the curtains its window shows in the hub (Ф7). v4: the tutorial remembers it was
- * passed (Ф8a).
+ * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b).
  */
 export interface SaveData {
-  readonly version: 4;
+  readonly version: 5;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -37,6 +39,7 @@ export interface SaveData {
   readonly ordersCompleted: number;
   readonly activeOrder: OrderSessionSnapshot | null;
   readonly tutorial: TutorialSnapshot;
+  readonly settings: Settings;
 }
 
 export class SaveFormatError extends Error {
@@ -161,6 +164,17 @@ function parseTutorial(tutorial: Json): TutorialSnapshot {
   return { done: tutorial['done'] };
 }
 
+function parseSettings(settings: Json): Settings {
+  if (typeof settings['sound'] !== 'boolean') {
+    throw new SaveFormatError('save.settings.sound: expected boolean');
+  }
+  const language = settings['language'];
+  if (language !== null && !SUPPORTED_LANGUAGES.some((supported) => supported === language)) {
+    throw new SaveFormatError('save.settings.language: expected a supported language or null');
+  }
+  return { sound: settings['sound'], language: language as Language | null };
+}
+
 /** Validates data that already went through migrations; the cast is earned by the checks. */
 export function parseSave(value: unknown): SaveData {
   const data = record(value, 'save');
@@ -196,5 +210,6 @@ export function parseSave(value: unknown): SaveData {
     ordersCompleted: count(data['ordersCompleted'], 'save.ordersCompleted'),
     activeOrder,
     tutorial: parseTutorial(record(data['tutorial'], 'save.tutorial')),
+    settings: parseSettings(record(data['settings'], 'save.settings')),
   };
 }

@@ -10,6 +10,7 @@ import type {
   VariantId,
   ZoneId,
 } from './ids';
+import type { DirtKind } from './content';
 import type { StyleFit } from './rules';
 
 /** Facts the domain announces; presentation subscribes and animates (rule 4 in CLAUDE.md). */
@@ -27,7 +28,12 @@ export type DomainEvent =
       readonly taskId: string;
       readonly progress: number;
     }
-  | { readonly type: 'CleaningTaskCompleted'; readonly slotId: SlotId; readonly taskId: string }
+  | {
+      readonly type: 'CleaningTaskCompleted';
+      readonly slotId: SlotId;
+      readonly taskId: string;
+      readonly kind: DirtKind;
+    }
   | { readonly type: 'RoomCleaned'; readonly slotId: SlotId }
   | { readonly type: 'PremiumGranted'; readonly variantId: VariantId }
   | {

@@ -148,7 +148,7 @@ export class OrderSession extends EventSource {
       this.record({ type: 'CleaningProgressed', slotId: slot, taskId, progress: task.progress });
     }
     if (update.completed) {
-      this.record({ type: 'CleaningTaskCompleted', slotId: slot, taskId });
+      this.record({ type: 'CleaningTaskCompleted', slotId: slot, taskId, kind: task.kind });
       if (!wasCleaned && room.isCleaned) this.record({ type: 'RoomCleaned', slotId: slot });
     }
   }

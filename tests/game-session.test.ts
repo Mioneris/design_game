@@ -314,6 +314,35 @@ describe('GameSession: tutorial', () => {
   });
 });
 
+describe('GameSession: settings', () => {
+  it('start as sound on and the language left to the platform', async () => {
+    const { game } = await start();
+    expect(game.settings).toEqual({ sound: true, language: null });
+  });
+
+  it('a change is announced, saved and survives a restart and a reset of the save', async () => {
+    const { game, store, events, content } = await start();
+    game.updateSettings({ sound: false });
+    game.updateSettings({ language: 'ru' });
+    expect(events.filter((e) => e.type === 'SettingsChanged')).toEqual([
+      { type: 'SettingsChanged', settings: { sound: false, language: null } },
+      { type: 'SettingsChanged', settings: { sound: false, language: 'ru' } },
+    ]);
+    await game.flush();
+    expect(JSON.parse(store.raw!).settings).toEqual({ sound: false, language: 'ru' });
+    const again = await GameSession.create({ content, store });
+    expect(again.settings).toEqual({ sound: false, language: 'ru' });
+    await again.reset();
+    expect(again.settings).toEqual({ sound: false, language: 'ru' });
+  });
+
+  it('says nothing when nothing changed', async () => {
+    const { game, events } = await start();
+    game.updateSettings({ sound: true });
+    expect(events).toEqual([]);
+  });
+});
+
 describe('GameSession on the real content', () => {
   it('loads the v1 save fixture, active order included', async () => {
     const raw = readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8');

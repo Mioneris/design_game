@@ -94,14 +94,13 @@ export class TrayView {
     );
     if (option.selected) holder.add(this.kit.image('card-ring', 0, 0));
 
-    if (option.kind !== 'locked') {
-      face.setInteractive({ useHandCursor: true });
-      onTap(
-        face,
-        () => this.deps.onPick(option),
-        (down) => holder.setScale(down ? CARD_PRESS_SCALE : 1),
-      );
-    }
+    // A closed card takes taps too: the room answers it with the "not for you" sound.
+    face.setInteractive({ useHandCursor: true });
+    onTap(
+      face,
+      () => this.deps.onPick(option),
+      (down) => holder.setScale(down ? CARD_PRESS_SCALE : 1),
+    );
     return holder;
   }
 

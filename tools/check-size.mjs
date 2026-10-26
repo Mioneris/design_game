@@ -18,6 +18,10 @@ console.log(
   `startup: ${formatMb(startupSize)} in ${startup.length} files (limit ${formatMb(STARTUP_LIMIT)})`,
 );
 console.log(`lazy:    ${formatMb(lazySize)}`);
+// The sounds ship twice (Ogg and M4A, one of them is played), so their share is worth a line.
+const audio = files.filter((f) => f.path.startsWith('audio/'));
+const audioSize = audio.reduce((sum, f) => sum + f.size, 0);
+console.log(`audio:   ${formatMb(audioSize)} in ${audio.length} files (part of startup)`);
 
 const tooBig = files.find((f) => f.size >= FILE_LIMIT);
 if (tooBig)

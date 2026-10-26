@@ -52,6 +52,41 @@ describe('RuntimeState', () => {
     expect(runtime.current.language).toBe('ru');
   });
 
+  describe('with the settings of the player', () => {
+    it('sound is on only when the platform and the player both allow it', () => {
+      const { platform } = setup();
+      const runtime = new RuntimeState(platform, 'en', { sound: false, language: null });
+      expect(runtime.current.audioEnabled).toBe(false);
+      runtime.applySettings({ sound: true, language: null });
+      expect(runtime.current.audioEnabled).toBe(true);
+      platform.setAudioEnabled(false);
+      expect(runtime.current.audioEnabled).toBe(false);
+      platform.setAudioEnabled(true);
+      expect(runtime.current.audioEnabled).toBe(true);
+    });
+
+    it('a language picked by hand wins over the platform and the browser, null gives it back', () => {
+      const { platform } = setup('ru');
+      const runtime = new RuntimeState(platform, 'ru', { sound: true, language: 'en' });
+      expect(runtime.current.language).toBe('en');
+      platform.setLanguage('ru');
+      expect(runtime.current.language).toBe('en');
+      runtime.applySettings({ sound: true, language: null });
+      expect(runtime.current.language).toBe('ru');
+    });
+
+    it('notifies on a change of settings that shows, and only then', () => {
+      const { runtime } = setup();
+      const listener = vi.fn();
+      runtime.subscribe(listener);
+      runtime.applySettings({ sound: true, language: null });
+      expect(listener).not.toHaveBeenCalled();
+      runtime.applySettings({ sound: false, language: null });
+      runtime.applySettings({ sound: false, language: 'ru' });
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('stops after dispose', () => {
     const { platform, runtime } = setup();
     runtime.dispose();

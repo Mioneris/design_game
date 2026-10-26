@@ -30,6 +30,10 @@ const fixtureV2 = (): Record<string, unknown> =>
 const fixtureV3 = (): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL('./fixtures/save-v3.json', import.meta.url), 'utf8'));
 
+/** The same save as v4 wrote it (frozen too): no settings yet. */
+const fixtureV4 = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('./fixtures/save-v4.json', import.meta.url), 'utf8'));
+
 /** The same save in the current format. */
 const fixture = (): Record<string, unknown> => migrate(fixtureV1(), CURRENT_SAVE_VERSION);
 
@@ -148,6 +152,24 @@ describe('migration chain (T3)', () => {
   );
 });
 
+describe('v4 -> v5 (the settings of the player)', () => {
+  it('starts with sound on and the language left to the platform, and changes nothing else', () => {
+    const v4 = fixtureV4();
+    const v5 = migrate(v4, 5) as Json;
+    expect(v5['version']).toBe(5);
+    expect(v5['settings']).toEqual({ sound: true, language: null });
+    expect({ ...v5, settings: undefined, version: 4 }).toEqual({ ...v4, settings: undefined });
+  });
+
+  it('does not mutate the v4 data; every older save reaches v5 through every step', () => {
+    const v4 = fixtureV4();
+    migrate(v4, 5);
+    expect(v4).toEqual(fixtureV4());
+    expect(migrate(fixtureV1(), 5)).toEqual(migrate(v4, 5));
+    expect(migrate(fixtureV3(), 5)).toEqual(migrate(v4, 5));
+  });
+});
+
 describe('parseSave', () => {
   it('accepts the migrated v1 fixture as is', () => {
     const parsed = parseSave(fixture());
@@ -161,6 +183,13 @@ describe('parseSave', () => {
     const data = fixture() as Json;
     data['tutorial'].done = false;
     expect(parseSave(data).tutorial).toEqual({ done: false });
+  });
+
+  it('keeps the settings', () => {
+    expect(parseSave(fixture()).settings).toEqual({ sound: true, language: null });
+    const data = fixture() as Json;
+    data['settings'] = { sound: false, language: 'ru' };
+    expect(parseSave(data).settings).toEqual({ sound: false, language: 'ru' });
   });
 
   it('keeps the looks of the finished rooms', () => {
@@ -211,6 +240,10 @@ describe('parseSave', () => {
     ['negative guestSeed', (d) => (d['activeOrder'].order.guestSeed = -1)],
     ['missing tutorial', (d) => delete d['tutorial']],
     ['tutorial flag that is not a boolean', (d) => (d['tutorial'].done = 1)],
+    ['missing settings', (d) => delete d['settings']],
+    ['sound that is not a boolean', (d) => (d['settings'].sound = 'on')],
+    ['language the game has not', (d) => (d['settings'].language = 'de')],
+    ['language missing', (d) => delete d['settings'].language],
     ['order counter negative', (d) => (d['ordersCompleted'] = -3)],
   ];
   it.each(broken)('rejects %s', (_name, mutate) => {

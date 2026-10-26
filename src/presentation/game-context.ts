@@ -6,6 +6,7 @@ import type { RuntimeState } from '../application/runtime-state';
 import type { GameContent } from '../domain/content';
 import type { Ads, PlatformSdk } from '../ports';
 import type { ArtManifest } from './art-manifest';
+import type { AudioService } from './audio';
 
 /** Dependencies handed to every scene by constructor (scenes create nothing themselves). */
 export interface GameContext {
@@ -19,6 +20,8 @@ export interface GameContext {
   /** Where the hub scene puts its art (content/hub.json). */
   readonly hubLayout: HubLayout;
   readonly manifest: ArtManifest;
+  /** The sound of the game: one service, so the music goes on across scenes. */
+  readonly audio: AudioService;
   /** Site root: art paths in the manifest are relative to it. */
   readonly root: URL;
   /** Translator for the language active right now; call again after a language change. */

@@ -95,6 +95,44 @@ describe('tools/validate-content catches broken content', () => {
   }
 
   const cases: [string, string, Edit, RegExp][] = [
+    [
+      'a zone without a placing sound',
+      'sounds.json',
+      (j: Json) => delete j.placeByZone.sofa,
+      /no sound for zone "sofa"/,
+    ],
+    [
+      'a placing sound that is not in the bank',
+      'sounds.json',
+      (j: Json) => (j.placeByZone.sofa = 'place.nope'),
+      /no sound "place.nope"/,
+    ],
+    [
+      'a take whose two files are different recordings',
+      'sounds.json',
+      (j: Json) => (j.sounds.tap.variants[0][1] = 'audio/generated/ping.m4a'),
+      /a take is \[x\.ogg, x\.m4a\]/,
+    ],
+    [
+      'a take without a source file',
+      'sounds.json',
+      (j: Json) =>
+        (j.sounds.tap.variants = [['audio/generated/none.ogg', 'audio/generated/none.m4a']]),
+      /no source/,
+    ],
+    [
+      'a looping sound with several takes',
+      'sounds.json',
+      (j: Json) => j.sounds.scrub.variants.push(j.sounds.scrub.variants[0]),
+      /looping sound has exactly one take/,
+    ],
+    [
+      'a loop length on a sound that does not loop',
+      'sounds.json',
+      (j: Json) => (j.sounds.tap.loopSeconds = 2),
+      /loopSeconds is for a looping sound/,
+    ],
+    ['a bus that does not exist', 'sounds.json', (j: Json) => (j.sounds.tap.bus = 'voice'), /bus/],
     ['unknown key (strict)', 'styles.json', (j: Json) => (j[0].colour = 'red'), /colour/],
     [
       'unknown style in a variant',
