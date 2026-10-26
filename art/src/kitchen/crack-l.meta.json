@@ -1,0 +1,33 @@
+{
+  "id": "crack-l",
+  "file": "crack-l.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "wall-decor",
+  "zone": null,
+  "size": [
+    14,
+    63
+  ],
+  "anchor": [
+    12,
+    46
+  ],
+  "place": {
+    "u": 0,
+    "v": 3.3,
+    "z": 66
+  },
+  "plane": "L",
+  "footprint": {
+    "du": 0,
+    "dv": 0.4
+  },
+  "sortKey": 3.7,
+  "order": 4,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "crack.base"
+  ]
+}

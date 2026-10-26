@@ -1,0 +1,39 @@
+{
+  "id": "plant-herbs-leaves",
+  "file": "plant-herbs-leaves.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    24,
+    28
+  ],
+  "anchor": [
+    13,
+    22
+  ],
+  "place": {
+    "u": 5.15,
+    "v": 0.3,
+    "z": 49
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.4,
+    "dv": 0.4
+  },
+  "sortKey": 14.26,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "tokens": [
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line"
+  ]
+}

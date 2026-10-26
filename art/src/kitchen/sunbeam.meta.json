@@ -1,0 +1,37 @@
+{
+  "id": "sunbeam",
+  "file": "sunbeam.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "light",
+  "size": [
+    82,
+    64
+  ],
+  "anchor": [
+    41,
+    2
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 1.1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.3,
+    "dv": 2.3
+  },
+  "sortKey": 8.599999999999998,
+  "order": 1,
+  "animation": {
+    "type": "shimmer",
+    "pivot": "center"
+  },
+  "interaction": null,
+  "tokens": [
+    "glow.base",
+    "glow.top"
+  ]
+}

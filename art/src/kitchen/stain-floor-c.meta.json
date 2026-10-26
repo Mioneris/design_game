@@ -1,0 +1,83 @@
+{
+  "id": "stain-floor-c",
+  "file": "stain-floor-c.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    70,
+    34
+  ],
+  "anchor": [
+    34,
+    1
+  ],
+  "place": {
+    "u": 1,
+    "v": 4.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 1
+  },
+  "sortKey": 7.2,
+  "order": 2,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        25,
+        13
+      ],
+      [
+        21,
+        19
+      ],
+      [
+        10,
+        23
+      ],
+      [
+        -3,
+        24
+      ],
+      [
+        -16,
+        22
+      ],
+      [
+        -26,
+        17
+      ],
+      [
+        -26,
+        9
+      ],
+      [
+        -16,
+        5
+      ],
+      [
+        -4,
+        2
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        19,
+        7
+      ]
+    ]
+  },
+  "tokens": [
+    "stain.base",
+    "stain.right"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "curtains-rod-loft",
+  "file": "curtains-rod-loft.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    56,
+    39
+  ],
+  "anchor": [
+    3,
+    133
+  ],
+  "place": {
+    "u": 2.6,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.9,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "rod",
+  "style": "loft",
+  "slotOrder": 1,
+  "tokens": [
+    "metal.base",
+    "metal.line",
+    "metal.right"
+  ]
+}

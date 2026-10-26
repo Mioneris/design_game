@@ -1,0 +1,45 @@
+{
+  "id": "trash-pan",
+  "file": "trash-pan.svg",
+  "room": "kitchen",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    59,
+    27
+  ],
+  "anchor": [
+    23,
+    4
+  ],
+  "place": {
+    "u": 4.3,
+    "v": 4.1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 9.8,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bag.base",
+    "bag.line",
+    "bag.right",
+    "bag.top",
+    "debris.base",
+    "debris.line",
+    "debris.right",
+    "greasy.base",
+    "greasy.right",
+    "ink.base"
+  ]
+}

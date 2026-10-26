@@ -1,0 +1,44 @@
+{
+  "id": "light-base-loft",
+  "file": "light-base-loft.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    40,
+    42
+  ],
+  "anchor": [
+    20,
+    23
+  ],
+  "place": {
+    "u": 0.6,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.1,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "loft",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 25
+  },
+  "tokens": [
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top"
+  ]
+}
