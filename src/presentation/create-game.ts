@@ -6,13 +6,26 @@ import { BootScene } from './scenes/boot-scene';
 import { PreloadScene } from './scenes/preload-scene';
 import { RoomScene } from './scenes/room-scene';
 
+/**
+ * iOS Safari zooms the page by a pinch whatever the viewport says (`touch-action` covers the
+ * newer versions); its non-standard gesture events are cancelled for the older ones.
+ */
+function blockPageZoom(): void {
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+  }
+}
+
 export function createGame(parent: string, context: GameContext): Phaser.Game {
+  blockPageZoom();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     width: CANVAS_WIDTH,
     height: CANVAS_HEIGHT,
     backgroundColor: '#6fa86a',
+    // Two touch pointers (the default is one): the pinch of the room camera needs two fingers.
+    input: { activePointers: 2 },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

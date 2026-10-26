@@ -53,9 +53,115 @@ export function zoomLevels(overview: number, middle: number, zone: number): read
   return [overview, mid, Math.max(mid, zone)];
 }
 
-/** The level one step up (+1) or down (-1), kept inside 0..count-1. */
-export function stepLevel(level: number, direction: 1 | -1, count: number): number {
-  return Math.min(count - 1, Math.max(0, level + direction));
+/** Scales closer than this count as the same scale (a level reached by a tween or a pinch). */
+export const LEVEL_EPS = 0.005;
+
+/**
+ * The scale of the nearest level above (+1) or below (-1) `scale`, or null when there is none.
+ * Levels are the "+" / "-" stops; the camera may rest between them after a pinch.
+ */
+export function nextLevelScale(
+  scale: number,
+  direction: 1 | -1,
+  levels: readonly number[],
+): number | null {
+  const candidates =
+    direction === 1
+      ? levels.filter((level) => level > scale + LEVEL_EPS)
+      : levels.filter((level) => level < scale - LEVEL_EPS);
+  if (candidates.length === 0) return null;
+  return direction === 1 ? Math.min(...candidates) : Math.max(...candidates);
+}
+
+/** Where the camera sits on the screen: the anchor, the room window and the room's bounds. */
+export interface CameraSpace {
+  readonly anchor: Point;
+  readonly window: Rect;
+  readonly bounds: Rect;
+}
+
+/**
+ * The overview rests on a hand-tuned focus that may lie outside what `clampFocus` allows (the room
+ * is smaller than the window there, so the clamp centres it). Right above the overview that
+ * difference fades out over this much scale, so that a pinch or a drag starting on the overview
+ * does not jump the room.
+ */
+export const HOME_SPAN = 0.4;
+
+function homeOffset(scale: number, home: CameraFrame, space: CameraSpace): Point {
+  const strict = clampFocus(home.focus, home.scale, space.anchor, space.window, space.bounds);
+  const fade = Math.min(1, Math.max(0, 1 - (scale - home.scale) / HOME_SPAN));
+  return { x: (home.focus.x - strict.x) * fade, y: (home.focus.y - strict.y) * fade };
+}
+
+/** `clampFocus` with the overview's own focus counted as allowed near the overview scale. */
+export function clampFocusNearHome(
+  focus: Point,
+  scale: number,
+  space: CameraSpace,
+  home: CameraFrame,
+): Point {
+  const offset = homeOffset(scale, home, space);
+  const strict = clampFocus(
+    { x: focus.x - offset.x, y: focus.y - offset.y },
+    scale,
+    space.anchor,
+    space.window,
+    space.bounds,
+  );
+  return { x: strict.x + offset.x, y: strict.y + offset.y };
+}
+
+/** Two fingers: the point between them and the distance. */
+export interface Pinch {
+  readonly center: Point;
+  readonly distance: number;
+}
+
+export function measurePinch(a: Point, b: Point): Pinch {
+  return {
+    center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    distance: Math.hypot(b.x - a.x, b.y - a.y),
+  };
+}
+
+export interface PinchLimits {
+  readonly minScale: number;
+  readonly maxScale: number;
+  /** Sensitivity: the scale follows the spread of the fingers to this power (1 = one to one). */
+  readonly gain: number;
+}
+
+/** Fingers closer than this (px) give no usable ratio. */
+export const MIN_PINCH_DISTANCE = 4;
+
+/**
+ * One step of a pinch, from the fingers `from` to the fingers `to`. The scale follows the spread
+ * (`ratio ^ gain`) between the limits; the world point that lay under the middle of the fingers
+ * ends up under their new middle, so the same step zooms around the fingers and carries the room
+ * with them. The room's bounds apply as for the drag.
+ */
+export function pinchFrame(
+  frame: CameraFrame,
+  from: Pinch,
+  to: Pinch,
+  limits: PinchLimits,
+  space: CameraSpace,
+  home: CameraFrame,
+): CameraFrame {
+  const ratio = from.distance < MIN_PINCH_DISTANCE ? 1 : to.distance / from.distance;
+  const wanted = frame.scale * Math.pow(ratio, limits.gain);
+  const scale = Math.min(limits.maxScale, Math.max(limits.minScale, wanted));
+  const { anchor } = space;
+  const held = {
+    x: frame.focus.x + (from.center.x - anchor.x) / frame.scale,
+    y: frame.focus.y + (from.center.y - anchor.y) / frame.scale,
+  };
+  const focus = {
+    x: held.x - (to.center.x - anchor.x) / scale,
+    y: held.y - (to.center.y - anchor.y) / scale,
+  };
+  return { scale, focus: clampFocusNearHome(focus, scale, space, home) };
 }
 
 /** Speed (px per ms) below which a thrown room stops. */

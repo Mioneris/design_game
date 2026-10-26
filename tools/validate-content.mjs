@@ -179,6 +179,7 @@ const schemas = {
     cameraFocusY: z.number().min(200).max(380),
     cameraTravelMs: z.number().min(0).max(1500),
     cameraFrictionPerSec: z.number().min(1).max(20),
+    cameraPinchGain: z.number().min(0.5).max(2),
     dirtFadeMs: z.number().min(0).max(1500),
     deliveryInset: z.number().min(0).max(40),
     flickMinSpeed: z.number().min(300).max(3000),

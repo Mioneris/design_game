@@ -34,6 +34,8 @@ export interface FeelValues {
   readonly cameraTravelMs: number;
   /** Deceleration of the dragged room after the finger lets go: speed falls by e^-k per second. */
   readonly cameraFrictionPerSec: number;
+  /** Pinch sensitivity: the scale follows the spread of the fingers to this power (1 = one to one). */
+  readonly cameraPinchGain: number;
   /** The dirty layer fading away once the room is clean. */
   readonly dirtFadeMs: number;
   /** Trash: how far the delivery area reaches into the room from its silhouette, px. */
@@ -97,6 +99,7 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   cameraFocusY: { label: 'camera focus y', min: 200, max: 380, step: 1 },
   cameraTravelMs: { label: 'camera travel, ms', min: 0, max: 1500, step: 50 },
   cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
+  cameraPinchGain: { label: 'camera pinch gain', min: 0.5, max: 2, step: 0.05 },
   dirtFadeMs: { label: 'dirty layer fade, ms', min: 0, max: 1500, step: 50 },
   deliveryInset: { label: 'delivery area inset, px', min: 0, max: 40, step: 1 },
   flickMinSpeed: { label: 'flick min speed, px/s', min: 300, max: 3000, step: 50 },

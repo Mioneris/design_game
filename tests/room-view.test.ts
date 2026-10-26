@@ -194,6 +194,7 @@ describe('FeelSettings', () => {
     cameraFocusY: 290,
     cameraTravelMs: 450,
     cameraFrictionPerSec: 6,
+    cameraPinchGain: 1,
     dirtFadeMs: 300,
     deliveryInset: 12,
     flickMinSpeed: 1100,

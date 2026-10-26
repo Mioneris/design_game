@@ -12,7 +12,7 @@ const FPS_WINDOW_MS = 500;
 const PANEL_CSS = `
 #dev-panel{position:fixed;top:0;left:0;z-index:10;font:12px/1.3 monospace;color:#fff;max-width:230px}
 #dev-panel button.toggle{background:#000a;color:#fff;border:0;padding:6px 8px;font:inherit}
-#dev-panel .body{background:#000c;padding:6px;display:none;max-height:calc(100vh - 36px);overflow-y:auto}
+#dev-panel .body{background:#000c;padding:6px;display:none;max-height:calc(100vh - 36px);overflow-y:auto;touch-action:pan-y}
 #dev-panel.open .body{display:block}
 #dev-panel .row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}
 #dev-panel .row button,#dev-panel .row select{font:inherit;padding:4px 6px}

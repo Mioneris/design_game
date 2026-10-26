@@ -4,8 +4,16 @@ import {
   clampFocus,
   containerPosition,
   inertiaStep,
-  stepLevel,
+  LEVEL_EPS,
+  MIN_PINCH_DISTANCE,
+  clampFocusNearHome,
+  measurePinch,
+  nextLevelScale,
+  pinchFrame,
   zoomLevels,
+  type CameraFrame,
+  type CameraSpace,
+  type PinchLimits,
 } from '../src/presentation/camera-math';
 import { ROOM_BOUNDS } from '../src/presentation/iso';
 import { ROOM_ANCHOR, SCREEN } from '../src/presentation/layout';
@@ -59,13 +67,6 @@ describe('zoom levels', () => {
     expect(zoomLevels(1.5, 1.2, 1.3)).toEqual([1.5, 1.5, 1.5]);
     expect(zoomLevels(1.2, 1.9, 1.4)).toEqual([1.2, 1.9, 1.9]);
   });
-
-  it('steps one level and stops at both ends', () => {
-    expect(stepLevel(0, 1, 3)).toBe(1);
-    expect(stepLevel(2, 1, 3)).toBe(2);
-    expect(stepLevel(2, -1, 3)).toBe(1);
-    expect(stepLevel(0, -1, 3)).toBe(0);
-  });
 });
 
 describe('inertiaStep', () => {
@@ -91,5 +92,182 @@ describe('inertiaStep', () => {
   it('keeps the direction', () => {
     expect(inertiaStep(-0.5, 16, 6).distance).toBeLessThan(0);
     expect(inertiaStep(-0.5, 16, 6).speed).toBeLessThan(0);
+  });
+});
+
+const space: CameraSpace = { anchor: ROOM_ANCHOR, window, bounds: ROOM_BOUNDS };
+const home: CameraFrame = { scale: 1, focus: { x: 180, y: 239 } };
+const limits: PinchLimits = { minScale: 1, maxScale: 2, gain: 1 };
+const worldAt = (frame: CameraFrame, screen: { x: number; y: number }) => ({
+  x: frame.focus.x + (screen.x - ROOM_ANCHOR.x) / frame.scale,
+  y: frame.focus.y + (screen.y - ROOM_ANCHOR.y) / frame.scale,
+});
+/** Two fingers symmetric about `center`, `distance` apart on the x axis. */
+const fingers = (center: { x: number; y: number }, distance: number) =>
+  measurePinch(
+    { x: center.x - distance / 2, y: center.y },
+    { x: center.x + distance / 2, y: center.y },
+  );
+const pinch = (frame: CameraFrame, from: ReturnType<typeof fingers>, to: typeof from, l = limits) =>
+  pinchFrame(frame, from, to, l, space, home);
+
+describe('nextLevelScale', () => {
+  const levels = [1, 1.4, 1.8];
+
+  it('jumps to the nearest level above or below the current scale', () => {
+    expect(nextLevelScale(1, 1, levels)).toBe(1.4);
+    expect(nextLevelScale(1.4, 1, levels)).toBe(1.8);
+    expect(nextLevelScale(1.2, 1, levels)).toBe(1.4);
+    expect(nextLevelScale(1.2, -1, levels)).toBe(1);
+    expect(nextLevelScale(1.55, -1, levels)).toBe(1.4);
+    expect(nextLevelScale(1.55, 1, levels)).toBe(1.8);
+  });
+
+  it('has nothing beyond the ends', () => {
+    expect(nextLevelScale(1.8, 1, levels)).toBeNull();
+    expect(nextLevelScale(2, 1, levels)).toBeNull();
+    expect(nextLevelScale(1, -1, levels)).toBeNull();
+  });
+
+  it('counts a scale within the tolerance as the level itself', () => {
+    expect(nextLevelScale(1.4 + LEVEL_EPS / 2, -1, levels)).toBe(1);
+    expect(nextLevelScale(1.4 - LEVEL_EPS / 2, 1, levels)).toBe(1.8);
+  });
+
+  it('copes with levels that collapsed into one', () => {
+    expect(nextLevelScale(1.5, 1, [1.5, 1.5, 1.5])).toBeNull();
+    expect(nextLevelScale(1.5, -1, [1.5, 1.5, 1.5])).toBeNull();
+    expect(nextLevelScale(1.2, 1, [1.5, 1.5, 1.5])).toBe(1.5);
+  });
+});
+
+describe('measurePinch', () => {
+  it('gives the middle and the distance', () => {
+    expect(measurePinch({ x: 10, y: 20 }, { x: 40, y: 60 })).toEqual({
+      center: { x: 25, y: 40 },
+      distance: 50,
+    });
+  });
+});
+
+describe('pinchFrame', () => {
+  const frame: CameraFrame = { scale: 1.4, focus: { x: 180, y: 286 } };
+  const middle = { x: 200, y: 260 };
+
+  it('keeps the world point under the middle of the fingers', () => {
+    const next = pinch(frame, fingers(middle, 80), fingers(middle, 100));
+    expect(next.scale).toBeCloseTo(1.4 * 1.25);
+    const before = worldAt(frame, middle);
+    const after = worldAt(next, middle);
+    expect(after.x).toBeCloseTo(before.x, 6);
+    expect(after.y).toBeCloseTo(before.y, 6);
+  });
+
+  it('carries the room with the fingers when the middle moves', () => {
+    const to = fingers({ x: 215, y: 250 }, 80);
+    const next = pinch(frame, fingers(middle, 80), to);
+    expect(next.scale).toBe(frame.scale);
+    // the point that was under (200, 260) is now under (215, 250)
+    const held = worldAt(frame, middle);
+    const now = worldAt(next, { x: 215, y: 250 });
+    expect(now.x).toBeCloseTo(held.x, 6);
+    expect(now.y).toBeCloseTo(held.y, 6);
+  });
+
+  it('zooms out around the middle as well', () => {
+    const close: CameraFrame = { scale: 1.8, focus: { x: 180, y: 286 } };
+    const next = pinch(close, fingers(middle, 100), fingers(middle, 90));
+    expect(next.scale).toBeCloseTo(1.8 * 0.9);
+    expect(worldAt(next, middle).x).toBeCloseTo(worldAt(close, middle).x, 6);
+    expect(worldAt(next, middle).y).toBeCloseTo(worldAt(close, middle).y, 6);
+  });
+
+  it('stays between the overview and the cap', () => {
+    const wide = pinch(frame, fingers(middle, 40), fingers(middle, 400));
+    expect(wide.scale).toBe(limits.maxScale);
+    const narrow = pinch(frame, fingers(middle, 400), fingers(middle, 40));
+    expect(narrow.scale).toBe(limits.minScale);
+    const tuned = pinch(frame, fingers(middle, 40), fingers(middle, 400), {
+      ...limits,
+      minScale: 1.35,
+      maxScale: 1.6,
+    });
+    expect(tuned.scale).toBe(1.6);
+  });
+
+  it('does not stick at a limit: the way back answers at once', () => {
+    const atCap: CameraFrame = { scale: 2, focus: { x: 180, y: 286 } };
+    const back = pinch(atCap, fingers(middle, 300), fingers(middle, 280));
+    expect(back.scale).toBeLessThan(2);
+  });
+
+  it('scales its response with the gain', () => {
+    const slow = pinch(frame, fingers(middle, 80), fingers(middle, 100), { ...limits, gain: 0.5 });
+    const fast = pinch(frame, fingers(middle, 80), fingers(middle, 100), {
+      ...limits,
+      gain: 2,
+      maxScale: 3,
+    });
+    expect(slow.scale).toBeCloseTo(1.4 * Math.sqrt(1.25));
+    expect(fast.scale).toBeCloseTo(1.4 * 1.25 * 1.25);
+    expect(pinch(frame, fingers(middle, 80), fingers(middle, 80)).scale).toBe(1.4);
+  });
+
+  it('keeps the room window inside the room, as the drag does', () => {
+    // the middle is at the far left edge of the room: holding that point would show the yard
+    const edge = { x: 5, y: 260 };
+    const near: CameraFrame = { scale: 1.8, focus: clamp(0, 286, 1.8) };
+    const next = pinch(near, fingers(edge, 60), fingers(edge, 90));
+    const strict = clamp(next.focus.x, next.focus.y, next.scale);
+    expect(next.focus.x).toBeCloseTo(strict.x, 6);
+    expect(next.focus.y).toBeCloseTo(strict.y, 6);
+    expect(next.focus.x - (ROOM_ANCHOR.x - window.left) / next.scale).toBeGreaterThanOrEqual(
+      ROOM_BOUNDS.left - 1e-6,
+    );
+  });
+
+  it('ignores the spread of fingers that are practically on top of each other', () => {
+    const next = pinch(frame, fingers(middle, MIN_PINCH_DISTANCE / 2), fingers(middle, 200));
+    expect(next.scale).toBe(frame.scale);
+    expect(pinch(frame, fingers(middle, 0), fingers(middle, 50)).scale).toBe(frame.scale);
+  });
+
+  it('does not jump the room when it starts on the overview', () => {
+    const start: CameraFrame = home;
+    const first = pinch(start, fingers({ x: 180, y: 239 }, 100), fingers({ x: 180, y: 239 }, 101));
+    // a 1% step moves the focus by about a pixel (the pull fades smoothly), not by tens
+    expect(Math.abs(first.focus.x - home.focus.x)).toBeLessThan(2);
+    expect(Math.abs(first.focus.y - home.focus.y)).toBeLessThan(2);
+    // the plain clamp would have moved the overview's focus by tens of px
+    expect(Math.abs(clamp(home.focus.x, home.focus.y, 1).y - home.focus.y)).toBeGreaterThan(30);
+  });
+});
+
+describe('clampFocusNearHome', () => {
+  it('is the plain clamp one span above the overview and beyond', () => {
+    for (const scale of [1.4, 1.6, 1.8, 2]) {
+      for (const [x, y] of [
+        [180, 239],
+        [-50, 400],
+        [500, 100],
+      ] as const) {
+        expect(clampFocusNearHome({ x, y }, scale, space, home)).toEqual(clamp(x, y, scale));
+      }
+    }
+  });
+
+  it('accepts the overview focus on the overview and eases off above it', () => {
+    expect(clampFocusNearHome(home.focus, 1, space, home)).toEqual(home.focus);
+    let last = 239;
+    for (const scale of [1.05, 1.1, 1.2, 1.3, 1.4]) {
+      const y = clampFocusNearHome(home.focus, scale, space, home).y;
+      expect(y).toBeGreaterThanOrEqual(last);
+      last = y;
+    }
+  });
+
+  it('adds nothing when the overview focus is legal anyway', () => {
+    const tuned: CameraFrame = { scale: 1.6, focus: { x: 180, y: 290 } };
+    expect(clampFocusNearHome({ x: 100, y: 300 }, 1.7, space, tuned)).toEqual(clamp(100, 300, 1.7));
   });
 });

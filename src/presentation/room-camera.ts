@@ -1,19 +1,27 @@
 import Phaser from 'phaser';
-import type { FeelSettings } from '../application/feel';
+import { CAMERA_SCALE_CAP, type FeelSettings } from '../application/feel';
 import type { CameraMode } from '../application/room-view';
 import {
-  clampFocus,
+  LEVEL_EPS,
+  clampFocusNearHome,
   containerPosition,
   inertiaStep,
-  stepLevel,
+  nextLevelScale,
+  pinchFrame,
   zoomLevels,
   type CameraFrame,
+  type CameraSpace,
   type Point,
 } from './camera-math';
 import { ROOM_BOUNDS } from './iso';
 import { ROOM_ANCHOR, SCREEN } from './layout';
+import { PinchGesture, type PinchStep } from './pinch-gesture';
 
-const OVERVIEW = 0;
+const SPACE: CameraSpace = {
+  anchor: ROOM_ANCHOR,
+  window: SCREEN.roomWindow,
+  bounds: ROOM_BOUNDS,
+};
 /** A finger that rested this long before letting go throws nothing. */
 const HOLD_BEFORE_RELEASE_MS = 80;
 /** Weight of the newest sample in the speed of the finger. */
@@ -29,16 +37,23 @@ export interface CameraState {
 
 /**
  * The room camera: moves and scales the world container (the UI stays where it is). Levels are the
- * overview and two closer ones; the overview is the frame of the feel settings, the closer ones
- * are clamped to the room. The mode comes from the application (`CameraMode`): while it is
- * `fixed` (cleaning) the camera stays on the overview and the drag is off, because the finger is
- * busy with the dirt. The drag only works above the overview, on the window under the UI, so taps
- * on tabs and cards never reach it.
+ * overview and two closer ones (the stops of "+" / "-" and of the auto-approach); the overview is
+ * the frame of the feel settings, the closer ones are clamped to the room. A pinch sets any scale
+ * between the overview and `CAMERA_SCALE_CAP`, so the camera keeps a scale, not a level, and the
+ * buttons step from wherever it rests. The mode comes from the application (`CameraMode`): while
+ * it is `fixed` (cleaning) the camera stays on the overview and the drag and the pinch are off,
+ * because the fingers are busy with the dirt. The drag (one finger, above the overview) and the
+ * pinch (two) work on the window under the UI, so taps on tabs and cards never reach them.
  */
 export class RoomCamera {
   private mode: CameraMode = 'fixed';
-  private level = OVERVIEW;
+  /** The scale the camera rests at or travels to; the buttons and their state follow it. */
+  private goal: number;
+  /** Index of the level the camera rests at, null after a pinch (any scale in between). */
+  private level: number | null = 0;
   private frame: CameraFrame;
+  private published: CameraState | null = null;
+  private readonly touches = new PinchGesture();
   private travel: Phaser.Tweens.Tween | null = null;
   private pointerId: number | null = null;
   private last = { x: 0, y: 0, at: 0 };
@@ -52,7 +67,8 @@ export class RoomCamera {
     private readonly stage: Phaser.GameObjects.Container,
     private readonly feel: FeelSettings,
   ) {
-    this.frame = this.targetFrame(OVERVIEW, null);
+    this.frame = this.home();
+    this.goal = this.frame.scale;
     this.apply(this.frame);
 
     // Created after the world and before the UI, so the UI's own buttons take their taps first.
@@ -68,7 +84,9 @@ export class RoomCamera {
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onRelease, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onRelease, this);
     this.unsubscribe = feel.subscribe((key) => {
-      if (key.startsWith('camera') && key !== 'cameraTravelMs') this.retune();
+      if (key.startsWith('camera') && key !== 'cameraTravelMs' && key !== 'cameraPinchGain') {
+        this.retune();
+      }
     });
   }
 
@@ -79,10 +97,11 @@ export class RoomCamera {
 
   get state(): CameraState {
     const free = this.mode === 'free';
+    const levels = this.scales();
     return {
       active: free,
-      canZoomIn: free && this.level < this.scales().length - 1,
-      canZoomOut: free && this.level > OVERVIEW,
+      canZoomIn: free && nextLevelScale(this.goal, 1, levels) !== null,
+      canZoomOut: free && nextLevelScale(this.goal, -1, levels) !== null,
     };
   }
 
@@ -97,31 +116,36 @@ export class RoomCamera {
     this.mode = mode;
     if (mode === 'fixed') {
       this.cancelDrag();
-      this.goTo(OVERVIEW, null);
+      this.touches.clear();
+      this.goTo(this.home().scale, null);
     }
     this.emit();
   }
 
-  /** Auto-approach: the camera rides to `center` at the closest level. */
+  /**
+   * Auto-approach: the camera rides to `center` at the closest level, or stays at its own scale
+   * when a pinch has brought it closer than that.
+   */
   focusZone(center: Point): void {
     if (this.mode !== 'free') return;
-    this.goTo(this.scales().length - 1, center);
+    const levels = this.scales();
+    this.goTo(Math.max(this.goal, levels[levels.length - 1] ?? this.goal), center);
   }
 
-  /** "+": one level closer; from the overview it goes to `center` (the active zone). */
+  /** "+": the nearest level above the current scale; from the overview it goes to `center` (the active zone). */
   zoomIn(center: Point | null): void {
     if (this.mode !== 'free') return;
-    const level = stepLevel(this.level, 1, this.scales().length);
-    if (level === this.level) return;
-    this.goTo(level, this.level === OVERVIEW ? center : null);
+    const next = nextLevelScale(this.goal, 1, this.scales());
+    if (next === null) return;
+    this.goTo(next, this.atOverview(this.goal) ? center : null);
   }
 
-  /** "-": one level back, down to the overview. */
+  /** "-": the nearest level below the current scale, down to the overview. */
   zoomOut(): void {
     if (this.mode !== 'free') return;
-    const level = stepLevel(this.level, -1, this.scales().length);
-    if (level === this.level) return;
-    this.goTo(level, null);
+    const next = nextLevelScale(this.goal, -1, this.scales());
+    if (next === null) return;
+    this.goTo(next, null);
   }
 
   /** The room gliding after the finger has let go. */
@@ -143,6 +167,7 @@ export class RoomCamera {
   destroy(): void {
     this.travel?.stop();
     this.unsubscribe();
+    this.touches.clear();
     this.scene.input.off(Phaser.Input.Events.POINTER_MOVE, this.onMove, this);
     this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.onRelease, this);
     this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onRelease, this);
@@ -158,26 +183,38 @@ export class RoomCamera {
     );
   }
 
-  private clamp(focus: Point, scale: number): Point {
-    return clampFocus(focus, scale, ROOM_ANCHOR, SCREEN.roomWindow, ROOM_BOUNDS);
+  /** The overview as tuned by the feel settings: the frame the camera starts from and "-" comes back to. */
+  private home(): CameraFrame {
+    return {
+      scale: this.feel.get('cameraOverviewScale'),
+      focus: { x: this.feel.get('cameraFocusX'), y: this.feel.get('cameraFocusY') },
+    };
   }
 
-  /** The frame of a level: the overview is as tuned, the closer ones stay inside the room. */
-  private targetFrame(level: number, focus: Point | null): CameraFrame {
-    const scale = this.scales()[level] ?? this.scales()[OVERVIEW] ?? 1;
-    if (level === OVERVIEW) {
-      return {
-        scale,
-        focus: { x: this.feel.get('cameraFocusX'), y: this.feel.get('cameraFocusY') },
-      };
-    }
+  private atOverview(scale: number): boolean {
+    return scale <= this.feel.get('cameraOverviewScale') + LEVEL_EPS;
+  }
+
+  private clamp(focus: Point, scale: number): Point {
+    return clampFocusNearHome(focus, scale, SPACE, this.home());
+  }
+
+  /** The frame of a scale: the overview is as tuned, the closer ones stay inside the room. */
+  private frameAt(scale: number, focus: Point | null): CameraFrame {
+    if (this.atOverview(scale)) return this.home();
     return { scale, focus: this.clamp(focus ?? this.frame.focus, scale) };
   }
 
-  private goTo(level: number, focus: Point | null): void {
+  private levelOf(scale: number): number | null {
+    const index = this.scales().findIndex((level) => Math.abs(level - scale) <= LEVEL_EPS);
+    return index < 0 ? null : index;
+  }
+
+  private goTo(scale: number, focus: Point | null): void {
     this.stopMoving();
-    this.level = level;
-    const to = this.targetFrame(level, focus);
+    this.level = this.levelOf(scale);
+    this.goal = scale;
+    const to = this.frameAt(scale, focus);
     const from = this.frame;
     const duration = this.feel.get('cameraTravelMs');
     this.emit();
@@ -208,10 +245,16 @@ export class RoomCamera {
     });
   }
 
-  /** A slider moved: the current level takes the new numbers at once. */
+  /** A slider moved: a camera resting at a level takes the new numbers at once; a pinched one stays in range. */
   private retune(): void {
     this.stopMoving();
-    this.show(this.targetFrame(this.level, this.frame.focus));
+    const level = this.level === null ? undefined : this.scales()[this.level];
+    const scale =
+      level ??
+      Math.min(CAMERA_SCALE_CAP, Math.max(this.feel.get('cameraOverviewScale'), this.frame.scale));
+    this.goal = scale;
+    this.show(this.frameAt(scale, this.frame.focus));
+    this.emit();
   }
 
   private stopMoving(): void {
@@ -232,21 +275,74 @@ export class RoomCamera {
 
   private emit(): void {
     const state = this.state;
+    const before = this.published;
+    if (
+      before &&
+      before.active === state.active &&
+      before.canZoomIn === state.canZoomIn &&
+      before.canZoomOut === state.canZoomOut
+    ) {
+      return;
+    }
+    this.published = state;
     this.listeners.forEach((listener) => listener(state));
   }
 
   private get canPan(): boolean {
-    return this.mode === 'free' && this.level > OVERVIEW;
+    return this.mode === 'free' && !this.atOverview(this.goal);
   }
 
   private grab(pointer: Phaser.Input.Pointer): void {
-    if (!this.canPan || this.pointerId !== null) return;
+    if (this.mode !== 'free') return;
+    switch (this.touches.down(pointer)) {
+      case 'pinch':
+        // The second finger takes the touch over from a drag in progress.
+        this.cancelDrag();
+        this.settle();
+        return;
+      case 'drag':
+        if (!this.canPan || this.pointerId !== null) return;
+        this.settle();
+        this.pointerId = pointer.id;
+        this.last = { x: pointer.worldX, y: pointer.worldY, at: this.scene.time.now };
+        return;
+      default:
+    }
+  }
+
+  /** A finger stops the camera where it is: that scale is now the one it rests at. */
+  private settle(): void {
     this.stopMoving();
-    this.pointerId = pointer.id;
-    this.last = { x: pointer.worldX, y: pointer.worldY, at: this.scene.time.now };
+    this.goal = this.frame.scale;
+    this.level = this.levelOf(this.goal);
+    this.emit();
+  }
+
+  private pinch(step: PinchStep): void {
+    const frame = pinchFrame(
+      this.frame,
+      step.from,
+      step.to,
+      {
+        minScale: this.feel.get('cameraOverviewScale'),
+        maxScale: CAMERA_SCALE_CAP,
+        gain: this.feel.get('cameraPinchGain'),
+      },
+      SPACE,
+      this.home(),
+    );
+    this.level = null;
+    this.goal = frame.scale;
+    this.show(frame);
+    this.emit();
   }
 
   private onMove(pointer: Phaser.Input.Pointer): void {
+    const step = this.touches.move(pointer);
+    if (step) {
+      this.pinch(step);
+      return;
+    }
     if (pointer.id !== this.pointerId || !pointer.isDown) return;
     const now = this.scene.time.now;
     // The room follows the finger: the focus moves against it, a screen px being 1/scale of world px.
@@ -265,6 +361,11 @@ export class RoomCamera {
   }
 
   private onRelease(pointer: Phaser.Input.Pointer): void {
+    // A pinch ends without a throw; the finger left over waits for a new touch before it drags.
+    if (this.touches.up(pointer)) {
+      this.speed = { x: 0, y: 0 };
+      return;
+    }
     if (pointer.id !== this.pointerId) return;
     this.pointerId = null;
     if (this.scene.time.now - this.last.at > HOLD_BEFORE_RELEASE_MS) {
