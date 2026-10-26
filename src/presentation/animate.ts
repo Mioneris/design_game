@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { BuiltItem } from './assemble';
-import { TEXTURE_SCALE } from './layout';
 
 /** One beat of every counter tween; the real speed comes from `timeScale`, so sliders act live. */
 const BEAT_MS = 1000;
@@ -51,13 +50,15 @@ export class Animator {
           ),
         );
       } else if (animation.type === 'breathe') {
+        // The sprite's own scale is 1 / its atlas scale; the breath stretches it from there.
+        const unit = image.scaleX;
         mine.push(
           this.start(
             () => BREATHE_PERIOD_MS,
             phase,
             0,
             1,
-            (v) => image.setScale(1 / TEXTURE_SCALE, (1 + (BREATHE_SCALE - 1) * v) / TEXTURE_SCALE),
+            (v) => image.setScale(unit, unit * (1 + (BREATHE_SCALE - 1) * v)),
           ),
         );
       } else if (animation.type === 'shimmer') {

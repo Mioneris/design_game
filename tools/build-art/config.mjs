@@ -6,8 +6,25 @@ export const PALETTES_DIR = 'art/palettes';
 export const TOKENS_FILE = 'art/palettes/tokens.json';
 export const CACHE_DIR = join('.cache', 'art');
 
-/** Textures are drawn at 2x of the 360x640 base (T9). */
+/** UI and portraits are drawn at 2x of the 360x640 base (T9): the canvas is 2x and they are never zoomed. */
 export const TEXTURE_SCALE = 2;
+
+/**
+ * Room atlases are drawn at (canvas zoom x highest room camera scale), rounded up (TZ, UI/UX →
+ * Комната): the camera zooms the room, and a texture below that would blur. Both numbers are
+ * copies of `RENDER_ZOOM` (src/presentation/layout.ts) and `CAMERA_SCALE_CAP`
+ * (src/application/feel.ts); tests/room-camera-scale.test.ts keeps them equal.
+ */
+export const RENDER_ZOOM = 2;
+export const ROOM_MAX_CAMERA_SCALE = 2;
+export const ROOM_TEXTURE_SCALE = Math.ceil(RENDER_ZOOM * ROOM_MAX_CAMERA_SCALE);
+
+/** Art rooms that are not rooms of the house: they keep TEXTURE_SCALE. */
+export const FLAT_ROOMS = ['ui', 'portraits'];
+
+/** Raster scale of an art room (every frame of its atlases shares it). */
+export const textureScaleOf = (room) =>
+  FLAT_ROOMS.includes(room) ? TEXTURE_SCALE : ROOM_TEXTURE_SCALE;
 
 /** Colours that are literals, not tokens (STYLE §5). */
 export const LITERAL_COLORS = ['#ffffff'];

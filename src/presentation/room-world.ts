@@ -32,6 +32,8 @@ export interface RoomWorldDeps {
   readonly content: GameContent;
   readonly animator: Animator;
   readonly feel: FeelSettings;
+  /** The world container the camera moves; the items and the ring live in it. */
+  readonly stage: Phaser.GameObjects.Container;
 }
 
 /**
@@ -52,6 +54,7 @@ export class RoomWorld {
   ) {
     this.items = scene.add.container(0, 0);
     this.ring = scene.add.graphics();
+    deps.stage.add([this.items, this.ring]);
     this.stopRing = deps.animator.pulse(
       () => deps.feel.get('highlightPulseMs'),
       (v) => this.ring.setAlpha(HIGHLIGHT_BEAT_FROM + (1 - HIGHLIGHT_BEAT_FROM) * v),

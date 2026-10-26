@@ -1,7 +1,6 @@
-/** T9: base portrait resolution; textures are authored at TEXTURE_SCALE x and shown at 1/TEXTURE_SCALE. */
+/** T9: base portrait resolution. A sprite is shown at 1 / its atlas's `textureScale` (art manifest). */
 export const BASE_WIDTH = 360;
 export const BASE_HEIGHT = 640;
-export const TEXTURE_SCALE = 2;
 
 /**
  * T9: the canvas is the base times this and the camera zooms by it, so world coordinates stay in
@@ -23,12 +22,26 @@ export const SCREEN = {
   portrait: { x: 44, y: 79, scale: 0.62 },
   bubble: { x: 219, y: 82, w: 262, h: 60, tail: { x: 85, y: 83 }, text: { x: 100, w: 238 } },
   tray: { top: 428, h: 212 },
+  /**
+   * The window the room is seen through, between the top bar and the tray (the portrait and the
+   * bubble lie over it). The room camera and its drag work here; its middle is where the camera's
+   * focus point sits.
+   */
+  roomWindow: { left: 0, top: 50, right: 360, bottom: 428 },
+  /** Zoom "+" and "-": a column at the right edge, clear of the bubble and the tray. */
+  zoomButtons: { x: 330, plusY: 150, minusY: 196, width: 44, scale: 0.9 },
   /** Zone tabs: top edge of the strip, first tab's left edge, gap. */
   zoneStrip: { top: 432, left: 14, gap: 6, widthMin: 66, pad: 24 },
   /** Cards: top edge of the row, first card's left edge, gap, size; the window holds the miniature. */
   cards: { top: 474, left: 18, gap: 9, w: 66, window: { dx: 0, dy: -8, w: 48, h: 40 } },
   counter: { x: 52, y: 594, w: 72 },
   done: { x: 269, y: 592, w: 150 },
+} as const;
+
+/** Where the room camera's focus point is shown: the middle of the room window. */
+export const ROOM_ANCHOR = {
+  x: (SCREEN.roomWindow.left + SCREEN.roomWindow.right) / 2,
+  y: (SCREEN.roomWindow.top + SCREEN.roomWindow.bottom) / 2,
 } as const;
 
 /** Font of the game until the local one lands (Ф8): system sans-serif with Cyrillic. */

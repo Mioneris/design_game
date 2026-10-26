@@ -29,6 +29,14 @@ export interface OptionView {
   readonly selected: boolean;
 }
 
+/**
+ * What the room camera may do. `fixed`: the overview and nothing else, no zoom buttons and no
+ * drag; the finger is for the cleaning. `free`: zoom levels, auto-approach to a zone and the drag.
+ */
+export type CameraMode = 'fixed' | 'free';
+
+export const cameraModeOf = (isCleaned: boolean): CameraMode => (isCleaned ? 'free' : 'fixed');
+
 export interface ZoneView {
   readonly zoneId: ZoneId;
   readonly selectedVariantId: VariantId | null;
@@ -46,6 +54,7 @@ export interface RoomView {
   /** Resting mood of the client from the current choices (neutral before the first). */
   readonly mood: Emotion;
   readonly isCleaned: boolean;
+  readonly cameraMode: CameraMode;
   readonly zones: readonly ZoneView[];
   /** Zones with a variant, and all zones: the "N of M" counter. */
   readonly chosen: number;
@@ -105,6 +114,7 @@ export function describeRoom(
     wishStyleId: session.order.wishStyleId,
     mood: session.moodOf(slot),
     isCleaned: room.isCleaned,
+    cameraMode: cameraModeOf(room.isCleaned),
     zones,
     chosen: zones.filter((z) => z.selectedVariantId !== null).length,
     total: zones.length,

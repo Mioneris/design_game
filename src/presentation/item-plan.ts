@@ -4,6 +4,7 @@ import {
   atlasFor,
   frameName,
   originOf,
+  textureScaleOf,
   type ArtAsset,
   type ArtManifest,
   type DrawOrder,
@@ -20,6 +21,8 @@ export interface SpritePlan {
   /** Frame size (base px) and where the anchor sits in it: for bounds and for the sway pivot. */
   readonly size: readonly [number, number];
   readonly anchor: readonly [number, number];
+  /** Raster scale of the frame's atlas: the sprite is shown at 1 / this. */
+  readonly textureScale: number;
 }
 
 /**
@@ -96,6 +99,7 @@ function spriteOf(
     animation: asset.animation,
     size: asset.size,
     anchor: asset.anchor,
+    textureScale: textureScaleOf(manifest, room),
   };
 }
 

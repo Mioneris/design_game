@@ -69,12 +69,13 @@ export interface ArtAsset {
 
 export interface ArtRoom {
   startup: boolean;
+  /** Raster scale of the room's atlases against the base px (room art is finer, for the camera zoom). */
+  textureScale: number;
   assets: Record<string, ArtAsset>;
 }
 
 export interface ArtManifest {
   version: 1;
-  textureScale: number;
   palettes: ArtPalette[];
   defaultPalette: string;
   rooms: Record<string, ArtRoom>;
@@ -82,6 +83,13 @@ export interface ArtManifest {
   atlases: ArtAtlas[];
   /** Every asset in every palette; present in dev and preview builds only. */
   gallery?: ArtAtlas[];
+}
+
+/** Raster scale of an art room's atlases: a sprite of it is shown at 1 / this. */
+export function textureScaleOf(manifest: ArtManifest, room: string): number {
+  const scale = manifest.rooms[room]?.textureScale;
+  if (scale === undefined) throw new Error(`no art room "${room}"`);
+  return scale;
 }
 
 /** Frame name in the atlas, e.g. "living/sofa@loft". */

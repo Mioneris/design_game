@@ -3,10 +3,11 @@ import {
   atlasFor,
   frameName,
   paletteFor,
+  textureScaleOf,
   type ArtAsset,
   type ArtManifest,
 } from '../presentation/art-manifest';
-import { BASE_HEIGHT, BASE_WIDTH, TEXTURE_SCALE } from '../presentation/layout';
+import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM } from '../presentation/layout';
 import { project } from '../presentation/iso';
 import { EraseStain } from './erase-stain';
 import type { Point } from './erase-grid';
@@ -143,14 +144,14 @@ export class SpikeScene extends Phaser.Scene {
     const frame = frameName(ROOM, id, palette);
 
     if (withStains && asset.interaction?.type === 'erase') {
-      const stain = new EraseStain(scene, id, asset, key, frame, TEXTURE_SCALE);
+      const stain = new EraseStain(scene, id, asset, key, frame, textureScaleOf(manifest, ROOM));
       this.stains.push(stain);
       return stain.rt;
     }
     const at = project(asset.place.u, asset.place.v, asset.place.z);
     const image = new Phaser.GameObjects.Image(scene, at.x, at.y, key, frame)
       .setOrigin(asset.anchor[0] / asset.size[0], asset.anchor[1] / asset.size[1])
-      .setScale(1 / TEXTURE_SCALE);
+      .setScale(1 / textureScaleOf(manifest, ROOM));
     if (asset.zone !== null && asset.state !== 'before') this.zoned.push({ image, id, asset });
     return image;
   }
@@ -171,7 +172,7 @@ export class SpikeScene extends Phaser.Scene {
         fontFamily: 'sans-serif',
         fontSize: '12px',
         color: '#2f1f4d',
-        resolution: TEXTURE_SCALE,
+        resolution: RENDER_ZOOM,
       })
       .setOrigin(0, 0.5);
     this.add
@@ -179,7 +180,7 @@ export class SpikeScene extends Phaser.Scene {
         fontFamily: 'sans-serif',
         fontSize: '10px',
         color: '#6e6485',
-        resolution: TEXTURE_SCALE,
+        resolution: RENDER_ZOOM,
       })
       .setOrigin(0, 0.5);
   }

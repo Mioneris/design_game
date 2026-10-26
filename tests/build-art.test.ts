@@ -177,6 +177,10 @@ describe('build-art: living room', () => {
   it('builds every asset into the atlases, and a rebuild comes from the cache', async () => {
     const result = (await buildArt({ gallery: true })) as unknown as BuildResult;
     expect(result.warnings).toEqual([]);
+    const { rooms } = result.manifest;
+    expect(rooms.living!.textureScale).toBe(4);
+    expect(rooms.ui!.textureScale).toBe(2);
+    expect(rooms.portraits!.textureScale).toBe(2);
 
     const framesByAtlas = new Map<string, Set<string>>();
     for (const atlas of [...result.manifest.atlases, ...(result.manifest.gallery ?? [])]) {
@@ -185,7 +189,7 @@ describe('build-art: living room', () => {
         textures: {
           image: string;
           size: { w: number; h: number };
-          frames: { filename: string }[];
+          frames: { filename: string; sourceSize: { w: number; h: number } }[];
         }[];
       };
       const names = new Set<string>();
@@ -194,7 +198,15 @@ describe('build-art: living room', () => {
         const meta = await sharp(page.data).metadata();
         expect([meta.width, meta.height]).toEqual([texture.size.w, texture.size.h]);
         expect(atlas.pages[index]?.width).toBe(texture.size.w);
-        for (const frame of texture.frames) names.add(frame.filename);
+        for (const frame of texture.frames) {
+          names.add(frame.filename);
+          // Every frame is rasterised at its room's scale: finer for the rooms the camera zooms.
+          const [room = '', rest = ''] = frame.filename.split('/');
+          const art = result.manifest.rooms[room]!;
+          const asset = art.assets[rest.split('@')[0]!]!;
+          expect(frame.sourceSize.w, frame.filename).toBe(asset.size[0] * art.textureScale);
+          expect(frame.sourceSize.h, frame.filename).toBe(asset.size[1] * art.textureScale);
+        }
       }
       framesByAtlas.set(atlas.key, names);
     }

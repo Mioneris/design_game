@@ -35,6 +35,7 @@ export function loadFeelDefaults(): FeelValues {
   return {
     autoAdvance: feel.autoAdvance,
     autoAdvanceDelayMs: feel.autoAdvanceDelayMs,
+    reactHoldMs: feel.reactHoldMs,
     reactDurationMs: feel.reactDurationMs,
     reactScale: feel.reactScale,
     highlightPulseMs: feel.highlightPulseMs,
@@ -42,5 +43,12 @@ export function loadFeelDefaults(): FeelValues {
     glowPulseMs: feel.glowPulseMs,
     swayPeriodMs: feel.swayPeriodMs,
     swayAngle: feel.swayAngle,
+    cameraOverviewScale: feel.cameraOverviewScale,
+    cameraMidScale: feel.cameraMidScale,
+    cameraZoneScale: feel.cameraZoneScale,
+    cameraFocusX: feel.cameraFocusX,
+    cameraFocusY: feel.cameraFocusY,
+    cameraTravelMs: feel.cameraTravelMs,
+    cameraFrictionPerSec: feel.cameraFrictionPerSec,
   };
 }

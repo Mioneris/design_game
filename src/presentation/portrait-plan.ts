@@ -1,6 +1,13 @@
 import type { Appearance } from '../domain/appearance';
 import type { Emotion } from '../domain/ids';
-import { atlasFor, frameName, originOf, type ArtAsset, type ArtManifest } from './art-manifest';
+import {
+  atlasFor,
+  frameName,
+  originOf,
+  textureScaleOf,
+  type ArtAsset,
+  type ArtManifest,
+} from './art-manifest';
 import { ArtPlanError } from './item-plan';
 
 export interface PortraitSprite {
@@ -9,6 +16,8 @@ export interface PortraitSprite {
   readonly frame: string;
   readonly origin: { readonly x: number; readonly y: number };
   readonly sortKey: number;
+  /** Raster scale of the frame's atlas: the sprite is shown at 1 / this. */
+  readonly textureScale: number;
 }
 
 /** Sprites bottom to top; every part shares the face centre, so all go to the same point. */
@@ -52,6 +61,7 @@ export function planPortrait(
       frame: frameName(room, id, variant),
       origin: originOf(asset),
       sortKey: asset.sortKey,
+      textureScale: textureScaleOf(manifest, room),
     };
   };
   const part = (id: string): PortraitSprite => {

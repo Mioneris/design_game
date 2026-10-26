@@ -2,6 +2,7 @@ import {
   fetchManifest,
   frameName,
   paletteFor,
+  textureScaleOf,
   type ArtAsset,
   type ArtAtlas,
   type ArtManifest,
@@ -139,7 +140,6 @@ async function main(): Promise<void> {
   let gameFrames: ReturnType<typeof loadFrames> | null = null;
   const source = async () => ({
     frames: await (gameFrames ??= loadFrames(ROOT, manifest.atlases)),
-    textureScale: manifest.textureScale,
   });
 
   let renderId = 0;
@@ -197,7 +197,7 @@ async function main(): Promise<void> {
     const name = frameName(room, id, palette);
     const frame: GalleryFrame | undefined = frames.get(name);
     const canvas = el('canvas');
-    drawAsset(canvas, asset, frame, manifest.textureScale, view);
+    drawAsset(canvas, asset, frame, textureScaleOf(manifest, room), view);
     const info = frame
       ? `${name} · ${frame.sourceW}×${frame.sourceH} (${frame.w}×${frame.h} в атласе ${frame.atlas}/${frame.page})`
       : `${name} — НЕТ КАДРА`;

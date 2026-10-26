@@ -8,7 +8,7 @@ import {
   packOptionsFor,
   PIPELINE_VERSION,
   STARTUP_ROOMS,
-  TEXTURE_SCALE,
+  textureScaleOf,
   WEBP_OPTIONS,
 } from './config.mjs';
 import { packAtlas } from './atlas.mjs';
@@ -131,13 +131,14 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   const rasterKeys = new Map();
   const getRaster = async ({ asset, palette }) => {
     const svg = applyPalette(asset.svg, tokens, paletteById(palette));
-    const key = sha1(`${PIPELINE_VERSION}|${TEXTURE_SCALE}|${svg}`);
+    const scale = textureScaleOf(asset.room);
+    const key = sha1(`${PIPELINE_VERSION}|${scale}|${svg}`);
     const png = await cache.getOrCreate('raster', key, 'png', () => {
-      const out = rasterize(svg);
+      const out = rasterize(svg, scale);
       const [w, h] = asset.meta.size;
-      if (out.width !== w * TEXTURE_SCALE || out.height !== h * TEXTURE_SCALE) {
+      if (out.width !== w * scale || out.height !== h * scale) {
         throw new ArtBuildError([
-          `${asset.room}/${asset.id}: raster ${out.width}x${out.height}, expected ${w * TEXTURE_SCALE}x${h * TEXTURE_SCALE}`,
+          `${asset.room}/${asset.id}: raster ${out.width}x${out.height}, expected ${w * scale}x${h * scale}`,
         ]);
       }
       return out.png;
@@ -212,7 +213,6 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
 
   const manifest = {
     version: 1,
-    textureScale: TEXTURE_SCALE,
     palettes: palettes.map(({ id, name, ad, materials }) => ({
       id,
       name,
@@ -225,6 +225,7 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
         room,
         {
           startup: STARTUP_ROOMS.includes(room),
+          textureScale: textureScaleOf(room),
           assets: Object.fromEntries(assets.map((a) => [a.id, manifestAsset(a.meta)])),
         },
       ]),

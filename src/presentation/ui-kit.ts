@@ -4,10 +4,11 @@ import {
   atlasTextureKey,
   frameName,
   originOf,
+  textureScaleOf,
   type ArtAsset,
   type ArtManifest,
 } from './art-manifest';
-import { FONT_FAMILY, INK, RENDER_ZOOM, TEXTURE_SCALE } from './layout';
+import { FONT_FAMILY, INK, RENDER_ZOOM } from './layout';
 
 const UI_ROOM = 'ui';
 /** A tap is a short touch that stays put: longer or further is a drag (the zone strip scrolls). */
@@ -47,6 +48,10 @@ export class UiKit {
     private readonly manifest: ArtManifest,
   ) {}
 
+  private get textureScale(): number {
+    return textureScaleOf(this.manifest, UI_ROOM);
+  }
+
   asset(id: string): ArtAsset {
     const asset = this.manifest.rooms[UI_ROOM]?.assets[id];
     if (!asset) throw new Error(`no UI piece "${id}"`);
@@ -68,7 +73,7 @@ export class UiKit {
     return this.scene.add
       .image(x, y, texture, frame)
       .setOrigin(origin.x, origin.y)
-      .setScale(1 / TEXTURE_SCALE);
+      .setScale(1 / this.textureScale);
   }
 
   /** A piece stretched to `width` (and `height` for 9-slice ones): 3-slice buttons, 9-slice bubble. */
@@ -85,7 +90,7 @@ export class UiKit {
     const [left, top, right, bottom] = slices;
     const { texture, frame } = this.frameOf(id);
     const three = top === 0 && bottom === 0;
-    const k = TEXTURE_SCALE;
+    const k = this.textureScale;
     return this.scene.add
       .nineslice(
         x,

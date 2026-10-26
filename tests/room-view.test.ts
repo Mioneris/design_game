@@ -112,6 +112,15 @@ describe('describeRoom', () => {
     expect(view(OrderSession.start(order(), content)).isCleaned).toBe(false);
   });
 
+  it('fixes the camera on the overview while the room is dirty and frees it once it is clean', () => {
+    const session = OrderSession.start(order(), content);
+    expect(view(session).cameraMode).toBe('fixed');
+    for (const room of session.rooms) {
+      for (const task of room.tasks) session.reportCleaning(room.slotId, task.id, 1);
+    }
+    expect(view(session).cameraMode).toBe('free');
+  });
+
   it('gives a generated guest its own look and name key', () => {
     const guest = order({ clientId: C('guest_3'), guestSeed: 4242 });
     const v = view(cleanSession(guest));
@@ -148,6 +157,7 @@ describe('FeelSettings', () => {
   const defaults: FeelValues = {
     autoAdvance: true,
     autoAdvanceDelayMs: 500,
+    reactHoldMs: 1500,
     reactDurationMs: 260,
     reactScale: 1.12,
     highlightPulseMs: 700,
@@ -155,6 +165,13 @@ describe('FeelSettings', () => {
     glowPulseMs: 3600,
     swayPeriodMs: 5000,
     swayAngle: 1.5,
+    cameraOverviewScale: 1.35,
+    cameraMidScale: 1.6,
+    cameraZoneScale: 1.8,
+    cameraFocusX: 180,
+    cameraFocusY: 290,
+    cameraTravelMs: 450,
+    cameraFrictionPerSec: 6,
   };
 
   it('starts from the defaults, clamps numbers to the slider range and tells the listeners', () => {

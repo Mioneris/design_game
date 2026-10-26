@@ -6,6 +6,8 @@ export interface FeelValues {
   readonly autoAdvance: boolean;
   /** Pause before that move, so the player sees the item and the client's reaction. */
   readonly autoAdvanceDelayMs: number;
+  /** How long the client's face keeps the reaction to a pick before it returns to the mood. */
+  readonly reactHoldMs: number;
   /** Pop of the client's portrait on a pick. */
   readonly reactDurationMs: number;
   readonly reactScale: number;
@@ -19,7 +21,24 @@ export interface FeelValues {
   readonly swayPeriodMs: number;
   /** Peak sway, degrees. */
   readonly swayAngle: number;
+  /** Room camera scales (levels of the "+" / "-" buttons): overview, middle, at the zone. */
+  readonly cameraOverviewScale: number;
+  readonly cameraMidScale: number;
+  readonly cameraZoneScale: number;
+  /** The world point shown at the middle of the room window on the overview. */
+  readonly cameraFocusX: number;
+  readonly cameraFocusY: number;
+  /** The camera travelling to a zone or a level. */
+  readonly cameraTravelMs: number;
+  /** Deceleration of the dragged room after the finger lets go: speed falls by e^-k per second. */
+  readonly cameraFrictionPerSec: number;
 }
+
+/**
+ * The highest camera scale a slider can set. The art pipeline rasterises room atlases at
+ * 2 x this (rounded up), so raising it needs a new atlas scale (tools/build-art/config.mjs).
+ */
+export const CAMERA_SCALE_CAP = 2;
 
 export type FeelKey = keyof FeelValues;
 export type NumericFeelKey = { [K in FeelKey]: FeelValues[K] extends number ? K : never }[FeelKey];
@@ -34,6 +53,7 @@ export interface FeelRange {
 /** Slider ranges of the dev panel (T17); the single list of what can be tuned. */
 export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   autoAdvanceDelayMs: { label: 'auto-advance delay, ms', min: 0, max: 2000, step: 50 },
+  reactHoldMs: { label: 'client reaction hold, ms', min: 200, max: 5000, step: 100 },
   reactDurationMs: { label: 'portrait pop, ms', min: 60, max: 1000, step: 20 },
   reactScale: { label: 'portrait pop scale', min: 1, max: 1.5, step: 0.01 },
   highlightPulseMs: { label: 'zone highlight beat, ms', min: 200, max: 2000, step: 50 },
@@ -41,6 +61,18 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   glowPulseMs: { label: 'lamp glow period, ms', min: 800, max: 8000, step: 100 },
   swayPeriodMs: { label: 'sway period, ms', min: 1500, max: 10000, step: 100 },
   swayAngle: { label: 'sway angle, deg', min: 0, max: 4, step: 0.1 },
+  cameraOverviewScale: {
+    label: 'camera overview scale',
+    min: 1,
+    max: CAMERA_SCALE_CAP,
+    step: 0.01,
+  },
+  cameraMidScale: { label: 'camera middle scale', min: 1, max: CAMERA_SCALE_CAP, step: 0.01 },
+  cameraZoneScale: { label: 'camera at-zone scale', min: 1, max: CAMERA_SCALE_CAP, step: 0.01 },
+  cameraFocusX: { label: 'camera focus x', min: 100, max: 260, step: 1 },
+  cameraFocusY: { label: 'camera focus y', min: 200, max: 380, step: 1 },
+  cameraTravelMs: { label: 'camera travel, ms', min: 0, max: 1500, step: 50 },
+  cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
 };
 
 type Listener = (key: FeelKey) => void;

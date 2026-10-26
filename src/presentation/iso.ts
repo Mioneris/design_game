@@ -32,3 +32,14 @@ export function projectOffset(du: number, dv: number, z = 0): ScreenPoint {
 export function sortKey(u: number, v: number, du: number, dv: number): number {
   return u + du + (v + dv);
 }
+
+/**
+ * The room's outline in the 360 x 640 base, from the back corner up the wall to the front of the
+ * slab; the room camera never shows past it.
+ */
+export const ROOM_BOUNDS = {
+  left: ORIGIN_X - GRID_N * HW,
+  top: ORIGIN_Y - WALL_HEIGHT,
+  right: ORIGIN_X + GRID_N * HW,
+  bottom: ORIGIN_Y + 2 * GRID_N * HH + SLAB_HEIGHT,
+} as const;

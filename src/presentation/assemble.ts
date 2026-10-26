@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { atlasTextureKey } from './art-manifest';
 import { pivotOf, type ItemPlan, type SpritePlan } from './item-plan';
 import { project } from './iso';
-import { TEXTURE_SCALE } from './layout';
 import type { PortraitPlan } from './portrait-plan';
 
 /**
@@ -13,11 +12,11 @@ import type { PortraitPlan } from './portrait-plan';
  */
 function imageOf(
   scene: Phaser.Scene,
-  sprite: Pick<SpritePlan, 'atlas' | 'frame' | 'origin'>,
+  sprite: Pick<SpritePlan, 'atlas' | 'frame' | 'origin' | 'textureScale'>,
 ): Phaser.GameObjects.Image {
   return new Phaser.GameObjects.Image(scene, 0, 0, atlasTextureKey(sprite.atlas), sprite.frame)
     .setOrigin(sprite.origin.x, sprite.origin.y)
-    .setScale(1 / TEXTURE_SCALE);
+    .setScale(1 / sprite.textureScale);
 }
 
 /** An assembled item with the parts that move, so that animate.ts can drive them. */
