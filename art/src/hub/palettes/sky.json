@@ -1,0 +1,303 @@
+{
+  "id": "sky",
+  "name": "Небо",
+  "ad": false,
+  "base": {
+    "wallh": "#b4d9f2",
+    "trimh": "#fffaf0",
+    "roofh": "#d95f5a",
+    "doorh": "#f2b84e",
+    "chim": "#b9665a",
+    "ink": "#2f1f4d",
+    "skyh": "#bfe5f7",
+    "cloud": "#ffffff",
+    "hill2": "#b9e3b4",
+    "hill": "#9fd69d",
+    "hedge": "#6cbc78",
+    "field": "#86c97f",
+    "grass": "#a9e08c",
+    "grass2": "#9bd681",
+    "lotside": "#b98a5c",
+    "path": "#ecdcbd",
+    "kerb": "#d4cddd",
+    "road": "#8f93aa",
+    "roadline": "#fff1b8",
+    "stoneh": "#bdb6c9",
+    "framew": "#fffaf0",
+    "glassoff": "#8fb0cf",
+    "glasslit": "#ffe8a3",
+    "glassday": "#d6ecf8",
+    "knob": "#f2c26b",
+    "fencew": "#fffaf0",
+    "trunk": "#b98250",
+    "leafh": "#74c47c",
+    "leafh2": "#62b873",
+    "flowa": "#ff7fa8",
+    "flowb": "#ffd45e",
+    "planter": "#c98a5c",
+    "smoke": "#f3f1f8",
+    "wing1": "#ffb04a",
+    "wing2": "#7fd0f2",
+    "markbg": "#ff5c8a",
+    "iconwall": "#fbf1dc",
+    "iconroof": "#d95f5a",
+    "curS": "#f7dcc0",
+    "curL": "#5b616b",
+    "curB": "#f3b8a0",
+    "curP": "#8a3d4f"
+  },
+  "materials": {
+    "wallh": {
+      "base": "#b4d9f2",
+      "top": "#c0dff4",
+      "right": "#94b2c6",
+      "line": "#62668c"
+    },
+    "trimh": {
+      "base": "#fffaf0",
+      "top": "#fffbf2",
+      "right": "#d1cdc5",
+      "line": "#7e728b"
+    },
+    "roofh": {
+      "base": "#d95f5a",
+      "top": "#df7974",
+      "right": "#b24e4a",
+      "line": "#703752"
+    },
+    "doorh": {
+      "base": "#f2b84e",
+      "top": "#f4c36a",
+      "right": "#c69740",
+      "line": "#79594d"
+    },
+    "chim": {
+      "base": "#b9665a",
+      "top": "#c47e74",
+      "right": "#98544a",
+      "line": "#633a52"
+    },
+    "ink": {
+      "base": "#2f1f4d",
+      "top": "#504369",
+      "right": "#27193f",
+      "line": "#2f1f4e"
+    },
+    "skyh": {
+      "base": "#bfe5f7",
+      "top": "#c9e9f8",
+      "right": "#9dbccb",
+      "line": "#7782a2"
+    },
+    "cloud": {
+      "base": "#ffffff",
+      "top": "#ffffff",
+      "right": "#d1d1d1",
+      "line": "#c1bcca"
+    },
+    "hill2": {
+      "base": "#b9e3b4",
+      "top": "#c4e7c0",
+      "right": "#98ba94",
+      "line": "#899e90"
+    },
+    "hill": {
+      "base": "#9fd69d",
+      "top": "#aeddad",
+      "right": "#82af81",
+      "line": "#70897b"
+    },
+    "hedge": {
+      "base": "#6cbc78",
+      "top": "#84c78e",
+      "right": "#599a62",
+      "line": "#4e6e63"
+    },
+    "field": {
+      "base": "#86c97f",
+      "top": "#99d293",
+      "right": "#6ea568",
+      "line": "#5b7466"
+    },
+    "grass": {
+      "base": "#a9e08c",
+      "top": "#b7e59e",
+      "right": "#8bb873",
+      "line": "#5d6865"
+    },
+    "grass2": {
+      "base": "#9bd681",
+      "top": "#abdd95",
+      "right": "#7faf6a",
+      "line": "#586561"
+    },
+    "lotside": {
+      "base": "#b98a5c",
+      "top": "#c49d76",
+      "right": "#98714b",
+      "line": "#634853"
+    },
+    "path": {
+      "base": "#ecdcbd",
+      "top": "#efe2c8",
+      "right": "#c2b49b",
+      "line": "#776778"
+    },
+    "kerb": {
+      "base": "#d4cddd",
+      "top": "#dbd5e2",
+      "right": "#aea8b5",
+      "line": "#6e6184"
+    },
+    "road": {
+      "base": "#8f93aa",
+      "top": "#a1a4b8",
+      "right": "#75798b",
+      "line": "#534b70"
+    },
+    "roadline": {
+      "base": "#fff1b8",
+      "top": "#fff3c3",
+      "right": "#d1c697",
+      "line": "#7e6f76"
+    },
+    "stoneh": {
+      "base": "#bdb6c9",
+      "top": "#c8c2d2",
+      "right": "#9b95a5",
+      "line": "#65587c"
+    },
+    "framew": {
+      "base": "#fffaf0",
+      "top": "#fffbf2",
+      "right": "#d1cdc5",
+      "line": "#7e728b"
+    },
+    "glassoff": {
+      "base": "#8fb0cf",
+      "top": "#a1bdd7",
+      "right": "#7590aa",
+      "line": "#53567e"
+    },
+    "glasslit": {
+      "base": "#ffe8a3",
+      "top": "#ffecb2",
+      "right": "#d1be86",
+      "line": "#7e6b6e"
+    },
+    "glassday": {
+      "base": "#d6ecf8",
+      "top": "#ddeff9",
+      "right": "#afc2cb",
+      "line": "#6e6d8e"
+    },
+    "knob": {
+      "base": "#f2c26b",
+      "top": "#f4cc83",
+      "right": "#c69f58",
+      "line": "#795d58"
+    },
+    "fencew": {
+      "base": "#fffaf0",
+      "top": "#fffbf2",
+      "right": "#d1cdc5",
+      "line": "#7e728b"
+    },
+    "trunk": {
+      "base": "#b98250",
+      "top": "#c4966c",
+      "right": "#986b42",
+      "line": "#63454e"
+    },
+    "leafh": {
+      "base": "#74c47c",
+      "top": "#8acd91",
+      "right": "#5fa166",
+      "line": "#495e5f"
+    },
+    "leafh2": {
+      "base": "#62b873",
+      "top": "#7bc389",
+      "right": "#50975e",
+      "line": "#42595b"
+    },
+    "flowa": {
+      "base": "#ff7fa8",
+      "top": "#ff93b6",
+      "right": "#d1688a",
+      "line": "#7e4370"
+    },
+    "flowb": {
+      "base": "#ffd45e",
+      "top": "#ffdb78",
+      "right": "#d1ae4d",
+      "line": "#7e6453"
+    },
+    "planter": {
+      "base": "#c98a5c",
+      "top": "#d29d76",
+      "right": "#a5714b",
+      "line": "#6a4853"
+    },
+    "smoke": {
+      "base": "#f3f1f8",
+      "top": "#f5f3f9",
+      "right": "#c7c6cb",
+      "line": "#796f8e"
+    },
+    "wing1": {
+      "base": "#ffb04a",
+      "top": "#ffbd67",
+      "right": "#d1903d",
+      "line": "#7e564c"
+    },
+    "wing2": {
+      "base": "#7fd0f2",
+      "top": "#93d8f4",
+      "right": "#68abc6",
+      "line": "#4d628c"
+    },
+    "markbg": {
+      "base": "#ff5c8a",
+      "top": "#ff769d",
+      "right": "#d14b71",
+      "line": "#7e3664"
+    },
+    "iconwall": {
+      "base": "#fbf1dc",
+      "top": "#fcf3e2",
+      "right": "#cec6b4",
+      "line": "#7d6f83"
+    },
+    "iconroof": {
+      "base": "#d95f5a",
+      "top": "#df7974",
+      "right": "#b24e4a",
+      "line": "#703752"
+    },
+    "curS": {
+      "base": "#f7dcc0",
+      "top": "#f8e2ca",
+      "right": "#cbb49d",
+      "line": "#7b6779"
+    },
+    "curL": {
+      "base": "#5b616b",
+      "top": "#757a83",
+      "right": "#4b5058",
+      "line": "#403858"
+    },
+    "curB": {
+      "base": "#f3b8a0",
+      "top": "#f5c3af",
+      "right": "#c79783",
+      "line": "#79596d"
+    },
+    "curP": {
+      "base": "#8a3d4f",
+      "top": "#9d5c6b",
+      "right": "#713241",
+      "line": "#522a4e"
+    }
+  }
+}

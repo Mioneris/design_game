@@ -30,6 +30,7 @@ const base: ArtAsset = {
   emotion: null,
   nineSlice: null,
   colorways: null,
+  points: null,
 };
 
 const manifest = {

@@ -1,0 +1,40 @@
+{
+  "id": "window-closed",
+  "file": "window-closed.svg",
+  "room": "hub",
+  "state": "closed",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.399999999999999,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "window",
+  "slotOrder": 1,
+  "size": [
+    32,
+    52
+  ],
+  "anchor": [
+    16,
+    24
+  ],
+  "tokens": [
+    "framew.base",
+    "framew.line",
+    "framew.right",
+    "glassoff.base",
+    "glassoff.line"
+  ]
+}

@@ -1,33 +1,41 @@
 import {
   fetchManifest,
   frameName,
-  paletteFor,
+  paletteInRoom,
   textureScaleOf,
   type ArtAsset,
   type ArtAtlas,
   type ArtManifest,
 } from '../presentation/art-manifest';
-import { loadGameContent } from '../content';
+import { loadGameContent, loadHubLayout } from '../content';
 import en from '../content/i18n/en.json';
 import ru from '../content/i18n/ru.json';
 import { styleId, type Emotion, type StyleId } from '../domain/ids';
 import { loadFrames, type GalleryFrame } from './atlas-frames';
 import { clientsTab, EMOTIONS } from './clients-tab';
 import { drawAsset } from './draw';
+import {
+  defaultHubView,
+  HUB_WINDOW_CHOICES,
+  hubPalettes,
+  hubTab,
+  type HubGalleryView,
+} from './hub-tab';
 import { recipesTab } from './recipes-tab';
 import './style.css';
 
 /** STYLE §8: bottom-to-top draw order of layers. */
 const LAYERS = ['slab', 'floor', 'wall', 'wall-decor', 'floor-decal', 'object', 'fx'] as const;
 
-type Tab = 'assets' | 'recipes' | 'clients';
+type Tab = 'assets' | 'recipes' | 'clients' | 'hub';
 const TABS: { value: Tab; text: string }[] = [
   { value: 'assets', text: 'Ассеты' },
   { value: 'recipes', text: 'Рецепты' },
   { value: 'clients', text: 'Клиенты' },
+  { value: 'hub', text: 'Хаб' },
 ];
 
-interface ViewState {
+interface ViewState extends HubGalleryView {
   tab: Tab;
   /** Tab "Клиенты": favorite style of the generated clients, emotion shown, seed of the batch. */
   clientStyle: StyleId;
@@ -62,6 +70,24 @@ function readState(manifest: ArtManifest): ViewState {
     dark: q.get('bg') === 'dark',
     scale: q.get('scale') === '2' ? 2 : 1,
     grid: q.get('grid') !== '0',
+    ...readHub(q, manifest),
+  };
+}
+
+/** Tab "Хаб": palette of the house, state of each window and the switches, from the URL. */
+function readHub(q: URLSearchParams, manifest: ArtManifest) {
+  const base = defaultHubView();
+  const palette = q.get('hp');
+  const windows = (q.get('hw') ?? '').split(',');
+  const valid =
+    windows.length === base.hubWindows.length &&
+    windows.every((w) => (HUB_WINDOW_CHOICES as readonly string[]).includes(w));
+  return {
+    hubPalette: palette && hubPalettes(manifest).includes(palette) ? palette : base.hubPalette,
+    hubWindows: valid ? windows : base.hubWindows,
+    hubFlowers: q.get('hf') ? q.get('hf') === '1' : base.hubFlowers,
+    hubMark: q.get('hm') ? q.get('hm') === '1' : base.hubMark,
+    hubPoints: q.get('hx') === '1',
   };
 }
 
@@ -76,6 +102,11 @@ function writeState(view: ViewState): void {
     bg: view.dark ? 'dark' : 'light',
     scale: String(view.scale),
     grid: view.grid ? '1' : '0',
+    hp: view.hubPalette,
+    hw: view.hubWindows.join(','),
+    hf: view.hubFlowers ? '1' : '0',
+    hm: view.hubMark ? '1' : '0',
+    hx: view.hubPoints ? '1' : '0',
   });
   history.replaceState(null, '', `?${q.toString()}`);
 }
@@ -136,6 +167,7 @@ async function main(): Promise<void> {
   // The recipes and clients tabs read the frames the game really loads (filtered by style, hair
   // colours), not the gallery atlas.
   const gameContent = loadGameContent();
+  const hubLayout = loadHubLayout();
   const names = { en: en as Record<string, string>, ru: ru as Record<string, string> };
   let gameFrames: ReturnType<typeof loadFrames> | null = null;
   const source = async () => ({
@@ -154,7 +186,9 @@ async function main(): Promise<void> {
     content.replaceChildren(
       ...(view.tab === 'recipes'
         ? recipesTab(el, manifest, gameContent, frameSource, view)
-        : clientsTab(el, manifest, gameContent, frameSource, view, names)),
+        : view.tab === 'hub'
+          ? hubTab(el, manifest, hubLayout, frameSource, view, refresh)
+          : clientsTab(el, manifest, gameContent, frameSource, view, names)),
     );
   };
   const refresh = (): void => {
@@ -193,7 +227,7 @@ async function main(): Promise<void> {
   };
 
   const card = (room: string, id: string, asset: ArtAsset): HTMLElement => {
-    const palette = paletteFor(manifest, asset, view.palette);
+    const palette = paletteInRoom(manifest, room, asset, view.palette);
     const name = frameName(room, id, palette);
     const frame: GalleryFrame | undefined = frames.get(name);
     const canvas = el('canvas');
@@ -275,6 +309,10 @@ async function main(): Promise<void> {
         refresh();
       });
       groups.push(el('div', { className: 'group' }, reseed), scale, background);
+      return groups;
+    }
+    if (view.tab === 'hub') {
+      groups.push(background, scale);
       return groups;
     }
     groups.push(palette);

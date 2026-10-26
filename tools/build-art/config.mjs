@@ -20,7 +20,14 @@ export const ROOM_MAX_CAMERA_SCALE = 2;
 export const ROOM_TEXTURE_SCALE = Math.ceil(RENDER_ZOOM * ROOM_MAX_CAMERA_SCALE);
 
 /** Art rooms that are not rooms of the house: they keep TEXTURE_SCALE. */
-export const FLAT_ROOMS = ['ui', 'portraits'];
+export const FLAT_ROOMS = ['ui', 'portraits', 'hub'];
+
+/**
+ * A room folder may hold its own `palettes/` (tokens.json and one file per palette): the room is
+ * then built with them instead of art/palettes. The hub does: house palettes are a separate axis,
+ * not room styles (STYLE §14).
+ */
+export const ROOM_PALETTES_DIR = 'palettes';
 
 /** Raster scale of an art room (every frame of its atlases shares it). */
 export const textureScaleOf = (room) =>
@@ -36,7 +43,7 @@ export const DEFAULT_PALETTE = 'scandi';
 export const PALETTE_ORDER = ['scandi', 'loft', 'boho', 'premium'];
 
 /** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
-export const STARTUP_ROOMS = ['ui', 'living', 'portraits'];
+export const STARTUP_ROOMS = ['ui', 'living', 'portraits', 'hub'];
 
 /**
  * Hair colours (STYLE §12): portrait parts that use the `hairc` material are built once per

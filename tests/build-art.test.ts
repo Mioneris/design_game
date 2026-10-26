@@ -11,6 +11,7 @@ import {
   lintSvg,
   loadPalettes,
   loadRoom,
+  loadRoomPalettes,
   loadTokens,
   parseViewBox,
   usedTokens,
@@ -83,6 +84,30 @@ describe('build-art: sources', () => {
     expect(assets).toHaveLength(0);
     expect(errors.join('\n')).toContain('viewBox size');
     expect(errors.join('\n')).toContain('#abcdef');
+  });
+});
+
+describe('build-art: palettes of a room', () => {
+  const write = (root: string, path: string, data: unknown) => {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), JSON.stringify(data));
+  };
+
+  it('reads the tokens and palettes of a room that has its own, null for the others', () => {
+    const root = mkdtempSync(join(tmpdir(), 'art-'));
+    write(root, 'h/palettes/tokens.json', {
+      defaultPalette: 'b',
+      materials: { wall: { placeholders: { base: '#101010' } } },
+    });
+    write(root, 'h/palettes/a.json', { id: 'a', materials: { wall: { base: '#aaaaaa' } } });
+    write(root, 'h/palettes/b.json', { id: 'b', materials: { wall: { base: '#bbbbbb' } } });
+    mkdirSync(join(root, 'plain'));
+
+    const own = loadRoomPalettes('h', root)!;
+    expect(own.palettes.map((p: { id: string }) => p.id)).toEqual(['a', 'b']);
+    expect(own.defaultPalette).toBe('b');
+    expect(own.tokens.byHex.get('#101010')).toBe('wall.base');
+    expect(loadRoomPalettes('plain', root)).toBeNull();
   });
 });
 
@@ -258,6 +283,21 @@ describe('build-art: living room', () => {
     const hairFrames = framesByAtlas.get('portraits')!;
     expect(hairFrames.has('portraits/hair-1@hair6')).toBe(true);
     expect(hairFrames.has('portraits/hair-1@scandi')).toBe(false);
+
+    // The hub is built with palettes of its own (STYLE §14): house palettes, not room styles.
+    const hub = result.manifest.rooms.hub!;
+    expect(hub.startup).toBe(true);
+    expect(hub.textureScale).toBe(2);
+    expect(hub.palettes).toEqual(['brick', 'sand', 'mint', 'sky']);
+    expect(hub.defaultPalette).toBe('brick');
+    expect(hub.assets['house-facade']?.points?.['window.0']).toHaveLength(2);
+    const hubFrames = framesByAtlas.get('hub')!;
+    // A part of the house exists in every house palette, a fixed asset in the default one only.
+    for (const palette of hub.palettes!)
+      expect(hubFrames.has(`hub/house-roof@${palette}`)).toBe(true);
+    expect(hubFrames.has('hub/lot@brick')).toBe(true);
+    expect(hubFrames.has('hub/lot@sky')).toBe(false);
+    expect(framesByAtlas.has('gallery-hub')).toBe(true);
 
     const again = await buildArt({ gallery: true, cache: new Cache() });
     expect(again.stats.cacheMisses).toBe(0);

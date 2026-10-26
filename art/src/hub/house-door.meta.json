@@ -1,0 +1,41 @@
+{
+  "id": "house-door",
+  "file": "house-door.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.399999999999999,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "door",
+  "slotOrder": 2,
+  "size": [
+    32,
+    62
+  ],
+  "anchor": [
+    47,
+    -25
+  ],
+  "tokens": [
+    "doorh.base",
+    "doorh.line",
+    "knob.base",
+    "knob.line",
+    "trimh.base",
+    "trimh.line"
+  ]
+}

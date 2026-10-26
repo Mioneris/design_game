@@ -1,11 +1,13 @@
 import { buildContent, type RawContent } from '../application/content';
 import type { FeelValues } from '../application/feel';
+import type { HubLayout } from '../application/hub-layout';
 import type { GameContent } from '../domain/content';
 import appearance from './appearance.json';
 import clients from './clients.json';
 import economy from './economy.json';
 import feel from './feel.json';
 import houses from './houses.json';
+import hub from './hub.json';
 import manualOrders from './orders.manual.json';
 import orderTemplates from './order-templates.json';
 import recipes from './recipes.json';
@@ -28,6 +30,11 @@ export function loadGameContent(): GameContent {
     economy,
   };
   return buildContent(raw);
+}
+
+/** Where the hub scene puts its art (content/hub.json, checked by tools/validate-content). */
+export function loadHubLayout(): HubLayout {
+  return hub;
 }
 
 /** Starting values of the feel sliders (content/feel.json, TODO(gate)). */

@@ -1,0 +1,43 @@
+{
+  "id": "bush-b",
+  "file": "bush-b.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.4
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "size": [
+    36,
+    27
+  ],
+  "anchor": [
+    18,
+    19
+  ],
+  "tokens": [
+    "flowa.base",
+    "flowa.line",
+    "flowb.base",
+    "flowb.line",
+    "ink.base",
+    "leafh.base",
+    "leafh.line",
+    "leafh.right"
+  ]
+}

@@ -82,7 +82,7 @@ export class ArtPlanError extends Error {
   }
 }
 
-function spriteOf(
+export function spriteOf(
   manifest: ArtManifest,
   room: string,
   assetId: string,

@@ -1,0 +1,46 @@
+{
+  "id": "house-roof",
+  "file": "house-roof.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.399999999999999,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "roof",
+  "slotOrder": 4,
+  "size": [
+    187,
+    127
+  ],
+  "anchor": [
+    100,
+    105
+  ],
+  "tokens": [
+    "framew.line",
+    "framew.right",
+    "glassoff.base",
+    "roofh.base",
+    "roofh.line",
+    "roofh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "wallh.line",
+    "wallh.right"
+  ]
+}

@@ -15,7 +15,14 @@ import { packAtlas } from './atlas.mjs';
 import { Cache, sha1 } from './cache.mjs';
 import { applyPalette } from './palette.mjs';
 import { rasterize } from './raster.mjs';
-import { checkPalette, listRooms, loadPalettes, loadRoom, loadTokens } from './source.mjs';
+import {
+  checkPalette,
+  listRooms,
+  loadPalettes,
+  loadRoom,
+  loadRoomPalettes,
+  loadTokens,
+} from './source.mjs';
 
 export class ArtBuildError extends Error {
   constructor(errors) {
@@ -105,10 +112,28 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
     errors.push(`default palette "${DEFAULT_PALETTE}" is not in art/palettes`);
   }
 
+  const defaultPalette = palettes.find((p) => p.id === DEFAULT_PALETTE);
+  // The shared tokens and palettes, or the room's own (`art/src/<room>/palettes/`).
+  const shared = { tokens, palettes, defaultPalette, local: false };
+  const setOf = new Map();
+
   const warnings = [];
   const rooms = new Map();
   for (const room of listRooms()) {
-    const loaded = loadRoom(room, tokens);
+    const own = loadRoomPalettes(room);
+    let set = shared;
+    if (own) {
+      errors.push(...own.tokens.errors.map((e) => `${room}/${e}`));
+      for (const palette of own.palettes) {
+        errors.push(...checkPalette(palette, own.tokens).map((e) => `${room}/${e}`));
+      }
+      const chosen = own.palettes.find((p) => p.id === own.defaultPalette);
+      if (!chosen)
+        errors.push(`${room}: default palette "${own.defaultPalette}" is not in its palettes/`);
+      set = { tokens: own.tokens, palettes: own.palettes, defaultPalette: chosen, local: true };
+    }
+    setOf.set(room, set);
+    const loaded = loadRoom(room, set.tokens);
     errors.push(...loaded.errors);
     warnings.push(...loaded.warnings);
     rooms.set(room, loaded.assets);
@@ -117,20 +142,23 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
 
   // STYLE §9: the "before" layer does not depend on the palette; it is drawn once, in the default one.
   for (const [room, assets] of rooms) {
+    const set = setOf.get(room);
     for (const { id, svg } of assets.filter((a) => a.meta.state === 'before')) {
-      const variants = new Set(palettes.map((p) => applyPalette(svg, tokens, p)));
+      const variants = new Set(set.palettes.map((p) => applyPalette(svg, set.tokens, p)));
       if (variants.size > 1)
         warnings.push(`${room}/${id}: "before" asset differs between palettes`);
     }
   }
 
-  const defaultPalette = palettes.find((p) => p.id === DEFAULT_PALETTE);
   // A frame's palette id is a palette, or a hair colour (hair1…hair6) on top of the default one.
-  const paletteById = (id) =>
-    HAIR_COLORS.includes(id) ? hairPalette(defaultPalette, id) : palettes.find((p) => p.id === id);
+  const paletteById = (set, id) =>
+    HAIR_COLORS.includes(id)
+      ? hairPalette(set.defaultPalette, id)
+      : set.palettes.find((p) => p.id === id);
   const rasterKeys = new Map();
   const getRaster = async ({ asset, palette }) => {
-    const svg = applyPalette(asset.svg, tokens, paletteById(palette));
+    const set = setOf.get(asset.room);
+    const svg = applyPalette(asset.svg, set.tokens, paletteById(set, palette));
     const scale = textureScaleOf(asset.room);
     const key = sha1(`${PIPELINE_VERSION}|${scale}|${svg}`);
     const png = await cache.getOrCreate('raster', key, 'png', () => {
@@ -150,7 +178,10 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   const files = [];
   const atlases = [];
   for (const [room, assets] of rooms) {
-    for (const plan of planAtlases(room, assets, palettes, defaultPalette.id, { gallery })) {
+    const set = setOf.get(room);
+    for (const plan of planAtlases(room, assets, set.palettes, set.defaultPalette.id, {
+      gallery,
+    })) {
       const frames = [];
       for (const pair of plan.frames) {
         frames.push({
@@ -226,6 +257,13 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
         {
           startup: STARTUP_ROOMS.includes(room),
           textureScale: textureScaleOf(room),
+          // Rooms with palettes of their own (the hub) say which, the others use the manifest's.
+          ...(setOf.get(room).local
+            ? {
+                palettes: setOf.get(room).palettes.map((p) => p.id),
+                defaultPalette: setOf.get(room).defaultPalette.id,
+              }
+            : {}),
           assets: Object.fromEntries(assets.map((a) => [a.id, manifestAsset(a.meta)])),
         },
       ]),
@@ -273,5 +311,7 @@ function manifestAsset(meta) {
     emotion: meta.emotion ?? null,
     nineSlice: meta.nineSlice ?? null,
     colorways: colorwaysOf(meta),
+    // Attachment points of a house part (STYLE §14): name -> [x, y] against the anchor, base px.
+    points: meta.points ?? null,
   };
 }

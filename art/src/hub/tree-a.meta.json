@@ -1,0 +1,43 @@
+{
+  "id": "tree-a",
+  "file": "tree-a.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 1.2,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "size": [
+    58,
+    90
+  ],
+  "anchor": [
+    29,
+    80
+  ],
+  "tokens": [
+    "ink.base",
+    "leafh.base",
+    "leafh.line",
+    "leafh.right",
+    "leafh.top",
+    "trunk.base",
+    "trunk.line",
+    "trunk.right"
+  ]
+}

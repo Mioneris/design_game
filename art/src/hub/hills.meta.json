@@ -1,0 +1,39 @@
+{
+  "id": "hills",
+  "file": "hills.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "slab",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    360,
+    640
+  ],
+  "anchor": [
+    180,
+    0
+  ],
+  "tokens": [
+    "field.base",
+    "hedge.base",
+    "hedge.line",
+    "hill.base",
+    "hill.line",
+    "hill2.base",
+    "hill2.line"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "house-fence",
+  "file": "house-fence.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 5.7,
+    "dv": 4.9
+  },
+  "sortKey": 10.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "fence",
+  "slotOrder": 0,
+  "size": [
+    154,
+    102
+  ],
+  "anchor": [
+    124,
+    -40
+  ],
+  "tokens": [
+    "fencew.base",
+    "fencew.line",
+    "fencew.right",
+    "fencew.top"
+  ]
+}

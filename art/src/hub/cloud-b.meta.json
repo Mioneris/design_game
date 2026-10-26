@@ -1,0 +1,34 @@
+{
+  "id": "cloud-b",
+  "file": "cloud-b.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "slab",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    49,
+    24
+  ],
+  "anchor": [
+    25,
+    13
+  ],
+  "tokens": [
+    "cloud.base",
+    "cloud.line"
+  ]
+}

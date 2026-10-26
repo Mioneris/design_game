@@ -15,6 +15,8 @@ const SLASH_ID = z
   .regex(/^[a-z][a-z0-9_]*(\/[a-z][a-z0-9_]*)*$/, 'id like room/zone_style');
 /** Asset id of a part: kebab-case file name from art/src (STYLE §13.1). */
 const PART_NAME = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, 'kebab-case part name');
+/** Asset id in art/src/hub: kebab-case file name, one word allowed (`lot`, `sky`). */
+const PART_ID = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, 'kebab-case asset id');
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
 const range = z.strictObject({ min: z.number().int().min(0), max: z.number().int().min(0) });
@@ -127,6 +129,33 @@ const schemas = {
       }),
     )
     .min(1),
+  hub: z.strictObject({
+    todo: TODO,
+    origin: z.strictObject({ x: z.number(), y: z.number() }),
+    background: z.array(PART_ID).min(1),
+    clouds: z.array(z.strictObject({ asset: PART_ID, x: z.number(), y: z.number() })),
+    lot: PART_ID,
+    house: z.strictObject({
+      parts: z.array(PART_ID).min(1),
+      fence: PART_ID,
+      windowSlots: z.number().int().min(1),
+      windowClosed: PART_ID,
+      windowOpen: PART_ID,
+      windowDonePrefix: z.string().min(1),
+      flowers: PART_ID,
+      flowerPoints: z.array(z.string().min(1)).min(1),
+    }),
+    scenery: z.array(z.strictObject({ asset: PART_ID, u: z.number(), v: z.number() })),
+    smoke: z.strictObject({
+      asset: PART_ID,
+      puffs: z.array(z.strictObject({ dx: z.number(), dy: z.number(), scale: z.number().min(0) })),
+    }),
+    butterflies: z.strictObject({
+      asset: PART_ID,
+      spots: z.array(z.strictObject({ x: z.number(), y: z.number() })),
+    }),
+    mark: z.strictObject({ asset: PART_ID, dx: z.number(), dy: z.number() }),
+  }),
   economy: z.strictObject({
     todo: TODO,
     startingCoins: z.number().int().min(0),
@@ -206,6 +235,7 @@ const FILES = {
   orderTemplates: 'order-templates.json',
   manualOrders: 'orders.manual.json',
   houses: 'houses.json',
+  hub: 'hub.json',
   economy: 'economy.json',
   feel: 'feel.json',
   'i18n.en': 'i18n/en.json',
@@ -456,6 +486,7 @@ function crossChecks(c, artDir) {
   }
 
   errors.push(...checkAppearance(c, styleIds, metasInArt, artDir));
+  errors.push(...checkHub(c, styleIds, metasInArt(HUB_ROOM), artDir));
 
   // Clients, templates, manual orders, houses.
   for (const x of c.clients) {
@@ -662,6 +693,68 @@ function checkAppearance(c, styleIds, metasInArt, artDir) {
       else slots.push(acc.slot);
     }
     for (const slot of new Set(duplicates(slots))) err(`${at}: two accessories in slot "${slot}"`);
+  }
+  return errors;
+}
+
+const HUB_ROOM = 'hub';
+
+/** The hub scene's art (STYLE §14): everything hub.json names exists, houses have a palette and windows. */
+function checkHub(c, styleIds, metas, artDir) {
+  const errors = [];
+  const err = (message) => errors.push(message);
+  const hub = c.hub;
+  const has = (id, where) => {
+    if (!metas.has(id)) err(`hub.json: ${where}: no asset "${id}" in ${artDir}/src/${HUB_ROOM}`);
+    return metas.get(id);
+  };
+  const needPoints = (id, names) => {
+    const meta = id && metas.get(id);
+    for (const name of names) {
+      if (meta && !meta.points?.[name])
+        err(`art/src/${HUB_ROOM}/${id}: no attachment point "${name}"`);
+    }
+  };
+
+  for (const id of hub.background) has(id, 'background');
+  hub.clouds.forEach((cloud) => has(cloud.asset, 'clouds'));
+  has(hub.lot, 'lot');
+  hub.house.parts.forEach((id) => has(id, 'house.parts'));
+  for (const key of ['fence', 'windowClosed', 'windowOpen', 'flowers'])
+    has(hub.house[key], `house.${key}`);
+  for (const style of styleIds) {
+    has(`${hub.house.windowDonePrefix}${style}`, `house.windowDonePrefix (style "${style}")`);
+  }
+  hub.scenery.forEach((item) => has(item.asset, 'scenery'));
+  has(hub.smoke.asset, 'smoke');
+  has(hub.butterflies.asset, 'butterflies');
+  has(hub.mark.asset, 'mark');
+
+  const part = (name) => hub.house.parts.find((id) => metas.get(id)?.part === name);
+  if (!part('facade')) err('hub.json: house.parts has no part "facade"');
+  needPoints(
+    hub.house.parts[0],
+    Array.from({ length: hub.house.windowSlots }, (_, n) => `window.${n}`),
+  );
+  needPoints(part('porch'), hub.house.flowerPoints);
+  needPoints(part('chimney'), ['smoke']);
+
+  const palettes = existsSync(join(artDir, 'src', HUB_ROOM, 'palettes'))
+    ? readdirSync(join(artDir, 'src', HUB_ROOM, 'palettes'))
+        .filter((f) => f.endsWith('.json') && f !== 'tokens.json')
+        .map((f) => f.slice(0, -'.json'.length))
+    : [];
+  for (const house of c.houses) {
+    if (!palettes.includes(house.facadePalette)) {
+      err(
+        `houses.json: ${house.id}: facadePalette "${house.facadePalette}" is not in art/src/${HUB_ROOM}/palettes`,
+      );
+    }
+    if (house.slots.length > hub.house.windowSlots) {
+      err(
+        `houses.json: ${house.id}: ${house.slots.length} rooms, the facade has ${hub.house.windowSlots} windows`,
+      );
+    }
   }
   return errors;
 }

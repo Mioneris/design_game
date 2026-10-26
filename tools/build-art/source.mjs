@@ -7,6 +7,7 @@ import {
   FORBIDDEN_ATTRS,
   LITERAL_COLORS,
   PALETTES_DIR,
+  ROOM_PALETTES_DIR,
   TOKENS_FILE,
 } from './config.mjs';
 
@@ -36,6 +37,23 @@ export function loadPalettes(dir = PALETTES_DIR) {
     .filter((name) => name.endsWith('.json') && name !== 'tokens.json')
     .sort()
     .map((name) => readJson(join(dir, name)));
+}
+
+/**
+ * Tokens and palettes that belong to one room (`art/src/<room>/palettes/`), or null for a room
+ * that uses the shared ones. `tokens.json` names the default palette in `defaultPalette` and may list the display order in `order`.
+ */
+export function loadRoomPalettes(room, root = ART_SRC_DIR) {
+  const dir = join(root, room, ROOM_PALETTES_DIR);
+  const file = join(dir, 'tokens.json');
+  if (!existsSync(file)) return null;
+  const tokens = loadTokens(file);
+  // `order` in tokens.json lists the palettes the way they should be shown; the rest follow by name.
+  const order = tokens.registry.order ?? [];
+  const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const palettes = loadPalettes(dir).sort((a, b) => rank(a.id) - rank(b.id));
+  const defaultPalette = tokens.registry.defaultPalette ?? palettes[0]?.id;
+  return { tokens, palettes, defaultPalette };
 }
 
 /** Palette that must cover every token of the registry, otherwise a face would stay a placeholder. */

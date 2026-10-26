@@ -1,0 +1,38 @@
+{
+  "id": "icon-house",
+  "file": "icon-house.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "fx",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "size": [
+    24,
+    22
+  ],
+  "anchor": [
+    12,
+    12
+  ],
+  "tokens": [
+    "iconroof.base",
+    "iconroof.line",
+    "iconroof.right",
+    "iconwall.base",
+    "iconwall.line"
+  ]
+}

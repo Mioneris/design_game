@@ -1,0 +1,34 @@
+{
+  "id": "smoke-puff",
+  "file": "smoke-puff.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "fx",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    19,
+    17
+  ],
+  "anchor": [
+    9,
+    8
+  ],
+  "tokens": [
+    "smoke.base",
+    "smoke.line"
+  ]
+}

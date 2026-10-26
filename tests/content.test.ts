@@ -334,6 +334,26 @@ describe('tools/validate-content catches broken content', () => {
       /scoring/,
     ],
     [
+      'hub layout naming art that is not there',
+      'hub.json',
+      (j: Json) => (j.scenery[0].asset = 'tree-z'),
+      /scenery: no asset "tree-z"/,
+    ],
+    [
+      'house whose facade palette the hub does not have',
+      'houses.json',
+      (j: Json) => (j[0].facadePalette = 'plum'),
+      /house_01: facadePalette "plum"/,
+    ],
+    [
+      'house with more rooms than the facade has windows',
+      'houses.json',
+      (j: Json) => {
+        j[0].slots = [1, 2, 3, 4, 5].map((n) => ({ id: `house_01/r${n}`, roomTypeId: 'living' }));
+      },
+      /5 rooms, the facade has 4 windows/,
+    ],
+    [
       'missing translation',
       'i18n/ru.json',
       (j: Json) => delete j['zone.sofa'],

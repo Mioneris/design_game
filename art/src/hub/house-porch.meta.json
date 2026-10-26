@@ -1,0 +1,57 @@
+{
+  "id": "house-porch",
+  "file": "house-porch.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.399999999999999,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "porch",
+  "slotOrder": 3,
+  "size": [
+    55,
+    82
+  ],
+  "anchor": [
+    65,
+    -20
+  ],
+  "tokens": [
+    "roofh.base",
+    "roofh.line",
+    "roofh.right",
+    "roofh.top",
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "stoneh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "trimh.top"
+  ],
+  "points": {
+    "flowers": [
+      -61.1,
+      73.4
+    ],
+    "flowers.2": [
+      -6.5,
+      100.8
+    ]
+  }
+}

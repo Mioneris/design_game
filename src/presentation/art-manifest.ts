@@ -65,12 +65,17 @@ export interface ArtAsset {
   nineSlice: [number, number, number, number] | null;
   /** Hair colours the part is built in (`hair1`…`hair6`) instead of a palette; null otherwise. */
   colorways: string[] | null;
+  /** Attachment points of a house part (STYLE §14): name -> [x, y] against the anchor, base px. */
+  points: Record<string, [number, number]> | null;
 }
 
 export interface ArtRoom {
   startup: boolean;
   /** Raster scale of the room's atlases against the base px (room art is finer, for the camera zoom). */
   textureScale: number;
+  /** Rooms with palettes of their own (the hub: house palettes) list them; the others use the manifest's. */
+  palettes?: string[];
+  defaultPalette?: string;
   assets: Record<string, ArtAsset>;
 }
 
@@ -104,6 +109,27 @@ export function variesByPalette(asset: ArtAsset): boolean {
 
 export function paletteFor(manifest: ArtManifest, asset: ArtAsset, requested: string): string {
   return variesByPalette(asset) ? requested : manifest.defaultPalette;
+}
+
+/** Default palette of a room: its own when it has palettes of its own (the hub), else the manifest's. */
+export function defaultPaletteOf(manifest: ArtManifest, room: string): string {
+  return manifest.rooms[room]?.defaultPalette ?? manifest.defaultPalette;
+}
+
+/**
+ * `paletteFor` that knows the room: a room with palettes of its own only offers those, so a
+ * palette it does not have falls back to its default.
+ */
+export function paletteInRoom(
+  manifest: ArtManifest,
+  room: string,
+  asset: ArtAsset,
+  requested: string,
+): string {
+  const fallback = defaultPaletteOf(manifest, room);
+  if (!variesByPalette(asset)) return fallback;
+  const own = manifest.rooms[room]?.palettes;
+  return own && !own.includes(requested) ? fallback : requested;
 }
 
 /** Atlas that holds `paletteId` frames of `room` among the game atlases. */

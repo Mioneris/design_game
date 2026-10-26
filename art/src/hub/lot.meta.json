@@ -1,0 +1,45 @@
+{
+  "id": "lot",
+  "file": "lot.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "floor",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    318,
+    180
+  ],
+  "anchor": [
+    159,
+    3
+  ],
+  "tokens": [
+    "grass.base",
+    "grass.line",
+    "grass2.base",
+    "kerb.base",
+    "kerb.line",
+    "lotside.base",
+    "lotside.line",
+    "lotside.right",
+    "path.base",
+    "path.line",
+    "road.base",
+    "road.line",
+    "roadline.base"
+  ]
+}

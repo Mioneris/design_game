@@ -1,0 +1,43 @@
+{
+  "id": "window-done-boho",
+  "file": "window-done-boho.svg",
+  "room": "hub",
+  "state": "done",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.399999999999999,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "window",
+  "slotOrder": 1,
+  "look": "boho",
+  "size": [
+    32,
+    52
+  ],
+  "anchor": [
+    16,
+    24
+  ],
+  "tokens": [
+    "curB.base",
+    "curB.line",
+    "framew.base",
+    "framew.line",
+    "framew.right",
+    "glassday.base",
+    "glassday.line"
+  ]
+}
