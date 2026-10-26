@@ -53,6 +53,7 @@ describe('describeHub', () => {
       orderId: 'o1',
       clientNameKey: 'client.bob.name',
       wishStyleId: 'b',
+      wishKey: 'order.wish',
       trial: true,
       roomTypeIds: ['r1'],
       reward: 120,

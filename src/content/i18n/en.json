@@ -28,6 +28,9 @@
   "client.elena.name": "Elena",
   "client.farid.name": "Farid",
   "order.wish": "I would love a {style} look!",
+  "order.slice_1.wish": "Light and airy, please. I would love a {style} look!",
+  "order.slice_2.wish": "I like raw brick and metal. Make it {style}!",
+  "order.slice_3.wish": "Cozy, soft and a little wild: {style}, please!",
   "guest.name.1": "Alex",
   "guest.name.2": "Maya",
   "guest.name.3": "Sam",
@@ -53,5 +56,9 @@
   "hub.trial": "Free trial",
   "hub.streetDone": "The street is finished!",
   "hub.houseProgress": "{n}/{total}",
-  "result.double": "×2 · +{coins}"
+  "result.double": "×2 · +{coins}",
+  "tutorial.drag": "Drag the trash out of the room",
+  "tutorial.erase": "Rub the stain to clean it",
+  "tutorial.pick": "Pick a look for this zone",
+  "tutorial.done": "All set? Tap Done!"
 }

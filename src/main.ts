@@ -10,6 +10,7 @@ import { DevPlatform } from './infrastructure/dev/dev-platform';
 import { LocalStorageSaveStore } from './infrastructure/local-storage-save-store';
 import { fetchManifest } from './presentation/art-manifest';
 import { createGame } from './presentation/create-game';
+import { loadGameFont } from './presentation/font';
 
 // Composition root: the only place that knows concrete adapters.
 const dictionaries: Dictionaries = { en, ru };
@@ -24,6 +25,7 @@ const session = await GameSession.create({ content, store: saveStore });
 /** The page lives at the site root (vite `base: './'`); art paths in the manifest hang off it. */
 const root = new URL('./', location.href);
 const manifest = await fetchManifest(root);
+await loadGameFont();
 
 if (__DEV_PANEL__) {
   const { mountDevPanel } = await import('./infrastructure/dev/dev-panel');

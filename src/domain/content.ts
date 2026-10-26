@@ -126,6 +126,8 @@ export interface ManualOrder {
   readonly clientId: ClientId;
   readonly roomTypeIds: readonly RoomTypeId[];
   readonly wishStyleId: StyleId;
+  /** Translation key of the client's own line (with `{style}`); without it the common wish is used. */
+  readonly wishKey?: string;
   readonly basePayout: Coins;
   readonly seed: Seed;
 }

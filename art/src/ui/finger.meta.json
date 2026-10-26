@@ -1,0 +1,37 @@
+{
+  "id": "finger",
+  "file": "finger.svg",
+  "room": "ui",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    44,
+    53
+  ],
+  "anchor": [
+    17,
+    4
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "part": "icon",
+  "tokens": [
+    "skin1.base",
+    "skin1.line",
+    "skin1.right"
+  ]
+}

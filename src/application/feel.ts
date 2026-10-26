@@ -82,6 +82,10 @@ export interface FeelValues {
   readonly resultStarMs: number;
   readonly resultCoinMs: number;
   readonly resultFadeMs: number;
+  /** Tutorial finger: the wait before it shows, the quiet after a touch before it returns, one demo loop. */
+  readonly tutorialDelayMs: number;
+  readonly tutorialIdleMs: number;
+  readonly tutorialTapMs: number;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
 }
@@ -152,6 +156,14 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   resultStarMs: { label: 'result star beat, ms', min: 100, max: 1000, step: 20 },
   resultCoinMs: { label: 'result coin flight, ms', min: 200, max: 1500, step: 50 },
   resultFadeMs: { label: 'result ui fade, ms', min: 0, max: 800, step: 50 },
+  tutorialDelayMs: { label: 'tutorial: finger shows after, ms', min: 0, max: 5000, step: 100 },
+  tutorialIdleMs: {
+    label: 'tutorial: finger returns after idle, ms',
+    min: 500,
+    max: 8000,
+    step: 100,
+  },
+  tutorialTapMs: { label: 'tutorial: one demo loop, ms', min: 600, max: 3000, step: 50 },
 };
 
 type Listener = (key: FeelKey) => void;

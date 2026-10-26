@@ -40,6 +40,11 @@ export const SCREEN = {
   /** Cards: top edge of the row, first card's left edge, gap, size; the window holds the miniature. */
   cards: { top: 474, left: 18, gap: 9, w: 66, window: { dx: 0, dy: -8, w: 48, h: 40 } },
   counter: { x: 52, y: 594, w: 72 },
+  /**
+   * Tutorial (Ф8a): the caption pill over the lower edge of the room window, and the finger's
+   * scale. The pill is as wide as its text plus `pad` on both sides.
+   */
+  hint: { x: 180, y: 410, h: 28, pad: 14, fingerScale: 0.85, depth: 500 },
   done: { x: 269, y: 592, w: 150 },
 } as const;
 
@@ -86,6 +91,6 @@ export const ROOM_ANCHOR = {
   y: (SCREEN.roomWindow.top + SCREEN.roomWindow.bottom) / 2,
 } as const;
 
-/** Font of the game until the local one lands (Ф8): system sans-serif with Cyrillic. */
-export const FONT_FAMILY = 'sans-serif';
+/** Font of the game: Rubik from the build (`font.ts`, `assets/fonts/`); the system sans-serif if it fails. */
+export const FONT_FAMILY = "Rubik, 'Segoe UI', Roboto, sans-serif";
 export const INK = '#3a2f55';

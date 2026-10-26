@@ -183,6 +183,25 @@ export class RoomWorld {
   }
 
   /**
+   * The middle of a piece of dirt in the stage's coordinates: the picture's box for trash, the hit
+   * polygon for a stain. Null once the piece is gone.
+   */
+  dirtCenter(taskId: string): { x: number; y: number } | null {
+    const handle = this.dirt().find((h) => h.taskId === taskId);
+    if (!handle) return null;
+    const { display, stain, box } = handle;
+    if (stain) {
+      const xs = stain.hitArea.map((p) => p[0]);
+      const ys = stain.hitArea.map((p) => p[1]);
+      return {
+        x: display.x + (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: display.y + (Math.min(...ys) + Math.max(...ys)) / 2,
+      };
+    }
+    return { x: display.x + (box.left + box.right) / 2, y: display.y + (box.top + box.bottom) / 2 };
+  }
+
+  /**
    * Hands a piece of dirt over to its caller: it is no longer the room's, stays where it is, and
    * is drawn over everything until the caller destroys it. Call it before reporting the task as
    * done, or the room drops the picture at once.

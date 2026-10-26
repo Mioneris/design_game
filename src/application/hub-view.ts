@@ -2,7 +2,7 @@ import type { Appearance } from '../domain/appearance';
 import type { GameContent, House } from '../domain/content';
 import { clientOf } from '../domain/guest';
 import type { Coins, HouseId, OrderId, StyleId } from '../domain/ids';
-import type { Order } from '../domain/order';
+import { wishKeyOf, type Order } from '../domain/order';
 import type { Street } from '../domain/street';
 
 export type HubWindowState = 'closed' | 'open' | 'done';
@@ -20,6 +20,8 @@ export interface HubCard {
   readonly clientNameKey: string;
   readonly portrait: Appearance;
   readonly wishStyleId: StyleId;
+  /** Translation key of the client's wish line (`{style}`). */
+  readonly wishKey: string;
   /** The wished style is closed and this order may use it once for free. */
   readonly trial: boolean;
   readonly roomTypeIds: readonly string[];
@@ -82,6 +84,7 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
       clientNameKey: client.nameKey,
       portrait: client.portrait,
       wishStyleId: order.wishStyleId,
+      wishKey: wishKeyOf(order, content),
       trial: order.trialStyleId !== null,
       roomTypeIds: order.rooms.map((r) => r.roomTypeId),
       reward: order.basePayout,

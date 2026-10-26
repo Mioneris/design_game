@@ -59,7 +59,7 @@ export class OrderCard {
         })
         .setOrigin(0, 0.5),
     );
-    const wish = t('order.wish', { style: t(keyOf(`style.${card.wishStyleId}`)) });
+    const wish = t(keyOf(card.wishKey), { style: t(keyOf(`style.${card.wishStyleId}`)) });
     this.body.add(
       scene.add
         .text(at.wish.x, at.wish.y, wish, {

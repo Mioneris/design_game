@@ -45,6 +45,8 @@ try {
 
   const pad = (value, width) => String(value).padEnd(width);
   const lines = [];
+  /** What makes the run fail (exit code 1): the checks of the slice, F8a. */
+  const problems = [];
   const out = (line = '') => lines.push(line);
 
   for (const [name, choose] of Object.entries(bots)) {
@@ -59,6 +61,7 @@ try {
       trials: 0,
       houses: 0,
       unwinnable: 0,
+      manualOutOfOrder: 0,
       rows: [],
     };
 
@@ -84,6 +87,9 @@ try {
           game.selectVariant(room.slotId, variant.id);
         }
       }
+      // F8a: the hand-written orders of the slice come first, in the order of orders.manual.json.
+      const manual = content.manualOrders[n - 1];
+      if (manual && order.id !== manual.id) stats.manualOutOfOrder++;
       const result = game.finishOrder();
       const trial = order.trialStyleId !== null;
       // F4.9: an order is winnable when its style is open or carries the trial.
@@ -121,11 +127,19 @@ try {
     out(
       `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
-        ` | unwinnable orders ${stats.unwinnable} | bought: ${stats.bought.join(', ') || 'none'}`,
+        ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}`,
     );
+    if (stats.unwinnable > 0) problems.push(`bot "${name}": ${stats.unwinnable} unwinnable orders`);
+    if (stats.manualOutOfOrder > 0) {
+      problems.push(`bot "${name}": ${stats.manualOutOfOrder} manual orders came out of order`);
+    }
     out();
   }
   console.log(lines.join('\n'));
+  if (problems.length > 0) {
+    console.error(`sim FAILED:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    process.exitCode = 1;
+  }
 } finally {
   await server.close();
 }

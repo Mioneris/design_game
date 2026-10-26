@@ -121,6 +121,12 @@ describe('tools/validate-content catches broken content', () => {
       (j: Json) => (j[0].clientId = 'nope'),
       /unknown client/,
     ],
+    [
+      'manual order with a wish line nobody translated',
+      'orders.manual.json',
+      (j: Json) => (j[0].wishKey = 'order.nope.wish'),
+      /missing key "order.nope.wish"/,
+    ],
     ['duplicate house', 'houses.json', (j: Json) => (j[1].id = j[0].id), /duplicate house/],
     [
       'zero multiplier (a result must pay)',

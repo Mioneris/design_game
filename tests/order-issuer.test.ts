@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/domain/catalog';
 import { clientOf } from '../src/domain/guest';
+import { loadGameContent } from '../src/content';
+import en from '../src/content/i18n/en.json';
+import ru from '../src/content/i18n/ru.json';
+import { wishKeyOf } from '../src/domain/order';
 import { issueOrder } from '../src/domain/order-issuer';
 import { Street } from '../src/domain/street';
 import { S, SL, testContent } from './helpers/content';
@@ -9,6 +13,46 @@ function ctx(patch?: Parameters<typeof testContent>[0]) {
   const content = testContent(patch);
   return { content, catalog: Catalog.initial(content), street: Street.initial(content) };
 }
+
+describe('wishKeyOf', () => {
+  it("is the manual order's own line, and the common one for every other order", () => {
+    const c = ctx((raw) => {
+      raw.manualOrders[0]!.wishKey = 'order.m1.wish';
+    });
+    expect(wishKeyOf(issueOrder(0, c)!, c.content)).toBe('order.m1.wish');
+    expect(wishKeyOf(issueOrder(5, c)!, c.content)).toBe('order.wish');
+    expect(wishKeyOf(issueOrder(0, ctx())!, ctx().content)).toBe('order.wish');
+  });
+});
+
+describe('the three manual orders of the slice (Ф8a)', () => {
+  const content = loadGameContent();
+  const c = { content, catalog: Catalog.initial(content), street: Street.initial(content) };
+
+  it('come first, in order, each with a client of its own and a style the client loves', () => {
+    const orders = [0, 1, 2].map((i) => issueOrder(i, c)!);
+    expect(orders.map((o) => o.id)).toEqual(['slice_1', 'slice_2', 'slice_3']);
+    expect(new Set(orders.map((o) => o.clientId)).size).toBe(3);
+    expect(new Set(orders.map((o) => o.wishStyleId)).size).toBe(3);
+    for (const o of orders) expect(clientOf(o, content).favoriteStyleId).toBe(o.wishStyleId);
+    expect(issueOrder(3, c)!.id).toBe('gen_3');
+  });
+
+  it('say their own line, in both languages, with the style in it', () => {
+    for (const i of [0, 1, 2]) {
+      const key = wishKeyOf(issueOrder(i, c)!, content);
+      expect(key).toBe(`order.slice_${i + 1}.wish`);
+      expect((en as Record<string, string>)[key]).toContain('{style}');
+      expect((ru as Record<string, string>)[key]).toContain('{style}');
+    }
+  });
+
+  it('the first one is open and free of a trial: the order the tutorial is played in', () => {
+    const first = issueOrder(0, c)!;
+    expect(c.catalog.isStyleUnlocked(first.wishStyleId)).toBe(true);
+    expect(first.trialStyleId).toBeNull();
+  });
+});
 
 describe('issueOrder: manual first, then the generator (T5)', () => {
   it('hands out the hand-written order at its index, bound to the open house', () => {

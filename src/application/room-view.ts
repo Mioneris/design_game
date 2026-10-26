@@ -11,6 +11,7 @@ import type {
   VariantId,
   ZoneId,
 } from '../domain/ids';
+import { wishKeyOf } from '../domain/order';
 import type { OrderSession } from '../domain/order-session';
 
 /**
@@ -65,6 +66,7 @@ export interface RoomView {
   readonly clientNameKey: string;
   readonly portrait: Appearance;
   readonly wishStyleId: StyleId;
+  readonly wishKey: string;
   /** Resting mood of the client from the current choices (neutral before the first). */
   readonly mood: Emotion;
   readonly isCleaned: boolean;
@@ -128,6 +130,7 @@ export function describeRoom(
     clientNameKey: client.nameKey,
     portrait: client.portrait,
     wishStyleId: session.order.wishStyleId,
+    wishKey: wishKeyOf(session.order, content),
     mood: session.moodOf(slot),
     isCleaned: room.isCleaned,
     cameraMode: cameraModeOf(room.isCleaned),

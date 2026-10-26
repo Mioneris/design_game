@@ -279,6 +279,41 @@ describe('GameSession: autosave through SaveStore', () => {
   });
 });
 
+describe('GameSession: tutorial', () => {
+  it('is on for a new player and ends with the first finished order', async () => {
+    const { game, store } = await start();
+    expect(game.tutorialActive).toBe(true);
+    game.startOrder();
+    expect(game.tutorialActive).toBe(true);
+    playOrder(game, 'b');
+    game.finishOrder();
+    expect(game.tutorialActive).toBe(false);
+    await game.flush();
+    expect(JSON.parse(store.raw!).tutorial).toEqual({ done: true });
+  });
+
+  it('stays passed after a restart, and a reset brings it back', async () => {
+    const { game, store, content } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.tutorialActive).toBe(false);
+    await again.reset();
+    expect(again.tutorialActive).toBe(true);
+  });
+
+  it('survives a restart in the middle of the first order', async () => {
+    const { game, store, content } = await start();
+    game.startOrder();
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.activeOrder).not.toBeNull();
+    expect(again.tutorialActive).toBe(true);
+  });
+});
+
 describe('GameSession on the real content', () => {
   it('loads the v1 save fixture, active order included', async () => {
     const raw = readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8');

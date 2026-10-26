@@ -41,7 +41,7 @@ export class PortraitView {
 
   /** Shows the client with `emotion`; `react` plays the pop (a reaction to a pick). */
   render(view: RoomView, emotion: Emotion, t: Translate, react: boolean): void {
-    const wish = t('order.wish', { style: t(keyOf(`style.${view.wishStyleId}`)) });
+    const wish = t(keyOf(view.wishKey), { style: t(keyOf(`style.${view.wishStyleId}`)) });
     this.text.setText(t('order.bubble', { name: t(keyOf(view.clientNameKey)), wish }));
     if (emotion !== this.shown || !this.inner) {
       this.inner?.destroy();

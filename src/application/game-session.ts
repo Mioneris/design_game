@@ -18,6 +18,7 @@ import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
+import type { TutorialSnapshot } from './tutorial';
 
 /** The order the player has just finished, while the result screen can still offer the rewarded ×2. */
 interface Settlement {
@@ -49,6 +50,7 @@ export class GameSession {
     private streetState: Street,
     private completed: number,
     private active: OrderSession | null,
+    private tutorial: TutorialSnapshot,
     /** Problems found while loading the save (discarded save, dropped order). */
     readonly startupNotices: readonly GameEvent[],
   ) {}
@@ -80,6 +82,7 @@ export class GameSession {
       Street.restore(content, data.street),
       data.ordersCompleted,
       active,
+      data.tutorial,
       notices,
     );
   }
@@ -97,6 +100,7 @@ export class GameSession {
       Street.initial(content),
       0,
       null,
+      { done: false },
       notices,
     );
   }
@@ -126,6 +130,11 @@ export class GameSession {
 
   get activeOrder(): OrderSession | null {
     return this.active;
+  }
+
+  /** The first order is still being played with the finger hint (it ends with that order). */
+  get tutorialActive(): boolean {
+    return !this.tutorial.done;
   }
 
   /** The screen model of a room of the order in progress (what the room scene draws). */
@@ -204,6 +213,7 @@ export class GameSession {
     const result = settleOrder(session, this.wallet, this.catalogState, this.streetState);
     this.completed++;
     this.active = null;
+    this.tutorial = { done: true };
     this.settlement = { orderId: result.orderId, payout: result.payout, doubled: false };
     this.commit(session, this.wallet, this.catalogState, this.streetState);
     return result;
@@ -244,6 +254,7 @@ export class GameSession {
     this.streetState = Street.initial(this.content);
     this.completed = 0;
     this.active = null;
+    this.tutorial = { done: false };
     this.settlement = null;
   }
 
@@ -260,6 +271,7 @@ export class GameSession {
       street: this.streetState.toSnapshot(),
       ordersCompleted: this.completed,
       activeOrder: this.active?.toSnapshot() ?? null,
+      tutorial: this.tutorial,
     };
   }
 

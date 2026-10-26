@@ -221,6 +221,9 @@ describe('FeelSettings', () => {
     resultStarMs: 350,
     resultCoinMs: 650,
     resultFadeMs: 250,
+    tutorialDelayMs: 600,
+    tutorialIdleMs: 2500,
+    tutorialTapMs: 1400,
     snapshotPreview: false,
   };
 

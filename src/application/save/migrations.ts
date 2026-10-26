@@ -24,6 +24,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof street !== 'object' || street === null || Array.isArray(street)) return data;
     return { ...data, street: { ...street, looks: {} } };
   },
+  // v3 -> v4: the tutorial passed flag; a player who has finished an order is past it.
+  3: (data) => {
+    const completed = data['ordersCompleted'];
+    return { ...data, tutorial: { done: typeof completed === 'number' && completed > 0 } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

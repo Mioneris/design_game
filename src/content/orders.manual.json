@@ -5,7 +5,8 @@
     "roomTypeIds": ["living"],
     "wishStyleId": "scandi",
     "basePayout": 100,
-    "seed": 1001
+    "seed": 1001,
+    "wishKey": "order.slice_1.wish"
   },
   {
     "id": "slice_2",
@@ -13,7 +14,8 @@
     "roomTypeIds": ["living"],
     "wishStyleId": "loft",
     "basePayout": 120,
-    "seed": 1002
+    "seed": 1002,
+    "wishKey": "order.slice_2.wish"
   },
   {
     "id": "slice_3",
@@ -21,6 +23,7 @@
     "roomTypeIds": ["living"],
     "wishStyleId": "boho",
     "basePayout": 150,
-    "seed": 1003
+    "seed": 1003,
+    "wishKey": "order.slice_3.wish"
   }
 ]

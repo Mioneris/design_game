@@ -20,3 +20,17 @@
 26.10.2026: резкие интерфейсные звуки (`pluck_001`, `maximize_003`, `drop_002`, `scratch_001`, Digital Audio
 `powerUp7`) заменены на шорохи и мягкие касания по замерам (центроид спектра, время атаки). Мазок —
 `cloth1–3` из RPG Audio (ткань, центроид 1,8–2,3 кГц, нарастание 115–170 мс). Freesound не понадобился.
+
+## Шрифт (Ф8a)
+
+Rubik, © The Rubik Project Authors (https://github.com/googlefonts/rubik), лицензия SIL Open Font License 1.1.
+Текст лицензии лежит рядом с файлами: `src/assets/fonts/OFL.txt`. Шрифт свободен для коммерческого использования
+и встраивания в игру; название «Rubik» оставлено как есть, файлы не менялись.
+
+| Что | Источник | Файлы в игре |
+| --- | --- | --- |
+| Rubik, переменный (вес 300–900), подмножества `latin` и `cyrillic` | npm-пакет [@fontsource-variable/rubik](https://fontsource.org/fonts/rubik) 5.3.0 (скачан 26.10.2026 командой `npm pack`; в зависимости проекта не входит) | `src/assets/fonts/rubik-latin-wght-normal.woff2` (35 КБ), `rubik-cyrillic-wght-normal.woff2` (15 КБ) |
+
+Подключение: `src/assets/fonts/fonts.css` (`@font-face` с `unicode-range`), загрузка до старта Phaser —
+`src/presentation/font.ts`. Шрифт попадает в `dist/assets/` при сборке; обращений к CDN и Google Fonts нет
+(`npm run check-urls`). В игре используются начертания 400 и 700 (один файл покрывает оба).

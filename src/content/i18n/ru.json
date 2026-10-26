@@ -28,6 +28,9 @@
   "client.elena.name": "Елена",
   "client.farid.name": "Фарид",
   "order.wish": "Хочу интерьер в стиле «{style}»!",
+  "order.slice_1.wish": "Хочу светло и просторно. Сделай в стиле «{style}»!",
+  "order.slice_2.wish": "Люблю кирпич и металл. Давай в стиле «{style}»!",
+  "order.slice_3.wish": "Хочу уютно, мягко и чуточку дико: «{style}», пожалуйста!",
   "guest.name.1": "Алекс",
   "guest.name.2": "Майя",
   "guest.name.3": "Сергей",
@@ -53,5 +56,9 @@
   "hub.trial": "Пробник",
   "hub.streetDone": "Улица пройдена!",
   "hub.houseProgress": "{n}/{total}",
-  "result.double": "×2 · +{coins}"
+  "result.double": "×2 · +{coins}",
+  "tutorial.drag": "Вытащи мусор за пределы комнаты",
+  "tutorial.erase": "Потри пятно пальцем",
+  "tutorial.pick": "Выбери вариант для этой зоны",
+  "tutorial.done": "Всё готово? Жми «Готово»!"
 }

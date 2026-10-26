@@ -91,6 +91,7 @@ export interface RawContent {
     clientId: string;
     roomTypeIds: readonly string[];
     wishStyleId: string;
+    wishKey?: string | undefined;
     basePayout: number;
     seed: number;
   }[];
@@ -167,6 +168,7 @@ export function buildContent(raw: RawContent): GameContent {
       clientId: clientId(o.clientId),
       roomTypeIds: o.roomTypeIds.map(roomTypeId),
       wishStyleId: styleId(o.wishStyleId),
+      ...(o.wishKey === undefined ? {} : { wishKey: o.wishKey }),
       basePayout: o.basePayout,
       seed: o.seed,
     })),

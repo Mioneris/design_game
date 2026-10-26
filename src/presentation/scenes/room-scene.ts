@@ -16,7 +16,7 @@ import { DirtController } from '../dirt-controller';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
-import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM, SCREEN } from '../layout';
+import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { ResultView } from '../result-view';
@@ -27,6 +27,8 @@ import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { Sfx } from '../sfx';
 import { TrayView } from '../tray-view';
+import { TutorialHint } from '../tutorial-hint';
+import { tutorialStep } from '../../application/tutorial';
 import { UiKit } from '../ui-kit';
 import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
@@ -74,6 +76,8 @@ export class RoomScene extends Phaser.Scene {
   private sfx!: Sfx;
   private stage!: Phaser.GameObjects.Container;
   private result: ResultView | null = null;
+  /** The finger of the first order; null once the tutorial has been passed. */
+  private hint: TutorialHint | null = null;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Room);
@@ -92,6 +96,7 @@ export class RoomScene extends Phaser.Scene {
     this.adBusy = false;
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
+    this.hint = null;
 
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
@@ -103,7 +108,7 @@ export class RoomScene extends Phaser.Scene {
     if (!order || !first) {
       this.add
         .text(BASE_WIDTH / 2, BASE_HEIGHT / 2, this.context.translate()('room.noOrder'), {
-          fontFamily: 'sans-serif',
+          fontFamily: FONT_FAMILY,
           fontSize: '16px',
           color: '#ffffff',
           resolution: RENDER_ZOOM,
@@ -175,6 +180,8 @@ export class RoomScene extends Phaser.Scene {
       onZoomIn: () => this.roomCamera.zoomIn(this.zoneCenter(this.activeZone)),
       onZoomOut: () => this.roomCamera.zoomOut(),
     });
+    if (session.tutorialActive)
+      this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
     const unsubscribeCamera = this.roomCamera.onChange((state) => this.zoom.update(state));
     this.zoom.update(this.roomCamera.state);
 
@@ -199,6 +206,7 @@ export class RoomScene extends Phaser.Scene {
       this.zoom.destroy();
       this.animator.destroy();
       this.strip.destroy();
+      this.hint?.destroy();
     });
 
     void this.begin(view);
@@ -303,6 +311,14 @@ export class RoomScene extends Phaser.Scene {
     this.strip.render(view, this.activeZone, t);
     this.tray.render(view, zone, t);
     this.hud.update(view, t);
+    this.hint?.set(
+      tutorialStep(view),
+      {
+        view,
+        pickIndex: zone?.options.findIndex((o) => o.kind === 'open' || o.kind === 'trial') ?? -1,
+      },
+      t,
+    );
   }
 
   /** Draws the client's face and, while a reaction is held, sets the moment to redraw it as the mood. */
@@ -411,6 +427,7 @@ export class RoomScene extends Phaser.Scene {
         const balanceBefore = session.balance;
         const result = session.finishOrder();
         this.finished = true;
+        this.hint?.set(null, { view, pickIndex: -1 }, this.context.translate());
         this.advance?.remove();
         this.roomCamera.setMode('fixed');
         void this.showResult(result, view, balanceBefore, houseId);

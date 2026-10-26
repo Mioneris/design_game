@@ -18,22 +18,25 @@ import type { OrderSessionSnapshot } from '../../domain/order-session';
 import type { RoomStateSnapshot } from '../../domain/room-state';
 import type { StreetSnapshot } from '../../domain/street';
 import type { WalletSnapshot } from '../../domain/wallet';
+import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 3;
+export const CURRENT_SAVE_VERSION = 4;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
  * carries `guestSeed` (generated clients, Ф5.0c). v3: the street remembers the look of each
- * finished room, the curtains its window shows in the hub (Ф7).
+ * finished room, the curtains its window shows in the hub (Ф7). v4: the tutorial remembers it was
+ * passed (Ф8a).
  */
 export interface SaveData {
-  readonly version: 3;
+  readonly version: 4;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
   /** Orders finished so far; also the index of the next order handed out. */
   readonly ordersCompleted: number;
   readonly activeOrder: OrderSessionSnapshot | null;
+  readonly tutorial: TutorialSnapshot;
 }
 
 export class SaveFormatError extends Error {
@@ -151,6 +154,13 @@ function parseStreet(street: Json): StreetSnapshot {
   };
 }
 
+function parseTutorial(tutorial: Json): TutorialSnapshot {
+  if (typeof tutorial['done'] !== 'boolean') {
+    throw new SaveFormatError('save.tutorial.done: expected boolean');
+  }
+  return { done: tutorial['done'] };
+}
+
 /** Validates data that already went through migrations; the cast is earned by the checks. */
 export function parseSave(value: unknown): SaveData {
   const data = record(value, 'save');
@@ -185,5 +195,6 @@ export function parseSave(value: unknown): SaveData {
     street: parseStreet(record(data['street'], 'save.street')),
     ordersCompleted: count(data['ordersCompleted'], 'save.ordersCompleted'),
     activeOrder,
+    tutorial: parseTutorial(record(data['tutorial'], 'save.tutorial')),
   };
 }

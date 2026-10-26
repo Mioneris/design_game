@@ -116,6 +116,7 @@ const schemas = {
       clientId: ID,
       roomTypeIds: z.array(ID).min(1).max(2),
       wishStyleId: ID,
+      wishKey: z.string().min(1).optional(),
       basePayout: z.number().int().min(1),
       seed: UINT32,
     }),
@@ -239,6 +240,9 @@ const schemas = {
     resultStarMs: z.number().min(100).max(1000),
     resultCoinMs: z.number().min(200).max(1500),
     resultFadeMs: z.number().min(0).max(800),
+    tutorialDelayMs: z.number().min(0).max(5000),
+    tutorialIdleMs: z.number().min(500).max(8000),
+    tutorialTapMs: z.number().min(600).max(3000),
     snapshotPreview: z.boolean(),
   }),
   i18n: z.record(z.string(), z.string()),
@@ -596,6 +600,7 @@ function crossChecks(c, artDir) {
     ...c.rooms.flatMap((r) => r.zones.map((z) => `zone.${z.id}`)),
     ...c.clients.map((x) => x.nameKey),
     ...c.appearance.nameKeys,
+    ...c.manualOrders.flatMap((o) => (o.wishKey ? [o.wishKey] : [])),
   ];
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   return errors;

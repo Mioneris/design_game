@@ -85,6 +85,9 @@ export function loadFeelDefaults(): FeelValues {
     resultStarMs: feel.resultStarMs,
     resultCoinMs: feel.resultCoinMs,
     resultFadeMs: feel.resultFadeMs,
+    tutorialDelayMs: feel.tutorialDelayMs,
+    tutorialIdleMs: feel.tutorialIdleMs,
+    tutorialTapMs: feel.tutorialTapMs,
     snapshotPreview: feel.snapshotPreview,
   };
 }

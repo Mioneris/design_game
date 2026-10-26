@@ -26,6 +26,10 @@ const fixtureV1 = (): Record<string, unknown> =>
 const fixtureV2 = (): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL('./fixtures/save-v2.json', import.meta.url), 'utf8'));
 
+/** The same save as v3 wrote it (frozen too): no tutorial flag yet. */
+const fixtureV3 = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('./fixtures/save-v3.json', import.meta.url), 'utf8'));
+
 /** The same save in the current format. */
 const fixture = (): Record<string, unknown> => migrate(fixtureV1(), CURRENT_SAVE_VERSION);
 
@@ -78,7 +82,31 @@ describe('migration chain (T3)', () => {
 
     it('v1 reaches v3 through both steps', () => {
       expect(migrate(fixtureV1(), 3)).toEqual(migrate(fixtureV2(), 3));
-      expect(parseSave(migrate(fixtureV2(), 3)).street.looks).toEqual({});
+      expect(parseSave(migrate(fixtureV2(), CURRENT_SAVE_VERSION)).street.looks).toEqual({});
+    });
+  });
+
+  describe('v3 -> v4 (the tutorial flag)', () => {
+    it('counts a player with finished orders as past the tutorial and changes nothing else', () => {
+      const v3 = fixtureV3();
+      const v4 = migrate(v3, 4) as Json;
+      expect(v4['version']).toBe(4);
+      expect(v4['tutorial']).toEqual({ done: true });
+      expect({ ...v4, tutorial: undefined, version: 3 }).toEqual({ ...v3, tutorial: undefined });
+    });
+
+    it('keeps the tutorial on for a player who has not finished an order', () => {
+      expect((migrate({ ...fixtureV3(), ordersCompleted: 0 }, 4) as Json)['tutorial']).toEqual({
+        done: false,
+      });
+    });
+
+    it('does not mutate the v3 data; v1 and v2 reach v4 through every step', () => {
+      const v3 = fixtureV3();
+      migrate(v3, 4);
+      expect(v3).toEqual(fixtureV3());
+      expect(migrate(fixtureV1(), 4)).toEqual(migrate(v3, 4));
+      expect(migrate(fixtureV2(), 4)).toEqual(migrate(v3, 4));
     });
   });
 
@@ -128,6 +156,13 @@ describe('parseSave', () => {
     expect(JSON.parse(JSON.stringify(parsed))).toEqual(fixture());
   });
 
+  it('keeps the tutorial flag', () => {
+    expect(parseSave(fixture()).tutorial).toEqual({ done: true });
+    const data = fixture() as Json;
+    data['tutorial'].done = false;
+    expect(parseSave(data).tutorial).toEqual({ done: false });
+  });
+
   it('keeps the looks of the finished rooms', () => {
     const data = fixture() as Json;
     data['street'].looks = { 'house_01/living': 'boho' };
@@ -174,6 +209,8 @@ describe('parseSave', () => {
     ['look that is not a text', (d) => (d['street'].looks = { 'house_01/living': 3 })],
     ['order without guestSeed', (d) => delete d['activeOrder'].order.guestSeed],
     ['negative guestSeed', (d) => (d['activeOrder'].order.guestSeed = -1)],
+    ['missing tutorial', (d) => delete d['tutorial']],
+    ['tutorial flag that is not a boolean', (d) => (d['tutorial'].done = 1)],
     ['order counter negative', (d) => (d['ordersCompleted'] = -3)],
   ];
   it.each(broken)('rejects %s', (_name, mutate) => {
