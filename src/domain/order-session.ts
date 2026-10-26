@@ -4,7 +4,15 @@ import type { Client, GameContent, Variant } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
 import { clientOf } from './guest';
-import type { Coins, Emotion, SlotId, Stars, VariantId } from './ids';
+import {
+  zoneId,
+  type Coins,
+  type Emotion,
+  type PaletteId,
+  type SlotId,
+  type Stars,
+  type VariantId,
+} from './ids';
 import type { Order } from './order';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
@@ -18,6 +26,12 @@ import {
   starsFor,
   type StyleFit,
 } from './rules';
+
+/**
+ * The zone whose choice is seen from outside: a finished room shows these curtains in its window
+ * of the hub (TZ, «Мир и уровни»). Curtains are a shared zone, every room type has them.
+ */
+export const WINDOW_ZONE = zoneId('curtains');
 
 export interface OrderResult {
   readonly orderId: Order['id'];
@@ -221,6 +235,16 @@ export class OrderSession extends EventSource {
     };
     this.record({ type: 'OrderFinished', ...result });
     return result;
+  }
+
+  /** What each room of the order shows from outside: the palette of its chosen curtains. */
+  windowLooks(): Record<string, PaletteId> {
+    const looks: Record<string, PaletteId> = {};
+    for (const room of this.rooms) {
+      const chosen = room.selection(WINDOW_ZONE);
+      if (chosen) looks[room.slotId] = this.variant(chosen).palette;
+    }
+    return looks;
   }
 
   toSnapshot(): OrderSessionSnapshot {

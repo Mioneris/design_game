@@ -163,6 +163,15 @@ export interface Economy {
     /** At or above this (and below `happyFrom`) the client doubts; below it, unhappy. */
     readonly doubtfulFrom: number;
   };
+  /** Rewarded ad on the result screen (TZ, «Реклама»). */
+  readonly rewarded: {
+    /** The payout of the order is paid this many times in all: 2 doubles it (one extra payout). */
+    readonly payoutMultiplier: number;
+  };
+  readonly ads: {
+    /** An interstitial follows every N-th finished order; 0 turns it off. */
+    readonly interstitialEveryOrders: number;
+  };
   readonly cleaning: {
     /** Share of a stain that has to be wiped for the task to count as done. */
     readonly stainDoneThreshold: number;

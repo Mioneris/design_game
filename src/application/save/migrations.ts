@@ -18,6 +18,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof order !== 'object' || order === null || Array.isArray(order)) return data;
     return { ...data, activeOrder: { ...active, order: { ...order, guestSeed: null } } };
   },
+  // v2 -> v3: the street gained `looks`; rooms finished so far show the plain finished window.
+  2: (data) => {
+    const street = data['street'];
+    if (typeof street !== 'object' || street === null || Array.isArray(street)) return data;
+    return { ...data, street: { ...street, looks: {} } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

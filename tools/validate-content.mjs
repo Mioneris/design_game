@@ -175,6 +175,8 @@ const schemas = {
       happyFrom: z.number().gt(0).max(1),
       doubtfulFrom: z.number().gt(0).max(1),
     }),
+    rewarded: z.strictObject({ todo: TODO, payoutMultiplier: z.number().min(1) }),
+    ads: z.strictObject({ todo: TODO, interstitialEveryOrders: z.number().int().min(0) }),
     cleaning: z.strictObject({ todo: TODO, stainDoneThreshold: z.number().gt(0).max(1) }),
     generator: z.strictObject({
       todo: TODO,

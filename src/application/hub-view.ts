@@ -1,0 +1,104 @@
+import type { Appearance } from '../domain/appearance';
+import type { GameContent, House } from '../domain/content';
+import { clientOf } from '../domain/guest';
+import type { Coins, HouseId, OrderId, StyleId } from '../domain/ids';
+import type { Order } from '../domain/order';
+import type { Street } from '../domain/street';
+
+export type HubWindowState = 'closed' | 'open' | 'done';
+
+/** One window of the house as the hub draws it, one per room slot, in slot order. */
+export interface HubWindowView {
+  readonly state: HubWindowState;
+  /** Palette of the curtains of a finished room, when one was recorded; null otherwise. */
+  readonly look: string | null;
+}
+
+/** The order card at the bottom of the hub (TZ, «UI/UX → Хаб»). */
+export interface HubCard {
+  readonly orderId: OrderId;
+  readonly clientNameKey: string;
+  readonly portrait: Appearance;
+  readonly wishStyleId: StyleId;
+  /** The wished style is closed and this order may use it once for free. */
+  readonly trial: boolean;
+  readonly roomTypeIds: readonly string[];
+  readonly reward: Coins;
+  /** The order is already in progress: the button says "Continue", not "Start". */
+  readonly resume: boolean;
+}
+
+/** Everything the hub screen draws, read from the domain; the scene keeps no game state of its own. */
+export interface HubView {
+  readonly coins: Coins;
+  readonly houseId: HouseId;
+  /** 1-based place of the shown house on the street and the length of the street. */
+  readonly houseNumber: number;
+  readonly houseCount: number;
+  readonly facadePalette: string;
+  readonly windows: readonly HubWindowView[];
+  /** Window that carries the badge of the order: the first room of it still to do. */
+  readonly markSlot: number | null;
+  /** A room of the shown house is done: flowers at the porch. */
+  readonly flowers: boolean;
+  /** Null when the street is finished and no order is left. */
+  readonly card: HubCard | null;
+  readonly streetDone: boolean;
+}
+
+export interface HubState {
+  readonly balance: Coins;
+  readonly street: Street;
+  /** The order the hub offers: the one in progress, otherwise the next one; null at the end of the street. */
+  readonly order: Order | null;
+  readonly resume: boolean;
+  readonly content: GameContent;
+}
+
+/**
+ * The hub for one house: the current one by default, or `focus` (the house the player has just
+ * finished, which the street has already left behind). At the end of the street the last house
+ * stays on show.
+ */
+export function describeHub(state: HubState, focus?: HouseId): HubView {
+  const { street, content, order } = state;
+  const houses = content.houses;
+  const house: House | undefined =
+    houses.find((h) => h.id === focus) ?? street.currentHouse() ?? houses[houses.length - 1];
+  if (!house) throw new Error('describeHub: the content has no houses');
+
+  const windows = house.slots.map((slot): HubWindowView => {
+    if (street.isSlotDone(slot.id)) return { state: 'done', look: street.lookOf(slot.id) };
+    const ordered = order?.rooms.some((r) => r.id === slot.id) ?? false;
+    return { state: ordered ? 'open' : 'closed', look: null };
+  });
+  const mark = windows.findIndex((w) => w.state === 'open');
+
+  let card: HubCard | null = null;
+  if (order) {
+    const client = clientOf(order, content);
+    card = {
+      orderId: order.id,
+      clientNameKey: client.nameKey,
+      portrait: client.portrait,
+      wishStyleId: order.wishStyleId,
+      trial: order.trialStyleId !== null,
+      roomTypeIds: order.rooms.map((r) => r.roomTypeId),
+      reward: order.basePayout,
+      resume: state.resume,
+    };
+  }
+
+  return {
+    coins: state.balance,
+    houseId: house.id,
+    houseNumber: houses.indexOf(house) + 1,
+    houseCount: houses.length,
+    facadePalette: house.facadePalette,
+    windows,
+    markSlot: mark < 0 ? null : mark,
+    flowers: windows.some((w) => w.state === 'done'),
+    card,
+    streetDone: street.currentHouse() === null,
+  };
+}

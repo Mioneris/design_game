@@ -3,6 +3,7 @@ import type {
   Emotion,
   HouseId,
   OrderId,
+  PaletteId,
   SlotId,
   Stars,
   StyleId,
@@ -54,7 +55,13 @@ export type DomainEvent =
   | { readonly type: 'StylePurchaseOffered'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'StylePurchased'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'VariantPurchased'; readonly variantId: VariantId; readonly price: Coins }
-  | { readonly type: 'RoomSlotCompleted'; readonly houseId: HouseId; readonly slotId: SlotId }
+  | {
+      readonly type: 'RoomSlotCompleted';
+      readonly houseId: HouseId;
+      readonly slotId: SlotId;
+      /** Palette of the curtains the room was finished with, if it has any. */
+      readonly look: PaletteId | null;
+    }
   | { readonly type: 'HouseCompleted'; readonly houseId: HouseId }
   | { readonly type: 'HouseOpened'; readonly houseId: HouseId }
   | { readonly type: 'StreetCompleted' };

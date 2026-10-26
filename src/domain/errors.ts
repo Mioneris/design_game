@@ -9,7 +9,8 @@ export type DomainErrorCode =
   | 'VARIANT_MISPLACED'
   | 'ORDER_NOT_READY'
   | 'ORDER_FINISHED'
-  | 'HOUSE_NOT_OPEN';
+  | 'HOUSE_NOT_OPEN'
+  | 'REWARD_UNAVAILABLE';
 
 export class DomainError extends Error {
   constructor(

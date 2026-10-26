@@ -171,6 +171,8 @@ export function rawTestContent(): RawContent {
       stars: { thresholds: [0.3, 0.6, 0.9], multipliers: [0.5, 1, 1.5, 2] },
       scoring: { primary: 1, secondary: 0.5, other: 0 },
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
+      rewarded: { payoutMultiplier: 2 },
+      ads: { interstitialEveryOrders: 2 },
       cleaning: { stainDoneThreshold: 0.85 },
       generator: { baseSeed: 42, closedStyleChance: 0.5, namedClientChance: 0.5 },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },

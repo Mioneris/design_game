@@ -3,11 +3,13 @@ import type { CleaningTaskSnapshot } from '../../domain/cleaning';
 import {
   clientId,
   orderId,
+  paletteId,
   roomTypeId,
   slotId,
   styleId,
   variantId,
   zoneId,
+  type PaletteId,
   type VariantId,
   type ZoneId,
 } from '../../domain/ids';
@@ -17,14 +19,15 @@ import type { RoomStateSnapshot } from '../../domain/room-state';
 import type { StreetSnapshot } from '../../domain/street';
 import type { WalletSnapshot } from '../../domain/wallet';
 
-export const CURRENT_SAVE_VERSION = 2;
+export const CURRENT_SAVE_VERSION = 3;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
- * carries `guestSeed` (generated clients, Ф5.0c).
+ * carries `guestSeed` (generated clients, Ф5.0c). v3: the street remembers the look of each
+ * finished room, the curtains its window shows in the hub (Ф7).
  */
 export interface SaveData {
-  readonly version: 2;
+  readonly version: 3;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -137,6 +140,17 @@ function parseOrder(value: unknown, path: string): Order {
   };
 }
 
+function parseStreet(street: Json): StreetSnapshot {
+  const looks: Record<string, PaletteId> = {};
+  for (const [slot, look] of Object.entries(record(street['looks'], 'save.street.looks'))) {
+    looks[slot] = paletteId(text(look, `save.street.looks.${slot}`));
+  }
+  return {
+    completedSlots: texts(street['completedSlots'], 'save.street.completedSlots', slotId),
+    looks,
+  };
+}
+
 /** Validates data that already went through migrations; the cast is earned by the checks. */
 export function parseSave(value: unknown): SaveData {
   const data = record(value, 'save');
@@ -168,13 +182,7 @@ export function parseSave(value: unknown): SaveData {
       ),
       usedTrials: texts(catalog['usedTrials'], 'save.catalog.usedTrials', styleId),
     },
-    street: {
-      completedSlots: texts(
-        record(data['street'], 'save.street')['completedSlots'],
-        'save.street.completedSlots',
-        slotId,
-      ),
-    },
+    street: parseStreet(record(data['street'], 'save.street')),
     ordersCompleted: count(data['ordersCompleted'], 'save.ordersCompleted'),
     activeOrder,
   };

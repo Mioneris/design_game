@@ -1,3 +1,4 @@
+import type { HubWindowState, HubWindowView } from '../application/hub-view';
 import type { HubLayout } from '../application/hub-layout';
 import { paletteInRoom, type ArtAsset, type ArtManifest } from './art-manifest';
 import { ArtPlanError, spriteOf, type SpritePlan } from './item-plan';
@@ -8,13 +9,7 @@ export const HUB_ROOM = 'hub';
 /** Width of the repeating background tiles (sky, hills), base px. */
 export const BACKGROUND_TILE_WIDTH = 360;
 
-export type HubWindowState = 'closed' | 'open' | 'done';
-
-export interface HubWindowView {
-  readonly state: HubWindowState;
-  /** Palette of the curtains of a finished room (`scandi`…`premium`); null for the other states. */
-  readonly look: string | null;
-}
+export type { HubWindowState, HubWindowView };
 
 /** What the hub shows of the game: the palette of the house and the state of its windows. */
 export interface HubDisplay {

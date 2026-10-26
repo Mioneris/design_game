@@ -38,6 +38,14 @@ export function payoutFor(
   return Math.max(1, Math.floor(basePayout * multipliers[stars]));
 }
 
+/**
+ * What the rewarded ad adds on top of the payout already paid: with a multiplier of 2 the extra
+ * payout equals the payout. Rounded down; zero means nothing to pay.
+ */
+export function rewardBonus(payout: Coins, multiplier: number): Coins {
+  return Math.max(0, Math.floor(payout * (multiplier - 1)));
+}
+
 /** Client reaction to a single choice (TZ hypothesis: the face is the main feedback). */
 export function emotionFor(fit: StyleFit): Emotion {
   if (fit === 'primary') return 'happy';

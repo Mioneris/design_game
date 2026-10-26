@@ -22,6 +22,10 @@ const Json1 = (v: Record<string, unknown>): Json => v;
 const fixtureV1 = (): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
 
+/** The same save as v2 wrote it (frozen too): the street has no looks yet. */
+const fixtureV2 = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('./fixtures/save-v2.json', import.meta.url), 'utf8'));
+
 /** The same save in the current format. */
 const fixture = (): Record<string, unknown> => migrate(fixtureV1(), CURRENT_SAVE_VERSION);
 
@@ -51,8 +55,30 @@ describe('migration chain (T3)', () => {
       });
     });
 
-    it('yields a save the current parser accepts', () => {
-      expect(parseSave(migrate(fixtureV1(), 2)).activeOrder?.order.guestSeed).toBeNull();
+    it('yields a save the current parser accepts once it is lifted to the current version', () => {
+      expect(parseSave(fixture()).activeOrder?.order.guestSeed).toBeNull();
+    });
+  });
+
+  describe('v2 -> v3 (the street gained looks)', () => {
+    it('adds an empty `looks` next to the finished slots and changes nothing else', () => {
+      const v2 = fixtureV2();
+      const v3 = migrate(v2, 3) as Json;
+      expect(v3['version']).toBe(3);
+      expect(v3['street']).toEqual({ ...Json1(v2).street, looks: {} });
+      expect({ ...v3, version: 2, street: Json1(v2).street }).toEqual(v2);
+    });
+
+    it('does not mutate the v2 data and passes a save without a street on to the parser', () => {
+      const v2 = fixtureV2();
+      migrate(v2, 3);
+      expect(v2).toEqual(fixtureV2());
+      expect(migrate({ version: 2 }, 3)).toEqual({ version: 3 });
+    });
+
+    it('v1 reaches v3 through both steps', () => {
+      expect(migrate(fixtureV1(), 3)).toEqual(migrate(fixtureV2(), 3));
+      expect(parseSave(migrate(fixtureV2(), 3)).street.looks).toEqual({});
     });
   });
 
@@ -102,6 +128,15 @@ describe('parseSave', () => {
     expect(JSON.parse(JSON.stringify(parsed))).toEqual(fixture());
   });
 
+  it('keeps the looks of the finished rooms', () => {
+    const data = fixture() as Json;
+    data['street'].looks = { 'house_01/living': 'boho' };
+    expect(parseSave(data).street).toEqual({
+      completedSlots: ['house_01/living', 'house_02/living'],
+      looks: { 'house_01/living': 'boho' },
+    });
+  });
+
   it('keeps the seed of a generated client', () => {
     const data = fixture() as Json;
     data['activeOrder'].order.clientId = 'guest_7';
@@ -135,6 +170,8 @@ describe('parseSave', () => {
     ['progress above 1', (d) => (d['activeOrder'].rooms[0].tasks[0].progress = 2)],
     ['selection not a pair', (d) => (d['activeOrder'].rooms[0].selections = [['z1']])],
     ['missing street', (d) => delete d['street']],
+    ['street without looks', (d) => delete d['street'].looks],
+    ['look that is not a text', (d) => (d['street'].looks = { 'house_01/living': 3 })],
     ['order without guestSeed', (d) => delete d['activeOrder'].order.guestSeed],
     ['negative guestSeed', (d) => (d['activeOrder'].order.guestSeed = -1)],
     ['order counter negative', (d) => (d['ordersCompleted'] = -3)],
@@ -165,7 +202,8 @@ describe('SaveService over the SaveStore port', () => {
     ['not an object', '[1]'],
     ['newer version', JSON.stringify({ ...fixture(), version: 99 })],
     ['wrong shape', JSON.stringify({ version: 1 })],
-    ['wrong shape, current version', JSON.stringify({ version: 2 })],
+    ['wrong shape, previous version', JSON.stringify({ version: 2 })],
+    ['wrong shape, current version', JSON.stringify({ version: 3 })],
   ])('discards %s instead of throwing', async (_name, raw) => {
     const outcome = await new SaveService(new MemorySaveStore(raw)).load();
     expect(outcome.kind).toBe('discarded');

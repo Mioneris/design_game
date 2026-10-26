@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { describeHub, type HubState } from '../src/application/hub-view';
+import { houseId, orderId, paletteId, roomTypeId } from '../src/domain/ids';
+import type { Order } from '../src/domain/order';
+import { Street } from '../src/domain/street';
+import { C, S, SL, testContent } from './helpers/content';
+
+const content = testContent();
+
+const order = (over: Partial<Order> = {}): Order => ({
+  id: orderId('o1'),
+  clientId: C('bob'),
+  guestSeed: null,
+  rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
+  wishStyleId: S('b'),
+  basePayout: 120,
+  trialStyleId: S('b'),
+  seed: 1,
+  ...over,
+});
+
+const state = (over: Partial<HubState> = {}): HubState => ({
+  balance: 75,
+  street: Street.initial(content),
+  order: order(),
+  resume: false,
+  content,
+  ...over,
+});
+
+describe('describeHub', () => {
+  it('shows the current house with the room of the order as the open window', () => {
+    const view = describeHub(state());
+    expect(view).toMatchObject({
+      coins: 75,
+      houseId: 'h1',
+      houseNumber: 1,
+      houseCount: 2,
+      facadePalette: 'brick',
+      markSlot: 0,
+      flowers: false,
+      streetDone: false,
+    });
+    expect(view.windows).toEqual([
+      { state: 'open', look: null },
+      { state: 'closed', look: null },
+    ]);
+  });
+
+  it('puts the order on the card: client, wish, trial, rooms, reward, start or continue', () => {
+    const card = describeHub(state()).card!;
+    expect(card).toMatchObject({
+      orderId: 'o1',
+      clientNameKey: 'client.bob.name',
+      wishStyleId: 'b',
+      trial: true,
+      roomTypeIds: ['r1'],
+      reward: 120,
+      resume: false,
+    });
+    expect(card.portrait.skin).toBe('s2');
+    expect(
+      describeHub(state({ resume: true, order: order({ trialStyleId: null }) })).card,
+    ).toMatchObject({
+      resume: true,
+      trial: false,
+    });
+  });
+
+  it('a finished room shows its curtains; the badge moves to the next room of the order', () => {
+    const street = Street.initial(content);
+    street.completeSlots([SL('h1/r1')], { 'h1/r1': paletteId('loft') });
+    const next = order({ rooms: [{ id: SL('h1/r2'), roomTypeId: roomTypeId('r2') }] });
+    const view = describeHub(state({ street, order: next }));
+    expect(view.windows).toEqual([
+      { state: 'done', look: 'loft' },
+      { state: 'open', look: null },
+    ]);
+    expect(view.markSlot).toBe(1);
+    expect(view.flowers).toBe(true);
+  });
+
+  it('a room finished without a recorded look is done with no look', () => {
+    const street = Street.initial(content);
+    street.completeSlots([SL('h1/r1')]);
+    expect(describeHub(state({ street })).windows[0]).toEqual({ state: 'done', look: null });
+  });
+
+  it('a two-room order opens both windows and marks the first', () => {
+    const both = order({
+      rooms: [
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+      ],
+    });
+    const view = describeHub(state({ order: both }));
+    expect(view.windows.map((w) => w.state)).toEqual(['open', 'open']);
+    expect(view.markSlot).toBe(0);
+    expect(view.card?.roomTypeIds).toEqual(['r1', 'r2']);
+  });
+
+  it('can show the house the street has left behind, with all of its rooms done', () => {
+    const street = Street.initial(content);
+    street.completeSlots([SL('h1/r1'), SL('h1/r2')], { 'h1/r1': paletteId('boho') });
+    const next = order({ rooms: [{ id: SL('h2/r1'), roomTypeId: roomTypeId('r1') }] });
+    const now = describeHub(state({ street, order: next }));
+    expect(now).toMatchObject({
+      houseId: 'h2',
+      houseNumber: 2,
+      facadePalette: 'sand',
+      markSlot: 0,
+    });
+    const back = describeHub(state({ street, order: next }), houseId('h1'));
+    expect(back).toMatchObject({ houseId: 'h1', houseNumber: 1, markSlot: null, flowers: true });
+    expect(back.windows).toEqual([
+      { state: 'done', look: 'boho' },
+      { state: 'done', look: null },
+    ]);
+  });
+
+  it('at the end of the street the last house stays and there is no card', () => {
+    const street = Street.initial(content);
+    street.completeSlots([SL('h1/r1'), SL('h1/r2')]);
+    street.completeSlots([SL('h2/r1')]);
+    const view = describeHub(state({ street, order: null }));
+    expect(view).toMatchObject({ houseId: 'h2', streetDone: true, card: null, markSlot: null });
+    expect(view.windows).toEqual([{ state: 'done', look: null }]);
+  });
+});

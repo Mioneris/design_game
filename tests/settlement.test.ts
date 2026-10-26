@@ -7,7 +7,8 @@ import { OrderSession } from '../src/domain/order-session';
 import { settleOrder } from '../src/domain/settlement';
 import { Street } from '../src/domain/street';
 import { Wallet } from '../src/domain/wallet';
-import { C, S, SL, testContent, V } from './helpers/content';
+import { buildContent } from '../src/application/content';
+import { C, rawTestContent, S, SL, testContent, V } from './helpers/content';
 
 const content = testContent();
 
@@ -34,6 +35,54 @@ function play(patch: Partial<Order>, style: string) {
   const result = settleOrder(session, wallet, catalog, street);
   return { result, wallet, catalog, street, events: drainEvents(session, wallet, catalog, street) };
 }
+
+describe('settleOrder: what a room shows from outside', () => {
+  // The test rooms have no curtains zone: make z2 the one the hub shows.
+  const withCurtains = buildContent(
+    JSON.parse(JSON.stringify(rawTestContent()).replaceAll('z2', 'curtains')),
+  );
+
+  function finishWith(style: string | null) {
+    const order: Order = {
+      id: orderId('o1'),
+      clientId: C('bob'),
+      guestSeed: null,
+      rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
+      wishStyleId: S('b'),
+      basePayout: 100,
+      trialStyleId: S('b'),
+      seed: 5,
+    };
+    const catalog = Catalog.initial(withCurtains);
+    const street = Street.initial(withCurtains);
+    const session = OrderSession.start(order, withCurtains);
+    for (const task of session.rooms[0]!.tasks) session.reportCleaning(SL('h1/r1'), task.id, 1);
+    session.selectVariant(SL('h1/r1'), V('r1/z1_b'), catalog);
+    session.selectVariant(SL('h1/r1'), V('r1/z3_b'), catalog);
+    if (style) session.selectVariant(SL('h1/r1'), V(`r1/curtains_${style}`), catalog);
+    return { session, street, catalog };
+  }
+
+  it('records the palette of the chosen curtains as the look of the room', () => {
+    const { session, street, catalog } = finishWith('a');
+    expect(session.windowLooks()).toEqual({ 'h1/r1': 'a' });
+    session.selectVariant(SL('h1/r1'), V('r1/curtains_b'), catalog); // changed its mind
+    settleOrder(session, new Wallet(), catalog, street);
+    expect(street.lookOf(SL('h1/r1'))).toBe('b');
+  });
+
+  it('a premium curtain shows as the premium look', () => {
+    const { session, street, catalog } = finishWith(null);
+    session.grantPremium(V('r1/curtains_premium'));
+    session.selectVariant(SL('h1/r1'), V('r1/curtains_premium'), catalog);
+    settleOrder(session, new Wallet(), catalog, street);
+    expect(street.lookOf(SL('h1/r1'))).toBe('premium');
+  });
+
+  it('a room whose curtains were never chosen has none', () => {
+    expect(finishWith(null).session.windowLooks()).toEqual({});
+  });
+});
 
 describe('settleOrder', () => {
   it('pays the client and ticks the street', () => {

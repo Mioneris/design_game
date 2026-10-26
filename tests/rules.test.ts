@@ -7,6 +7,7 @@ import {
   fitOf,
   moodFor,
   payoutFor,
+  rewardBonus,
   pointsFor,
   resultEmotion,
   scoreOf,
@@ -138,5 +139,22 @@ describe('moodFor: resting mood from the chosen zones', () => {
     expect(moodFor([0.5], { primary: 2, secondary: 1, other: 0 }, emotion)).toBe('doubtful');
     expect(moodFor([1], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('happy');
     expect(moodFor([0.5], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('unhappy');
+  });
+});
+
+describe('rewardBonus', () => {
+  it.each([
+    [200, 2, 200],
+    [101, 2, 101],
+    [100, 3, 200],
+    [100, 1.5, 50],
+    [1, 1.5, 0],
+    [100, 1, 0],
+  ])('payout %i x%f adds %i', (payout, multiplier, expected) => {
+    expect(rewardBonus(payout, multiplier)).toBe(expected);
+  });
+
+  it('never pays a negative bonus for a multiplier below 1', () => {
+    expect(rewardBonus(100, 0.5)).toBe(0);
   });
 });

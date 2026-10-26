@@ -4,6 +4,7 @@ import { GameSession } from '../src/application/game-session';
 import type { GameEvent } from '../src/application/game-events';
 import { loadGameContent } from '../src/content';
 import { DomainError } from '../src/domain/errors';
+import { houseId as HOUSE } from '../src/domain/ids';
 import { MemorySaveStore, S, SL, testContent, V } from './helpers/content';
 
 async function start(store = new MemorySaveStore(), content = testContent()) {
@@ -72,6 +73,108 @@ describe('GameSession: a full order', () => {
     expect(events.map((e) => e.type)).toContain('StreetCompleted');
     expect(game.startOrder()).toBeNull();
     expect(game.peekNextOrder()).toBeNull();
+  });
+});
+
+describe('GameSession: rewarded ×2 and interstitial', () => {
+  async function finished() {
+    const ctx = await start();
+    ctx.game.startOrder();
+    playOrder(ctx.game, 'b');
+    const result = ctx.game.finishOrder();
+    return { ...ctx, result };
+  }
+
+  it('offers an extra payout equal to the payout and pays it once', async () => {
+    const { game, events, result } = await finished();
+    expect(result.payout).toBe(200);
+    expect(game.rewardOffer).toEqual({ orderId: 'm1', bonus: 200 });
+    expect(game.doubleLastPayout()).toBe(200);
+    expect(game.balance).toBe(400);
+    expect(events.at(-1)).toEqual({ type: 'PayoutDoubled', orderId: 'm1', bonus: 200 });
+    expect(game.rewardOffer).toBeNull();
+    expect(() => game.doubleLastPayout()).toThrow(DomainError);
+    expect(game.balance).toBe(400);
+  });
+
+  it('is saved like any other credit', async () => {
+    const { game, store } = await finished();
+    game.doubleLastPayout();
+    await game.flush();
+    const again = await GameSession.create({ content: testContent(), store });
+    expect(again.balance).toBe(400);
+  });
+
+  it('there is no offer before an order is finished, after a reset, or for a payout that rounds to nothing', async () => {
+    const { game } = await start();
+    expect(game.rewardOffer).toBeNull();
+    expect(() => game.doubleLastPayout()).toThrow(DomainError);
+    const done = await finished();
+    await done.game.reset();
+    expect(done.game.rewardOffer).toBeNull();
+
+    const tiny = await start(
+      new MemorySaveStore(),
+      testContent((raw) => {
+        raw.economy.rewarded.payoutMultiplier = 1;
+      }),
+    );
+    tiny.game.startOrder();
+    playOrder(tiny.game, 'b');
+    tiny.game.finishOrder();
+    expect(tiny.game.rewardOffer).toBeNull();
+  });
+
+  it('an interstitial is due after every second order, and not at the start', async () => {
+    const { game } = await start();
+    expect(game.interstitialDue).toBe(false);
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    expect(game.interstitialDue).toBe(false);
+    game.startOrder();
+    playOrder(game, 'a');
+    game.finishOrder();
+    expect(game.ordersCompleted).toBe(2);
+    expect(game.interstitialDue).toBe(true);
+  });
+
+  it('every=0 turns interstitials off', async () => {
+    const { game } = await start(
+      new MemorySaveStore(),
+      testContent((raw) => {
+        raw.economy.ads.interstitialEveryOrders = 0;
+      }),
+    );
+    for (let i = 0; i < 2; i++) {
+      game.startOrder();
+      playOrder(game, 'a');
+      game.finishOrder();
+    }
+    expect(game.interstitialDue).toBe(false);
+  });
+});
+
+describe('GameSession: hub view', () => {
+  it('shows the order on offer, then the order in progress as "continue"', async () => {
+    const { game } = await start();
+    expect(game.hubView().card).toMatchObject({ orderId: 'm1', resume: false, reward: 100 });
+    game.startOrder();
+    expect(game.hubView().card).toMatchObject({ orderId: 'm1', resume: true });
+    expect(game.hubView().windows[0]).toEqual({ state: 'open', look: null });
+  });
+
+  it('after the order the street has moved on; the finished house can still be asked for', async () => {
+    const { game } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    const now = game.hubView();
+    expect(now.houseId).toBe('h1'); // h1 has a second room left
+    // the next order on offer is for the room that is left
+    expect(now.windows.map((w) => w.state)).toEqual(['done', 'open']);
+    expect(now.flowers).toBe(true);
+    expect(game.hubView(HOUSE('h2')).houseNumber).toBe(2);
   });
 });
 

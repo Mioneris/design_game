@@ -17,6 +17,14 @@
     "happyFrom": 0.75,
     "doubtfulFrom": 0.25
   },
+  "rewarded": {
+    "todo": "TODO(gate)",
+    "payoutMultiplier": 2
+  },
+  "ads": {
+    "todo": "TODO(gate)",
+    "interstitialEveryOrders": 2
+  },
   "cleaning": {
     "todo": "TODO(gate)",
     "stainDoneThreshold": 0.85

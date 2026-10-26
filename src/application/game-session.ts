@@ -2,19 +2,29 @@ import { Catalog } from '../domain/catalog';
 import type { GameContent } from '../domain/content';
 import { DomainError } from '../domain/errors';
 import { drainEvents, type EventSource } from '../domain/events';
-import type { SlotId, StyleId, VariantId } from '../domain/ids';
+import type { Coins, HouseId, SlotId, StyleId, VariantId } from '../domain/ids';
 import type { Order } from '../domain/order';
 import { issueOrder } from '../domain/order-issuer';
 import { OrderSession, type OrderResult } from '../domain/order-session';
 import { purchaseStyle, purchaseVariant } from '../domain/purchase';
+import { rewardBonus } from '../domain/rules';
 import { settleOrder } from '../domain/settlement';
 import { Street } from '../domain/street';
 import { Wallet } from '../domain/wallet';
 import type { SaveStore, Unsubscribe } from '../ports';
+import { shouldShowInterstitial } from './ads-policy';
 import type { GameEvent, GameEventListener } from './game-events';
+import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
+
+/** The order the player has just finished, while the result screen can still offer the rewarded ×2. */
+interface Settlement {
+  readonly orderId: OrderResult['orderId'];
+  readonly payout: Coins;
+  doubled: boolean;
+}
 
 export interface GameSessionDeps {
   readonly content: GameContent;
@@ -28,6 +38,8 @@ export interface GameSessionDeps {
 export class GameSession {
   private readonly listeners = new Set<GameEventListener>();
   private saving: Promise<void> = Promise.resolve();
+  /** Not saved: the offer lives as long as the result screen (a reload forfeits it). */
+  private settlement: Settlement | null = null;
 
   private constructor(
     private readonly content: GameContent,
@@ -126,6 +138,36 @@ export class GameSession {
     return this.active?.order ?? issueOrder(this.completed, this.issueContext());
   }
 
+  /**
+   * The hub screen model: the current house, or `focus` (the house just finished). The card shows
+   * the order in progress, otherwise the next one.
+   */
+  hubView(focus?: HouseId): HubView {
+    return describeHub(
+      {
+        balance: this.wallet.balance,
+        street: this.streetState,
+        order: this.peekNextOrder(),
+        resume: this.active !== null,
+        content: this.content,
+      },
+      focus,
+    );
+  }
+
+  /** What the rewarded ad would add to the order just finished; null when there is no offer. */
+  get rewardOffer(): { readonly orderId: OrderResult['orderId']; readonly bonus: Coins } | null {
+    const last = this.settlement;
+    if (!last || last.doubled) return null;
+    const bonus = rewardBonus(last.payout, this.content.economy.rewarded.payoutMultiplier);
+    return bonus > 0 ? { orderId: last.orderId, bonus } : null;
+  }
+
+  /** An interstitial follows the order just finished (frequency: economy.json → ads). */
+  get interstitialDue(): boolean {
+    return shouldShowInterstitial(this.completed, this.content.economy.ads.interstitialEveryOrders);
+  }
+
   // --- commands ---
 
   /** Starts the next order, or returns the one in progress. Null when the street is finished. */
@@ -162,8 +204,25 @@ export class GameSession {
     const result = settleOrder(session, this.wallet, this.catalogState, this.streetState);
     this.completed++;
     this.active = null;
+    this.settlement = { orderId: result.orderId, payout: result.payout, doubled: false };
     this.commit(session, this.wallet, this.catalogState, this.streetState);
     return result;
+  }
+
+  /**
+   * Call after the rewarded ad of the result screen was watched (the Ads port is driven by the
+   * presentation). Pays the extra payout once; returns how much was paid.
+   */
+  doubleLastPayout(): Coins {
+    const offer = this.rewardOffer;
+    if (!offer || !this.settlement) {
+      throw new DomainError('REWARD_UNAVAILABLE', 'No finished order to double the payout of');
+    }
+    this.settlement.doubled = true;
+    this.wallet.credit(offer.bonus);
+    this.commit(this.wallet);
+    this.publish({ type: 'PayoutDoubled', orderId: offer.orderId, bonus: offer.bonus });
+    return offer.bonus;
   }
 
   purchaseStyle(id: StyleId): void {
@@ -185,6 +244,7 @@ export class GameSession {
     this.streetState = Street.initial(this.content);
     this.completed = 0;
     this.active = null;
+    this.settlement = null;
   }
 
   /** Resolves when every save queued so far has been written (or has failed and been reported). */
