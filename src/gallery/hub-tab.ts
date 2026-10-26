@@ -99,8 +99,7 @@ export function hubTab(
     ctx.fillStyle = view.dark ? '#1b1824' : '#86c97f';
     ctx.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);
     missing.push(
-      ...drawAll(ctx, source, plan.background),
-      ...drawAll(ctx, source, plan.clouds),
+      ...drawAll(ctx, source, plan.behind),
       ...drawAll(ctx, source, plan.world),
       ...drawAll(ctx, source, plan.smoke),
       ...drawAll(ctx, source, plan.butterflies),

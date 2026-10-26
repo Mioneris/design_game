@@ -33,7 +33,7 @@ const windows = Object.fromEntries(
   [0, 1, 2, 3].map((n) => [`window.${n}`, [10 * n, 5] as [number, number]]),
 );
 const assets: Record<string, ArtAsset> = {
-  sky: asset({ layer: 'slab' }),
+  sky: asset({ layer: 'slab', order: 0 }),
   lot: asset({ layer: 'floor', footprint: { du: 6, dv: 6 } }),
   facade: asset({ zone: 'facade', part: 'facade', footprint: { du: 4, dv: 4 }, points: windows }),
   roof: asset({ zone: 'facade', part: 'roof' }),
@@ -52,7 +52,7 @@ const assets: Record<string, ArtAsset> = {
   puff: asset({ layer: 'fx' }),
   mark: asset({ layer: 'fx' }),
   fly: asset({ layer: 'fx' }),
-  cloud: asset({ layer: 'slab' }),
+  cloud: asset({ layer: 'slab', order: 1 }),
 };
 const manifest = {
   defaultPalette: 'scandi',
@@ -82,6 +82,8 @@ const manifest = {
 
 const layout: HubLayout = {
   origin: { x: 100, y: 200 },
+  fieldColor: '#86c97f',
+  veilColor: '#ffe8a3',
   background: ['sky'],
   clouds: [{ asset: 'cloud', x: 30, y: 40 }],
   lot: 'lot',
@@ -117,7 +119,8 @@ const frames = (list: readonly { frame: string }[]) => list.map((s) => s.frame);
 describe('planHub', () => {
   it('builds house parts in the facade palette and the rest in the hub default', () => {
     const plan = planHub(manifest, layout, display());
-    expect(frames(plan.background)).toEqual(['hub/sky@brick']);
+    expect(frames(plan.behind)).toEqual(['hub/sky@brick', 'hub/cloud@brick']);
+    expect(plan.behind.map((s) => s.tiled)).toEqual([true, false]);
     expect(frames(plan.world)).toContain('hub/roof@sky');
     expect(frames(plan.world)).toContain('hub/fence@brick');
     expect(frames(plan.world)[0]).toBe('hub/lot@brick');

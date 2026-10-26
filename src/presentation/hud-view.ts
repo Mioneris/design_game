@@ -6,8 +6,6 @@ import type { Animator } from './animate';
 import { INK, SCREEN } from './layout';
 import { onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
-/** The back button is not wired until the hub exists (Ф7); it is drawn faded so it does not look live. */
-const BACK_ALPHA = 0.6;
 const DONE_PULSE = 0.06;
 
 export interface HudDeps {
@@ -16,11 +14,13 @@ export interface HudDeps {
   readonly animator: Animator;
   readonly feel: FeelSettings;
   readonly onDone: () => void;
+  /** Back to the hub: the order stays in progress. */
+  readonly onBack: () => void;
 }
 
 /** The fixed parts of the screen: back button, room tabs, the "N of M" counter and "Done". */
 export class HudView {
-  private readonly root: Phaser.GameObjects.Container;
+  readonly root: Phaser.GameObjects.Container;
   private readonly counter: Phaser.GameObjects.Text;
   private readonly done: Button;
   private stopPulse: (() => void) | null = null;
@@ -33,7 +33,10 @@ export class HudView {
     t: Translate,
   ) {
     this.root = scene.add.container(0, 0);
-    this.root.add(kit.image('btn-back', SCREEN.back.x, SCREEN.back.y).setAlpha(BACK_ALPHA));
+    const back = kit.image('btn-back', SCREEN.back.x, SCREEN.back.y);
+    back.setInteractive({ useHandCursor: true });
+    onTap(back, deps.onBack);
+    this.root.add(back);
 
     const tabs = SCREEN.roomTabs;
     let left = tabs.left;

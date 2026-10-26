@@ -1,4 +1,5 @@
 import type { FeelSettings } from '../application/feel';
+import type { HubLayout } from '../application/hub-layout';
 import type { GameSession } from '../application/game-session';
 import type { Translate } from '../application/i18n';
 import type { RuntimeState } from '../application/runtime-state';
@@ -15,6 +16,8 @@ export interface GameContext {
   readonly session: GameSession;
   readonly content: GameContent;
   readonly feel: FeelSettings;
+  /** Where the hub scene puts its art (content/hub.json). */
+  readonly hubLayout: HubLayout;
   readonly manifest: ArtManifest;
   /** Site root: art paths in the manifest are relative to it. */
   readonly root: URL;

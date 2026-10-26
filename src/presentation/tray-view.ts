@@ -35,7 +35,7 @@ export interface TrayDeps {
  * and a label; the chosen card wears the ring. Until the room is clean the tray only says so.
  */
 export class TrayView {
-  private readonly root: Phaser.GameObjects.Container;
+  readonly root: Phaser.GameObjects.Container;
   private readonly cards: Phaser.GameObjects.Container;
 
   constructor(

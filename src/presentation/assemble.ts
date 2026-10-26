@@ -10,7 +10,7 @@ import type { PortraitPlan } from './portrait-plan';
  * too. Atlases must already be loaded under `atlasTextureKey(atlas)`. Depth among items is the
  * caller's business (`plan.layer`, `order`, `sortKey`, `z` via `compareDrawOrder`).
  */
-function imageOf(
+export function imageOf(
   scene: Phaser.Scene,
   sprite: Pick<SpritePlan, 'atlas' | 'frame' | 'origin' | 'textureScale'>,
 ): Phaser.GameObjects.Image {

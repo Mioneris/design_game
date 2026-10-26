@@ -20,7 +20,7 @@
   "variant.premium": "Премиум",
   "result.title": "Заказ готов!",
   "result.payout": "+{coins}",
-  "result.next": "Новый заказ",
+  "result.next": "Дальше",
   "client.anna.name": "Анна",
   "client.boris.name": "Борис",
   "client.chloe.name": "Хлоя",
@@ -47,5 +47,11 @@
   "guest.name.17": "Денис",
   "guest.name.18": "Тася",
   "guest.name.19": "Гоша",
-  "guest.name.20": "Вера"
+  "guest.name.20": "Вера",
+  "hub.start": "Начать",
+  "hub.continue": "Продолжить",
+  "hub.trial": "Пробник",
+  "hub.streetDone": "Улица пройдена!",
+  "hub.houseProgress": "{n}/{total}",
+  "result.double": "×2 · +{coins}"
 }

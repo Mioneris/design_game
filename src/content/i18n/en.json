@@ -20,7 +20,7 @@
   "variant.premium": "Premium",
   "result.title": "Order done!",
   "result.payout": "+{coins}",
-  "result.next": "New order",
+  "result.next": "Next",
   "client.anna.name": "Anna",
   "client.boris.name": "Boris",
   "client.chloe.name": "Chloe",
@@ -47,5 +47,11 @@
   "guest.name.17": "Dean",
   "guest.name.18": "Tess",
   "guest.name.19": "Hugo",
-  "guest.name.20": "Vera"
+  "guest.name.20": "Vera",
+  "hub.start": "Start",
+  "hub.continue": "Continue",
+  "hub.trial": "Free trial",
+  "hub.streetDone": "The street is finished!",
+  "hub.houseProgress": "{n}/{total}",
+  "result.double": "×2 · +{coins}"
 }

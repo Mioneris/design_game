@@ -3,6 +3,9 @@ import { ClientFace } from '../../application/client-face';
 import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
 import type { GameEvent } from '../../application/game-events';
 import { DomainError } from '../../domain/errors';
+import { resultEmotion } from '../../domain/rules';
+import type { OrderResult } from '../../domain/order-session';
+import type { HouseId } from '../../domain/ids';
 import type { SlotId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { BeforeSnapshot } from '../before-snapshot';
@@ -15,11 +18,13 @@ import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
 import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
-import { ResultStub } from '../result-stub';
+import { Curtain } from '../curtain';
+import { ResultView } from '../result-view';
 import { atlasKeysOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { SceneKey } from '../scene-keys';
+import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { Sfx } from '../sfx';
 import { TrayView } from '../tray-view';
 import { UiKit } from '../ui-kit';
@@ -27,6 +32,8 @@ import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
 
 const YARD_COLOR = 0x6fa86a;
+const VEIL_DEPTH = 1000;
+const hexOf = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 // The room is created first, so the UI that follows is drawn over it (display-list order).
 
 /**
@@ -44,6 +51,11 @@ export class RoomScene extends Phaser.Scene {
   /** Events are heeded once the first frame of the room is built. */
   private ready = false;
   private adBusy = false;
+  /** How the scene was entered: through the window of the hub, or straight (a reload, a language change). */
+  private from: RoomSceneData['from'] = 'cold';
+  private leaving = false;
+  /** Veil of the window's colour: covers the room while the hub's camera is still in the window. */
+  private veil: Phaser.GameObjects.Rectangle | null = null;
   private advance: Phaser.Time.TimerEvent | null = null;
 
   private assets!: AssetLoader;
@@ -60,15 +72,22 @@ export class RoomScene extends Phaser.Scene {
   private dirt!: DirtController;
   private snapshot!: BeforeSnapshot;
   private sfx!: Sfx;
-  private result: ResultStub | null = null;
+  private stage!: Phaser.GameObjects.Container;
+  private result: ResultView | null = null;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Room);
   }
 
+  init(data?: Partial<RoomSceneData>): void {
+    this.from = data?.from ?? 'cold';
+  }
+
   create(): void {
     const { session, manifest, root, feel, runtime } = this.context;
     this.finished = false;
+    this.leaving = false;
+    this.veil = null;
     this.ready = false;
     this.adBusy = false;
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
@@ -77,6 +96,7 @@ export class RoomScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
     camera.setBackgroundColor(YARD_COLOR);
+    if (this.from === 'hub') this.covered(1);
 
     const order = session.startOrder();
     const first = order?.rooms[0];
@@ -103,6 +123,7 @@ export class RoomScene extends Phaser.Scene {
 
     // The world is one container the camera moves and scales; the UI below it stays put.
     const stage = this.add.container(0, 0);
+    this.stage = stage;
     this.world = new RoomWorld(this, {
       manifest,
       content: this.context.content,
@@ -145,6 +166,7 @@ export class RoomScene extends Phaser.Scene {
         animator: this.animator,
         feel,
         onDone: () => this.finish(),
+        onBack: () => this.leaveToHub(),
       },
       t,
     );
@@ -157,7 +179,12 @@ export class RoomScene extends Phaser.Scene {
     this.zoom.update(this.roomCamera.state);
 
     const unsubscribe = session.subscribe((event) => this.onEvent(event));
-    const unsubscribeRuntime = runtime.subscribe(() => this.scene.restart());
+    // A new language rebuilds the room; once the order is finished there is no room to rebuild.
+    const unsubscribeRuntime = runtime.subscribe(() => {
+      if (!this.finished) return this.scene.restart();
+      const data: HubSceneData = { arrival: 'cold' };
+      this.scene.start(SceneKey.Hub, data);
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribe();
       unsubscribeRuntime();
@@ -197,6 +224,49 @@ export class RoomScene extends Phaser.Scene {
     this.snapshot.capture(view);
     this.refresh(false);
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.context.platform.gameReady());
+    this.uncover();
+  }
+
+  /** The veil over the whole screen, in the colour of the lit window (hub.json). */
+  private covered(alpha: number): Phaser.GameObjects.Rectangle {
+    this.veil ??= this.add
+      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.context.hubLayout.veilColor))
+      .setOrigin(0, 0)
+      .setDepth(VEIL_DEPTH)
+      .setInteractive();
+    return this.veil.setAlpha(alpha);
+  }
+
+  /** Entered through the window: the veil clears and the room is there. */
+  private uncover(): void {
+    const veil = this.veil;
+    if (!veil || this.from !== 'hub') return;
+    this.tweens.add({
+      targets: veil,
+      alpha: 0,
+      duration: this.context.feel.get('hubVeilMs'),
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        veil.destroy();
+        if (this.veil === veil) this.veil = null;
+      },
+    });
+  }
+
+  /** The back button: the veil comes over the room, then the hub's camera comes out of the window. */
+  private leaveToHub(): void {
+    if (this.leaving || this.finished || this.adBusy) return;
+    this.leaving = true;
+    this.tweens.add({
+      targets: this.covered(0),
+      alpha: 1,
+      duration: this.context.feel.get('hubVeilMs'),
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        const data: HubSceneData = { arrival: 'room' };
+        this.scene.start(SceneKey.Hub, data);
+      },
+    });
   }
 
   private onEvent(event: GameEvent): void {
@@ -222,6 +292,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private refresh(react: boolean): void {
+    if (this.finished) return;
     const { session } = this.context;
     const view = session.roomView(this.slot);
     const t = this.context.translate();
@@ -331,21 +402,104 @@ export class RoomScene extends Phaser.Scene {
 
   private finish(): void {
     const { session } = this.context;
-    const t = this.context.translate();
     this.time.delayedCall(0, () => {
       if (this.finished) return;
       try {
+        // Once the order is finished the session has no room view; keep what the result needs.
+        const view = session.roomView(this.slot);
+        const houseId = session.street.currentHouse()?.id;
+        const balanceBefore = session.balance;
         const result = session.finishOrder();
         this.finished = true;
         this.advance?.remove();
         this.roomCamera.setMode('fixed');
-        this.result = new ResultStub(this, new UiKit(this, this.context.manifest), result, t, () =>
-          this.scene.restart(),
-        );
+        void this.showResult(result, view, balanceBefore, houseId);
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
         console.warn(`[room] finish refused: ${error.code} ${error.message}`);
       }
+    });
+  }
+
+  /**
+   * The end of the order: the UI steps aside, the room goes back to how it was and the curtain wipes
+   * the finished one in; then stars, coins and the two ways on (rewarded ×2, next).
+   */
+  private async showResult(
+    result: OrderResult,
+    view: RoomView,
+    balanceBefore: number,
+    houseId: HouseId | undefined,
+  ): Promise<void> {
+    const { feel, session, ads, manifest } = this.context;
+    const t = this.context.translate();
+    const wait = (ms: number): Promise<void> =>
+      new Promise((resolve) => this.time.delayedCall(ms, resolve));
+    const alive = (): boolean => this.scene.isActive();
+
+    this.faceTimer?.remove();
+    this.portrait.render(view, resultEmotion(result.stars), t, true);
+    const away = [this.strip.root, this.tray.root, this.hud.root, this.zoom.root];
+    this.tweens.add({ targets: away, alpha: 0, duration: feel.get('resultFadeMs') });
+    // The camera is on its way back to the overview, which is the picture of "before".
+    await wait(Math.max(feel.get('resultFadeMs'), feel.get('cameraTravelMs')) + 80);
+    if (!alive()) return;
+
+    const curtain = new Curtain(this, this.stage);
+    if (curtain.begin(this.slot)) {
+      await wait(350);
+      if (!alive()) return;
+      this.sfx.play('curtain');
+      await new Promise<void>((resolve) =>
+        this.tweens.addCounter({
+          from: 0,
+          to: 1,
+          duration: feel.get('resultCurtainMs'),
+          ease: 'Sine.easeInOut',
+          onUpdate: (tween: Phaser.Tweens.Tween) => curtain.setProgress(tween.getValue() ?? 1),
+          onComplete: () => resolve(),
+        }),
+      );
+      curtain.end();
+    }
+    if (!alive()) return;
+
+    this.result = new ResultView({
+      scene: this,
+      kit: new UiKit(this, manifest),
+      t,
+      sfx: this.sfx,
+      effects: this.effects,
+      feel,
+      result,
+      balanceBefore,
+      bonusOffer: session.rewardOffer?.bonus ?? null,
+      onDouble: async () => {
+        const shown = await ads.showRewarded();
+        if (shown !== 'watched' || !alive()) return null;
+        return session.doubleLastPayout();
+      },
+      onNext: async () => {
+        if (session.interstitialDue) {
+          try {
+            await ads.showInterstitial();
+          } catch (error) {
+            console.error(error);
+          }
+        }
+        if (alive()) this.leaveToResultHub(houseId);
+      },
+    });
+    await this.result.play();
+  }
+
+  /** From the result to the hub: a fade to white, the hub shows the house just finished. */
+  private leaveToResultHub(houseId: HouseId | undefined): void {
+    const camera = this.cameras.main;
+    camera.fadeOut(300, 255, 255, 255);
+    camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      const data: HubSceneData = { arrival: 'result', finishedHouse: houseId };
+      this.scene.start(SceneKey.Hub, data);
     });
   }
 }

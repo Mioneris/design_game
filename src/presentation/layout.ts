@@ -43,6 +43,43 @@ export const SCREEN = {
   done: { x: 269, y: 592, w: 150 },
 } as const;
 
+/**
+ * Hub screen grid in base px: the same top bar and bottom panel as the room's, with the diorama of
+ * the house between them (the lot ends at y 424, the panel begins at 428).
+ */
+export const HUB_SCREEN = {
+  /** Top bar: coin counter on the left, street progress on the right. */
+  coins: { x: 58, y: 26, w: 92 },
+  street: { x: 302, y: 26, w: 92 },
+  /** The point a window is brought to by the zoom: the middle of the scene above the card. */
+  focus: { x: 180, y: 240 },
+  /** Order card: portrait, name, wish, chips, reward and the button. */
+  card: {
+    top: 428,
+    h: 212,
+    portrait: { x: 58, y: 500, scale: 0.72 },
+    name: { x: 112, y: 466 },
+    wish: { x: 112, y: 490, w: 232 },
+    chips: { left: 112, y: 532, gap: 6, roomW: 80, trialW: 62 },
+    reward: { x: 300, y: 532 },
+    start: { x: 180, y: 592, w: 220 },
+    message: { x: 180, y: 534 },
+  },
+} as const;
+
+/** Result screen: the panel over the tray's place, the stars, the payout and the two buttons. */
+export const RESULT_SCREEN = {
+  top: 428,
+  h: 212,
+  title: { x: 180, y: 456 },
+  stars: { y: 500, gap: 52, scale: 2 },
+  /** The coin icon stands at `coinX`, the amount starts at `textX`; coins fly out of the icon. */
+  payout: { coinX: 146, textX: 164, y: 544 },
+  buttons: { y: 596, double: { x: 98, w: 128 }, next: { x: 262, w: 140 } },
+  /** The coin counter is the hub's own (the same place), so the coins land where the hub shows them. */
+  counter: HUB_SCREEN.coins,
+} as const;
+
 /** Where the room camera's focus point is shown: the middle of the room window. */
 export const ROOM_ANCHOR = {
   x: (SCREEN.roomWindow.left + SCREEN.roomWindow.right) / 2,

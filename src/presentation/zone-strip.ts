@@ -17,7 +17,7 @@ const TAB_HEIGHT = 34;
  * fit 360 px, so the strip scrolls sideways with a drag; a short touch on a tab selects its zone.
  */
 export class ZoneStrip {
-  private readonly root: Phaser.GameObjects.Container;
+  readonly root: Phaser.GameObjects.Container;
   private readonly tabs: Phaser.GameObjects.Container;
   private offset = 0;
   private contentWidth = 0;

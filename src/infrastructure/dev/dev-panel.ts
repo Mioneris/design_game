@@ -192,7 +192,8 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
     row(
-      button('reset save', () => {
+      // The first launch is an empty save (hub: flight from the house into the room), so a wipe is it.
+      button('reset to first launch', () => {
         session.reset().then(
           () => location.reload(),
           (error: unknown) => writeLog(`reset failed: ${String(error)}`),

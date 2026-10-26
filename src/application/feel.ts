@@ -56,6 +56,32 @@ export interface FeelValues {
   readonly stainThreshold: number;
   /** Sparks of a delivered piece or a cleaned stain. */
   readonly sparkCount: number;
+  /** Hub: the zoom into the window of the order and out of it. */
+  readonly hubZoomScale: number;
+  readonly hubZoomMs: number;
+  /** Share of the zoom after which the veil of the window's colour starts to cover the screen. */
+  readonly hubVeilFrom: number;
+  /** The veil fading when a scene is entered from the window (room or hub). */
+  readonly hubVeilMs: number;
+  /** The first launch: how long the house stays in view before the flight to the room. */
+  readonly hubIntroHoldMs: number;
+  /** The hub's own UI fading in or out around a zoom. */
+  readonly hubUiFadeMs: number;
+  /** The camera sliding from a finished house to the next one. */
+  readonly hubPanMs: number;
+  /** Pause on the finished house (its new window) before the street moves on. */
+  readonly hubFinishedHoldMs: number;
+  /** Clouds drift, px/s. */
+  readonly hubCloudSpeed: number;
+  /** Life of a puff of chimney smoke. */
+  readonly hubSmokeMs: number;
+  /** How far the order badge hops, px. */
+  readonly hubMarkBounce: number;
+  /** Result: the curtain wiping the finished room in, one star's beat, a coin's flight, the UI fading. */
+  readonly resultCurtainMs: number;
+  readonly resultStarMs: number;
+  readonly resultCoinMs: number;
+  readonly resultFadeMs: number;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
 }
@@ -111,6 +137,21 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   brushRadius: { label: 'brush radius, px', min: 4, max: 30, step: 1 },
   stainThreshold: { label: 'stain clean threshold', min: 0.5, max: 1, step: 0.01 },
   sparkCount: { label: 'sparks per burst', min: 0, max: 40, step: 1 },
+  hubZoomScale: { label: 'hub zoom to window, x', min: 1.5, max: 4, step: 0.1 },
+  hubZoomMs: { label: 'hub zoom, ms', min: 200, max: 2500, step: 50 },
+  hubVeilFrom: { label: 'hub veil starts at, share', min: 0, max: 1, step: 0.05 },
+  hubVeilMs: { label: 'veil fade on entering, ms', min: 100, max: 1500, step: 50 },
+  hubIntroHoldMs: { label: 'first launch: house in view, ms', min: 0, max: 3000, step: 100 },
+  hubUiFadeMs: { label: 'hub ui fade, ms', min: 0, max: 800, step: 50 },
+  hubPanMs: { label: 'street pan, ms', min: 200, max: 3000, step: 100 },
+  hubFinishedHoldMs: { label: 'finished house hold, ms', min: 0, max: 3000, step: 100 },
+  hubCloudSpeed: { label: 'cloud drift, px/s', min: 0, max: 30, step: 1 },
+  hubSmokeMs: { label: 'chimney smoke life, ms', min: 800, max: 6000, step: 100 },
+  hubMarkBounce: { label: 'order badge hop, px', min: 0, max: 8, step: 0.5 },
+  resultCurtainMs: { label: 'result curtain, ms', min: 300, max: 4000, step: 100 },
+  resultStarMs: { label: 'result star beat, ms', min: 100, max: 1000, step: 20 },
+  resultCoinMs: { label: 'result coin flight, ms', min: 200, max: 1500, step: 50 },
+  resultFadeMs: { label: 'result ui fade, ms', min: 0, max: 800, step: 50 },
 };
 
 type Listener = (key: FeelKey) => void;

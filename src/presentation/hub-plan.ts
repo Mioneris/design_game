@@ -1,4 +1,4 @@
-import type { HubWindowState, HubWindowView } from '../application/hub-view';
+import type { HubView, HubWindowState, HubWindowView } from '../application/hub-view';
 import type { HubLayout } from '../application/hub-layout';
 import { paletteInRoom, type ArtAsset, type ArtManifest } from './art-manifest';
 import { ArtPlanError, spriteOf, type SpritePlan } from './item-plan';
@@ -22,6 +22,16 @@ export interface HubDisplay {
   readonly markSlot: number | null;
 }
 
+/** What the hub screen model says to draw. */
+export function hubDisplayOf(view: HubView): HubDisplay {
+  return {
+    facadePalette: view.facadePalette,
+    windows: view.windows,
+    flowers: view.flowers,
+    markSlot: view.markSlot,
+  };
+}
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -33,12 +43,18 @@ export interface HubSprite extends SpritePlan {
   readonly y: number;
 }
 
+/** A sprite behind the lot; a tiled one is repeated sideways, the rest drifts (clouds). */
+export interface HubBehind extends HubSprite {
+  readonly tiled: boolean;
+}
+
 export interface HubPlan {
-  /** One tile of the background per layout entry; the scene repeats them sideways. */
-  readonly background: readonly HubSprite[];
-  readonly clouds: readonly HubSprite[];
+  /** Sky, clouds and hills, bottom to top (by the assets' `order`). */
+  readonly behind: readonly HubBehind[];
   /** Lot, house, fence and scenery, back to front. */
   readonly world: readonly HubSprite[];
+  /** The window sprites among `world`, by room slot. */
+  readonly windows: readonly HubSprite[];
   /** Static puffs; the scene animates them from `smokeFrom`. */
   readonly smoke: readonly HubSprite[];
   readonly smokeFrom: Point;
@@ -80,8 +96,10 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
   const at = (offset: Point): Point => ({ x: origin.x + offset.x, y: origin.y + offset.y });
   const onLot = (u: number, v: number, z = 0): Point => at(projectOffset(u, v, z));
 
-  const background = layout.background.map((id) => sprite(id, { x: 180, y: 0 }));
-  const clouds = layout.clouds.map((c) => sprite(c.asset, c));
+  const behind: HubBehind[] = [
+    ...layout.background.map((id) => ({ ...sprite(id, { x: 180, y: 0 }), tiled: true })),
+    ...layout.clouds.map((c) => ({ ...sprite(c.asset, c), tiled: false })),
+  ].sort((a, b) => assetOf(manifest, a.assetId).order - assetOf(manifest, b.assetId).order);
 
   // Standing things sort by the far corner of the footprint; parts of the house share one key and
   // keep their order.
@@ -99,6 +117,7 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
 
   const [first, ...rest] = house.parts;
   stand(sprite(first as string, onLot(0, 0)), houseKey);
+  const windows: HubSprite[] = [];
   windowCenters.forEach((center, slot) => {
     const view = display.windows[slot] ?? { state: 'closed', look: null };
     const id =
@@ -107,7 +126,9 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
         : view.state === 'open'
           ? house.windowOpen
           : house.windowClosed;
-    stand(sprite(id, center), houseKey);
+    const window = sprite(id, center);
+    windows.push(window);
+    stand(window, houseKey);
   });
   for (const id of rest) stand(sprite(id, onLot(0, 0)), houseKey);
 
@@ -151,5 +172,5 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
       })
     : null;
 
-  return { background, clouds, world, smoke, smokeFrom, butterflies, mark, windowCenters };
+  return { behind, world, windows, smoke, smokeFrom, butterflies, mark, windowCenters };
 }

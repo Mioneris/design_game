@@ -3,6 +3,7 @@ import type { GameContext } from './game-context';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './layout';
 import { bindRuntimeToGame } from './runtime-binding';
 import { BootScene } from './scenes/boot-scene';
+import { HubScene } from './scenes/hub-scene';
 import { PreloadScene } from './scenes/preload-scene';
 import { RoomScene } from './scenes/room-scene';
 
@@ -30,7 +31,12 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [new BootScene(), new PreloadScene(context), new RoomScene(context)],
+    scene: [
+      new BootScene(),
+      new PreloadScene(context),
+      new HubScene(context),
+      new RoomScene(context),
+    ],
   });
 
   // firstFrameReady: the first frame has actually been rendered.

@@ -18,7 +18,7 @@ export interface ZoomButtonsDeps {
  * ends of the zoom levels.
  */
 export class ZoomButtons {
-  private readonly root: Phaser.GameObjects.Container;
+  readonly root: Phaser.GameObjects.Container;
   private readonly plus: Button;
   private readonly minus: Button;
 

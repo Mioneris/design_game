@@ -1,10 +1,23 @@
 {
   "todo": "TODO(gate): layout of the hub scene; positions are tuned by eye in /gallery and in the scene",
-  "origin": { "x": 180, "y": 250 },
+  "origin": {
+    "x": 180,
+    "y": 250
+  },
+  "fieldColor": "#86c97f",
+  "veilColor": "#ffe8a3",
   "background": ["sky", "hills"],
   "clouds": [
-    { "asset": "cloud-a", "x": 70, "y": 70 },
-    { "asset": "cloud-b", "x": 280, "y": 110 }
+    {
+      "asset": "cloud-a",
+      "x": 70,
+      "y": 70
+    },
+    {
+      "asset": "cloud-b",
+      "x": 280,
+      "y": 110
+    }
   ],
   "lot": "lot",
   "house": {
@@ -18,19 +31,59 @@
     "flowerPoints": ["flowers", "flowers.2"]
   },
   "scenery": [
-    { "asset": "tree-a", "u": 0.45, "v": 4.1 },
-    { "asset": "tree-b", "u": 5.5, "v": 1.2 },
-    { "asset": "bush-a", "u": 1.0, "v": 4.55 },
-    { "asset": "bush-b", "u": 5.0, "v": 4.1 },
-    { "asset": "bush-b", "u": 5.6, "v": 2.9 }
+    {
+      "asset": "tree-a",
+      "u": 0.45,
+      "v": 4.1
+    },
+    {
+      "asset": "tree-b",
+      "u": 5.5,
+      "v": 1.2
+    },
+    {
+      "asset": "bush-a",
+      "u": 1.0,
+      "v": 4.55
+    },
+    {
+      "asset": "bush-b",
+      "u": 5.0,
+      "v": 4.1
+    },
+    {
+      "asset": "bush-b",
+      "u": 5.6,
+      "v": 2.9
+    }
   ],
   "smoke": {
     "asset": "smoke-puff",
     "puffs": [
-      { "dx": 3, "dy": -8, "scale": 1 },
-      { "dx": 9, "dy": -20, "scale": 1.2 }
+      {
+        "dx": 3,
+        "dy": -8,
+        "scale": 1
+      },
+      {
+        "dx": 9,
+        "dy": -20,
+        "scale": 1.2
+      }
     ]
   },
-  "butterflies": { "asset": "butterfly", "spots": [{ "x": 120, "y": 360 }] },
-  "mark": { "asset": "order-mark", "dx": 12, "dy": -22 }
+  "butterflies": {
+    "asset": "butterfly",
+    "spots": [
+      {
+        "x": 120,
+        "y": 360
+      }
+    ]
+  },
+  "mark": {
+    "asset": "order-mark",
+    "dx": 12,
+    "dy": -22
+  }
 }

@@ -13,7 +13,21 @@ import stainDoneUrl from '../assets/sfx/kenney-interface-sounds/confirmation_001
 import roomCleanUrl from '../assets/sfx/kenney-interface-sounds/confirmation_002.ogg?url';
 
 /** Sounds of the cleaning. Placeholders from Kenney packs (CC0); credits in docs/CREDITS.md. */
-export type SfxName = 'pick' | 'put' | 'fling' | 'trashDone' | 'scrub' | 'stainDone' | 'roomClean';
+export type SfxName =
+  | 'pick'
+  | 'put'
+  | 'fling'
+  | 'trashDone'
+  | 'scrub'
+  | 'stainDone'
+  | 'roomClean'
+  // Ф7: the hub and the result. Placeholders on the same files; the real ones are Ф8.2.
+  | 'zoom'
+  | 'curtain'
+  | 'star'
+  | 'coin'
+  | 'bonus'
+  | 'houseDone';
 
 interface SfxSpec {
   /** Several takes of one sound: a random one per play keeps repeats from sounding mechanical. */
@@ -37,6 +51,12 @@ const SPECS: Readonly<Record<SfxName, SfxSpec>> = {
   scrub: { files: [cloth1, cloth2, cloth3], volume: 0.7, detune: 0, minGapMs: 220 },
   stainDone: { files: [stainDoneUrl], volume: 0.5, detune: 0 },
   roomClean: { files: [roomCleanUrl], volume: 0.7, detune: 0 },
+  zoom: { files: [whooshUrl], volume: 0.5, detune: -500 },
+  curtain: { files: [whooshUrl], volume: 0.6, detune: -900 },
+  star: { files: [stainDoneUrl], volume: 0.6, detune: 0 },
+  coin: { files: [stainDoneUrl], volume: 0.4, detune: 700, minGapMs: 40 },
+  bonus: { files: [roomCleanUrl], volume: 0.7, detune: 700 },
+  houseDone: { files: [roomCleanUrl], volume: 0.9, detune: 400 },
 };
 
 /** A bit of pitch and loudness variation around the spec so that repeats feel alive (cents, share). */
@@ -62,7 +82,8 @@ export class Sfx {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  play(name: SfxName): void {
+  /** `extraDetune` (cents) raises one play on top of the spec: the three notes of the stars. */
+  play(name: SfxName, extraDetune = 0): void {
     const spec = SPECS[name];
     const now = this.scene.time.now;
     if (now - (this.lastAt.get(name) ?? -Infinity) < (spec.minGapMs ?? 0)) return;
@@ -72,7 +93,8 @@ export class Sfx {
     this.lastAt.set(name, now);
     this.scene.sound.play(key, {
       volume: spec.volume * (1 + Phaser.Math.FloatBetween(-VOLUME_JITTER, VOLUME_JITTER)),
-      detune: spec.detune + Phaser.Math.Between(-DETUNE_JITTER_CENTS, DETUNE_JITTER_CENTS),
+      detune:
+        spec.detune + extraDetune + Phaser.Math.Between(-DETUNE_JITTER_CENTS, DETUNE_JITTER_CENTS),
     });
   }
 

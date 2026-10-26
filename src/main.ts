@@ -2,7 +2,7 @@ import { FeelSettings } from './application/feel';
 import { GameSession } from './application/game-session';
 import { createTranslator, type Dictionaries } from './application/i18n';
 import { RuntimeState } from './application/runtime-state';
-import { loadFeelDefaults, loadGameContent } from './content';
+import { loadFeelDefaults, loadGameContent, loadHubLayout } from './content';
 import en from './content/i18n/en.json';
 import ru from './content/i18n/ru.json';
 import { DevAds } from './infrastructure/dev/dev-ads';
@@ -37,6 +37,7 @@ createGame('game', {
   session,
   content,
   feel,
+  hubLayout: loadHubLayout(),
   manifest,
   root,
   translate: () => createTranslator(dictionaries, runtime.current.language),
