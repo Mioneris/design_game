@@ -144,7 +144,16 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
   const highlightLabel = document.createElement('label');
   highlightLabel.append(highlightToggle, ' zone ring');
 
-  // Stand-in for the cleaning of Ф6: picking needs a clean room, so clean it as the order starts.
+  const snapshotToggle = document.createElement('input');
+  snapshotToggle.type = 'checkbox';
+  snapshotToggle.checked = feel.get('snapshotPreview');
+  snapshotToggle.addEventListener('change', () =>
+    feel.set('snapshotPreview', snapshotToggle.checked),
+  );
+  const snapshotLabel = document.createElement('label');
+  snapshotLabel.append(snapshotToggle, ' before snapshot');
+
+  // A bypass of the cleaning (Ф6 made the real one): off by default, ticked it cleans a room as its order starts.
   const cleanActive = (): void => {
     const active = session.activeOrder;
     if (!active) return;
@@ -156,9 +165,9 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
   };
   const cleanToggle = document.createElement('input');
   cleanToggle.type = 'checkbox';
-  cleanToggle.checked = true;
+  cleanToggle.checked = false;
   const cleanLabel = document.createElement('label');
-  cleanLabel.append(cleanToggle, ' auto-clean (until Ф6)');
+  cleanLabel.append(cleanToggle, ' auto-clean');
   const cleanSoon = (): void => {
     // After the scene has subscribed to the events of the new order.
     setTimeout(() => cleanToggle.checked && cleanActive(), 0);
@@ -179,7 +188,7 @@ export function mountDevPanel({ platform, ads, session, feel }: DevPanelDeps): v
       button('rewarded', () => runAd('rewarded')),
     ),
     row('ad result', resultSelect),
-    row(advanceLabel, highlightLabel),
+    row(advanceLabel, highlightLabel, snapshotLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
     row(

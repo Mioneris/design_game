@@ -28,6 +28,11 @@ export const SCREEN = {
    * focus point sits.
    */
   roomWindow: { left: 0, top: 50, right: 360, bottom: 428 },
+  /**
+   * Where a dragged piece of trash can be held and delivered: the room window below the portrait
+   * and the bubble (they end at 122). The delivery area is this minus the room's silhouette.
+   */
+  deliveryWindow: { left: 0, top: 122, right: 360, bottom: 428 },
   /** Zoom "+" and "-": a column at the right edge, clear of the bubble and the tray. */
   zoomButtons: { x: 330, plusY: 150, minusY: 196, width: 44, scale: 0.9 },
   /** Zone tabs: top edge of the strip, first tab's left edge, gap. */

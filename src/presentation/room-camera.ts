@@ -72,6 +72,11 @@ export class RoomCamera {
     });
   }
 
+  /** The invisible surface under the UI that takes the drag; other gestures let it lie under a press. */
+  get surface(): Phaser.GameObjects.Zone {
+    return this.hit;
+  }
+
   get state(): CameraState {
     const free = this.mode === 'free';
     return {

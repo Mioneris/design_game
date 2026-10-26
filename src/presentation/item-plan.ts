@@ -201,7 +201,7 @@ export function planShell(manifest: ArtManifest, roomTypeId: string, zoneId: str
   );
 }
 
-function itemOfAsset(
+export function itemOfAsset(
   manifest: ArtManifest,
   room: string,
   id: string,

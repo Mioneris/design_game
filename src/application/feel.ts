@@ -34,6 +34,28 @@ export interface FeelValues {
   readonly cameraTravelMs: number;
   /** Deceleration of the dragged room after the finger lets go: speed falls by e^-k per second. */
   readonly cameraFrictionPerSec: number;
+  /** The dirty layer fading away once the room is clean. */
+  readonly dirtFadeMs: number;
+  /** Trash: how far the delivery area reaches into the room from its silhouette, px. */
+  readonly deliveryInset: number;
+  /** Trash: a release faster than this (px/s) is a flick and delivers the piece. */
+  readonly flickMinSpeed: number;
+  /** Trash: flight of a delivered piece out of the room. */
+  readonly flyMs: number;
+  /** Trash: extra scale of a piece held over the delivery area. */
+  readonly magnetScale: number;
+  /** Trash: one beat of the delivery area's glow. */
+  readonly deliveryPulseMs: number;
+  /** Trash: pop on pick-up and settling on put-down. */
+  readonly pickScale: number;
+  readonly bounceMs: number;
+  /** Stains: radius of the brush (base px) and the share of a stain that counts as clean. */
+  readonly brushRadius: number;
+  readonly stainThreshold: number;
+  /** Sparks of a delivered piece or a cleaned stain. */
+  readonly sparkCount: number;
+  /** Dev: show the "before" snapshot over the room window. */
+  readonly snapshotPreview: boolean;
 }
 
 /**
@@ -75,6 +97,17 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   cameraFocusY: { label: 'camera focus y', min: 200, max: 380, step: 1 },
   cameraTravelMs: { label: 'camera travel, ms', min: 0, max: 1500, step: 50 },
   cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
+  dirtFadeMs: { label: 'dirty layer fade, ms', min: 0, max: 1500, step: 50 },
+  deliveryInset: { label: 'delivery area inset, px', min: 0, max: 40, step: 1 },
+  flickMinSpeed: { label: 'flick min speed, px/s', min: 300, max: 3000, step: 50 },
+  flyMs: { label: 'delivered flight, ms', min: 100, max: 1000, step: 20 },
+  magnetScale: { label: 'magnet scale over area', min: 1, max: 1.4, step: 0.01 },
+  deliveryPulseMs: { label: 'delivery glow beat, ms', min: 300, max: 2500, step: 50 },
+  pickScale: { label: 'pick-up pop scale', min: 1, max: 1.4, step: 0.01 },
+  bounceMs: { label: 'pick/put bounce, ms', min: 60, max: 600, step: 20 },
+  brushRadius: { label: 'brush radius, px', min: 4, max: 30, step: 1 },
+  stainThreshold: { label: 'stain clean threshold', min: 0.5, max: 1, step: 0.01 },
+  sparkCount: { label: 'sparks per burst', min: 0, max: 40, step: 1 },
 };
 
 type Listener = (key: FeelKey) => void;

@@ -43,3 +43,23 @@ export const ROOM_BOUNDS = {
   right: ORIGIN_X + GRID_N * HW,
   bottom: ORIGIN_Y + 2 * GRID_N * HH + SLAB_HEIGHT,
 } as const;
+
+/**
+ * Silhouette of the whole room (walls and slab) in the 360 x 640 base, clockwise from the top of
+ * the left wall: what lies outside it is the yard. Convex.
+ */
+export const ROOM_OUTLINE: readonly ScreenPoint[] = [
+  { x: ORIGIN_X - GRID_N * HW, y: ORIGIN_Y + GRID_N * HH - WALL_HEIGHT },
+  { x: ORIGIN_X, y: ORIGIN_Y - WALL_HEIGHT },
+  { x: ORIGIN_X + GRID_N * HW, y: ORIGIN_Y + GRID_N * HH - WALL_HEIGHT },
+  { x: ORIGIN_X + GRID_N * HW, y: ORIGIN_Y + GRID_N * HH + SLAB_HEIGHT },
+  { x: ORIGIN_X, y: ORIGIN_Y + 2 * GRID_N * HH + SLAB_HEIGHT },
+  { x: ORIGIN_X - GRID_N * HW, y: ORIGIN_Y + GRID_N * HH + SLAB_HEIGHT },
+];
+
+/** Inverse of `project` on the floor (z = 0): the cell coordinates under a screen point. */
+export function unproject(x: number, y: number): { u: number; v: number } {
+  const sum = (y - ORIGIN_Y) / HH;
+  const diff = (x - ORIGIN_X) / HW;
+  return { u: (sum + diff) / 2, v: (sum - diff) / 2 };
+}

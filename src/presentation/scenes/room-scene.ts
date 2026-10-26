@@ -5,17 +5,22 @@ import type { GameEvent } from '../../application/game-events';
 import { DomainError } from '../../domain/errors';
 import type { SlotId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
+import { BeforeSnapshot } from '../before-snapshot';
 import type { Point } from '../camera-math';
 import { AssetLoader } from '../asset-loader';
+import { DeliveryZone } from '../delivery-zone';
+import { DirtController } from '../dirt-controller';
+import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
-import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM } from '../layout';
+import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { ResultStub } from '../result-stub';
-import { atlasKeysOf, planRoom, planVariant, zoneBox } from '../room-plan';
+import { atlasKeysOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { SceneKey } from '../scene-keys';
+import { Sfx } from '../sfx';
 import { TrayView } from '../tray-view';
 import { UiKit } from '../ui-kit';
 import { ZoneStrip } from '../zone-strip';
@@ -50,6 +55,11 @@ export class RoomScene extends Phaser.Scene {
   private strip!: ZoneStrip;
   private tray!: TrayView;
   private hud!: HudView;
+  private effects!: Effects;
+  private deliveryZone!: DeliveryZone;
+  private dirt!: DirtController;
+  private snapshot!: BeforeSnapshot;
+  private sfx!: Sfx;
   private result: ResultStub | null = null;
 
   constructor(private readonly context: GameContext) {
@@ -101,6 +111,23 @@ export class RoomScene extends Phaser.Scene {
       stage,
     });
     this.roomCamera = new RoomCamera(this, stage, feel);
+    // The hands of the cleaning lie over the room and under the UI: the delivery area, the sparks.
+    this.sfx = new Sfx(this);
+    this.effects = new Effects(this, feel);
+    this.deliveryZone = new DeliveryZone(this, SCREEN.deliveryWindow, feel, this.animator);
+    this.dirt = new DirtController({
+      scene: this,
+      stage,
+      world: this.world,
+      session,
+      slot: this.slot,
+      feel,
+      effects: this.effects,
+      sfx: this.sfx,
+      zone: this.deliveryZone,
+      passThrough: [this.roomCamera.surface],
+    });
+    this.snapshot = new BeforeSnapshot(this, manifest, feel);
     this.portrait = new PortraitView(this, kit, manifest, feel);
     // The tray's backdrop first: the zone tabs stand on it.
     this.tray = new TrayView(this, kit, {
@@ -137,6 +164,10 @@ export class RoomScene extends Phaser.Scene {
       unsubscribeCamera();
       this.advance?.remove();
       this.faceTimer?.remove();
+      this.dirt.destroy();
+      this.deliveryZone.destroy();
+      this.effects.destroy();
+      this.snapshot.destroy();
       this.roomCamera.destroy();
       this.zoom.destroy();
       this.animator.destroy();
@@ -152,15 +183,18 @@ export class RoomScene extends Phaser.Scene {
 
   /** The first frame needs the lazy atlas too when a premium variant was already chosen (a saved order). */
   private async begin(view: RoomView): Promise<void> {
-    const keys = atlasKeysOf(
-      planRoom(this.context.manifest, this.context.content, view).map((i) => i.plan),
-    );
+    const { manifest, content } = this.context;
+    const keys = atlasKeysOf([
+      ...planRoom(manifest, content, view).map((i) => i.plan),
+      ...planBefore(manifest, view, true).map((i) => i.plan),
+    ]);
     try {
       await this.assets.ensure(keys);
     } catch (error) {
       console.error(error);
     }
     this.ready = true;
+    this.snapshot.capture(view);
     this.refresh(false);
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.context.platform.gameReady());
   }
@@ -174,9 +208,13 @@ export class RoomScene extends Phaser.Scene {
         this.refresh(true);
         if (event.previousVariantId === null) this.scheduleAdvance(event.zoneId);
         return;
+      case 'RoomCleaned':
+        if (event.slotId !== this.slot) return;
+        this.sfx.play('roomClean');
+        this.refresh(false);
+        return;
       case 'PremiumGranted':
       case 'CleaningTaskCompleted':
-      case 'RoomCleaned':
         this.refresh(false);
         return;
       default:

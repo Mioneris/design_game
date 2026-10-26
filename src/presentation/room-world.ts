@@ -4,12 +4,18 @@ import type { RoomView } from '../application/room-view';
 import type { GameContent } from '../domain/content';
 import type { ZoneId } from '../domain/ids';
 import type { Animator } from './animate';
-import { buildItem, type BuiltItem } from './assemble';
-import { compareDrawOrder, type ArtManifest } from './art-manifest';
-import { planRoom, zoneBox, type RoomItem } from './room-plan';
+import { buildItem } from './assemble';
+import { atlasTextureKey, compareDrawOrder, type ArtManifest } from './art-manifest';
+import type { LocalBox } from './dirt-plan';
+import { EraseStain } from './erase-stain';
+import { project } from './iso';
+import { planBefore, planRoom, zoneBox, type RoomItem } from './room-plan';
 
 /** Scenery is one owner; every zone is another. An owner is rebuilt when what it shows changes. */
 const SCENERY = 'scenery';
+/** The unmoving part of the "before" room (old shell and furniture, damage); every piece of dirt is an owner of its own. */
+const BEFORE_STATIC = 'before-static';
+const dirtKey = (taskId: string): string => `dirt:${taskId}`;
 /** A new item drops in from this high (base px) while it fades in. */
 const APPEAR_DROP = 8;
 
@@ -17,14 +23,27 @@ const HIGHLIGHT_PINK = 0xff4d7d;
 const HIGHLIGHT_BEAT_FROM = 0.55;
 
 interface Node {
-  readonly item: RoomItem;
-  readonly built: BuiltItem;
+  item: RoomItem;
+  /** What the container shows: the item's container, or the render texture of a stain. */
+  readonly display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
+  readonly stain: EraseStain | null;
   readonly stop: () => void;
 }
 
 interface Owner {
   readonly signature: string;
-  readonly nodes: Node[];
+  readonly layer: 'before' | 'after';
+  nodes: Node[];
+}
+
+/** A piece of dirt as the controllers see it: the picture, where it can be grabbed, what it is. */
+export interface DirtHandle {
+  readonly taskId: string;
+  readonly kind: 'trash' | 'stain';
+  readonly display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
+  readonly stain: EraseStain | null;
+  /** Box of the picture against `display`'s position (trash). */
+  readonly box: LocalBox;
 }
 
 export interface RoomWorldDeps {
@@ -43,6 +62,10 @@ export interface RoomWorldDeps {
  */
 export class RoomWorld {
   private readonly items: Phaser.GameObjects.Container;
+  /** The "before" room: lies over the "after" room and fades away once the cleaning is done. */
+  private readonly before: Phaser.GameObjects.Container;
+  /** Pieces of dirt that were handed over for their exit (thrown away, dissolving) fly here, over everything. */
+  private readonly leaving: Phaser.GameObjects.Container;
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly owners = new Map<string, Owner>();
   private readonly stopRing: () => void;
@@ -50,14 +73,18 @@ export class RoomWorld {
   /** What the ring was last asked to show, to redraw it when the switch in the dev panel moves. */
   private shown: { view: RoomView; active: ZoneId | null } | null = null;
   private built = false;
+  /** Nodes of the "before" layer that are fading out; the layer keeps them until it is gone. */
+  private fading = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly deps: RoomWorldDeps,
   ) {
     this.items = scene.add.container(0, 0);
+    this.before = scene.add.container(0, 0);
     this.ring = scene.add.graphics();
-    deps.stage.add([this.items, this.ring]);
+    this.leaving = scene.add.container(0, 0);
+    deps.stage.add([this.items, this.before, this.ring, this.leaving]);
     this.stopRing = deps.animator.pulse(
       () => deps.feel.get('highlightPulseMs'),
       (v) => this.ring.setAlpha(HIGHLIGHT_BEAT_FROM + (1 - HIGHLIGHT_BEAT_FROM) * v),
@@ -67,26 +94,136 @@ export class RoomWorld {
     });
   }
 
-  /** Brings the room in line with the view; the first call builds it without the appear effect. */
+  /**
+   * Brings the room in line with the view; the first call builds it without the appear effect.
+   * A room that is not clean shows the "before" layer and nothing of the "after" room; once it is
+   * clean the "after" room is built underneath and the "before" layer fades out.
+   */
   sync(view: RoomView, active: ZoneId | null): void {
     const { manifest, content } = this.deps;
-    const plan = planRoom(manifest, content, view);
-    const animate = this.built;
-    const signatures = new Map<string, string>([[SCENERY, 'scenery']]);
-    for (const zone of view.zones) {
-      signatures.set(zone.zoneId, zone.selectedVariantId ?? 'shell');
+    const dirty = !view.isCleaned;
+    const wanted = new Map<
+      string,
+      { signature: string; layer: Owner['layer']; items: RoomItem[] }
+    >();
+    if (dirty) {
+      const plan = planBefore(manifest, view);
+      wanted.set(BEFORE_STATIC, {
+        signature: 'static',
+        layer: 'before',
+        items: plan.filter((item) => !item.dirt),
+      });
+      for (const item of plan) {
+        if (!item.dirt) continue;
+        // The signature holds no progress: a stain being erased must not be rebuilt.
+        wanted.set(dirtKey(item.dirt.taskId), {
+          signature: item.dirt.assetId,
+          layer: 'before',
+          items: [item],
+        });
+      }
+    } else {
+      const plan = planRoom(manifest, content, view);
+      wanted.set(SCENERY, {
+        signature: 'scenery',
+        layer: 'after',
+        items: plan.filter((item) => item.zoneId === null),
+      });
+      for (const zone of view.zones) {
+        wanted.set(zone.zoneId, {
+          signature: zone.selectedVariantId ?? 'shell',
+          layer: 'after',
+          items: plan.filter((item) => item.zoneId === zone.zoneId),
+        });
+      }
     }
-    for (const [key, signature] of signatures) {
+
+    const revealing = !dirty && [...this.owners.values()].some((o) => o.layer === 'before');
+    const animate = this.built && !revealing;
+    const gone: Node[] = [];
+    for (const [key, owner] of this.owners) {
+      if (wanted.has(key)) continue;
+      this.owners.delete(key);
+      gone.push(...owner.nodes);
+    }
+    if (revealing) this.fadeOut(gone);
+    else gone.forEach((node) => this.dispose(node));
+
+    for (const [key, next] of wanted) {
       const current = this.owners.get(key);
-      if (current?.signature === signature) continue;
+      // Same picture: kept as it is (a stain half rubbed away, a piece of trash put down elsewhere).
+      if (current?.signature === next.signature) continue;
       current?.nodes.forEach((node) => this.dispose(node));
-      const mine = plan.filter((item) => (item.zoneId ?? SCENERY) === key);
-      const nodes = mine.map((item) => this.make(item, animate && key !== SCENERY));
-      this.owners.set(key, { signature, nodes });
+      const nodes = next.items.map((item) => this.make(item, animate && key !== SCENERY));
+      this.owners.set(key, { signature: next.signature, layer: next.layer, nodes });
     }
     this.restack();
     this.built = true;
     this.moveRing(view, active);
+  }
+
+  /** The pieces of dirt in the room, topmost last: what a finger can pick up or rub. */
+  dirt(): DirtHandle[] {
+    const handles: (DirtHandle & { plan: RoomItem['plan'] })[] = [];
+    for (const owner of this.owners.values()) {
+      for (const node of owner.nodes) {
+        const dirt = node.item.dirt;
+        if (!dirt) continue;
+        handles.push({
+          taskId: dirt.taskId,
+          kind: dirt.kind,
+          display: node.display,
+          stain: node.stain,
+          box: dirt.box,
+          plan: node.item.plan,
+        });
+      }
+    }
+    return handles.sort((a, b) => compareDrawOrder(a.plan, b.plan));
+  }
+
+  /**
+   * Hands a piece of dirt over to its caller: it is no longer the room's, stays where it is, and
+   * is drawn over everything until the caller destroys it. Call it before reporting the task as
+   * done, or the room drops the picture at once.
+   */
+  release(taskId: string): DirtHandle | null {
+    const owner = this.owners.get(dirtKey(taskId));
+    const node = owner?.nodes[0];
+    const dirt = node?.item.dirt;
+    if (!owner || !node || !dirt) return null;
+    this.owners.delete(dirtKey(taskId));
+    node.stop();
+    this.before.remove(node.display, false);
+    this.leaving.add(node.display);
+    return {
+      taskId,
+      kind: dirt.kind,
+      display: node.display,
+      stain: node.stain,
+      box: dirt.box,
+    };
+  }
+
+  /** A piece of trash was put down at another cell: it sorts by the new place from now on. */
+  moveDirt(taskId: string, u: number, v: number): void {
+    const node = this.owners.get(dirtKey(taskId))?.nodes[0];
+    const dirt = node?.item.dirt;
+    if (!node || !dirt) return;
+    const { plan } = dirt;
+    const du = u - plan.place.u;
+    const dv = v - plan.place.v;
+    const moved = {
+      ...dirt,
+      plan: { ...plan, place: { u, v, z: 0 }, sortKey: plan.sortKey + du + dv },
+    };
+    node.item = { ...node.item, plan: moved.plan, dirt: moved };
+    this.restack();
+  }
+
+  /** Puts a held piece over the rest of the room (sorting is restored at the next `moveDirt`). */
+  lift(display: DirtHandle['display']): void {
+    this.before.bringToTop(display);
   }
 
   /** Moves the ring to another zone (or hides it with null). */
@@ -99,40 +236,99 @@ export class RoomWorld {
     this.stopRing();
     for (const owner of this.owners.values()) owner.nodes.forEach((node) => this.dispose(node));
     this.owners.clear();
+    this.scene.tweens.killTweensOf(this.before);
     this.items.destroy();
+    this.before.destroy();
+    this.leaving.destroy();
     this.ring.destroy();
   }
 
   private make(item: RoomItem, appear: boolean): Node {
+    const dirt = item.dirt;
+    if (dirt?.hit) return this.makeStain(item, dirt.hit, dirt.taskId);
     const built = buildItem(this.scene, item.plan);
     const stop = this.deps.animator.attach(built, item.plan.id);
+    this.popIn(built.container, appear);
+    return { item, display: built.container, stain: null, stop };
+  }
+
+  /** A stain is a render texture the brush erases from, so it is not an assembled item. */
+  private makeStain(
+    item: RoomItem,
+    hit: NonNullable<RoomItem['dirt']>['hit'],
+    taskId: string,
+  ): Node {
+    const sprite = item.plan.sprites[0];
+    if (!sprite || !hit) throw new Error(`stain ${taskId} has no picture`);
+    const stain = new EraseStain(this.scene, {
+      id: taskId,
+      hit,
+      size: sprite.size,
+      anchor: sprite.anchor,
+      at: project(item.plan.place.u, item.plan.place.v, item.plan.place.z),
+      atlasKey: atlasTextureKey(sprite.atlas),
+      frame: sprite.frame,
+      textureScale: sprite.textureScale,
+    });
+    return { item, display: stain.rt, stain, stop: () => undefined };
+  }
+
+  /** A new item drops in from a little above while it fades in. */
+  private popIn(display: Phaser.GameObjects.Container, appear: boolean): void {
     const duration = this.deps.feel.get('itemAppearMs');
-    if (appear && duration > 0) {
-      const rest = built.container.y;
-      built.container.setAlpha(0).setY(rest - APPEAR_DROP);
-      this.scene.tweens.add({
-        targets: built.container,
-        alpha: 1,
-        y: rest,
-        duration,
-        ease: 'Back.easeOut',
-      });
-    }
-    return { item, built, stop };
+    if (!appear || duration <= 0) return;
+    const rest = display.y;
+    display.setAlpha(0).setY(rest - APPEAR_DROP);
+    this.scene.tweens.add({
+      targets: display,
+      alpha: 1,
+      y: rest,
+      duration,
+      ease: 'Back.easeOut',
+    });
   }
 
   private dispose(node: Node): void {
     node.stop();
-    this.scene.tweens.killTweensOf(node.built.container);
-    node.built.container.destroy();
+    this.scene.tweens.killTweensOf(node.display);
+    node.display.destroy();
   }
 
-  /** Re-adds every container in drawing order. */
+  /** The "before" layer goes: it fades away over the "after" room that is already there. */
+  private fadeOut(nodes: readonly Node[]): void {
+    const duration = this.deps.feel.get('dirtFadeMs');
+    const finish = (): void => {
+      nodes.forEach((node) => this.dispose(node));
+      this.before.setAlpha(1);
+      this.fading = false;
+    };
+    if (duration <= 0) {
+      finish();
+      return;
+    }
+    this.fading = true;
+    this.scene.tweens.add({
+      targets: this.before,
+      alpha: 0,
+      duration,
+      ease: 'Sine.easeIn',
+      onComplete: finish,
+    });
+  }
+
+  /** Re-adds every container in drawing order, each layer in its own container. */
   private restack(): void {
-    const nodes = [...this.owners.values()].flatMap((owner) => owner.nodes);
-    nodes.sort((a, b) => compareDrawOrder(a.item.plan, b.item.plan));
+    const sorted = (layer: Owner['layer']): Node[] =>
+      [...this.owners.values()]
+        .filter((owner) => owner.layer === layer)
+        .flatMap((owner) => owner.nodes)
+        .sort((a, b) => compareDrawOrder(a.item.plan, b.item.plan));
     this.items.removeAll(false);
-    this.items.add(nodes.map((node) => node.built.container));
+    this.items.add(sorted('after').map((node) => node.display));
+    // Faded-out nodes are no longer owned; their layer is left alone until it has gone.
+    if (this.fading) return;
+    this.before.removeAll(false);
+    this.before.add(sorted('before').map((node) => node.display));
   }
 
   private moveRing(view: RoomView, active: ZoneId | null): void {

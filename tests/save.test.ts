@@ -112,6 +112,14 @@ describe('parseSave', () => {
     });
   });
 
+  it('keeps the cells of the dirt where they lie between whole numbers', () => {
+    const data = fixture() as Json;
+    data['activeOrder'].rooms[0].tasks[0].u = 1.8;
+    data['activeOrder'].rooms[0].tasks[0].v = 2.3;
+    const task = parseSave(data).activeOrder?.rooms[0]?.tasks[0];
+    expect(task).toMatchObject({ u: 1.8, v: 2.3 });
+  });
+
   it('accepts a save without an active order', () => {
     expect(parseSave({ ...fixture(), activeOrder: null }).activeOrder).toBeNull();
   });
@@ -122,6 +130,8 @@ describe('parseSave', () => {
     ['missing catalog list', (d) => delete d['catalog'].usedTrials],
     ['non-string style id', (d) => (d['catalog'].unlockedStyles = [1])],
     ['bad task kind', (d) => (d['activeOrder'].rooms[0].tasks[0].kind = 'dust')],
+    ['negative cell', (d) => (d['activeOrder'].rooms[0].tasks[0].u = -1)],
+    ['cell that is not a number', (d) => (d['activeOrder'].rooms[0].tasks[0].v = 'x')],
     ['progress above 1', (d) => (d['activeOrder'].rooms[0].tasks[0].progress = 2)],
     ['selection not a pair', (d) => (d['activeOrder'].rooms[0].selections = [['z1']])],
     ['missing street', (d) => delete d['street']],

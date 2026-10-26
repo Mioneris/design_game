@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EraseGrid, GRID_CELLS, type Point } from '../src/spike/erase-grid';
+import { EraseGrid, GRID_CELLS, type Point } from '../src/domain/erase-grid';
 
 const square: Point[] = [
   [0, 0],

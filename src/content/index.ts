@@ -51,5 +51,17 @@ export function loadFeelDefaults(): FeelValues {
     cameraFocusY: feel.cameraFocusY,
     cameraTravelMs: feel.cameraTravelMs,
     cameraFrictionPerSec: feel.cameraFrictionPerSec,
+    dirtFadeMs: feel.dirtFadeMs,
+    deliveryInset: feel.deliveryInset,
+    flickMinSpeed: feel.flickMinSpeed,
+    flyMs: feel.flyMs,
+    magnetScale: feel.magnetScale,
+    deliveryPulseMs: feel.deliveryPulseMs,
+    pickScale: feel.pickScale,
+    bounceMs: feel.bounceMs,
+    brushRadius: feel.brushRadius,
+    stainThreshold: feel.stainThreshold,
+    sparkCount: feel.sparkCount,
+    snapshotPreview: feel.snapshotPreview,
   };
 }

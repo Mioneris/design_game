@@ -9,8 +9,8 @@ import {
 } from '../presentation/art-manifest';
 import { BASE_HEIGHT, BASE_WIDTH, RENDER_ZOOM } from '../presentation/layout';
 import { project } from '../presentation/iso';
-import { EraseStain } from './erase-stain';
-import type { Point } from './erase-grid';
+import type { Point } from '../domain/erase-grid';
+import { EraseStain } from '../presentation/erase-stain';
 
 const ROOM = 'living';
 const LAYER_ORDER = ['slab', 'floor', 'wall', 'wall-decor', 'floor-decal', 'object', 'fx'];
@@ -144,7 +144,16 @@ export class SpikeScene extends Phaser.Scene {
     const frame = frameName(ROOM, id, palette);
 
     if (withStains && asset.interaction?.type === 'erase') {
-      const stain = new EraseStain(scene, id, asset, key, frame, textureScaleOf(manifest, ROOM));
+      const stain = new EraseStain(scene, {
+        id,
+        hit: asset.interaction.hit,
+        size: asset.size,
+        anchor: asset.anchor,
+        at: project(asset.place.u, asset.place.v, asset.place.z),
+        atlasKey: key,
+        frame,
+        textureScale: textureScaleOf(manifest, ROOM),
+      });
       this.stains.push(stain);
       return stain.rt;
     }

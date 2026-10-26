@@ -61,6 +61,14 @@ function count(value: unknown, path: string): number {
   return value;
 }
 
+/** A place on the floor grid: cells of the dirt layout may lie between whole numbers. */
+function coordinate(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new SaveFormatError(`${path}: expected non-negative number`);
+  }
+  return value;
+}
+
 function unit(value: unknown, path: string): number {
   if (typeof value !== 'number' || !(value >= 0 && value <= 1)) {
     throw new SaveFormatError(`${path}: expected number in [0, 1]`);
@@ -85,8 +93,8 @@ function parseTask(value: unknown, path: string): CleaningTaskSnapshot {
   return {
     id: text(t['id'], `${path}.id`),
     kind,
-    u: count(t['u'], `${path}.u`),
-    v: count(t['v'], `${path}.v`),
+    u: coordinate(t['u'], `${path}.u`),
+    v: coordinate(t['v'], `${path}.v`),
     completeAt: unit(t['completeAt'], `${path}.completeAt`),
     progress: unit(t['progress'], `${path}.progress`),
     done: t['done'],

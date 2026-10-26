@@ -100,59 +100,54 @@
       }
     ],
     "grid": {
-      "width": 8,
-      "height": 8
+      "width": 6,
+      "height": 6
     },
     "dirtSpots": [
       {
-        "u": 1,
-        "v": 1,
+        "u": 1.8,
+        "v": 2.3,
         "kinds": ["trash", "stain"]
       },
       {
-        "u": 2,
-        "v": 5,
+        "u": 3.2,
+        "v": 2.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.7,
+        "v": 2.1,
         "kinds": ["trash"]
       },
       {
-        "u": 3,
-        "v": 2,
+        "u": 1.7,
+        "v": 4.0,
         "kinds": ["trash", "stain"]
       },
       {
-        "u": 4,
-        "v": 4,
+        "u": 3.0,
+        "v": 3.4,
         "kinds": ["stain"]
       },
       {
-        "u": 5,
-        "v": 1,
-        "kinds": ["trash"]
-      },
-      {
-        "u": 5,
-        "v": 6,
+        "u": 4.5,
+        "v": 3.5,
         "kinds": ["trash", "stain"]
       },
       {
-        "u": 6,
-        "v": 3,
+        "u": 1.5,
+        "v": 5.0,
         "kinds": ["trash"]
       },
       {
-        "u": 2,
-        "v": 3,
-        "kinds": ["stain"]
-      },
-      {
-        "u": 6,
-        "v": 6,
-        "kinds": ["trash"]
-      },
-      {
-        "u": 4,
-        "v": 7,
+        "u": 3.0,
+        "v": 5.0,
         "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.6,
+        "v": 4.9,
+        "kinds": ["trash"]
       }
     ],
     "dirtCounts": {

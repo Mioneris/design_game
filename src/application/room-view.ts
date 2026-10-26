@@ -1,6 +1,6 @@
 import type { Catalog } from '../domain/catalog';
 import type { Appearance } from '../domain/appearance';
-import type { GameContent, Variant } from '../domain/content';
+import type { DirtKind, GameContent, Variant } from '../domain/content';
 import { clientOf } from '../domain/guest';
 import type {
   Emotion,
@@ -37,6 +37,20 @@ export type CameraMode = 'fixed' | 'free';
 
 export const cameraModeOf = (isCleaned: boolean): CameraMode => (isCleaned ? 'free' : 'fixed');
 
+/** One piece of dirt as the scene draws it: where it lies, what it is and how far it is cleaned. */
+export interface TaskView {
+  readonly id: string;
+  readonly kind: DirtKind;
+  /** Cell of the floor grid (the dirt layout is the domain's, T5). */
+  readonly u: number;
+  readonly v: number;
+  readonly done: boolean;
+  /** 0..1, only grows. */
+  readonly progress: number;
+  /** The progress at which the task counts as done. */
+  readonly completeAt: number;
+}
+
 export interface ZoneView {
   readonly zoneId: ZoneId;
   readonly selectedVariantId: VariantId | null;
@@ -55,6 +69,8 @@ export interface RoomView {
   readonly mood: Emotion;
   readonly isCleaned: boolean;
   readonly cameraMode: CameraMode;
+  /** The dirt of the room, in the domain's order (all done once `isCleaned`). */
+  readonly tasks: readonly TaskView[];
   readonly zones: readonly ZoneView[];
   /** Zones with a variant, and all zones: the "N of M" counter. */
   readonly chosen: number;
@@ -115,6 +131,15 @@ export function describeRoom(
     mood: session.moodOf(slot),
     isCleaned: room.isCleaned,
     cameraMode: cameraModeOf(room.isCleaned),
+    tasks: room.tasks.map((t): TaskView => ({
+      id: t.id,
+      kind: t.kind,
+      u: t.u,
+      v: t.v,
+      done: t.done,
+      progress: t.progress,
+      completeAt: t.completeAt,
+    })),
     zones,
     chosen: zones.filter((z) => z.selectedVariantId !== null).length,
     total: zones.length,

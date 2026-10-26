@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
-import type { ArtAsset } from '../presentation/art-manifest';
-import { project } from '../presentation/iso';
-import { EraseGrid, insidePolygon, type Point } from './erase-grid';
+import { EraseGrid, insidePolygon, type Point } from '../domain/erase-grid';
+import type { ScreenPoint } from './iso';
 
-export const BRUSH_KEY = 'spike-brush';
+export const BRUSH_KEY = 'erase-brush';
 const BRUSH_PX = 64;
 
 /** Creates the round white brush texture used by `RenderTexture.erase`. */
@@ -16,40 +15,67 @@ export function ensureBrushTexture(scene: Phaser.Scene): void {
   g.destroy();
 }
 
+/** Everything an erasable stain needs from the art manifest and the dirt plan. */
+export interface EraseStainSpec {
+  readonly id: string;
+  /** Polygon of the area that counts towards the progress, base px against the anchor. */
+  readonly hit: readonly Point[];
+  /** Frame size and where the anchor sits in it, base px. */
+  readonly size: readonly [number, number];
+  readonly anchor: readonly [number, number];
+  /** Where the anchor is, in the coordinates of the container the stain lives in. */
+  readonly at: ScreenPoint;
+  /** Phaser texture key of the atlas and the frame inside it. */
+  readonly atlasKey: string;
+  readonly frame: string;
+  /** Raster scale of the atlas: the texture is shown at 1 / this. */
+  readonly textureScale: number;
+}
+
 /**
  * One erasable stain: the real asset drawn into a RenderTexture, a brush that erases it, and a 16 x 16
  * grid that tells how much is gone. T20: every change to the texture needs an explicit `render()`.
+ * Coordinates of `eraseSegment` are those of `spec.at`.
  */
 export class EraseStain {
   readonly rt: Phaser.GameObjects.RenderTexture;
   readonly grid: EraseGrid;
+  readonly id: string;
   private readonly brush: Phaser.GameObjects.Image;
   private readonly hit: Point[];
-  /** Screen position of the anchor, base pixels; `hit` is relative to it. */
-  private readonly origin: { x: number; y: number };
+  private readonly asset: { size: readonly [number, number]; anchor: readonly [number, number] };
+  private readonly textureScale: number;
+  /** Position of the anchor; `hit` is relative to it. */
+  private readonly origin: ScreenPoint;
+  private readonly bounds: { minX: number; minY: number; maxX: number; maxY: number };
   private baseline = 0;
 
-  constructor(
-    scene: Phaser.Scene,
-    readonly id: string,
-    private readonly asset: ArtAsset,
-    atlasKey: string,
-    frame: string,
-    private readonly textureScale: number,
-  ) {
-    if (asset.interaction?.type !== 'erase') throw new Error(`${id} is not an erase asset`);
-    this.hit = asset.interaction.hit;
+  constructor(scene: Phaser.Scene, spec: EraseStainSpec) {
+    const { atlasKey, frame, size, anchor } = spec;
+    this.id = spec.id;
+    this.hit = spec.hit.map(([x, y]): Point => [x, y]);
+    this.asset = { size, anchor };
+    this.textureScale = spec.textureScale;
     this.grid = new EraseGrid(this.hit);
-    this.origin = project(asset.place.u, asset.place.v, asset.place.z);
+    this.origin = spec.at;
+    const xs = this.hit.map((p) => p[0]);
+    const ys = this.hit.map((p) => p[1]);
+    this.bounds = {
+      minX: Math.min(...xs),
+      minY: Math.min(...ys),
+      maxX: Math.max(...xs),
+      maxY: Math.max(...ys),
+    };
 
-    const [w, h] = asset.size;
+    const [w, h] = size;
+    const { textureScale } = this;
     this.rt = scene.add.renderTexture(
       this.origin.x,
       this.origin.y,
       w * textureScale,
       h * textureScale,
     );
-    this.rt.setOrigin(asset.anchor[0] / w, asset.anchor[1] / h).setScale(1 / textureScale);
+    this.rt.setOrigin(anchor[0] / w, anchor[1] / h).setScale(1 / textureScale);
 
     ensureBrushTexture(scene);
     this.brush = new Phaser.GameObjects.Image(scene, 0, 0, BRUSH_KEY);
@@ -60,19 +86,23 @@ export class EraseStain {
     picture.destroy();
   }
 
+  /** The polygon that counts towards the progress, against the anchor. */
+  get hitArea(): readonly [number, number][] {
+    return this.hit;
+  }
+
   /** Pointer position in base pixels -> position inside the stain picture, base pixels (anchor at 0, 0). */
   toLocal(worldX: number, worldY: number): Point {
     return [worldX - this.origin.x, worldY - this.origin.y];
   }
 
   private touches(a: Point, b: Point, radius: number): boolean {
-    const xs = this.hit.map((p) => p[0]);
-    const ys = this.hit.map((p) => p[1]);
+    const { minX, minY, maxX, maxY } = this.bounds;
     return (
-      Math.max(a[0], b[0]) + radius >= Math.min(...xs) &&
-      Math.min(a[0], b[0]) - radius <= Math.max(...xs) &&
-      Math.max(a[1], b[1]) + radius >= Math.min(...ys) &&
-      Math.min(a[1], b[1]) - radius <= Math.max(...ys)
+      Math.max(a[0], b[0]) + radius >= minX &&
+      Math.min(a[0], b[0]) - radius <= maxX &&
+      Math.max(a[1], b[1]) + radius >= minY &&
+      Math.min(a[1], b[1]) - radius <= maxY
     );
   }
 

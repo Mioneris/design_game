@@ -10,12 +10,14 @@ import {
   planShell,
   type ItemPlan,
 } from './item-plan';
+import { planBeforeStatics, planDirt, type DirtItem } from './dirt-plan';
 import { project } from './iso';
 
-/** An item of the room and the zone it belongs to (null for scenery). */
+/** An item of the room and the zone it belongs to (null for scenery); `dirt` marks a piece of the "before" dirt. */
 export interface RoomItem {
   readonly plan: ItemPlan;
   readonly zoneId: ZoneId | null;
+  readonly dirt?: DirtItem;
 }
 
 export interface Box {
@@ -74,6 +76,24 @@ export function planRoom(manifest: ArtManifest, content: GameContent, view: Room
     for (const plan of plans) items.push({ plan, zoneId: zone.zoneId });
   }
   return items.sort((a, b) => compareDrawOrder(a.plan, b.plan));
+}
+
+/**
+ * The room before the cleaning: the old shell and furniture and the static damage, plus the dirt
+ * of the tasks that are not done (all of them when `pristine`). Sorted like the "after" room, and
+ * built by the same assemblers; it lies over the "after" layer and fades out once the room is clean.
+ */
+export function planBefore(manifest: ArtManifest, view: RoomView, pristine = false): RoomItem[] {
+  const statics: RoomItem[] = planBeforeStatics(manifest, view.roomTypeId).map((plan) => ({
+    plan,
+    zoneId: null,
+  }));
+  const dirt: RoomItem[] = planDirt(manifest, view.roomTypeId, view.tasks, pristine).map((d) => ({
+    plan: d.plan,
+    zoneId: null,
+    dirt: d,
+  }));
+  return [...statics, ...dirt].sort((a, b) => compareDrawOrder(a.plan, b.plan));
 }
 
 /** Atlas keys the plan draws from (premium frames live in a lazy atlas). */

@@ -153,6 +153,27 @@ describe('nextEmptyZone (auto-advance)', () => {
   });
 });
 
+describe('RoomView.tasks', () => {
+  it('lists the dirt of the room with its progress', () => {
+    const session = OrderSession.start(order(), content);
+    const room = session.room(slot);
+    const first = room.tasks[0]!;
+    const listed = view(session).tasks;
+    expect(listed.map((t) => t.id)).toEqual(room.tasks.map((t) => t.id));
+    expect(listed[0]).toEqual({
+      id: first.id,
+      kind: first.kind,
+      u: first.u,
+      v: first.v,
+      done: false,
+      progress: 0,
+      completeAt: first.completeAt,
+    });
+    session.reportCleaning(slot, first.id, 1);
+    expect(view(session).tasks[0]).toMatchObject({ done: true, progress: 1 });
+  });
+});
+
 describe('FeelSettings', () => {
   const defaults: FeelValues = {
     zoneHighlight: false,
@@ -173,6 +194,18 @@ describe('FeelSettings', () => {
     cameraFocusY: 290,
     cameraTravelMs: 450,
     cameraFrictionPerSec: 6,
+    dirtFadeMs: 300,
+    deliveryInset: 12,
+    flickMinSpeed: 1100,
+    flyMs: 350,
+    magnetScale: 1.12,
+    deliveryPulseMs: 900,
+    pickScale: 1.1,
+    bounceMs: 220,
+    brushRadius: 12,
+    stainThreshold: 0.85,
+    sparkCount: 14,
+    snapshotPreview: false,
   };
 
   it('starts from the defaults, clamps numbers to the slider range and tells the listeners', () => {

@@ -17,5 +17,17 @@
   "cameraFocusX": 180,
   "cameraFocusY": 239,
   "cameraTravelMs": 450,
-  "cameraFrictionPerSec": 6
+  "cameraFrictionPerSec": 6,
+  "dirtFadeMs": 300,
+  "deliveryInset": 12,
+  "flickMinSpeed": 1100,
+  "flyMs": 350,
+  "magnetScale": 1.12,
+  "deliveryPulseMs": 900,
+  "pickScale": 1.1,
+  "bounceMs": 220,
+  "brushRadius": 12,
+  "stainThreshold": 0.85,
+  "sparkCount": 14,
+  "snapshotPreview": false
 }
