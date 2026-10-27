@@ -1,0 +1,53 @@
+{
+  "id": "house-chimney-stone-f",
+  "file": "house-chimney-stone-f.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chimney",
+  "slotOrder": 5,
+  "size": [
+    28,
+    39
+  ],
+  "anchor": [
+    14,
+    27
+  ],
+  "tokens": [
+    "chim.base",
+    "chim.line",
+    "chim.right",
+    "chim.top",
+    "ink.base",
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "stoneh.top"
+  ],
+  "points": {
+    "smoke": [
+      -3.6,
+      -24.8
+    ]
+  },
+  "form": "stone",
+  "seat": "f",
+  "attach": "chimney"
+}

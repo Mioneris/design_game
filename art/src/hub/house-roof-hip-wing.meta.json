@@ -1,0 +1,51 @@
+{
+  "id": "house-roof-hip-wing",
+  "file": "house-roof-hip-wing.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "roof",
+  "slotOrder": 4,
+  "size": [
+    217,
+    159
+  ],
+  "anchor": [
+    98,
+    85
+  ],
+  "tokens": [
+    "roofh.base",
+    "roofh.line",
+    "roofh.right",
+    "roofh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right"
+  ],
+  "points": {
+    "chimney": [
+      -15,
+      -59.8
+    ]
+  },
+  "body": "wing",
+  "form": "hip",
+  "seat": "f"
+}

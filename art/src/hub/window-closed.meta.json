@@ -36,5 +36,6 @@
     "framew.right",
     "glassoff.base",
     "glassoff.line"
-  ]
+  ],
+  "form": "rect"
 }

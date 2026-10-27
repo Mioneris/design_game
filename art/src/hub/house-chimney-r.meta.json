@@ -1,0 +1,52 @@
+{
+  "id": "house-chimney-r",
+  "file": "house-chimney-r.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chimney",
+  "slotOrder": 5,
+  "size": [
+    28,
+    42
+  ],
+  "anchor": [
+    14,
+    30
+  ],
+  "tokens": [
+    "chim.base",
+    "chim.line",
+    "chim.right",
+    "chim.top",
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "stoneh.top"
+  ],
+  "points": {
+    "smoke": [
+      0,
+      -22.6
+    ]
+  },
+  "form": "brick",
+  "seat": "r",
+  "attach": "chimney"
+}

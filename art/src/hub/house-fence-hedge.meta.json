@@ -1,0 +1,41 @@
+{
+  "id": "house-fence-hedge",
+  "file": "house-fence-hedge.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 5.7,
+    "dv": 4.9
+  },
+  "sortKey": 10.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "fence",
+  "slotOrder": 0,
+  "size": [
+    167,
+    100
+  ],
+  "anchor": [
+    127,
+    -46
+  ],
+  "tokens": [
+    "hedge.base",
+    "hedge.line",
+    "hedge.right",
+    "hedge.top",
+    "ink.base"
+  ],
+  "form": "hedge"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "house-facade-tall",
+  "file": "house-facade-tall.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "facade",
+  "slotOrder": 0,
+  "size": [
+    182,
+    212
+  ],
+  "anchor": [
+    78,
+    88
+  ],
+  "tokens": [
+    "framew.line",
+    "framew.right",
+    "glassoff.base",
+    "glassoff.line",
+    "ink.base",
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "trimh.top",
+    "wallh.base",
+    "wallh.line",
+    "wallh.right"
+  ],
+  "points": {
+    "window.0": [
+      -50.7,
+      -3.5
+    ],
+    "window.1": [
+      -11.7,
+      16
+    ],
+    "window.2": [
+      -50.7,
+      -51.5
+    ],
+    "window.3": [
+      -11.7,
+      -32
+    ],
+    "door": [
+      -31.2,
+      77.2
+    ]
+  },
+  "body": "tall"
+}

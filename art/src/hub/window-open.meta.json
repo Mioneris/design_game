@@ -36,5 +36,6 @@
     "framew.right",
     "glasslit.base",
     "glasslit.line"
-  ]
+  ],
+  "form": "rect"
 }

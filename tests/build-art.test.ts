@@ -290,7 +290,7 @@ describe('build-art: living room', () => {
     const hub = result.manifest.rooms.hub!;
     expect(hub.startup).toBe(true);
     expect(hub.textureScale).toBe(2);
-    expect(hub.palettes).toEqual(['brick', 'sand', 'mint', 'sky']);
+    expect(hub.palettes).toEqual(['brick', 'sand', 'mint', 'sky', 'lemon', 'graphite']);
     expect(hub.defaultPalette).toBe('brick');
     expect(hub.assets['house-facade']?.points?.['window.0']).toHaveLength(2);
     const hubFrames = framesByAtlas.get('hub')!;

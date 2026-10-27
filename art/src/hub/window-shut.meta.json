@@ -1,0 +1,41 @@
+{
+  "id": "window-shut",
+  "file": "window-shut.svg",
+  "room": "hub",
+  "state": "shut",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "window",
+  "slotOrder": 1,
+  "size": [
+    30,
+    49
+  ],
+  "anchor": [
+    15,
+    23
+  ],
+  "tokens": [
+    "doorh.base",
+    "doorh.line",
+    "framew.base",
+    "framew.line",
+    "framew.right"
+  ],
+  "form": "rect"
+}

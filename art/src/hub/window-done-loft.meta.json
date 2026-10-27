@@ -39,5 +39,6 @@
     "framew.right",
     "glassday.base",
     "glassday.line"
-  ]
+  ],
+  "form": "rect"
 }

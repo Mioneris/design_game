@@ -1,0 +1,58 @@
+{
+  "id": "house-roof-front-wing",
+  "file": "house-roof-front-wing.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "roof",
+  "slotOrder": 4,
+  "size": [
+    204,
+    181
+  ],
+  "anchor": [
+    98,
+    107
+  ],
+  "tokens": [
+    "framew.base",
+    "framew.line",
+    "framew.right",
+    "glassoff.base",
+    "roofh.base",
+    "roofh.line",
+    "roofh.right",
+    "roofh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "wallh.base",
+    "wallh.line",
+    "wallh.right"
+  ],
+  "points": {
+    "chimney": [
+      16.9,
+      -72.2
+    ]
+  },
+  "body": "wing",
+  "form": "front",
+  "seat": "r"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "window-done-loft-arch",
+  "file": "window-done-loft-arch.svg",
+  "room": "hub",
+  "state": "done",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "window",
+  "slotOrder": 1,
+  "look": "loft",
+  "size": [
+    30,
+    49
+  ],
+  "anchor": [
+    15,
+    23
+  ],
+  "tokens": [
+    "curL.base",
+    "curL.line",
+    "framew.base",
+    "framew.line",
+    "framew.right",
+    "glassday.base",
+    "glassday.line"
+  ],
+  "form": "arch"
+}

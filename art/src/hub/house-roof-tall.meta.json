@@ -1,0 +1,55 @@
+{
+  "id": "house-roof-tall",
+  "file": "house-roof-tall.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "roof",
+  "slotOrder": 4,
+  "size": [
+    157,
+    111
+  ],
+  "anchor": [
+    85,
+    145
+  ],
+  "tokens": [
+    "framew.line",
+    "framew.right",
+    "glassoff.base",
+    "roofh.base",
+    "roofh.line",
+    "roofh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "wallh.line",
+    "wallh.right"
+  ],
+  "points": {
+    "chimney": [
+      7.1,
+      -96.8
+    ]
+  },
+  "body": "tall",
+  "form": "gable",
+  "seat": "f"
+}

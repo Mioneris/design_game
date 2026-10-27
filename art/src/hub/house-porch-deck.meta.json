@@ -1,0 +1,54 @@
+{
+  "id": "house-porch-deck",
+  "file": "house-porch-deck.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "porch",
+  "slotOrder": 3,
+  "size": [
+    62,
+    60
+  ],
+  "anchor": [
+    70,
+    -44
+  ],
+  "tokens": [
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "stoneh.top",
+    "trimh.base",
+    "trimh.line",
+    "trimh.right",
+    "trimh.top"
+  ],
+  "points": {
+    "flowers": [
+      -61.1,
+      73.4
+    ],
+    "flowers.2": [
+      -6.5,
+      100.8
+    ]
+  },
+  "form": "deck"
+}

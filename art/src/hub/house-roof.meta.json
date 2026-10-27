@@ -42,5 +42,14 @@
     "trimh.right",
     "wallh.line",
     "wallh.right"
-  ]
+  ],
+  "form": "gable",
+  "body": "classic",
+  "seat": "f",
+  "points": {
+    "chimney": [
+      20.2,
+      -42.3
+    ]
+  }
 }

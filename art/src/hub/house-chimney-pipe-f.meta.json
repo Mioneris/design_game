@@ -1,0 +1,49 @@
+{
+  "id": "house-chimney-pipe-f",
+  "file": "house-chimney-pipe-f.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": "facade",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 3.8
+  },
+  "sortKey": 8.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chimney",
+  "slotOrder": 5,
+  "size": [
+    16,
+    37
+  ],
+  "anchor": [
+    8,
+    30
+  ],
+  "tokens": [
+    "ink.base",
+    "stoneh.base",
+    "stoneh.line",
+    "stoneh.right",
+    "stoneh.top"
+  ],
+  "points": {
+    "smoke": [
+      0,
+      -26
+    ]
+  },
+  "form": "pipe",
+  "seat": "f",
+  "attach": "chimney"
+}
