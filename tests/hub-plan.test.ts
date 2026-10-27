@@ -77,6 +77,7 @@ const manifest = {
       pages: [],
       frames: 0,
       palettes: ['brick', 'sky'],
+      zones: [],
       bytes: 0,
     },
   ],

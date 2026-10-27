@@ -51,7 +51,13 @@ const manifest = {
     living: { startup: true, textureScale: 4, assets: {} },
   },
   atlases: [
-    { key: 'kitchen-premium-gold', room: 'kitchen', lazy: true, palettes: ['premium-gold'] },
+    {
+      key: 'kitchen-premium-gold-table',
+      room: 'kitchen',
+      lazy: true,
+      palettes: ['premium-gold'],
+      zones: ['table'],
+    },
   ],
 } as unknown as ArtManifest;
 
@@ -80,7 +86,7 @@ describe('gallery premium recipes', () => {
     expect(premiumItems(manifest, 'living', 'loft', 'pa')).toEqual([]);
   });
 
-  it('gives planItem the parts in slotOrder and the premium palette atlas', () => {
+  it('gives planItem the parts in slotOrder and the premium atlas of the palette and zone', () => {
     const [item] = premiumItems(manifest, 'kitchen', 'loft', 'pa');
     const plan = planItem(manifest, item!.zone, item!.recipe, 'premium-gold');
     expect(plan.sprites.map((s) => s.assetId)).toEqual([
@@ -88,6 +94,6 @@ describe('gallery premium recipes', () => {
       'table-top-loft-pa',
       'table-chairs-loft-pa-front',
     ]);
-    expect(plan.sprites.every((s) => s.atlas === 'kitchen-premium-gold')).toBe(true);
+    expect(plan.sprites.every((s) => s.atlas === 'kitchen-premium-gold-table')).toBe(true);
   });
 });

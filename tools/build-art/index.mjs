@@ -69,9 +69,10 @@ const short = (data) => sha1(data).slice(0, 8);
  * Palettes with `ad` are the premium ones. `recipe` marks the four of the premium recipes (STYLE
  * §13.8). A room gets them only when it has premium recipe parts, so the other rooms keep the
  * atlases they had. A premium recipe part is built in the recipe palettes alone, and each recipe
- * palette is an atlas of its own (`<room>-premium-<name>`): the game draws a premium item in one
- * palette, so it loads one palette's frames, not the four. A companion of a zone (hob, sink) is
- * built in every palette it can be drawn in.
+ * palette and zone is an atlas of its own (`<room>-premium-<name>-<zone>`): the game draws a
+ * premium item in one palette and one zone, so it loads that zone's frames, not the room's four
+ * palettes. A companion of a zone (hob, sink) is built in every palette it can be drawn in and
+ * goes with its zone.
  */
 export function planAtlases(room, assets, palettes, defaultPalette, { gallery = false } = {}) {
   const game = palettes.filter((p) => !p.ad).map((p) => p.id);
@@ -79,7 +80,14 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
   const recipePalettes = palettes.filter((p) => p.ad && p.recipe).map((p) => p.id);
   const legacy = palettes.filter((p) => p.ad && !p.recipe).map((p) => p.id);
   const startup = STARTUP_ROOMS.includes(room);
-  const atlas = (key, lazy, kind, pairs) => ({ key, room, lazy, kind, frames: pairs });
+  const atlas = (key, lazy, kind, pairs, zone = null) => ({
+    key,
+    room,
+    lazy,
+    kind,
+    frames: pairs,
+    zone,
+  });
   const pairsFor = (ids) =>
     assets.flatMap((a) => {
       if (!variesByPalette(a.meta)) return [];
@@ -102,7 +110,11 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
   if (hasRecipes) {
     for (const id of recipePalettes) {
       const name = id.replace(/^premium-/, '');
-      plan.push(atlas(`${room}-premium-${name}`, true, 'game', pairsFor([id])));
+      const pairs = pairsFor([id]);
+      for (const zone of [...new Set(pairs.map((p) => p.asset.meta.zone))].sort()) {
+        const own = pairs.filter((p) => p.asset.meta.zone === zone);
+        plan.push(atlas(`${room}-premium-${name}-${zone}`, true, 'game', own, zone));
+      }
     }
   }
 
@@ -271,6 +283,8 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
         })),
         frames: plan.frames.length,
         palettes: [...new Set(plan.frames.map((f) => f.palette))],
+        // Zones of a premium recipe atlas (one each); a room atlas serves every zone, so it lists none.
+        zones: plan.zone ? [plan.zone] : [],
         bytes,
       });
     }

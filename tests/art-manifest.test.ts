@@ -38,8 +38,15 @@ const base: ArtAsset = {
 const manifest = {
   defaultPalette: 'scandi',
   atlases: [
-    { key: 'living', room: 'living', palettes: ['scandi', 'loft'] },
-    { key: 'living-premium', room: 'living', palettes: ['premium'] },
+    { key: 'living', room: 'living', palettes: ['scandi', 'loft'], zones: [] },
+    { key: 'living-premium', room: 'living', palettes: ['premium'], zones: [] },
+    { key: 'living-premium-gold-rug', room: 'living', palettes: ['premium-gold'], zones: ['rug'] },
+    {
+      key: 'living-premium-gold-sofa',
+      room: 'living',
+      palettes: ['premium-gold'],
+      zones: ['sofa'],
+    },
   ],
 } as unknown as ArtManifest;
 
@@ -60,5 +67,16 @@ describe('art manifest lookups', () => {
     expect(atlasFor(manifest, 'living', 'loft')?.key).toBe('living');
     expect(atlasFor(manifest, 'living', 'premium')?.key).toBe('living-premium');
     expect(atlasFor(manifest, 'kitchen', 'loft')).toBeUndefined();
+  });
+
+  it('finds the premium recipe atlas of the palette and the zone', () => {
+    expect(atlasFor(manifest, 'living', 'premium-gold', 'sofa')?.key).toBe(
+      'living-premium-gold-sofa',
+    );
+    expect(atlasFor(manifest, 'living', 'premium-gold', 'rug')?.key).toBe(
+      'living-premium-gold-rug',
+    );
+    expect(atlasFor(manifest, 'living', 'premium-gold', 'light')).toBeUndefined();
+    expect(atlasFor(manifest, 'living', 'loft', 'sofa')?.key).toBe('living');
   });
 });

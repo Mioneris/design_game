@@ -26,6 +26,8 @@ export interface ArtAtlas {
   pages: ArtPage[];
   frames: number;
   palettes: string[];
+  /** Zone of a premium recipe atlas (one per palette and zone); empty for an atlas that serves every zone. */
+  zones: string[];
   bytes: number;
 }
 
@@ -137,13 +139,22 @@ export function paletteInRoom(
   return own && !own.includes(requested) ? fallback : requested;
 }
 
-/** Atlas that holds `paletteId` frames of `room` among the game atlases. */
+/**
+ * Atlas that holds `paletteId` frames of `room` among the game atlases. Premium recipe atlases are
+ * split by zone, so `zone` picks the one of the item; an atlas without zones serves every zone.
+ */
 export function atlasFor(
   manifest: ArtManifest,
   room: string,
   paletteId: string,
+  zone?: string | null,
 ): ArtAtlas | undefined {
-  return manifest.atlases.find((a) => a.room === room && a.palettes.includes(paletteId));
+  return manifest.atlases.find(
+    (a) =>
+      a.room === room &&
+      a.palettes.includes(paletteId) &&
+      (a.zones.length === 0 || zone == null || a.zones.includes(zone)),
+  );
 }
 
 /** `root` is the URL of the site root (where index.html lives); art paths are relative to it. */

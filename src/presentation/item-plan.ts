@@ -89,8 +89,11 @@ export function spriteOf(
   asset: ArtAsset,
   paletteId: string,
 ): SpritePlan {
-  const atlas = atlasFor(manifest, room, paletteId);
-  if (!atlas) throw new ArtPlanError(`no atlas of ${room} holds the palette "${paletteId}"`);
+  const atlas = atlasFor(manifest, room, paletteId, asset.zone);
+  if (!atlas)
+    throw new ArtPlanError(
+      `no atlas of ${room} holds the palette "${paletteId}" for zone "${asset.zone}"`,
+    );
   return {
     assetId,
     atlas: atlas.key,

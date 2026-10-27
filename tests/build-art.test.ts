@@ -174,32 +174,47 @@ describe('build-art: atlas plan', () => {
         premium: true,
         recipe: 'pa',
       }),
+      asset('shade-loft-pa', 'light', 'after', {
+        kind: 'part',
+        style: 'loft',
+        premium: true,
+        recipe: 'pa',
+      }),
       asset('legs-premium', 'sofa', 'after', { kind: 'part', style: 'premium' }),
       asset('pouf', 'sofa', 'after'),
     ];
 
-    it('builds a premium part in an atlas of its own palette, never in the room atlas', () => {
+    it('builds a premium part in an atlas of its own palette and zone, never in the room atlas', () => {
       const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
       expect(plan.map((p) => p.key)).toEqual([
         'kitchen',
         'kitchen-premium',
-        'kitchen-premium-gold',
-        'kitchen-premium-rose',
+        'kitchen-premium-gold-light',
+        'kitchen-premium-gold-sofa',
+        'kitchen-premium-rose-light',
+        'kitchen-premium-rose-sofa',
       ]);
-      expect(names(plan[0]!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
-      expect(names(plan[1]!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
-      expect(names(plan[2]!).filter((n) => n.includes('frame-loft-pa'))).toEqual([
+      const of = (key: string) => plan.find((p) => p.key === key)!;
+      expect(names(plan[0]!).some((n) => n.includes('-loft-pa'))).toBe(false);
+      expect(names(plan[1]!).some((n) => n.includes('-loft-pa'))).toBe(false);
+      expect(names(of('kitchen-premium-gold-sofa')).filter((n) => n.includes('-pa'))).toEqual([
         'living/frame-loft-pa@premium-gold',
       ]);
-      expect(plan[3]!.lazy).toBe(true);
+      expect(names(of('kitchen-premium-gold-light'))).toEqual([
+        'living/shade-loft-pa@premium-gold',
+      ]);
+      expect(of('kitchen-premium-rose-sofa').zone).toBe('sofa');
+      expect(of('kitchen-premium-rose-sofa').lazy).toBe(true);
     });
 
-    it('gives a companion every palette it can be drawn in, one atlas each', () => {
+    it('gives a companion every palette it can be drawn in, in the atlas of its zone', () => {
       const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
-      const has = (i: number) => names(plan[i]!).filter((n) => n.includes('pouf'));
-      expect(has(1)).toEqual(['living/pouf@premium']);
-      expect(has(2)).toEqual(['living/pouf@premium-gold']);
-      expect(has(3)).toEqual(['living/pouf@premium-rose']);
+      const has = (key: string) =>
+        names(plan.find((p) => p.key === key)!).filter((n) => n.includes('pouf'));
+      expect(has('kitchen-premium')).toEqual(['living/pouf@premium']);
+      expect(has('kitchen-premium-gold-sofa')).toEqual(['living/pouf@premium-gold']);
+      expect(has('kitchen-premium-rose-sofa')).toEqual(['living/pouf@premium-rose']);
+      expect(has('kitchen-premium-gold-light')).toEqual([]);
     });
 
     it('leaves a room without recipes with the premium palette it had', () => {
@@ -213,7 +228,7 @@ describe('build-art: atlas plan', () => {
       const gallery = planAtlases('kitchen', parts, withRecipes, 'scandi', {
         gallery: true,
       }).find((a) => a.kind === 'gallery');
-      expect(names(gallery!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
+      expect(names(gallery!).some((n) => n.includes('-loft-pa'))).toBe(false);
       expect(names(gallery!).some((n) => n.includes('pouf@premium-'))).toBe(false);
     });
   });
@@ -294,20 +309,32 @@ describe('build-art: living room', () => {
     }
 
     const palettes = loadPalettes();
+    const recipePalettes = result.manifest.palettes.filter((p) => p.recipe).map((p) => p.id);
+    expect(recipePalettes.length).toBeGreaterThan(0);
     for (const [id, asset] of Object.entries(result.manifest.rooms.living!.assets)) {
       const zoned = asset.zone !== null && asset.state !== 'before';
-      // A part is built in its style's palette only (STYLE §13.7).
+      // A part is built in its style's palette only (STYLE §13.7); a premium recipe part in the
+      // recipe palettes only, each in the atlas of its palette and zone (STYLE §13.8).
       const wanted = !zoned
         ? [result.manifest.defaultPalette]
-        : asset.kind === 'part'
-          ? [asset.style!]
-          : palettes.map((p) => p.id);
+        : asset.premium
+          ? recipePalettes
+          : asset.kind === 'part'
+            ? [asset.style!]
+            : palettes.map((p) => p.id);
       for (const paletteId of wanted) {
         const name = frameName('living', id, paletteId);
         const atlas = result.manifest.atlases.find(
-          (a) => a.room === 'living' && a.palettes.includes(paletteId),
+          (a) =>
+            a.room === 'living' &&
+            a.palettes.includes(paletteId) &&
+            (a.zones.length === 0 || a.zones.includes(asset.zone!)),
         );
         expect(framesByAtlas.get(atlas!.key)?.has(name), name).toBe(true);
+        if (asset.premium)
+          expect(atlas!.key).toBe(
+            `living-premium-${paletteId.replace(/^premium-/, '')}-${asset.zone}`,
+          );
       }
     }
 
