@@ -1,0 +1,45 @@
+{
+  "id": "light-shade-loft-v2",
+  "file": "light-shade-loft-v2.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    50,
+    22
+  ],
+  "anchor": [
+    -5,
+    86
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 2.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "loft",
+  "slotOrder": 2,
+  "recipe": "a",
+  "variant": 2,
+  "provides": {
+    "glowDY": 6
+  },
+  "tokens": [
+    "glow.base",
+    "lampmetal.base",
+    "lampmetal.line",
+    "lampmetal.right"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "light-stem-scandi-b",
+  "file": "light-stem-scandi-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    31,
+    103
+  ],
+  "anchor": [
+    6,
+    97
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 2.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stem",
+  "style": "scandi",
+  "slotOrder": 1,
+  "recipe": "b",
+  "provides": {
+    "shadeDX": 22,
+    "shadeDZ": 100
+  },
+  "tokens": [
+    "frame.base",
+    "frame.line",
+    "wood.base",
+    "wood.line",
+    "wood.right"
+  ]
+}

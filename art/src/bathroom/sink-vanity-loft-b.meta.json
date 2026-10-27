@@ -1,0 +1,55 @@
+{
+  "id": "sink-vanity-loft-b",
+  "file": "sink-vanity-loft-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    70,
+    75
+  ],
+  "anchor": [
+    43,
+    39
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "vanity",
+  "style": "loft",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "concrete.line",
+    "concrete.right",
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top",
+    "towel.base",
+    "towel.line",
+    "towel.right",
+    "towel.top",
+    "vase.base",
+    "vase.line",
+    "vase.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

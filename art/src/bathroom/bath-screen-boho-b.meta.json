@@ -1,0 +1,46 @@
+{
+  "id": "bath-screen-boho-b",
+  "file": "bath-screen-boho-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    49,
+    72
+  ],
+  "anchor": [
+    3,
+    82
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "screen",
+  "style": "boho",
+  "slotOrder": 2,
+  "recipe": "b",
+  "tokens": [
+    "rattan.base",
+    "rattan.line",
+    "rattan.top",
+    "rug.base",
+    "rug.line",
+    "straw.base",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.top"
+  ]
+}

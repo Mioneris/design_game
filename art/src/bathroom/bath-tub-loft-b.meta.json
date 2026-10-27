@@ -1,0 +1,49 @@
+{
+  "id": "bath-tub-loft-b",
+  "file": "bath-tub-loft-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    123,
+    99
+  ],
+  "anchor": [
+    40,
+    35
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "tub",
+  "style": "loft",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "concrete.base",
+    "concrete.line",
+    "concrete.right",
+    "concrete.top",
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.top",
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top"
+  ]
+}

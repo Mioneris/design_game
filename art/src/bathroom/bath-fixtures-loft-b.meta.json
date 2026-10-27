@@ -1,0 +1,42 @@
+{
+  "id": "bath-fixtures-loft-b",
+  "file": "bath-fixtures-loft-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    38,
+    43
+  ],
+  "anchor": [
+    7,
+    57
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "fixtures",
+  "style": "loft",
+  "slotOrder": 1,
+  "recipe": "b",
+  "tokens": [
+    "tapfx.base",
+    "tapfx.line",
+    "tapfx.top",
+    "wall2.base",
+    "wall2.line"
+  ]
+}

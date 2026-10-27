@@ -1,0 +1,49 @@
+{
+  "id": "sink-top-scandi-b",
+  "file": "sink-top-scandi-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    66,
+    39
+  ],
+  "anchor": [
+    41,
+    43
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "top",
+  "style": "scandi",
+  "slotOrder": 1,
+  "recipe": "b",
+  "tokens": [
+    "cer.line",
+    "cer.right",
+    "cer.top",
+    "towel.base",
+    "towel.line",
+    "tubfx.line",
+    "tubfx.top",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.line"
+  ]
+}

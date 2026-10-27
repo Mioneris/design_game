@@ -1,0 +1,41 @@
+{
+  "id": "bath-screen-scandi-v2",
+  "file": "bath-screen-scandi-v2.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    45,
+    93
+  ],
+  "anchor": [
+    1,
+    71
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "screen",
+  "style": "scandi",
+  "slotOrder": 2,
+  "recipe": "a",
+  "variant": 2,
+  "tokens": [
+    "wood.base",
+    "woodleg.base",
+    "woodleg.line"
+  ]
+}

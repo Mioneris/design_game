@@ -1,0 +1,44 @@
+{
+  "id": "curtains-panel-boho-b",
+  "file": "curtains-panel-boho-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    32,
+    60
+  ],
+  "anchor": [
+    -5,
+    128
+  ],
+  "place": {
+    "u": 0.95,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.6,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 4,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "panel",
+  "style": "boho",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "curtain.base",
+    "gold.base",
+    "trim.base",
+    "trim.line"
+  ]
+}

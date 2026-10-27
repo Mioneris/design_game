@@ -1,0 +1,51 @@
+{
+  "id": "walls-pattern-scandi-b",
+  "file": "walls-pattern-scandi-b.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    318,
+    204
+  ],
+  "anchor": [
+    159,
+    133
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "scandi",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "tile.base",
+    "tile.right",
+    "trim.base",
+    "trim.line",
+    "trim.right",
+    "wall.base",
+    "wall.right",
+    "wall2.base",
+    "wall2.line",
+    "wall2.right",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "woodleg.base"
+  ]
+}
