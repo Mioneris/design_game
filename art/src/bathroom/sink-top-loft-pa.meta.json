@@ -1,0 +1,48 @@
+{
+  "id": "sink-top-loft-pa",
+  "file": "sink-top-loft-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    67,
+    43
+  ],
+  "anchor": [
+    41,
+    46
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "top",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "cer.base",
+    "cer.line",
+    "cer.right",
+    "cer.top",
+    "gold.base",
+    "metal.right",
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top"
+  ]
+}

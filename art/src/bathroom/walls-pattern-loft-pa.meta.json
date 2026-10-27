@@ -1,0 +1,42 @@
+{
+  "id": "walls-pattern-loft-pa",
+  "file": "walls-pattern-loft-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    318,
+    185
+  ],
+  "anchor": [
+    159,
+    115
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "tokens": [
+    "gold.base",
+    "wall.top",
+    "wall2.base",
+    "wall2.right"
+  ]
+}

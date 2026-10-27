@@ -1,0 +1,47 @@
+{
+  "id": "light-base-scandi-pb",
+  "file": "light-base-scandi-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    36,
+    25
+  ],
+  "anchor": [
+    18,
+    7
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 2.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 5
+  },
+  "tokens": [
+    "concrete.line",
+    "ink.base",
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top"
+  ]
+}

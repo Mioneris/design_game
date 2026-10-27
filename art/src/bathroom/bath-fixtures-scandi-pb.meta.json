@@ -1,0 +1,41 @@
+{
+  "id": "bath-fixtures-scandi-pb",
+  "file": "bath-fixtures-scandi-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    23,
+    26
+  ],
+  "anchor": [
+    2,
+    43
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "fixtures",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "tokens": [
+    "metal.base",
+    "metal.line",
+    "metal.top"
+  ]
+}

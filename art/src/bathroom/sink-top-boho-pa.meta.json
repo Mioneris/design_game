@@ -1,0 +1,46 @@
+{
+  "id": "sink-top-boho-pa",
+  "file": "sink-top-boho-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    66,
+    39
+  ],
+  "anchor": [
+    41,
+    43
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "top",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "cer.line",
+    "cer.right",
+    "cer.top",
+    "gold.base",
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top"
+  ]
+}

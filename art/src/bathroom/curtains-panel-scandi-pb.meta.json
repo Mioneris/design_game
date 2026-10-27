@@ -1,0 +1,45 @@
+{
+  "id": "curtains-panel-scandi-pb",
+  "file": "curtains-panel-scandi-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    45,
+    80
+  ],
+  "anchor": [
+    2,
+    129
+  ],
+  "place": {
+    "u": 0.95,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.6,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 4,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "panel",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.line",
+    "curtain2.top",
+    "gold.base",
+    "leaf.base"
+  ]
+}

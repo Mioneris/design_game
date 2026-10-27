@@ -1,0 +1,42 @@
+{
+  "id": "bath-fixtures-boho-pb",
+  "file": "bath-fixtures-boho-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    30,
+    30
+  ],
+  "anchor": [
+    3,
+    46
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "fixtures",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "tokens": [
+    "cer.base",
+    "gold.base",
+    "gold.line",
+    "gold.top"
+  ]
+}

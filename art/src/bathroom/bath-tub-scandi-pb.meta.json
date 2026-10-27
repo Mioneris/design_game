@@ -1,0 +1,48 @@
+{
+  "id": "bath-tub-scandi-pb",
+  "file": "bath-tub-scandi-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    123,
+    95
+  ],
+  "anchor": [
+    40,
+    31
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "tub",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "cer.base",
+    "cer.line",
+    "cer.right",
+    "cer.top",
+    "ink.base",
+    "wood.base",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

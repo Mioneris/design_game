@@ -1,0 +1,41 @@
+{
+  "id": "sink-faucet-scandi-pa",
+  "file": "sink-faucet-scandi-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    20,
+    31
+  ],
+  "anchor": [
+    21,
+    55
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "faucet",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "gold.top"
+  ]
+}

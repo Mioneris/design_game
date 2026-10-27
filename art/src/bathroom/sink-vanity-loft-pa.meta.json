@@ -1,0 +1,50 @@
+{
+  "id": "sink-vanity-loft-pa",
+  "file": "sink-vanity-loft-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "sink",
+  "size": [
+    70,
+    74
+  ],
+  "anchor": [
+    43,
+    38
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.8,
+    "dv": 1.4
+  },
+  "sortKey": 3.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "vanity",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "tokens": [
+    "ink.base",
+    "ink.line",
+    "ink.right",
+    "ink.top",
+    "rug3.base",
+    "rug3.line",
+    "rug3.right",
+    "rug3.top",
+    "towel.base",
+    "towel.line",
+    "towel.right",
+    "towel.top"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "plants-foliage-scandi-pb",
+  "file": "plants-foliage-scandi-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    71,
+    105
+  ],
+  "anchor": [
+    31,
+    112
+  ],
+  "place": {
+    "u": 0.4,
+    "v": 4.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.7,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "foliage",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 2,
+  "tokens": [
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line",
+    "wood.base"
+  ]
+}

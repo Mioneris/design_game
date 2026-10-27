@@ -1,0 +1,42 @@
+{
+  "id": "bath-screen-loft-pa",
+  "file": "bath-screen-loft-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bath",
+  "size": [
+    81,
+    102
+  ],
+  "anchor": [
+    2,
+    79
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.4
+  },
+  "sortKey": 7.35,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "screen",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "tokens": [
+    "glass.base",
+    "glass.right",
+    "ink.base",
+    "ink.line"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "floor-pattern-boho-pb",
+  "file": "floor-pattern-boho-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "floor",
+  "zone": "floor",
+  "size": [
+    318,
+    162
+  ],
+  "anchor": [
+    159,
+    3
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "floor.line",
+    "floor.top",
+    "floor2.top",
+    "gold.base",
+    "wall.base"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "light-shade-scandi-pa",
+  "file": "light-shade-scandi-pa.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    38,
+    43
+  ],
+  "anchor": [
+    19,
+    123
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 2.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "provides": {
+    "glowDY": -8
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "shade.base",
+    "shade.line",
+    "shade.right",
+    "shade.top"
+  ]
+}

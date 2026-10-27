@@ -1,0 +1,47 @@
+{
+  "id": "light-stem-loft-pb",
+  "file": "light-stem-loft-pb.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    40,
+    102
+  ],
+  "anchor": [
+    20,
+    86
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 2.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stem",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "provides": {
+    "shadeDX": 0,
+    "shadeDZ": 92
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "gold.right",
+    "gold.top",
+    "metal.base"
+  ]
+}
