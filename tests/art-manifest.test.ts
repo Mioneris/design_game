@@ -26,6 +26,8 @@ const base: ArtAsset = {
   style: null,
   slotOrder: null,
   pass: null,
+  premium: false,
+  recipe: null,
   provides: null,
   emotion: null,
   nineSlice: null,

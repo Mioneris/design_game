@@ -1,0 +1,50 @@
+{
+  "id": "plants-stand-boho-pb",
+  "file": "plants-stand-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    30,
+    27
+  ],
+  "anchor": [
+    15,
+    19
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stand",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "provides": {
+    "standH": 10
+  },
+  "tokens": [
+    "gold.base",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

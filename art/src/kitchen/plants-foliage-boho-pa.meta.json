@@ -1,0 +1,47 @@
+{
+  "id": "plants-foliage-boho-pa",
+  "file": "plants-foliage-boho-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    90,
+    62
+  ],
+  "anchor": [
+    45,
+    90
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "foliage",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "tokens": [
+    "rattan.base",
+    "rattan.line",
+    "sofacush.base",
+    "sofacush.line",
+    "vase.base",
+    "vase.line"
+  ]
+}

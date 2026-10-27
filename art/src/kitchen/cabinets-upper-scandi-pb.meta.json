@@ -1,0 +1,47 @@
+{
+  "id": "cabinets-upper-scandi-pb",
+  "file": "cabinets-upper-scandi-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    138,
+    110
+  ],
+  "anchor": [
+    15,
+    125
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "upper",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 2,
+  "tokens": [
+    "floor.base",
+    "floor.line",
+    "gold.base",
+    "shade.base",
+    "shade.line",
+    "trim.base",
+    "trim.line",
+    "trim.right",
+    "trim.top"
+  ]
+}

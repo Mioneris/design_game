@@ -1,0 +1,45 @@
+{
+  "id": "table-chairs-boho-pa-front",
+  "file": "table-chairs-boho-pa-front.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    36,
+    95
+  ],
+  "anchor": [
+    45,
+    39
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chairs",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "pass": "front",
+  "tokens": [
+    "gold.line",
+    "ink.base",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top"
+  ]
+}

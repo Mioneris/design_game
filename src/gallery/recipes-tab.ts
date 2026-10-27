@@ -4,11 +4,16 @@ import { compareDrawOrder, type ArtManifest } from '../presentation/art-manifest
 import { planCompanions, planItem, planScenery, type ItemPlan } from '../presentation/item-plan';
 import { project } from '../presentation/iso';
 import { boundsOf, drawItem, prepareCanvas, type FrameSource } from './plan-canvas';
+import { PREMIUM_RECIPES, premiumItems, premiumRooms, type PremiumRecipe } from './premium-recipes';
 
 export interface RecipesView {
   palette: string;
   dark: boolean;
   scale: 1 | 2;
+  /** `premium`: the premium recipes of STYLE §13.8 (read off the manifest) instead of the content's variants. */
+  mode: 'standard' | 'premium';
+  premiumStyle: string;
+  premiumRecipe: PremiumRecipe;
 }
 
 type Make = <K extends keyof HTMLElementTagNameMap>(
@@ -18,7 +23,7 @@ type Make = <K extends keyof HTMLElementTagNameMap>(
 ) => HTMLElementTagNameMap[K];
 
 /** The room is 360 x 330 base px around the slab, walls and the lamp glow (T7 constants). */
-const ROOM_BOX = { minX: 0, minY: 120, maxX: 360, maxY: 450 };
+export const ROOM_BOX = { minX: 0, minY: 120, maxX: 360, maxY: 450 };
 
 /** The standard variant of a style, or the premium one, of a zone: what the palette picks. */
 function variantOf(content: GameContent, roomId: string, zoneId: string, palette: string) {
@@ -58,7 +63,7 @@ export function roomPlans(
   return { plans, errors };
 }
 
-function zoneCard(
+export function zoneCard(
   el: Make,
   source: FrameSource,
   view: RecipesView,
@@ -118,6 +123,7 @@ export function recipesTab(
   source: FrameSource,
   view: RecipesView,
 ): Node[] {
+  if (view.mode === 'premium') return premiumTab(el, manifest, source, view);
   const out: Node[] = [];
   for (const room of content.roomTypes.values()) {
     const { plans, errors } = roomPlans(manifest, content, room.id, view.palette);
@@ -158,6 +164,98 @@ export function recipesTab(
         );
       } catch (error) {
         cards.append(el('div', { className: 'card missing' }, `${zone.id}: ${String(error)}`));
+      }
+    }
+    out.push(cards);
+  }
+  return out;
+}
+
+/**
+ * Tab "Рецепты", mode "премиум" (STYLE §13.8): per room that has premium recipes, the room with one
+ * style's recipe A or B in the chosen premium palette, then each zone's A and B side by side.
+ */
+function premiumTab(
+  el: Make,
+  manifest: ArtManifest,
+  source: FrameSource,
+  view: RecipesView,
+): Node[] {
+  const out: Node[] = [];
+  const rooms = premiumRooms(manifest);
+  if (!rooms.length) {
+    return [
+      el('div', { className: 'error' }, 'В манифесте нет премиум-рецептов (parts с premium)'),
+    ];
+  }
+  for (const room of rooms) {
+    const plans: ItemPlan[] = [];
+    const errors: string[] = [];
+    const items = premiumItems(manifest, room, view.premiumStyle, view.premiumRecipe);
+    for (const { zone, recipe } of items) {
+      try {
+        plans.push(planItem(manifest, zone, recipe, view.palette));
+        plans.push(...planCompanions(manifest, room, zone.id, view.palette));
+      } catch (error) {
+        errors.push(`${zone.id}: ${String(error instanceof Error ? error.message : error)}`);
+      }
+    }
+    plans.push(...planScenery(manifest, room));
+    plans.sort(compareDrawOrder);
+
+    const canvas = el('canvas');
+    const ctx = prepareCanvas(canvas, ROOM_BOX, view.scale);
+    const missing: string[] = [];
+    if (ctx) {
+      for (const plan of plans)
+        missing.push(
+          ...drawItem(ctx, source, plan, project(plan.place.u, plan.place.v, plan.place.z)),
+        );
+    }
+    out.push(
+      el(
+        'h2',
+        {},
+        `${room} — ${view.premiumStyle} ${view.premiumRecipe.toUpperCase()} · ${view.palette} `,
+        el('small', {}, `${items.length} зон, ${plans.length} слоёв предметов`),
+      ),
+      el('div', { className: 'card' }, el('div', { className: 'scroll' }, canvas)),
+    );
+    if (missing.length)
+      out.push(el('div', { className: 'error' }, `нет кадров: ${missing.join(', ')}`));
+    if (errors.length) out.push(el('div', { className: 'error' }, errors.join('\n')));
+
+    out.push(
+      el(
+        'h2',
+        {},
+        'Предметы по зонам ',
+        el('small', {}, 'A и B, рецепт → детали в порядке рисования'),
+      ),
+    );
+    const cards = el('div', { className: 'cards' });
+    for (const zoneItem of items) {
+      for (const which of PREMIUM_RECIPES) {
+        const pair = premiumItems(manifest, room, view.premiumStyle, which).find(
+          (i) => i.zone.id === zoneItem.zone.id,
+        );
+        if (!pair) continue;
+        try {
+          cards.append(
+            zoneCard(
+              el,
+              source,
+              view,
+              pair.zone,
+              pair.recipe,
+              planItem(manifest, pair.zone, pair.recipe, view.palette),
+            ),
+          );
+        } catch (error) {
+          cards.append(
+            el('div', { className: 'card missing' }, `${pair.zone.id}: ${String(error)}`),
+          );
+        }
       }
     }
     out.push(cards);

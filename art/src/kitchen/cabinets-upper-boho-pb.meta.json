@@ -1,0 +1,49 @@
+{
+  "id": "cabinets-upper-boho-pb",
+  "file": "cabinets-upper-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    138,
+    107
+  ],
+  "anchor": [
+    15,
+    121
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "upper",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 2,
+  "tokens": [
+    "curtain2.base",
+    "leaf.base",
+    "leaf.line",
+    "pot.base",
+    "pot.line",
+    "wall2.base",
+    "wall2.line",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top"
+  ]
+}

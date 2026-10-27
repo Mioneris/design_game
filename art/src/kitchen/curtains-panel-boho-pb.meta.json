@@ -1,0 +1,53 @@
+{
+  "id": "curtains-panel-boho-pb",
+  "file": "curtains-panel-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    55,
+    95
+  ],
+  "anchor": [
+    3,
+    127
+  ],
+  "place": {
+    "u": 2.6,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.9,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 4,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "panel",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "curtain2.top",
+    "gold.base",
+    "gold.line",
+    "pot.base",
+    "pot.line",
+    "pot.top",
+    "rug3.base",
+    "rug3.line",
+    "wall2.line",
+    "wall2.top"
+  ]
+}

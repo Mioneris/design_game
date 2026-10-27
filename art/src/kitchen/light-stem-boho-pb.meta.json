@@ -1,0 +1,44 @@
+{
+  "id": "light-stem-boho-pb",
+  "file": "light-stem-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    8,
+    85
+  ],
+  "anchor": [
+    4,
+    92
+  ],
+  "place": {
+    "u": 0.6,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.1,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stem",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "provides": {
+    "shadeDX": 0,
+    "shadeDZ": 92
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line"
+  ]
+}

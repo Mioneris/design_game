@@ -1,0 +1,46 @@
+{
+  "id": "cabinets-counter-boho-pb",
+  "file": "cabinets-counter-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    154,
+    85
+  ],
+  "anchor": [
+    31,
+    43
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "counter",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "tokens": [
+    "curtain2.line",
+    "curtain2.top",
+    "rattan.line",
+    "rattan.top",
+    "wall2.base",
+    "wall2.line",
+    "wall2.right",
+    "wall2.top"
+  ]
+}

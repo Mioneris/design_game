@@ -1,0 +1,41 @@
+{
+  "id": "curtains-rod-scandi-pa",
+  "file": "curtains-rod-scandi-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    65,
+    38
+  ],
+  "anchor": [
+    8,
+    134
+  ],
+  "place": {
+    "u": 2.6,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.9,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "rod",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "gold.base",
+    "wood.base",
+    "wood.line"
+  ]
+}

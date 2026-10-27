@@ -1,0 +1,45 @@
+{
+  "id": "light-shade-scandi-pa",
+  "file": "light-shade-scandi-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    54,
+    35
+  ],
+  "anchor": [
+    27,
+    115
+  ],
+  "place": {
+    "u": 0.6,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.1,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "provides": {
+    "glowDY": 2
+  },
+  "tokens": [
+    "gold.base",
+    "shade.base",
+    "shade.line",
+    "shade.top"
+  ]
+}

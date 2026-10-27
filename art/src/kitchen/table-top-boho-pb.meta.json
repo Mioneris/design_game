@@ -1,0 +1,54 @@
+{
+  "id": "table-top-boho-pb",
+  "file": "table-top-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    102,
+    77
+  ],
+  "anchor": [
+    51,
+    18
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "top",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "tokens": [
+    "curtain2.line",
+    "curtain2.top",
+    "gold.base",
+    "ink.base",
+    "pot.line",
+    "pot.top",
+    "wall2.line",
+    "wall2.top",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

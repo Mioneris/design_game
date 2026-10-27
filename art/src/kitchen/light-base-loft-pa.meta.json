@@ -1,0 +1,45 @@
+{
+  "id": "light-base-loft-pa",
+  "file": "light-base-loft-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    28,
+    32
+  ],
+  "anchor": [
+    14,
+    23
+  ],
+  "place": {
+    "u": 0.6,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.1,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 14
+  },
+  "tokens": [
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top"
+  ]
+}

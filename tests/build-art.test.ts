@@ -161,6 +161,63 @@ describe('build-art: atlas plan', () => {
     expect(names(premium!)).toEqual(['living/legs-premium@premium', 'living/pouf@premium']);
   });
 
+  describe('premium recipe parts (STYLE §13.8)', () => {
+    const withRecipes = [
+      ...palettes,
+      { id: 'premium-gold', ad: true, recipe: true },
+      { id: 'premium-rose', ad: true, recipe: true },
+    ];
+    const parts = [
+      asset('frame-loft-pa', 'sofa', 'after', {
+        kind: 'part',
+        style: 'loft',
+        premium: true,
+        recipe: 'pa',
+      }),
+      asset('legs-premium', 'sofa', 'after', { kind: 'part', style: 'premium' }),
+      asset('pouf', 'sofa', 'after'),
+    ];
+
+    it('builds a premium part in an atlas of its own palette, never in the room atlas', () => {
+      const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
+      expect(plan.map((p) => p.key)).toEqual([
+        'kitchen',
+        'kitchen-premium',
+        'kitchen-premium-gold',
+        'kitchen-premium-rose',
+      ]);
+      expect(names(plan[0]!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
+      expect(names(plan[1]!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
+      expect(names(plan[2]!).filter((n) => n.includes('frame-loft-pa'))).toEqual([
+        'living/frame-loft-pa@premium-gold',
+      ]);
+      expect(plan[3]!.lazy).toBe(true);
+    });
+
+    it('gives a companion every palette it can be drawn in, one atlas each', () => {
+      const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
+      const has = (i: number) => names(plan[i]!).filter((n) => n.includes('pouf'));
+      expect(has(1)).toEqual(['living/pouf@premium']);
+      expect(has(2)).toEqual(['living/pouf@premium-gold']);
+      expect(has(3)).toEqual(['living/pouf@premium-rose']);
+    });
+
+    it('leaves a room without recipes with the premium palette it had', () => {
+      const plain = parts.filter((p) => !(p.meta as { premium?: boolean }).premium);
+      const plan = planAtlases('kitchen', plain, withRecipes, 'scandi');
+      expect(plan.map((p) => p.key)).toEqual(['kitchen', 'kitchen-premium']);
+      expect(names(plan[1]!)).toEqual(['living/legs-premium@premium', 'living/pouf@premium']);
+    });
+
+    it('keeps premium parts out of the gallery atlas', () => {
+      const gallery = planAtlases('kitchen', parts, withRecipes, 'scandi', {
+        gallery: true,
+      }).find((a) => a.kind === 'gallery');
+      expect(names(gallery!).some((n) => n.includes('frame-loft-pa'))).toBe(false);
+      expect(names(gallery!).some((n) => n.includes('pouf@premium-'))).toBe(false);
+    });
+  });
+
   it('builds a part that uses the hair material in each hair colour, not in a palette', () => {
     const hair = asset('hair-5', null, 'both', { tokens: ['hairc.base', 'hairc.line'] });
     const plain = asset('outfit-1', null, 'both', { tokens: ['outfit1.base'] });

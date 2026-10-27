@@ -1,0 +1,48 @@
+{
+  "id": "plants-pot-scandi-pa",
+  "file": "plants-pot-scandi-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    28,
+    35
+  ],
+  "anchor": [
+    14,
+    39
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 31
+  },
+  "tokens": [
+    "gold.base",
+    "vase.base",
+    "vase.line",
+    "vase.right",
+    "vase.top",
+    "wood.line",
+    "wood.right"
+  ]
+}

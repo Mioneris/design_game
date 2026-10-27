@@ -21,6 +21,8 @@ const asset = (over: Partial<ArtAsset> = {}): ArtAsset => ({
   style: null,
   slotOrder: null,
   pass: null,
+  premium: false,
+  recipe: null,
   provides: null,
   emotion: null,
   nineSlice: null,

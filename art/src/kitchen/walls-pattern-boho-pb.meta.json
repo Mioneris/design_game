@@ -1,0 +1,51 @@
+{
+  "id": "walls-pattern-boho-pb",
+  "file": "walls-pattern-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    317,
+    203
+  ],
+  "anchor": [
+    158,
+    133
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.line",
+    "curtain2.right",
+    "gold.base",
+    "leaf2.line",
+    "leaf2.right",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "wall.base",
+    "wall.right",
+    "wall2.base",
+    "wall2.line",
+    "wall2.right"
+  ]
+}

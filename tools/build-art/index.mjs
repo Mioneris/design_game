@@ -7,10 +7,12 @@ import {
   PALETTE_ORDER,
   packOptionsFor,
   PIPELINE_VERSION,
+  PREMIUM_PALETTES_DIR,
   STARTUP_ROOMS,
   textureScaleOf,
   WEBP_OPTIONS,
 } from './config.mjs';
+import { existsSync } from 'node:fs';
 import { packAtlas } from './atlas.mjs';
 import { Cache, sha1 } from './cache.mjs';
 import { applyPalette } from './palette.mjs';
@@ -49,6 +51,9 @@ export const colorwaysOf = (meta) =>
 const palettesOf = (meta, ids) =>
   meta.kind === 'part' && meta.style ? ids.filter((id) => id === meta.style) : ids;
 
+/** A premium recipe part (STYLE §13.8): it belongs to a client style but is built in the recipe palettes only. */
+const isPremiumPart = (meta) => meta.premium === true;
+
 /** The default palette with `hairc` set to the colour `id` (hair1…hair6) of that same palette. */
 const hairPalette = (palette, id) => ({
   ...palette,
@@ -58,18 +63,33 @@ const hairPalette = (palette, id) => ({
 
 const short = (data) => sha1(data).slice(0, 8);
 
-/** Which frames go to which atlas. Pure: no I/O, covered by tests. */
+/**
+ * Which frames go to which atlas. Pure: no I/O, covered by tests.
+ *
+ * Palettes with `ad` are the premium ones. `recipe` marks the four of the premium recipes (STYLE
+ * §13.8). A room gets them only when it has premium recipe parts, so the other rooms keep the
+ * atlases they had. A premium recipe part is built in the recipe palettes alone, and each recipe
+ * palette is an atlas of its own (`<room>-premium-<name>`): the game draws a premium item in one
+ * palette, so it loads one palette's frames, not the four. A companion of a zone (hob, sink) is
+ * built in every palette it can be drawn in.
+ */
 export function planAtlases(room, assets, palettes, defaultPalette, { gallery = false } = {}) {
   const game = palettes.filter((p) => !p.ad).map((p) => p.id);
-  const premium = palettes.filter((p) => p.ad).map((p) => p.id);
+  const hasRecipes = assets.some((a) => isPremiumPart(a.meta));
+  const recipePalettes = palettes.filter((p) => p.ad && p.recipe).map((p) => p.id);
+  const legacy = palettes.filter((p) => p.ad && !p.recipe).map((p) => p.id);
   const startup = STARTUP_ROOMS.includes(room);
   const atlas = (key, lazy, kind, pairs) => ({ key, room, lazy, kind, frames: pairs });
   const pairsFor = (ids) =>
-    assets.flatMap((a) =>
-      variesByPalette(a.meta)
-        ? palettesOf(a.meta, ids).map((palette) => ({ asset: a, palette }))
-        : [],
-    );
+    assets.flatMap((a) => {
+      if (!variesByPalette(a.meta)) return [];
+      // A premium recipe part has the client's style but is built in the recipe palettes only.
+      if (isPremiumPart(a.meta))
+        return ids
+          .filter((id) => recipePalettes.includes(id))
+          .map((palette) => ({ asset: a, palette }));
+      return palettesOf(a.meta, ids).map((palette) => ({ asset: a, palette }));
+    });
 
   // Hair-coloured parts exist in their colours only; the plain default-palette frame is not built.
   const fixed = assets
@@ -78,15 +98,26 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
       (colorwaysOf(asset.meta) ?? [defaultPalette]).map((palette) => ({ asset, palette })),
     );
   const plan = [atlas(room, !startup, 'game', [...fixed, ...pairsFor(game)])];
-  if (premium.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(premium)));
+  if (legacy.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(legacy)));
+  if (hasRecipes) {
+    for (const id of recipePalettes) {
+      const name = id.replace(/^premium-/, '');
+      plan.push(atlas(`${room}-premium-${name}`, true, 'game', pairsFor([id])));
+    }
+  }
 
   if (gallery) {
     // The art check needs every item in every palette, including items the game never recolours.
-    const everything = assets.flatMap((a) =>
-      a.meta.state === 'before'
-        ? [{ asset: a, palette: defaultPalette }]
-        : palettes.map((p) => ({ asset: a, palette: p.id })),
-    );
+    // Premium recipe parts stay out: they have an atlas per palette in the game (~85 MB of textures
+    // each) and the gallery reads those on demand instead of four copies at once.
+    const plain = palettes.filter((p) => !p.recipe);
+    const everything = assets
+      .filter((a) => !isPremiumPart(a.meta))
+      .flatMap((a) =>
+        a.meta.state === 'before'
+          ? [{ asset: a, palette: defaultPalette }]
+          : plain.map((p) => ({ asset: a, palette: p.id })),
+      );
     plan.push(atlas(`gallery-${room}`, false, 'gallery', everything));
   }
   return plan.filter((a) => a.frames.length);
@@ -103,7 +134,10 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   // Order from STYLE §5; palettes that are not listed there follow alphabetically.
   const rank = (id) =>
     PALETTE_ORDER.includes(id) ? PALETTE_ORDER.indexOf(id) : PALETTE_ORDER.length;
-  const palettes = loadPalettes().sort(
+  const recipePalettes = existsSync(PREMIUM_PALETTES_DIR)
+    ? loadPalettes(PREMIUM_PALETTES_DIR).map((p) => ({ ...p, recipe: true }))
+    : [];
+  const palettes = [...loadPalettes(), ...recipePalettes].sort(
     (a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id),
   );
   const errors = [...tokens.errors];
@@ -244,10 +278,11 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
 
   const manifest = {
     version: 1,
-    palettes: palettes.map(({ id, name, ad, materials }) => ({
+    palettes: palettes.map(({ id, name, ad, recipe, materials }) => ({
       id,
       name,
       ad,
+      recipe: recipe === true,
       glow: materials.glow.base,
     })),
     defaultPalette: defaultPalette.id,
@@ -307,6 +342,9 @@ function manifestAsset(meta) {
     style: meta.style ?? null,
     slotOrder: meta.slotOrder ?? null,
     pass: meta.pass ?? null,
+    // Premium recipe part (STYLE §13.8): the recipe it belongs to (`pa` | `pb`).
+    premium: meta.premium === true,
+    recipe: meta.recipe ?? null,
     provides: meta.provides ?? null,
     emotion: meta.emotion ?? null,
     nineSlice: meta.nineSlice ?? null,

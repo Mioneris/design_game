@@ -1,0 +1,51 @@
+{
+  "id": "cabinets-base-boho-pb",
+  "file": "cabinets-base-boho-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    151,
+    112
+  ],
+  "anchor": [
+    28,
+    39
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "gold.base",
+    "wall2.base",
+    "wall2.line",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

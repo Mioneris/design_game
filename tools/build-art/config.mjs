@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 export const ART_SRC_DIR = 'art/src';
 export const PALETTES_DIR = 'art/palettes';
+/** Premium recipe palettes (STYLE §13.8): a subfolder, so the shared palettes are read without recursion. */
+export const PREMIUM_PALETTES_DIR = join(PALETTES_DIR, 'premium');
 export const TOKENS_FILE = 'art/palettes/tokens.json';
 export const CACHE_DIR = join('.cache', 'art');
 
@@ -40,7 +42,16 @@ export const LITERAL_COLORS = ['#ffffff'];
 export const DEFAULT_PALETTE = 'scandi';
 
 /** Order in which palettes are listed (STYLE §5). */
-export const PALETTE_ORDER = ['scandi', 'loft', 'boho', 'premium'];
+export const PALETTE_ORDER = [
+  'scandi',
+  'loft',
+  'boho',
+  'premium',
+  'premium-gold',
+  'premium-emerald',
+  'premium-rose',
+  'premium-midnight',
+];
 
 /** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
 export const STARTUP_ROOMS = ['ui', 'living', 'portraits', 'hub'];

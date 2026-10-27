@@ -3,6 +3,8 @@ export interface ArtPalette {
   id: string;
   name: string;
   ad: boolean;
+  /** One of the four palettes of the premium recipes (STYLE §13.8), built for rooms that have those. */
+  recipe: boolean;
   /** Base colour of the `glow` material: the lamp's glow is drawn by the game (STYLE §13.3). */
   glow: string;
 }
@@ -58,6 +60,9 @@ export interface ArtAsset {
   /** Drawing order of a part inside its item. */
   slotOrder: number | null;
   pass: 'back' | 'front' | null;
+  /** Premium recipe part (STYLE §13.8): `style` is the client's style, `recipe` is `pa` or `pb`. */
+  premium: boolean;
+  recipe: 'pa' | 'pb' | null;
   /** Attachment points a part declares for the parts after it (STYLE §13.3). */
   provides: Record<string, number> | null;
   emotion: string | null;

@@ -1,0 +1,44 @@
+{
+  "id": "walls-pattern-loft-pb",
+  "file": "walls-pattern-loft-pb.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "wall",
+  "zone": "walls",
+  "size": [
+    317,
+    202
+  ],
+  "anchor": [
+    158,
+    132
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "gold.base",
+    "ink.line",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top"
+  ]
+}

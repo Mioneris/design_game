@@ -21,6 +21,12 @@ import {
   hubTab,
   type HubGalleryView,
 } from './hub-tab';
+import {
+  PREMIUM_RECIPES,
+  premiumRooms,
+  premiumStyles,
+  type PremiumRecipe,
+} from './premium-recipes';
 import { recipesTab } from './recipes-tab';
 import './style.css';
 
@@ -46,6 +52,10 @@ interface ViewState extends HubGalleryView {
   dark: boolean;
   scale: 1 | 2;
   grid: boolean;
+  /** Tab "Рецепты": `premium` shows the premium recipes of STYLE §13.8 (style, recipe A/B). */
+  mode: 'standard' | 'premium';
+  premiumStyle: string;
+  premiumRecipe: PremiumRecipe;
 }
 
 /** The gallery lives at /gallery/, one level below the site root. */
@@ -70,6 +80,9 @@ function readState(manifest: ArtManifest): ViewState {
     dark: q.get('bg') === 'dark',
     scale: q.get('scale') === '2' ? 2 : 1,
     grid: q.get('grid') !== '0',
+    mode: q.get('mode') === 'premium' ? 'premium' : 'standard',
+    premiumStyle: q.get('ps') ?? 'scandi',
+    premiumRecipe: q.get('pr') === 'pb' ? 'pb' : 'pa',
     ...readHub(q, manifest),
   };
 }
@@ -102,6 +115,9 @@ function writeState(view: ViewState): void {
     bg: view.dark ? 'dark' : 'light',
     scale: String(view.scale),
     grid: view.grid ? '1' : '0',
+    mode: view.mode,
+    ps: view.premiumStyle,
+    pr: view.premiumRecipe,
     hp: view.hubPalette,
     hw: view.hubWindows.join(','),
     hf: view.hubFlowers ? '1' : '0',
@@ -169,18 +185,51 @@ async function main(): Promise<void> {
   const gameContent = loadGameContent();
   const hubLayout = loadHubLayout();
   const names = { en: en as Record<string, string>, ru: ru as Record<string, string> };
-  let gameFrames: ReturnType<typeof loadFrames> | null = null;
-  const source = async () => ({
-    frames: await (gameFrames ??= loadFrames(ROOT, manifest.atlases)),
-  });
+  // The premium recipes have an atlas per palette (~85 MB of textures each): only the one on show is loaded.
+  const atlasFrames = new Map<string, ReturnType<typeof loadFrames>>();
+  const recipePalettes = new Set(manifest.palettes.filter((p) => p.recipe).map((p) => p.id));
+  const source = async () => {
+    const wanted = manifest.atlases.filter(
+      (a) =>
+        !a.palettes.every((p) => recipePalettes.has(p)) ||
+        ((view.tab === 'assets' || (view.tab === 'recipes' && view.mode === 'premium')) &&
+          a.palettes.includes(view.palette)),
+    );
+    const maps = await Promise.all(
+      wanted.map((a) => {
+        const loaded = atlasFrames.get(a.key) ?? loadFrames(ROOT, [a]);
+        atlasFrames.set(a.key, loaded);
+        return loaded;
+      }),
+    );
+    return { frames: new Map(maps.flatMap((m) => [...m])) };
+  };
+
+  /**
+   * Palettes the tab can show: the premium recipes are built in their four palettes only, so the
+   * assets tab keeps everything else out of them and the recipes tab splits them by mode.
+   */
+  const palettesOfTab = () =>
+    manifest.palettes.filter((p) =>
+      view.tab === 'assets' ? true : (view.mode === 'premium') === p.recipe,
+    );
+  const premiumPalette = () => manifest.palettes.find((p) => p.id === view.palette)?.recipe;
 
   let renderId = 0;
   const render = async (): Promise<void> => {
     const mine = ++renderId;
+    if (view.tab === 'recipes' || view.tab === 'assets') {
+      const allowed = palettesOfTab();
+      if (!allowed.some((p) => p.id === view.palette)) {
+        view.palette = allowed[0]?.id ?? manifest.defaultPalette;
+      }
+    }
+    const styles = premiumRooms(manifest).flatMap((room) => premiumStyles(manifest, room));
+    if (styles.length && !styles.includes(view.premiumStyle)) view.premiumStyle = styles[0]!;
     writeState(view);
     document.documentElement.dataset.bg = view.dark ? 'dark' : 'light';
     bar.replaceChildren(...barGroups());
-    if (view.tab === 'assets') return renderAssets();
+    if (view.tab === 'assets') return renderAssets(mine);
     const frameSource = await source();
     if (mine !== renderId) return; // a newer click already replaced this render
     content.replaceChildren(
@@ -195,11 +244,16 @@ async function main(): Promise<void> {
     render().catch(showError);
   };
 
-  const renderAssets = (): void => {
+  const renderAssets = async (mine: number): Promise<void> => {
+    // Premium recipe parts are not in the gallery atlas: their frames come from the game atlas of the palette.
+    const shownFrames = premiumPalette() ? (await source()).frames : frames;
+    if (mine !== renderId) return;
     content.replaceChildren();
     for (const [room, data] of Object.entries(manifest.rooms)) {
+      // A premium recipe part only has frames in the four recipe palettes, the rest has none there.
       const shown = Object.entries(data.assets).filter(
-        ([, a]) => a.state === 'both' || a.state === view.state,
+        ([, a]) =>
+          (a.state === 'both' || a.state === view.state) && a.premium === !!premiumPalette(),
       );
       content.append(
         el(
@@ -216,7 +270,7 @@ async function main(): Promise<void> {
         if (!inLayer.length) continue;
         content.append(el('h2', {}, layer, ' ', el('small', {}, String(inLayer.length))));
         const cards = el('div', { className: 'cards' });
-        for (const [id, asset] of inLayer) cards.append(card(room, id, asset));
+        for (const [id, asset] of inLayer) cards.append(card(room, id, asset, shownFrames));
         content.append(cards);
       }
     }
@@ -226,10 +280,15 @@ async function main(): Promise<void> {
     );
   };
 
-  const card = (room: string, id: string, asset: ArtAsset): HTMLElement => {
+  const card = (
+    room: string,
+    id: string,
+    asset: ArtAsset,
+    shownFrames: ReadonlyMap<string, GalleryFrame>,
+  ): HTMLElement => {
     const palette = paletteInRoom(manifest, room, asset, view.palette);
     const name = frameName(room, id, palette);
-    const frame: GalleryFrame | undefined = frames.get(name);
+    const frame: GalleryFrame | undefined = shownFrames.get(name);
     const canvas = el('canvas');
     drawAsset(canvas, asset, frame, textureScaleOf(manifest, room), view);
     const info = frame
@@ -284,7 +343,7 @@ async function main(): Promise<void> {
     );
     const palette = segmented(
       'Палитра',
-      manifest.palettes.map((p) => ({ value: p.id, text: p.name })),
+      palettesOfTab().map((p) => ({ value: p.id, text: p.name })),
       () => view.palette,
       pick((v: string) => (view.palette = v)),
     );
@@ -314,6 +373,38 @@ async function main(): Promise<void> {
     if (view.tab === 'hub') {
       groups.push(background, scale);
       return groups;
+    }
+    if (view.tab === 'recipes') {
+      groups.push(
+        segmented(
+          'Режим',
+          [
+            { value: 'standard', text: 'Обычные' },
+            { value: 'premium', text: 'Премиум' },
+          ],
+          () => view.mode,
+          pick((v: 'standard' | 'premium') => (view.mode = v)),
+        ),
+      );
+      if (view.mode === 'premium') {
+        const styles = [
+          ...new Set(premiumRooms(manifest).flatMap((room) => premiumStyles(manifest, room))),
+        ];
+        groups.push(
+          segmented(
+            'Стиль',
+            styles.map((value) => ({ value, text: value })),
+            () => view.premiumStyle,
+            pick((v: string) => (view.premiumStyle = v)),
+          ),
+          segmented(
+            'Рецепт',
+            PREMIUM_RECIPES.map((value) => ({ value, text: value.toUpperCase() })),
+            () => view.premiumRecipe,
+            pick((v: PremiumRecipe) => (view.premiumRecipe = v)),
+          ),
+        );
+      }
     }
     groups.push(palette);
     if (view.tab === 'assets') {

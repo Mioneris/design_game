@@ -1,0 +1,45 @@
+{
+  "id": "plants-stand-scandi-pa",
+  "file": "plants-stand-scandi-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    34,
+    35
+  ],
+  "anchor": [
+    17,
+    21
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stand",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "provides": {
+    "standH": 12
+  },
+  "tokens": [
+    "gold.base",
+    "wood.base",
+    "wood.line",
+    "wood.top"
+  ]
+}

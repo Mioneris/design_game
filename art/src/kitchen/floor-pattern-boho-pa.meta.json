@@ -1,0 +1,46 @@
+{
+  "id": "floor-pattern-boho-pa",
+  "file": "floor-pattern-boho-pa.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "floor",
+  "zone": "floor",
+  "size": [
+    314,
+    160
+  ],
+  "anchor": [
+    157,
+    2
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "curtain2.top",
+    "gold.base",
+    "pot.base",
+    "pot.line",
+    "pot.top",
+    "wall2.base"
+  ]
+}
