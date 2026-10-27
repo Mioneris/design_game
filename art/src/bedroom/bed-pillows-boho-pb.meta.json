@@ -1,0 +1,52 @@
+{
+  "id": "bed-pillows-boho-pb",
+  "file": "bed-pillows-boho-pb.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    61,
+    46
+  ],
+  "anchor": [
+    44,
+    35
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pillows",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 2,
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "rug2.base",
+    "rug2.line",
+    "rug2.right",
+    "rug2.top",
+    "rug3.base",
+    "rug3.line",
+    "rug3.right",
+    "rug3.top",
+    "sofacush.base",
+    "sofacush.line",
+    "sofacush.right",
+    "sofacush.top"
+  ]
+}

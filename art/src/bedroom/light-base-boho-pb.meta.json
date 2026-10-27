@@ -1,0 +1,46 @@
+{
+  "id": "light-base-boho-pb",
+  "file": "light-base-boho-pb.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    40,
+    26
+  ],
+  "anchor": [
+    20,
+    7
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 8
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "gold.right",
+    "gold.top",
+    "ink.base"
+  ]
+}

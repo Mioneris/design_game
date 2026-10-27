@@ -1,0 +1,48 @@
+{
+  "id": "light-base-boho-pa",
+  "file": "light-base-boho-pa.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    40,
+    26
+  ],
+  "anchor": [
+    20,
+    7
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 4
+  },
+  "tokens": [
+    "gold.line",
+    "gold.top",
+    "ink.base",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

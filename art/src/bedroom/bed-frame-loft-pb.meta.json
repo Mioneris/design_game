@@ -1,0 +1,56 @@
+{
+  "id": "bed-frame-loft-pb",
+  "file": "bed-frame-loft-pb.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    140,
+    153
+  ],
+  "anchor": [
+    56,
+    82
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "provides": {
+    "mattressZ": 28,
+    "headW": 0.2
+  },
+  "tokens": [
+    "concrete.base",
+    "concrete.line",
+    "concrete.right",
+    "concrete.top",
+    "gold.base",
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "bed-frame-boho-pa",
+  "file": "bed-frame-boho-pa.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    140,
+    142
+  ],
+  "anchor": [
+    56,
+    71
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "provides": {
+    "mattressZ": 18,
+    "headW": 0.14
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "ink.base",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

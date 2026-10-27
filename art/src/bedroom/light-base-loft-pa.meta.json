@@ -1,0 +1,50 @@
+{
+  "id": "light-base-loft-pa",
+  "file": "light-base-loft-pa.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    40,
+    30
+  ],
+  "anchor": [
+    20,
+    11
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "provides": {
+    "baseH": 9
+  },
+  "tokens": [
+    "concrete.base",
+    "concrete.line",
+    "concrete.right",
+    "concrete.top",
+    "gold.base",
+    "gold.line",
+    "gold.right",
+    "gold.top",
+    "ink.base"
+  ]
+}

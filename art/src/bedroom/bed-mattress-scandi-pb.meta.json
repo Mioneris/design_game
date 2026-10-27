@@ -1,0 +1,47 @@
+{
+  "id": "bed-mattress-scandi-pb",
+  "file": "bed-mattress-scandi-pb.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    126,
+    77
+  ],
+  "anchor": [
+    47,
+    30
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "mattress",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "tokens": [
+    "bedsh.base",
+    "bedsh.line",
+    "bedsh.right",
+    "bedsh.top",
+    "rug.base",
+    "rug.line",
+    "rug.right",
+    "rug.top",
+    "rug2.base"
+  ]
+}

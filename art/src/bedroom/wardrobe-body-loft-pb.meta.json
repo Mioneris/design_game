@@ -1,0 +1,48 @@
+{
+  "id": "wardrobe-body-loft-pb",
+  "file": "wardrobe-body-loft-pb.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    85,
+    159
+  ],
+  "anchor": [
+    27,
+    115
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "body",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "tokens": [
+    "gold.base",
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}
