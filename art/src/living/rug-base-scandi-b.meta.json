@@ -1,0 +1,40 @@
+{
+  "id": "rug-base-scandi-b",
+  "file": "rug-base-scandi-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    156,
+    83
+  ],
+  "anchor": [
+    66,
+    2
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "scandi",
+  "recipe": "b",
+  "slotOrder": 0,
+  "tokens": [
+    "rug.base",
+    "rug.line",
+    "rug.right"
+  ]
+}

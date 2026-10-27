@@ -516,9 +516,9 @@ function crossChecks(c, artDir) {
     if (!usedRecipes.has(recipe.id)) err(`recipes.json: ${recipe.id}: no variant uses this recipe`);
   }
   // Every part in art/ belongs to a recipe. Zone companions (no `kind: part`) are not parts: they
-  // are drawn with any variant of the zone and need no recipe (STYLE §13.6). Premium recipe parts
-  // (`premium: true`, STYLE §13.8) are the exception: their recipes join the content in 9.6, and
-  // until then the gallery builds them from the manifest.
+  // are drawn with any variant of the zone and need no recipe (STYLE §13.6). Parts with a `recipe`
+  // field are the exception: premium recipes (`pa`/`pb`, STYLE §13.8), recipe B and slot variations
+  // (`b`, `a` + `variant`, STYLE §13.9) join the content in 9.6, which removes this exception.
   const usedParts = new Set(
     c.recipes.flatMap((r) => {
       const room = roomsById.get(r.roomTypeId);
@@ -528,7 +528,7 @@ function crossChecks(c, artDir) {
   );
   for (const room of c.rooms) {
     for (const meta of metasInArt(room.id).values()) {
-      if (meta.kind === 'part' && meta.premium !== true && !usedParts.has(`${room.id}/${meta.id}`))
+      if (meta.kind === 'part' && meta.recipe == null && !usedParts.has(`${room.id}/${meta.id}`))
         err(`art/src/${room.id}/${meta.id}: part is not in any recipe`);
     }
   }

@@ -1,0 +1,38 @@
+{
+  "id": "rug-edge-boho-b",
+  "file": "rug-edge-boho-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    142,
+    77
+  ],
+  "anchor": [
+    59,
+    0
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "edge",
+  "style": "boho",
+  "recipe": "b",
+  "slotOrder": 2,
+  "tokens": [
+    "rug3.base"
+  ]
+}

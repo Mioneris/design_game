@@ -1,0 +1,45 @@
+{
+  "id": "curtains-panel-loft-b",
+  "file": "curtains-panel-loft-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    97,
+    124
+  ],
+  "anchor": [
+    2,
+    127
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 4,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 2,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "panel",
+  "style": "loft",
+  "recipe": "b",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "metal.base",
+    "metal.line",
+    "metal.top"
+  ]
+}

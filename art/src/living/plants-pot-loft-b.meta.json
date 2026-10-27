@@ -1,0 +1,47 @@
+{
+  "id": "plants-pot-loft-b",
+  "file": "plants-pot-loft-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    47,
+    57
+  ],
+  "anchor": [
+    23,
+    34
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "loft",
+  "recipe": "b",
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 24
+  },
+  "tokens": [
+    "concrete.base",
+    "concrete.line",
+    "concrete.right",
+    "concrete.top",
+    "ink.base",
+    "metal.base",
+    "plaster.right"
+  ]
+}

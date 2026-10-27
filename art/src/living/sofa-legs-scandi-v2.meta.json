@@ -1,0 +1,46 @@
+{
+  "id": "sofa-legs-scandi-v2",
+  "file": "sofa-legs-scandi-v2.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    124,
+    78
+  ],
+  "anchor": [
+    37,
+    14
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "legs",
+  "style": "scandi",
+  "recipe": "a",
+  "variant": 2,
+  "slotOrder": 0,
+  "provides": {
+    "legH": 14
+  },
+  "tokens": [
+    "ink.base",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top"
+  ]
+}

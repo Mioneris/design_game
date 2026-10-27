@@ -1,0 +1,49 @@
+{
+  "id": "sofa-frame-loft-b",
+  "file": "sofa-frame-loft-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    118,
+    102
+  ],
+  "anchor": [
+    34,
+    57
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "loft",
+  "recipe": "b",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 4,
+    "backW": 0.2,
+    "backH": 36,
+    "armW": 0.14,
+    "armH": 22
+  },
+  "tokens": [
+    "metal.line",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "plants-pot-boho-b-v2",
+  "file": "plants-pot-boho-b-v2.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    43,
+    47
+  ],
+  "anchor": [
+    21,
+    24
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "boho",
+  "recipe": "b",
+  "variant": 2,
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 26
+  },
+  "tokens": [
+    "ink.base",
+    "plaster.right",
+    "pot.base",
+    "pot.line",
+    "pot.right",
+    "pot.top",
+    "rug3.base"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "sofa-arms-scandi-b-front",
+  "file": "sofa-arms-scandi-b-front.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    40,
+    50
+  ],
+  "anchor": [
+    -37,
+    0
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "arms",
+  "style": "scandi",
+  "recipe": "b",
+  "slotOrder": 4,
+  "pass": "front",
+  "tokens": [
+    "sofa.base",
+    "sofa.line",
+    "sofa.right"
+  ]
+}

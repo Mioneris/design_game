@@ -1,0 +1,46 @@
+{
+  "id": "light-shade-scandi-b-v2",
+  "file": "light-shade-scandi-b-v2.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    36,
+    34
+  ],
+  "anchor": [
+    -7,
+    103
+  ],
+  "place": {
+    "u": 0.7,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "scandi",
+  "recipe": "b",
+  "variant": 2,
+  "slotOrder": 2,
+  "provides": {
+    "glowDY": 12
+  },
+  "tokens": [
+    "frame.base",
+    "frame.line",
+    "frame.right",
+    "frame.top",
+    "glow.base"
+  ]
+}

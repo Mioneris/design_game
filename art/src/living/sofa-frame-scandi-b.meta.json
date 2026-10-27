@@ -1,0 +1,48 @@
+{
+  "id": "sofa-frame-scandi-b",
+  "file": "sofa-frame-scandi-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    119,
+    99
+  ],
+  "anchor": [
+    34,
+    49
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "scandi",
+  "recipe": "b",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 11,
+    "backW": 0.3,
+    "backH": 30,
+    "armW": 0.3,
+    "armH": 20
+  },
+  "tokens": [
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top"
+  ]
+}

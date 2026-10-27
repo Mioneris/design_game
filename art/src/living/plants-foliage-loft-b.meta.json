@@ -1,0 +1,47 @@
+{
+  "id": "plants-foliage-loft-b",
+  "file": "plants-foliage-loft-b.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    54,
+    107
+  ],
+  "anchor": [
+    27,
+    116
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "foliage",
+  "style": "loft",
+  "recipe": "b",
+  "slotOrder": 2,
+  "tokens": [
+    "art3.base",
+    "art3.line",
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line",
+    "woodleg.base"
+  ]
+}
