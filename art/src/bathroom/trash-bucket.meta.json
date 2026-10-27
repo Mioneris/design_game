@@ -1,0 +1,42 @@
+{
+  "id": "trash-bucket",
+  "file": "trash-bucket.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    50,
+    43
+  ],
+  "anchor": [
+    22,
+    21
+  ],
+  "place": {
+    "u": 4.4,
+    "v": 5.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 10.8,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "can.base",
+    "can.line",
+    "can.right",
+    "can.top",
+    "ink.base",
+    "rust.base",
+    "wstain.base"
+  ]
+}

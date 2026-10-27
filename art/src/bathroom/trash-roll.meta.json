@@ -1,0 +1,46 @@
+{
+  "id": "trash-roll",
+  "file": "trash-roll.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    50,
+    34
+  ],
+  "anchor": [
+    25,
+    13
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 4.6,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.5
+  },
+  "sortKey": 7.4,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "cardboard.base",
+    "cardboard.line",
+    "cardboard.right",
+    "cardboard.top",
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right",
+    "cardboard2.top",
+    "ink.base",
+    "paper.base",
+    "paper.line"
+  ]
+}

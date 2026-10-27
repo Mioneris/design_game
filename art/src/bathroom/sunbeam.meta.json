@@ -1,0 +1,37 @@
+{
+  "id": "sunbeam",
+  "file": "sunbeam.svg",
+  "room": "bathroom",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "light",
+  "size": [
+    84,
+    57
+  ],
+  "anchor": [
+    53,
+    2
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.6,
+    "dv": 2.45
+  },
+  "sortKey": 5.3,
+  "order": 2,
+  "animation": {
+    "type": "shimmer",
+    "pivot": "center"
+  },
+  "interaction": null,
+  "tokens": [
+    "glow.base",
+    "glow.top"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "trash-brush",
+  "file": "trash-brush.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    44,
+    27
+  ],
+  "anchor": [
+    17,
+    8
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 1.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.3
+  },
+  "sortKey": 3.4,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bag.base",
+    "bag.line",
+    "bag.right",
+    "bag.top",
+    "debris.base",
+    "debris.line",
+    "debris.right",
+    "ink.base"
+  ]
+}
