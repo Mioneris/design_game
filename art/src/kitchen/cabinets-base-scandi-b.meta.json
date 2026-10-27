@@ -1,0 +1,48 @@
+{
+  "id": "cabinets-base-scandi-b",
+  "file": "cabinets-base-scandi-b.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    157,
+    119
+  ],
+  "anchor": [
+    31,
+    39
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "base",
+  "style": "scandi",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "cabhw.line",
+    "cabhw.top",
+    "ink.base",
+    "rug3.base",
+    "rug3.line",
+    "rug3.right",
+    "rug3.top",
+    "tleg.base",
+    "tleg.line",
+    "tleg.right",
+    "tleg.top"
+  ]
+}

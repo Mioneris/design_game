@@ -1,0 +1,49 @@
+{
+  "id": "table-chairs-scandi-v2-front",
+  "file": "table-chairs-scandi-v2-front.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    52,
+    60
+  ],
+  "anchor": [
+    56,
+    -3
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chairs",
+  "style": "scandi",
+  "slotOrder": 2,
+  "pass": "front",
+  "recipe": "a",
+  "variant": 2,
+  "tokens": [
+    "cabtop.base",
+    "cabtop.line",
+    "cabtop.right",
+    "cabtop.top",
+    "chair.base",
+    "chair.line",
+    "chair.right",
+    "chair.top",
+    "ink.base",
+    "tleg.base"
+  ]
+}

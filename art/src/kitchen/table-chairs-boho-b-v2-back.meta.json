@@ -1,0 +1,44 @@
+{
+  "id": "table-chairs-boho-b-v2-back",
+  "file": "table-chairs-boho-b-v2-back.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    51,
+    42
+  ],
+  "anchor": [
+    -4,
+    9
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chairs",
+  "style": "boho",
+  "slotOrder": 0,
+  "pass": "back",
+  "recipe": "b",
+  "variant": 2,
+  "tokens": [
+    "curtain2.line",
+    "curtain2.top",
+    "ink.base",
+    "rattan.base",
+    "rattan.line"
+  ]
+}

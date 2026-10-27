@@ -1,0 +1,45 @@
+{
+  "id": "table-chairs-loft-b-back",
+  "file": "table-chairs-loft-b-back.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    52,
+    49
+  ],
+  "anchor": [
+    -4,
+    16
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "chairs",
+  "style": "loft",
+  "slotOrder": 0,
+  "pass": "back",
+  "recipe": "b",
+  "tokens": [
+    "ink.base",
+    "metal.base",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.line"
+  ]
+}

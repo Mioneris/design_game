@@ -1,0 +1,49 @@
+{
+  "id": "table-top-scandi-b",
+  "file": "table-top-scandi-b.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "table",
+  "size": [
+    90,
+    78
+  ],
+  "anchor": [
+    45,
+    17
+  ],
+  "place": {
+    "u": 2.3,
+    "v": 1.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2.2,
+    "dv": 2.5
+  },
+  "sortKey": 8.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "top",
+  "style": "scandi",
+  "slotOrder": 1,
+  "recipe": "b",
+  "tokens": [
+    "cabtop.base",
+    "cabtop.line",
+    "cabtop.right",
+    "cabtop.top",
+    "ink.base",
+    "rug3.base",
+    "tleg.base",
+    "tleg.line",
+    "tleg.right",
+    "tleg.top",
+    "trim.line",
+    "trim.top"
+  ]
+}

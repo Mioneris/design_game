@@ -1,0 +1,43 @@
+{
+  "id": "cabinets-upper-loft-b",
+  "file": "cabinets-upper-loft-b.svg",
+  "room": "kitchen",
+  "state": "after",
+  "layer": "object",
+  "zone": "cabinets",
+  "size": [
+    140,
+    107
+  ],
+  "anchor": [
+    17,
+    121
+  ],
+  "place": {
+    "u": 1,
+    "v": 0.05,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 4.6,
+    "dv": 0.95
+  },
+  "sortKey": 6.6,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "upper",
+  "style": "loft",
+  "slotOrder": 2,
+  "recipe": "b",
+  "tokens": [
+    "cab.base",
+    "cab.line",
+    "cab.right",
+    "cab.top",
+    "concrete.top",
+    "metal.top"
+  ]
+}
