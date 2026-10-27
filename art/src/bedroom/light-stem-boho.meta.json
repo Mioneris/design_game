@@ -1,0 +1,44 @@
+{
+  "id": "light-stem-boho",
+  "file": "light-stem-boho.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    14,
+    73
+  ],
+  "anchor": [
+    7,
+    64
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stem",
+  "style": "boho",
+  "slotOrder": 1,
+  "provides": {
+    "shadeDX": 0,
+    "shadeDZ": 66
+  },
+  "tokens": [
+    "lampmetal.base",
+    "lampmetal.line",
+    "lampmetal.right",
+    "lampmetal.top"
+  ]
+}

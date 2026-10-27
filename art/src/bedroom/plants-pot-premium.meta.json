@@ -1,0 +1,45 @@
+{
+  "id": "plants-pot-premium",
+  "file": "plants-pot-premium.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    36,
+    37
+  ],
+  "anchor": [
+    18,
+    17
+  ],
+  "place": {
+    "u": 0.4,
+    "v": 4.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.7,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "premium",
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 18
+  },
+  "tokens": [
+    "ink.base",
+    "plaster.right",
+    "pot.base",
+    "pot.line",
+    "pot.right",
+    "pot.top"
+  ]
+}

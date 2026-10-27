@@ -1,0 +1,45 @@
+{
+  "id": "light-shade-boho",
+  "file": "light-shade-boho.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    48,
+    41
+  ],
+  "anchor": [
+    24,
+    86
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "boho",
+  "slotOrder": 2,
+  "provides": {
+    "glowDY": 4
+  },
+  "tokens": [
+    "lampmetal.line",
+    "lampmetal.top",
+    "shade.base",
+    "shade.line",
+    "shade.right",
+    "shade.top"
+  ]
+}

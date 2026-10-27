@@ -1,0 +1,39 @@
+{
+  "id": "floor-pattern-scandi",
+  "file": "floor-pattern-scandi.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "floor",
+  "zone": "floor",
+  "size": [
+    318,
+    162
+  ],
+  "anchor": [
+    159,
+    3
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 6,
+    "dv": 6
+  },
+  "sortKey": 12,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "scandi",
+  "slotOrder": 0,
+  "tokens": [
+    "floor.base",
+    "floor.line",
+    "floor2.top"
+  ]
+}

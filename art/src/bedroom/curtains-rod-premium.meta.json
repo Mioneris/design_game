@@ -1,0 +1,39 @@
+{
+  "id": "curtains-rod-premium",
+  "file": "curtains-rod-premium.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    64,
+    39
+  ],
+  "anchor": [
+    8,
+    136
+  ],
+  "place": {
+    "u": 0.95,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 1.9,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "rod",
+  "style": "premium",
+  "slotOrder": 1,
+  "tokens": [
+    "metal.base",
+    "metal.line",
+    "metal.top"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "stain-floor-d",
+  "file": "stain-floor-d.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "floor-decal",
+  "zone": null,
+  "size": [
+    63,
+    26
+  ],
+  "anchor": [
+    31,
+    0
+  ],
+  "place": {
+    "u": 1.9,
+    "v": 4.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 1
+  },
+  "sortKey": 8.8,
+  "order": 2,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "stain",
+    "hit": [
+      [
+        24,
+        13
+      ],
+      [
+        20,
+        19
+      ],
+      [
+        12,
+        23
+      ],
+      [
+        0,
+        24
+      ],
+      [
+        -12,
+        23
+      ],
+      [
+        -23,
+        19
+      ],
+      [
+        -24,
+        13
+      ],
+      [
+        -22,
+        7
+      ],
+      [
+        -13,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        11,
+        3
+      ],
+      [
+        20,
+        8
+      ]
+    ]
+  },
+  "tokens": [
+    "wstain.base",
+    "wstain.right",
+    "wstain.top"
+  ]
+}

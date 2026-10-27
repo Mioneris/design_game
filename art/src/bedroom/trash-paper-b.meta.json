@@ -1,0 +1,40 @@
+{
+  "id": "trash-paper-b",
+  "file": "trash-paper-b.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    46,
+    25
+  ],
+  "anchor": [
+    22,
+    1
+  ],
+  "place": {
+    "u": 3.9,
+    "v": 2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.9,
+    "dv": 0.8
+  },
+  "sortKey": 7.6,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "ink.base",
+    "knit.base",
+    "paper.base",
+    "paper.line",
+    "paper.right"
+  ]
+}

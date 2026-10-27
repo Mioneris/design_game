@@ -1,0 +1,45 @@
+{
+  "id": "plants-pot-loft",
+  "file": "plants-pot-loft.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    40,
+    46
+  ],
+  "anchor": [
+    20,
+    25
+  ],
+  "place": {
+    "u": 0.4,
+    "v": 4.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.7,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "loft",
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 26
+  },
+  "tokens": [
+    "ink.base",
+    "metal.base",
+    "metal.line",
+    "metal.right",
+    "metal.top",
+    "plaster.right"
+  ]
+}

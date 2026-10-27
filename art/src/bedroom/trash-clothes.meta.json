@@ -1,0 +1,48 @@
+{
+  "id": "trash-clothes",
+  "file": "trash-clothes.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    55,
+    31
+  ],
+  "anchor": [
+    26,
+    9
+  ],
+  "place": {
+    "u": 3,
+    "v": 4.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 8.6,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "ink.base",
+    "knit.base",
+    "knit.line",
+    "knit.right",
+    "knit.top",
+    "outfit1.base",
+    "outfit1.line",
+    "outfit1.right",
+    "outfit3.base",
+    "outfit3.line",
+    "outfit3.right",
+    "paper.base",
+    "paper.line"
+  ]
+}

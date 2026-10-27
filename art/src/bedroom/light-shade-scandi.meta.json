@@ -1,0 +1,44 @@
+{
+  "id": "light-shade-scandi",
+  "file": "light-shade-scandi.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    42,
+    36
+  ],
+  "anchor": [
+    21,
+    86
+  ],
+  "place": {
+    "u": 5.3,
+    "v": 3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 9.3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "shade",
+  "style": "scandi",
+  "slotOrder": 2,
+  "provides": {
+    "glowDY": 10
+  },
+  "tokens": [
+    "shade.base",
+    "shade.line",
+    "shade.right",
+    "wood.line",
+    "wood.top"
+  ]
+}

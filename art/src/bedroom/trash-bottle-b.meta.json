@@ -1,0 +1,42 @@
+{
+  "id": "trash-bottle-b",
+  "file": "trash-bottle-b.svg",
+  "room": "bedroom",
+  "state": "before",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    38,
+    29
+  ],
+  "anchor": [
+    16,
+    13
+  ],
+  "place": {
+    "u": 2.9,
+    "v": 2.2,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.3
+  },
+  "sortKey": 5.9,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "drag",
+    "task": "trash"
+  },
+  "tokens": [
+    "bottle.base",
+    "bottle.line",
+    "bottle.right",
+    "bottle.top",
+    "ink.base",
+    "paper.base",
+    "paper.line"
+  ]
+}
