@@ -1,0 +1,46 @@
+{
+  "id": "plants-foliage-boho-b",
+  "file": "plants-foliage-boho-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    63,
+    80
+  ],
+  "anchor": [
+    34,
+    94
+  ],
+  "place": {
+    "u": 0.4,
+    "v": 4.9,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.7,
+  "order": 0,
+  "animation": {
+    "type": "sway",
+    "pivot": "bottom"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "foliage",
+  "style": "boho",
+  "slotOrder": 2,
+  "recipe": "b",
+  "tokens": [
+    "leaf.base",
+    "leaf.line",
+    "leaf2.base",
+    "leaf2.line",
+    "rug2.base",
+    "rug2.line"
+  ]
+}

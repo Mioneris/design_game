@@ -1,0 +1,44 @@
+{
+  "id": "wardrobe-doors-boho-b",
+  "file": "wardrobe-doors-boho-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    40,
+    118
+  ],
+  "anchor": [
+    23,
+    101
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "doors",
+  "style": "boho",
+  "slotOrder": 1,
+  "recipe": "b",
+  "tokens": [
+    "curtain.base",
+    "curtain.line",
+    "curtain2.line",
+    "gold.base",
+    "rattan.base",
+    "wall2.base",
+    "woodleg.line"
+  ]
+}

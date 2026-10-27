@@ -1,0 +1,51 @@
+{
+  "id": "wardrobe-body-boho-b",
+  "file": "wardrobe-body-boho-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    86,
+    159
+  ],
+  "anchor": [
+    28,
+    115
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "body",
+  "style": "boho",
+  "slotOrder": 0,
+  "recipe": "b",
+  "tokens": [
+    "bedbl.line",
+    "bedbl.top",
+    "bedpl.line",
+    "bedpl.top",
+    "ink.base",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top",
+    "wood.line",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

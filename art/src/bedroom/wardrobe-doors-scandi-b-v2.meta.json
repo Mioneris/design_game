@@ -1,0 +1,43 @@
+{
+  "id": "wardrobe-doors-scandi-b-v2",
+  "file": "wardrobe-doors-scandi-b-v2.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    54,
+    127
+  ],
+  "anchor": [
+    22,
+    100
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "doors",
+  "style": "scandi",
+  "slotOrder": 1,
+  "recipe": "b",
+  "variant": 2,
+  "tokens": [
+    "ward.base",
+    "ward.top",
+    "wood.base",
+    "wood.line",
+    "woodleg.base"
+  ]
+}

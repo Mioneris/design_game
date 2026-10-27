@@ -1,0 +1,51 @@
+{
+  "id": "bed-frame-loft-b",
+  "file": "bed-frame-loft-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "bed",
+  "size": [
+    140,
+    145
+  ],
+  "anchor": [
+    56,
+    74
+  ],
+  "place": {
+    "u": 0.05,
+    "v": 1.3,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3,
+    "dv": 1.9
+  },
+  "sortKey": 6.25,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "loft",
+  "slotOrder": 0,
+  "recipe": "b",
+  "provides": {
+    "mattressZ": 16,
+    "headW": 0.14
+  },
+  "tokens": [
+    "ink.base",
+    "metal.top",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ]
+}

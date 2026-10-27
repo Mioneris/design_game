@@ -1,0 +1,43 @@
+{
+  "id": "wardrobe-doors-loft-b",
+  "file": "wardrobe-doors-loft-b.svg",
+  "room": "bedroom",
+  "state": "after",
+  "layer": "object",
+  "zone": "wardrobe",
+  "size": [
+    39,
+    122
+  ],
+  "anchor": [
+    23,
+    100
+  ],
+  "place": {
+    "u": 3.3,
+    "v": 0.08,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 2,
+    "dv": 0.8
+  },
+  "sortKey": 6.18,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "doors",
+  "style": "loft",
+  "slotOrder": 1,
+  "recipe": "b",
+  "tokens": [
+    "metal.base",
+    "metal.line",
+    "wood.line",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line"
+  ]
+}
