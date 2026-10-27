@@ -1,0 +1,47 @@
+{
+  "id": "sofa-arms-boho-pa-back",
+  "file": "sofa-arms-boho-pa-back.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    43,
+    53
+  ],
+  "anchor": [
+    37,
+    39
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "arms",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "pass": "back",
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "gold.right",
+    "gold.top",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top"
+  ]
+}

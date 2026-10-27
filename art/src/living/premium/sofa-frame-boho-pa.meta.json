@@ -1,0 +1,50 @@
+{
+  "id": "sofa-frame-boho-pa",
+  "file": "sofa-frame-boho-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "sofa",
+  "size": [
+    118,
+    104
+  ],
+  "anchor": [
+    34,
+    53
+  ],
+  "place": {
+    "u": 1.3,
+    "v": 0.12,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.1,
+    "dv": 1.2
+  },
+  "sortKey": 5.72,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "frame",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "provides": {
+    "seatH": 8,
+    "backW": 0.2,
+    "backH": 50,
+    "armW": 0.3,
+    "armH": 20
+  },
+  "tokens": [
+    "gold.base",
+    "rattan.base",
+    "rattan.line",
+    "rattan.right",
+    "rattan.top"
+  ]
+}

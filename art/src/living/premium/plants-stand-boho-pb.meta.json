@@ -1,0 +1,45 @@
+{
+  "id": "plants-stand-boho-pb",
+  "file": "plants-stand-boho-pb.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    45,
+    31
+  ],
+  "anchor": [
+    22,
+    7
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stand",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 0,
+  "provides": {
+    "standH": 10
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "gold.top",
+    "ink.base"
+  ]
+}

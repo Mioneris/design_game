@@ -1,0 +1,45 @@
+{
+  "id": "curtains-panel-loft-pa",
+  "file": "curtains-panel-loft-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    94,
+    138
+  ],
+  "anchor": [
+    0,
+    120
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 4,
+    "dv": 0
+  },
+  "sortKey": 2.35,
+  "order": 2,
+  "animation": {
+    "type": "sway",
+    "pivot": "top"
+  },
+  "interaction": null,
+  "kind": "part",
+  "part": "panel",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 0,
+  "tokens": [
+    "curtain.base",
+    "curtain.line",
+    "gold.base",
+    "gold.line"
+  ]
+}

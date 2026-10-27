@@ -1,0 +1,39 @@
+{
+  "id": "rug-edge-scandi-pa",
+  "file": "rug-edge-scandi-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    143,
+    74
+  ],
+  "anchor": [
+    60,
+    -1
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 3,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "edge",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 2,
+  "tokens": [
+    "gold.base"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "plants-pot-scandi-pb",
+  "file": "plants-pot-scandi-pb.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "plants",
+  "size": [
+    47,
+    46
+  ],
+  "anchor": [
+    23,
+    23
+  ],
+  "place": {
+    "u": 0.8,
+    "v": 4.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.7,
+    "dv": 0.7
+  },
+  "sortKey": 6.9,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pot",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "provides": {
+    "potTop": 22
+  },
+  "tokens": [
+    "curtain2.base",
+    "curtain2.line",
+    "curtain2.right",
+    "curtain2.top",
+    "gold.base",
+    "ink.base"
+  ]
+}

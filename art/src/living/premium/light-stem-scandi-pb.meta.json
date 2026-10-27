@@ -1,0 +1,44 @@
+{
+  "id": "light-stem-scandi-pb",
+  "file": "light-stem-scandi-pb.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "object",
+  "zone": "light",
+  "size": [
+    18,
+    98
+  ],
+  "anchor": [
+    5,
+    93
+  ],
+  "place": {
+    "u": 0.7,
+    "v": 1.5,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.5,
+    "dv": 0.5
+  },
+  "sortKey": 3.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "stem",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pb",
+  "slotOrder": 1,
+  "provides": {
+    "shadeDX": 10,
+    "shadeDZ": 96
+  },
+  "tokens": [
+    "gold.base",
+    "gold.line"
+  ]
+}

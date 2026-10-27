@@ -1,0 +1,40 @@
+{
+  "id": "rug-pattern-scandi-pa",
+  "file": "rug-pattern-scandi-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    120,
+    57
+  ],
+  "anchor": [
+    48,
+    -10
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "scandi",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "gold.base",
+    "rug2.base"
+  ]
+}

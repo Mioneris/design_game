@@ -1,0 +1,43 @@
+{
+  "id": "rug-pattern-loft-pa",
+  "file": "rug-pattern-loft-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "floor-decal",
+  "zone": "rug",
+  "size": [
+    132,
+    69
+  ],
+  "anchor": [
+    54,
+    -4
+  ],
+  "place": {
+    "u": 1.7,
+    "v": 1.7,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 3.4,
+    "dv": 2.5
+  },
+  "sortKey": 9.3,
+  "order": 2,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "pattern",
+  "style": "loft",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "gold.base",
+    "rug.base",
+    "rug2.base",
+    "rug3.line",
+    "rug3.top"
+  ]
+}

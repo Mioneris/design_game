@@ -1,0 +1,41 @@
+{
+  "id": "curtains-rod-boho-pa",
+  "file": "curtains-rod-boho-pa.svg",
+  "room": "living",
+  "state": "after",
+  "layer": "wall-decor",
+  "zone": "curtains",
+  "size": [
+    117,
+    73
+  ],
+  "anchor": [
+    12,
+    129
+  ],
+  "place": {
+    "u": 1.2,
+    "v": 0,
+    "z": 0
+  },
+  "plane": "R",
+  "footprint": {
+    "du": 4,
+    "dv": 0
+  },
+  "sortKey": 4.6,
+  "order": 1,
+  "animation": null,
+  "interaction": null,
+  "kind": "part",
+  "part": "rod",
+  "style": "boho",
+  "premium": true,
+  "recipe": "pa",
+  "slotOrder": 1,
+  "tokens": [
+    "gold.base",
+    "gold.line",
+    "woodleg.base"
+  ]
+}
