@@ -188,27 +188,14 @@ export function glintAt(ageS: number, life: number): number | null {
 /** The ease of a section of floor that slides off: slow start, ends fast (the `q^2` of the reference). */
 export const slideEase = (q: number): number => clamp01(q) * clamp01(q);
 
-// --- floor, section by section (reference "variant A") ---
+// --- floor, piece by piece ---
 
-/** A row of the floor breaks into this many sections, the one at the near end first. */
-export const FLOOR_SECTIONS = 3;
-/** A section trembles this long, s, before it lets go, then slides for `FLOOR_SLIDE_S`. */
+/** A piece of the floor trembles this long, s, before it lets go, then slides for `FLOOR_SLIDE_S`. */
 export const FLOOR_TREMBLE_S = 0.25;
 export const FLOOR_SLIDE_S = 0.75;
-/** How far a section slides, px along the row, and how high it rises. */
+/** How far a piece slides, px along the row, and how high it rises. */
 export const FLOOR_SLIDE_PX = 30;
 export const FLOOR_LIFT_PX = 5;
-
-/** Where in a pull the section `i` (0 = near end) lets go, px: its third of the strip, scaled by the threshold. */
-export const sectionBreakAt = (i: number, length: number, threshold: number): number =>
-  length * threshold * ((i + 1) / FLOOR_SECTIONS);
-
-/** How many sections a pull of `pull` px has broken. */
-export function sectionsBroken(pull: number, length: number, threshold: number): number {
-  let n = 0;
-  while (n < FLOOR_SECTIONS && pull >= sectionBreakAt(n, length, threshold)) n++;
-  return n;
-}
 
 export interface SectionPose {
   /** Along the row (towards its far end), px, and up, px. */
@@ -219,7 +206,7 @@ export interface SectionPose {
   readonly shake: number;
 }
 
-/** A section `ageS` seconds after it was broken off. */
+/** A piece of the floor `ageS` seconds after it was touched. */
 export function sectionPose(ageS: number): SectionPose {
   if (ageS < FLOOR_TREMBLE_S) {
     return {
@@ -239,18 +226,6 @@ export function sectionPose(ageS: number): SectionPose {
 }
 
 export const sectionDoneAfterS = (): number => FLOOR_TREMBLE_S + FLOOR_SLIDE_S;
-
-/** The four corners of section `i` of a floor row (hit: near-left, far-left, far-right, near-right). */
-export function sectionQuad(hit: readonly Point[], i: number): Point[] {
-  const [nearL, farL, farR, nearR] = hit as [Point, Point, Point, Point];
-  const at = (a: Point, b: Point, t: number): Point => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-  ];
-  const t0 = i / FLOOR_SECTIONS;
-  const t1 = (i + 1) / FLOOR_SECTIONS;
-  return [at(nearL, farL, t0), at(nearL, farL, t1), at(nearR, farR, t1), at(nearR, farR, t0)];
-}
 
 // --- the budget of a frame ---
 

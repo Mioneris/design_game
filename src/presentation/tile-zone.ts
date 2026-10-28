@@ -13,12 +13,10 @@ import {
   surfaceMatrix,
 } from './clean-fx-math';
 import type { SheetStrip } from './peel-sheet';
-import { boxTileGrid, wallTileGrid, type TileCell } from './tile-grid';
+import { floorCellGrid, wallTileGrid, type TileCell } from './tile-grid';
 
 /** Numbers read each frame, so the sliders of the dev panel act at once (rule 13). */
 export interface TileFeel {
-  /** Side of one tile of a floor, base px (the wall's tiles are those of the art, 13 x 12). */
-  readonly tileSize: number;
   /** Share of the zone's tiles after which the rest fall by themselves. */
   readonly threshold: number;
   /** Shards a broken tile throws (1 to 4). */
@@ -44,9 +42,10 @@ export interface TileEvents {
 
 interface Tile {
   readonly cell: TileCell;
-  /** The tile's middle in stage coordinates. */
+  /** The tile's middle in stage coordinates, and how near a finger must be to touch it, px. */
   readonly x: number;
   readonly y: number;
+  readonly reach: number;
   state: 'whole' | 'cracked' | 'gone';
   crackedAt: number;
   crack: Stamp | null;
@@ -55,8 +54,8 @@ interface Tile {
 /** A zone at the threshold lets the rest go over this long, ms (each at a beat of its own). */
 const CASCADE_MS = 260;
 const CRACK_MS = CRACK_S * 1000;
-/** The sprites of a floor tile are drawn square; on the floor's diamond they are made a little smaller. */
-const FLOOR_STAMP = 0.65;
+/** The sprites of a tile are drawn 14 px square; a floor piece is a 52 x 26 diamond, so they are made bigger. */
+const FLOOR_STAMP = 2.3;
 const SHARD_VARIANTS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 const GLINT_VARIANTS = ['a', 'b', 'c'] as const;
 
@@ -69,7 +68,17 @@ const GLINT_VARIANTS = ['a', 'b', 'c'] as const;
  * per tile (a mesh), laid on the grid of the art; cracks and pits are drawn flat onto the plane of
  * the surface (STYLE §16.2). `root` is built into the room in place of the strip's texture.
  */
-export class TileZone {
+/** What the controller needs of a zone that is broken piece by piece: tile (`TileZone`) or boards (`BoardZone`). */
+export interface BreakZone {
+  readonly root: Phaser.GameObjects.Container;
+  readonly texture: Phaser.GameObjects.RenderTexture;
+  readonly done: boolean;
+  touch(x: number, y: number, radius: number): boolean;
+  near(x: number, y: number, radius: number): boolean;
+  destroy(): void;
+}
+
+export class TileZone implements BreakZone {
   readonly root: Phaser.GameObjects.Container;
   private readonly tiles: Tile[] = [];
   private readonly verts: number[] = [];
@@ -95,8 +104,7 @@ export class TileZone {
     private readonly fx: CleanFx,
   ) {
     const { anchorAt, rect, hit, surface } = strip;
-    const cells =
-      surface === 'floor' ? boxTileGrid(hit, rect, feel().tileSize) : wallTileGrid(surface, hit);
+    const cells = surface === 'floor' ? floorCellGrid(strip.index) : wallTileGrid(surface, hit);
     const left = anchorAt.x + rect.left;
     const top = anchorAt.y + rect.top;
     const width = rect.right - rect.left;
@@ -114,10 +122,12 @@ export class TileZone {
       indices.push(at, at + 1, at + 2, 0, at + 1, at + 3, at + 2, 0);
       const x = anchorAt.x + cell.centre[0];
       const y = anchorAt.y + cell.centre[1];
+      const spread = abs.reduce((sum, p) => sum + Math.hypot(p[0] - x, p[1] - y), 0) / abs.length;
       this.tiles.push({
         cell,
         x,
         y,
+        reach: spread * 0.6,
         state: 'whole',
         crackedAt: 0,
         crack: null,
@@ -159,7 +169,7 @@ export class TileZone {
     let touched = false;
     for (const tile of this.tiles) {
       if (tile.state !== 'whole') continue;
-      if (Math.hypot(x - tile.x, y - tile.y) > radius + this.half) continue;
+      if (Math.hypot(x - tile.x, y - tile.y) > radius + tile.reach) continue;
       tile.state = 'cracked';
       tile.crackedAt = this.scene.time.now;
       touched = true;
@@ -171,7 +181,7 @@ export class TileZone {
   /** Whether any tile of the zone lies within `radius` of the point (to tell which zone a finger is on). */
   near(x: number, y: number, radius: number): boolean {
     return this.tiles.some(
-      (t) => t.state === 'whole' && Math.hypot(x - t.x, y - t.y) <= radius + this.half,
+      (t) => t.state === 'whole' && Math.hypot(x - t.x, y - t.y) <= radius + t.reach,
     );
   }
 
@@ -185,11 +195,6 @@ export class TileZone {
     this.gone = true;
     this.stamps.destroy();
     this.root.destroy();
-  }
-
-  /** Half a tile, for how far a finger reaches. */
-  private get half(): number {
-    return 6.5;
   }
 
   // --- motion ---

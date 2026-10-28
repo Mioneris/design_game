@@ -3,7 +3,6 @@ import {
   CRACK_S,
   FLOOR_END_FAR,
   FLOOR_END_NEAR,
-  FLOOR_SECTIONS,
   FLOOR_TILE,
   WALL_LEFT,
   WALL_RIGHT,
@@ -19,10 +18,7 @@ import {
   mayAddBit,
   mayAddCloud,
   pickBy,
-  sectionBreakAt,
   sectionPose,
-  sectionQuad,
-  sectionsBroken,
   toPlane,
   wallShear,
   type Matrix,
@@ -136,23 +132,8 @@ describe('flightAt', () => {
   });
 });
 
-describe('floor sections (variant A)', () => {
-  const length = 150;
-
-  it('section i lets go at its third of the strip, scaled by the threshold', () => {
-    expect(sectionBreakAt(0, length, 0.85)).toBeCloseTo(42.5, 9);
-    expect(sectionBreakAt(1, length, 0.85)).toBeCloseTo(85, 9);
-    expect(sectionBreakAt(2, length, 0.85)).toBeCloseTo(127.5, 9);
-  });
-
-  it('counts the sections a pull has broken, never more than there are', () => {
-    expect(sectionsBroken(0, length, 0.85)).toBe(0);
-    expect(sectionsBroken(42.5, length, 0.85)).toBe(1);
-    expect(sectionsBroken(100, length, 0.85)).toBe(2);
-    expect(sectionsBroken(999, length, 0.85)).toBe(FLOOR_SECTIONS);
-  });
-
-  it('a section trembles, then slides along the row and goes', () => {
+describe('a piece of the floor that goes', () => {
+  it('trembles, then slides along the row and goes', () => {
     expect(sectionPose(0.1).along).toBe(0);
     expect(sectionPose(0.1).shake).not.toBe(0);
     const mid = sectionPose(0.25 + 0.375);
@@ -161,22 +142,6 @@ describe('floor sections (variant A)', () => {
     const end = sectionPose(1.1);
     expect(end.along).toBeCloseTo(30, 9);
     expect(end.alpha).toBe(0);
-  });
-
-  it('cuts a row into three quads that follow one another from the near end', () => {
-    const hit: [number, number][] = [
-      [0, 90],
-      [60, 30],
-      [90, 45],
-      [30, 105],
-    ];
-    const a = sectionQuad(hit, 0);
-    const c = sectionQuad(hit, 2);
-    expect(a[0]).toEqual([0, 90]);
-    expect(a[3]).toEqual([30, 105]);
-    expect(c[1]).toEqual([60, 30]);
-    expect(c[2]).toEqual([90, 45]);
-    expect(sectionQuad(hit, 0)[1]).toEqual(sectionQuad(hit, 1)[0]);
   });
 });
 

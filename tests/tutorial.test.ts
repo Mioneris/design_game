@@ -71,12 +71,21 @@ describe('tutorialStep', () => {
 describe('gestureStep (the first time of a new gesture)', () => {
   const none = new Set<Mechanic>();
 
-  it('shows the pull for wallpaper and the boards, the break for tile', () => {
+  it('shows the pull for wallpaper, the break for the floor and for tile', () => {
     expect(gestureStep(view({ tasks: [task('w1', 'wallpaper')] }), none)).toBe('pull');
-    expect(gestureStep(view({ tasks: [task('fl', 'floor')] }), none)).toBe('pull');
+    expect(gestureStep(view({ tasks: [task('fl', 'floor')] }), none)).toBe('break');
     expect(gestureStep(view({ tiled: true, tasks: [task('w1', 'wallpaper')] }), none)).toBe(
       'break',
     );
+  });
+
+  it('does not show the break while trash, stains or old furniture are left to clear', () => {
+    expect(
+      gestureStep(view({ tasks: [task('t1', 'trash'), task('fl', 'floor')] }), none),
+    ).toBeNull();
+    expect(
+      gestureStep(view({ tasks: [task('t1', 'trash', true), task('fl', 'floor')] }), none),
+    ).toBe('break');
   });
 
   it('is quiet once the gesture has been learned, or for the old gestures', () => {

@@ -1,7 +1,9 @@
+import { insidePolygon } from '../src/domain/erase-grid';
 import { describe, expect, it } from 'vitest';
 import { wallShear } from '../src/presentation/clean-fx-math';
 import { wallCuts } from '../src/presentation/peel-geometry';
-import { boxTileGrid, wallTileGrid } from '../src/presentation/tile-grid';
+import { floorCuts } from '../src/presentation/peel-geometry';
+import { floorCellGrid, wallTileGrid } from '../src/presentation/tile-grid';
 
 const frame = { left: -159, top: -141, right: 3, bottom: 81 };
 
@@ -62,19 +64,25 @@ describe('wallTileGrid: the grid of the wall art', () => {
   });
 });
 
-describe('boxTileGrid: a floor row', () => {
-  it('keeps only the cells that touch the strip', () => {
-    const hit: [number, number][] = [
-      [0, 0],
-      [60, 30],
-      [90, 15],
-      [30, -15],
-    ];
-    const rect = { left: -2, top: -17, right: 92, bottom: 32 };
-    const cells = boxTileGrid(hit, rect, 13);
-    const all =
-      Math.round((rect.right - rect.left) / 13) * Math.round((rect.bottom - rect.top) / 13);
-    expect(cells.length).toBeGreaterThan(0);
-    expect(cells.length).toBeLessThan(all);
+describe('floorCellGrid: the pieces of a row of the floor', () => {
+  const rows = floorCuts();
+
+  it('a row is one piece per cell of the grid, from the far end to the near one', () => {
+    const cells = floorCellGrid(2);
+    expect(cells).toHaveLength(6);
+    for (let j = 1; j < cells.length; j++) {
+      // The next piece lies nearer the viewer: lower on the screen.
+      expect(cells[j]!.centre[1]).toBeGreaterThan(cells[j - 1]!.centre[1]);
+    }
+  });
+
+  it('the pieces of a row lie inside the strip of the row', () => {
+    for (const [k, cut] of rows.entries()) {
+      for (const cell of floorCellGrid(k)) {
+        expect(insidePolygon(cut.hit as [number, number][], cell.centre[0], cell.centre[1])).toBe(
+          true,
+        );
+      }
+    }
   });
 });

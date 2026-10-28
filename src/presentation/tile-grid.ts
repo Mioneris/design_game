@@ -1,6 +1,6 @@
 import { insidePolygon, type Point } from '../domain/erase-grid';
 import { wallShear } from './clean-fx-math';
-import type { Box } from './peel-geometry';
+import { GRID_N, projectOffset } from './iso';
 
 /** One tile of a zone: its four corners (top-left, top-right, bottom-right, bottom-left) and its middle. */
 export interface TileCell {
@@ -72,26 +72,23 @@ export function wallTileGrid(surface: 'L' | 'R', hit: readonly Point[]): TileCel
   return cells;
 }
 
-/** The tiles of the floor (or of any strip without a grid of its own): square cells over the box of its picture. */
-export function boxTileGrid(hit: readonly Point[], rect: Box, size: number): TileCell[] {
-  const cols = Math.max(1, Math.round((rect.right - rect.left) / size));
-  const rows = Math.max(1, Math.round((rect.bottom - rect.top) / size));
-  const w = (rect.right - rect.left) / cols;
-  const h = (rect.bottom - rect.top) / rows;
-  const cells: TileCell[] = [];
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const x = rect.left + i * w;
-      const y = rect.top + j * h;
-      const corners: [Point, Point, Point, Point] = [
-        [x, y],
-        [x + w, y],
-        [x + w, y + h],
-        [x, y + h],
-      ];
-      if (!touches(hit, corners)) continue;
-      cells.push({ corners, centre: [x + w / 2, y + h / 2] });
-    }
-  }
-  return cells;
+/**
+ * The pieces of a row of the floor: one per cell of the grid along the row (a diamond of the floor,
+ * 52 x 26 px), from the far end of the row to the near one. `row` is the strip's index (the row
+ * between u = row and u = row + 1). Points are against the anchor of the surface.
+ */
+export function floorCellGrid(row: number, cells = GRID_N): TileCell[] {
+  const at = (u: number, v: number): Point => {
+    const p = projectOffset(u, v, 0);
+    return [p.x, p.y];
+  };
+  return Array.from({ length: cells }, (_, j) => {
+    const corners: [Point, Point, Point, Point] = [
+      at(row, j),
+      at(row + 1, j),
+      at(row + 1, j + 1),
+      at(row, j + 1),
+    ];
+    return { corners, centre: at(row + 0.5, j + 0.5) };
+  });
 }
