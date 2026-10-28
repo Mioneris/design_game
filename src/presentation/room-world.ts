@@ -115,10 +115,12 @@ export class RoomWorld {
     // The new room's bare shell lies under the old one from the start: as the old room is cleaned
     // away piece by piece, it shows through (Ф10.6.5), and nothing jumps when the last task is done.
     const fresh = planRoom(manifest, content, view);
+    // The loose furniture of the new room (the table with the cat) waits until the room is clean: under
+    // a peeled floor it would show through as something strange standing in a dirty room.
     wanted.set(SCENERY, {
-      signature: 'scenery',
+      signature: dirty ? 'scenery:waiting' : 'scenery',
       layer: 'after',
-      items: fresh.filter((item) => item.zoneId === null),
+      items: dirty ? [] : fresh.filter((item) => item.zoneId === null),
     });
     for (const zone of view.zones) {
       wanted.set(zone.zoneId, {

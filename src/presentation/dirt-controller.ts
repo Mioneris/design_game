@@ -183,11 +183,9 @@ export class DirtController {
     if (piece) return this.grab(piece, pointer, local);
     const strip = this.stripUnder(handles, local);
     if (strip) return this.beginPull(strip, pointer);
-    // Tile and boards are broken once nothing else lies on the surfaces.
-    if (
-      canBreak(view.tasks) &&
-      handles.some((h) => this.mechanic(h) === 'break' && this.zoneUnder(h, local))
-    ) {
+    // Tile and boards are broken once nothing else lies on the surfaces. The finger may start
+    // anywhere, outside the room too: the stroke breaks what it passes over.
+    if (canBreak(view.tasks) && handles.some((h) => this.mechanic(h) === 'break')) {
       return this.breaker.begin(pointer.id, local);
     }
     if (handles.some((h) => h.stain && this.mechanic(h) === 'erase')) {
@@ -384,8 +382,8 @@ export class DirtController {
   }
 
   /**
-   * The strip of wallpaper under the finger, when the finger is in its upper half: of a task only
-   * the strip next in order can be taken.
+   * The strip of wallpaper under the finger, when the finger is in its upper half: any strip of the
+   * wall that is not off yet can be taken, from the outer edge of the room or from its corner.
    */
   private stripUnder(handles: readonly DirtHandle[], local: Point): DirtHandle | null {
     for (const handle of handles) {

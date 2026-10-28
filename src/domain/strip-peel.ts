@@ -1,11 +1,10 @@
 import { DomainError } from './errors';
 
 /**
- * Directed wiping (wallpaper, floor): the surface is cut into strips that come off in order, the
- * first strip first. A strip can only be wiped once the one before it is done, so the player works
- * down the wall (or the floor) instead of scrubbing at random. The gesture is the ordinary brush;
- * the order lives here, apart from Phaser. Not saved: a half-peeled wall is peeled again after a
- * reload, like a half-wiped stain.
+ * Wallpaper: the wall is cut into strips (panels along the seams), each comes off on its own, in any
+ * order: the player takes the one he likes, from the outer edge of the room or from the corner.
+ * The progress of the strips lives here, apart from Phaser. Not saved: a half-peeled wall is peeled
+ * again after a reload, like a half-wiped stain.
  */
 export class StripPeel {
   private readonly progressOfStrip: number[];
@@ -28,20 +27,20 @@ export class StripPeel {
     return this.at(strip) >= 1;
   }
 
-  /** The strip the brush works on now: the first one not done yet; null when all are done. */
+  /** The first strip not done yet (the hint points at it); null when all are done. */
   get current(): number | null {
     const index = this.progressOfStrip.findIndex((p) => p < 1);
     return index === -1 ? null : index;
   }
 
-  /** Only the current strip takes the brush: earlier ones are done, later ones are locked. */
+  /** Any strip that is not done can be taken. */
   canWipe(strip: number): boolean {
-    return this.current === this.index(strip);
+    return !this.isDone(strip);
   }
 
   /**
-   * Reports how much of a strip is wiped (0..1). Returns whether it was taken: a locked strip or a
-   * lower value than before changes nothing. A strip at `doneAt` snaps to done.
+   * Reports how much of a strip is wiped (0..1). Returns whether it was taken: a strip already done
+   * or a lower value than before changes nothing. A strip at `doneAt` snaps to done.
    */
   report(strip: number, progress: number): boolean {
     if (!Number.isFinite(progress) || progress < 0 || progress > 1) {
