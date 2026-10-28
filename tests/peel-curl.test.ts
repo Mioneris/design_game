@@ -9,6 +9,26 @@ const at = (s: number, across = 0) => ({
 const along = (p: { x: number; y: number }) =>
   (p.x - spec.origin.x) * spec.dir.x + (p.y - spec.origin.y) * spec.dir.y;
 
+describe('curlPoint on a wall: the fold follows the slope of the wall', () => {
+  const sloped: CurlSpec = { dir: { x: 0, y: 1 }, origin: { x: 0, y: 0 }, radius: 10, shear: 0.5 };
+
+  it('points on one sloped line are torn together or not at all', () => {
+    // On a left wall a line of the plane rises 0.5 px for every px to the right.
+    const a = curlPoint({ x: 0, y: 40 }, sloped, 40);
+    const b = curlPoint({ x: 20, y: 30 }, sloped, 40);
+    expect(a.torn).toBe(b.torn);
+    // s = y + 0.5 x: both lie at 40, exactly on the fold, so neither is torn.
+    expect(a.torn).toBe(false);
+    expect(curlPoint({ x: 20, y: 29 }, sloped, 40).torn).toBe(true);
+  });
+
+  it('without a shear the fold is level on the screen', () => {
+    const flat: CurlSpec = { ...sloped, shear: 0 };
+    expect(curlPoint({ x: 20, y: 30 }, flat, 40).torn).toBe(true);
+    expect(curlPoint({ x: 20, y: 41 }, flat, 40).torn).toBe(false);
+  });
+});
+
 describe('curlPoint', () => {
   it('leaves the stuck part where it is', () => {
     const line = 50;

@@ -8,11 +8,13 @@ import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
 import type { SlotId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
+import { atlasFor } from '../art-manifest';
 import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
 import type { Point } from '../camera-math';
 import { AssetLoader } from '../asset-loader';
 import { DeliveryZone } from '../delivery-zone';
 import { DirtController } from '../dirt-controller';
+import { CleanFx, FX_ATLAS_ROOMS } from '../clean-fx';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
@@ -77,6 +79,7 @@ export class RoomScene extends Phaser.Scene {
   private tray!: TrayView;
   private hud!: HudView;
   private effects!: Effects;
+  private fx!: CleanFx;
   private deliveryZone!: DeliveryZone;
   private dirt!: DirtController;
   private snapshot!: BeforeSnapshot;
@@ -153,6 +156,9 @@ export class RoomScene extends Phaser.Scene {
     this.roomCamera = new RoomCamera(this, stage, feel);
     // The hands of the cleaning lie over the room and under the UI: the delivery area, the sparks.
     this.effects = new Effects(this, feel);
+    // The drawn effects of the tearing fly over the room, inside the stage so the camera moves them.
+    this.fx = new CleanFx(this, manifest, feel);
+    stage.add(this.fx.root);
     this.deliveryZone = new DeliveryZone(this, SCREEN.deliveryWindow, feel, this.animator);
     this.dirt = new DirtController({
       scene: this,
@@ -162,6 +168,7 @@ export class RoomScene extends Phaser.Scene {
       slot: this.slot,
       feel,
       effects: this.effects,
+      fx: this.fx,
       audio: this.context.audio,
       zone: this.deliveryZone,
       passThrough: [this.roomCamera.surface],
@@ -223,6 +230,7 @@ export class RoomScene extends Phaser.Scene {
       this.dirt.destroy();
       this.deliveryZone.destroy();
       this.effects.destroy();
+      this.fx.destroy();
       this.snapshot.destroy();
       this.roomCamera.destroy();
       this.zoom.destroy();
@@ -245,6 +253,11 @@ export class RoomScene extends Phaser.Scene {
       ...planRoom(manifest, content, view).map((i) => i.plan),
       ...planBefore(manifest, view, true).map((i) => i.plan),
     ]);
+    // The drawn effects of the cleaning: the shared atlas is small and lazy.
+    for (const room of FX_ATLAS_ROOMS) {
+      const atlas = atlasFor(manifest, room, manifest.defaultPalette);
+      if (atlas) keys.add(atlas.key);
+    }
     try {
       await this.assets.ensure(keys);
     } catch (error) {
@@ -353,23 +366,24 @@ export class RoomScene extends Phaser.Scene {
   }
 
   /**
-   * The last task is done: sparks sweep across the room from the back corner to the front while the
-   * rest of the old room fades (`cleanWaveMs`), so the room comes clean in a wave, not at a stroke.
+   * The last task is done: glints (drawn four-ray stars) sweep across the room from the back corner
+   * to the front while the rest of the old room fades (`cleanWaveMs`), so the room comes clean in
+   * a wave, not at a stroke.
    */
   private playCleanWave(): void {
     const { feel } = this.context;
     const bursts = feel.get('cleanWaveBursts');
     const span = feel.get('cleanWaveMs');
-    const matrix = this.stage.getWorldTransformMatrix();
     for (let i = 0; i < bursts; i++) {
       const along = bursts === 1 ? 0.5 : i / (bursts - 1);
       this.time.delayedCall(span * along * 0.85, () => {
         if (this.finished || !this.scene.isActive()) return;
         // Along the diagonal of the floor, a little to the side and up: a wave front, not a line.
-        const side = Phaser.Math.FloatBetween(-1.2, 1.2);
-        const at = project(along * 6 + side, along * 6 - side, Phaser.Math.Between(0, 40));
-        const out = matrix.transformPoint(at.x, at.y);
-        this.effects.burst(out.x, out.y);
+        for (let k = 0; k < 2; k++) {
+          const side = Phaser.Math.FloatBetween(-1.2, 1.2);
+          const at = project(along * 6 + side, along * 6 - side, Phaser.Math.Between(0, 40));
+          this.fx.glint(at.x, at.y, (['a', 'b', 'c'] as const)[(i + k) % 3] ?? 'a', 1.1);
+        }
       });
     }
   }

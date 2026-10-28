@@ -71,6 +71,67 @@
       "duckMs": 0,
       "loop": false
     },
+    "tileBreak": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/oga-breaking-sfx/bfh1_glass_breaking_02.ogg",
+          "audio/oga-breaking-sfx/bfh1_glass_breaking_02.m4a"
+        ],
+        [
+          "audio/oga-breaking-sfx/bfh1_glass_breaking_05.ogg",
+          "audio/oga-breaking-sfx/bfh1_glass_breaking_05.m4a"
+        ],
+        [
+          "audio/oga-breaking-sfx/bfh1_rock_breaking_03.ogg",
+          "audio/oga-breaking-sfx/bfh1_rock_breaking_03.m4a"
+        ]
+      ],
+      "volume": 0.6,
+      "detune": 0,
+      "pitchSpread": 120,
+      "volumeSpread": 0.15,
+      "minGapMs": 80,
+      "duckMs": 0,
+      "loop": false
+    },
+    "paperTear": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/oga-paper-sounds/paper_ripped_1.ogg", "audio/oga-paper-sounds/paper_ripped_1.m4a"]
+      ],
+      "volume": 0.9,
+      "detune": 0,
+      "pitchSpread": 150,
+      "volumeSpread": 0.1,
+      "minGapMs": 150,
+      "duckMs": 0,
+      "loop": false
+    },
+    "boardSnap": {
+      "bus": "sfx",
+      "variants": [
+        [
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_01.ogg",
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_01.m4a"
+        ],
+        [
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_02.ogg",
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_02.m4a"
+        ],
+        [
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_04.ogg",
+          "audio/oga-breaking-sfx/bfh1_wood_breaking_04.m4a"
+        ]
+      ],
+      "volume": 0.8,
+      "detune": 0,
+      "pitchSpread": 100,
+      "volumeSpread": 0.12,
+      "minGapMs": 120,
+      "duckMs": 0,
+      "loop": false
+    },
     "fling": {
       "bus": "sfx",
       "variants": [

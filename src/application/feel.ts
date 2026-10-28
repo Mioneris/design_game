@@ -72,6 +72,17 @@ export interface FeelValues {
   /** Wallpaper: the flight of a torn sheet, ms, and the gravity pulling it down, px/s2 */
   readonly peelFallMs: number;
   readonly peelFallGravity: number;
+  /** Drawn effects of the cleaning (Ф10.7b): the shake of a zone and the pulse of its scale on a break. */
+  readonly fxShakePx: number;
+  readonly fxPulse: number;
+  readonly fxPulseMs: number;
+  /** Shards a broken tile throws (at most 4) and the share of tiles that also give a puff of dust. */
+  readonly fxTileShards: number;
+  readonly fxPuffShare: number;
+  /** What may be in the air at once, and how many puffs, pops and glints may begin in one frame. */
+  readonly fxMaxBits: number;
+  readonly fxMaxClouds: number;
+  readonly fxCloudsPerFrame: number;
   /** Old furniture: scale of a piece held by the finger (it is big, so it shrinks a little) */
   readonly furniturePickScale: number;
   /** Sparks of a delivered piece or a cleaned stain. */
@@ -178,6 +189,14 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   peelLift: { label: 'peel depth (lift)', min: 0, max: 1.5, step: 0.05 },
   peelFallMs: { label: 'peel flight, ms', min: 300, max: 1500, step: 50 },
   peelFallGravity: { label: 'peel gravity, px/s2', min: 800, max: 4000, step: 100 },
+  fxShakePx: { label: 'fx shake of a zone, px', min: 0, max: 3, step: 0.1 },
+  fxPulse: { label: 'fx pulse of a zone on a break, scale', min: 0, max: 0.08, step: 0.005 },
+  fxPulseMs: { label: 'fx pulse, ms', min: 60, max: 400, step: 10 },
+  fxTileShards: { label: 'fx shards per tile', min: 1, max: 4, step: 1 },
+  fxPuffShare: { label: 'fx share of tiles with a puff', min: 0, max: 1, step: 0.05 },
+  fxMaxBits: { label: 'fx pieces in the air at once', min: 8, max: 80, step: 2 },
+  fxMaxClouds: { label: 'fx puffs, pops, glints at once', min: 2, max: 24, step: 1 },
+  fxCloudsPerFrame: { label: 'fx new puffs per frame', min: 1, max: 6, step: 1 },
   furniturePickScale: { label: 'furniture held scale', min: 0.5, max: 1.3, step: 0.01 },
   sparkCount: { label: 'sparks per burst', min: 0, max: 40, step: 1 },
   hubZoomScale: { label: 'hub zoom to window, x', min: 1.5, max: 4, step: 0.1 },

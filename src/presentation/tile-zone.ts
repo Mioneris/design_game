@@ -1,15 +1,34 @@
 import Phaser from 'phaser';
-import { insidePolygon, type Point } from '../domain/erase-grid';
+import type { Point } from '../domain/erase-grid';
+import type { CleanFx } from './clean-fx';
+import type { PlaneStamps, Stamp } from './plane-stamps';
+import {
+  CRACK_GROW,
+  CRACK_S,
+  PIT_SCALE,
+  SHARD_SPEED,
+  crackShake,
+  crackStage,
+  pickBy,
+  surfaceMatrix,
+} from './clean-fx-math';
 import type { SheetStrip } from './peel-sheet';
+import { boxTileGrid, wallTileGrid, type TileCell } from './tile-grid';
 
 /** Numbers read each frame, so the sliders of the dev panel act at once (rule 13). */
 export interface TileFeel {
-  /** Side of one tile, base px (the art's wall tiles are 13). */
+  /** Side of one tile of a floor, base px (the wall's tiles are those of the art, 13 x 12). */
   readonly tileSize: number;
   /** Share of the zone's tiles after which the rest fall by themselves. */
   readonly threshold: number;
-  /** Pieces a tile falls into (3 to 8). */
+  /** Shards a broken tile throws (1 to 4). */
   readonly shards: number;
+  /** "Juice": the shake of the zone, px, and the pulse of its scale, per break. */
+  readonly shakePx: number;
+  readonly pulse: number;
+  readonly pulseMs: number;
+  /** Share of broken tiles that also give a puff of dust. */
+  readonly puffShare: number;
 }
 
 export interface TileEvents {
@@ -17,154 +36,111 @@ export interface TileEvents {
   readonly onShare: (share: number) => void;
   /** The zone reached the threshold: what is left of it falls apart by itself. */
   readonly onDone: () => void;
-  /** The last piece has fallen: nothing of the zone is seen any more. */
+  /** The last tile has fallen: nothing of the zone is seen any more. */
   readonly onGone: () => void;
-  /** A tile broke at this point (stage coordinates): for sound and dust the caller adds. */
+  /** A tile broke at this point (stage coordinates): for the sound the caller adds. */
   readonly onBreak?: (x: number, y: number) => void;
 }
 
 interface Tile {
+  readonly cell: TileCell;
+  /** The tile's middle in stage coordinates. */
   readonly x: number;
   readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  /** `inert`: only the transparent corner of the zone's box, nothing to break. */
-  state: 'whole' | 'cracked' | 'gone' | 'inert';
+  state: 'whole' | 'cracked' | 'gone';
   crackedAt: number;
+  crack: Stamp | null;
 }
 
-interface Shard {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  spin: number;
-  angle: number;
-  born: number;
-  /** Where on the zone's picture the tile it came from was centred (stage coordinates). */
-  readonly from: Point;
-  /** Corners against the shard's centre. */
-  readonly local: readonly [number, number, number, number, number, number];
-}
-
-interface Puff {
-  x: number;
-  y: number;
-  r: number;
-  born: number;
-  vx: number;
-  vy: number;
-}
-
-/** A tile shows its cracks this long before it falls apart, ms. */
-const CRACK_MS = 170;
 /** A zone at the threshold lets the rest go over this long, ms (each at a beat of its own). */
 const CASCADE_MS = 260;
-const SHARD_LIFE_MS = 750;
-const SHARD_GRAVITY = 380;
-const PUFF_MS = 650;
-const RING: readonly (readonly [number, number])[] = [
-  [-1, -1],
-  [0, -1],
-  [1, -1],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-];
+const CRACK_MS = CRACK_S * 1000;
+/** The sprites of a floor tile are drawn square; on the floor's diamond they are made a little smaller. */
+const FLOOR_STAMP = 0.65;
+const SHARD_VARIANTS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
+const GLINT_VARIANTS = ['a', 'b', 'c'] as const;
 
 /**
  * One zone of tile (a panel of the wall or a row of the floor, Ф10.6.4): the player breaks it with
- * the finger, in any direction. Tiles under the finger crack, a beat later they fall apart into
- * shards with a puff of dust; a zone with `threshold` of its tiles broken lets the rest go by
- * itself. The picture is the strip's render texture cut into one quad per tile (a mesh), the
- * shards are one more mesh of triangles of the same picture. `root` is built into the room in place
- * of the strip's texture.
+ * the finger, in any direction. A tile under the finger shows three drawn stages of cracks, then
+ * goes off with a "pop", throws up to four shards, leaves a pit of cement and sometimes a puff and
+ * a glint (all of them pictures of the atlas, `CleanFx`); a zone with `threshold` of its tiles
+ * broken lets the rest go by itself. The picture is the strip's render texture cut into one quad
+ * per tile (a mesh), laid on the grid of the art; cracks and pits are drawn flat onto the plane of
+ * the surface (STYLE §16.2). `root` is built into the room in place of the strip's texture.
  */
 export class TileZone {
   readonly root: Phaser.GameObjects.Container;
   private readonly tiles: Tile[] = [];
   private readonly verts: number[] = [];
   private readonly mesh: Phaser.GameObjects.Mesh2D;
-  private readonly shardMesh: Phaser.GameObjects.Mesh2D;
-  private readonly cracks: Phaser.GameObjects.Graphics;
-  private readonly dust: Phaser.GameObjects.Graphics;
-  private shards: Shard[] = [];
-  private puffs: Puff[] = [];
+  private readonly stamps: PlaneStamps;
   private readonly total: number;
+  private readonly centre: Point;
+  private readonly stamp: number;
   private broken = 0;
   private finishing = false;
   private finished = false;
   private gone = false;
-  private readonly origin: Point;
-  private readonly size: Point;
+  private touchedAt: Point;
+  private rang = false;
+  /** How much the zone is still shaken by its last breaks, 0..1. */
+  private jolt = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly strip: SheetStrip,
     private readonly feel: () => TileFeel,
     private readonly events: TileEvents,
+    private readonly fx: CleanFx,
   ) {
-    const { anchorAt, rect, hit } = strip;
-    const { tileSize, shards } = feel();
-    const cols = Math.max(1, Math.round((rect.right - rect.left) / tileSize));
-    const rows = Math.max(1, Math.round((rect.bottom - rect.top) / tileSize));
-    const w = (rect.right - rect.left) / cols;
-    const h = (rect.bottom - rect.top) / rows;
-    this.origin = [anchorAt.x + rect.left, anchorAt.y + rect.top];
-    this.size = [rect.right - rect.left, rect.bottom - rect.top];
+    const { anchorAt, rect, hit, surface } = strip;
+    const cells =
+      surface === 'floor' ? boxTileGrid(hit, rect, feel().tileSize) : wallTileGrid(surface, hit);
+    const left = anchorAt.x + rect.left;
+    const top = anchorAt.y + rect.top;
+    const width = rect.right - rect.left;
+    const height = rect.bottom - rect.top;
+    this.stamps = fx.stamps(surfaceMatrix(surface));
+    this.stamp = surface === 'floor' ? FLOOR_STAMP : 1;
     const indices: number[] = [];
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const x = this.origin[0] + i * w;
-        const y = this.origin[1] + j * h;
-        // Every cell is drawn (the picture stays whole); only those that touch the zone can break.
-        const touches = [0.15, 0.5, 0.85].some((fx) =>
-          [0.15, 0.5, 0.85].some((fy) =>
-            insidePolygon(
-              hit as [number, number][],
-              x + w * fx - anchorAt.x,
-              y + h * fy - anchorAt.y,
-            ),
-          ),
-        );
-        const at = this.verts.length / 4;
-        const u0 = i / cols;
-        const u1 = (i + 1) / cols;
-        const v0 = j / rows;
-        const v1 = (j + 1) / rows;
-        this.verts.push(x, y, u0, v0, x + w, y, u1, v0, x, y + h, u0, v1, x + w, y + h, u1, v1);
-        indices.push(at, at + 1, at + 2, 0, at + 1, at + 3, at + 2, 0);
-        this.tiles.push({ x, y, w, h, state: touches ? 'whole' : 'inert', crackedAt: 0 });
+    for (const cell of cells) {
+      const abs = cell.corners.map((p): Point => [anchorAt.x + p[0], anchorAt.y + p[1]]);
+      const [tl, tr, br, bl] = abs as [Point, Point, Point, Point];
+      const at = this.verts.length / 4;
+      for (const p of [tl, tr, bl, br]) {
+        this.verts.push(p[0], p[1], (p[0] - left) / width, (p[1] - top) / height);
       }
+      indices.push(at, at + 1, at + 2, 0, at + 1, at + 3, at + 2, 0);
+      const x = anchorAt.x + cell.centre[0];
+      const y = anchorAt.y + cell.centre[1];
+      this.tiles.push({
+        cell,
+        x,
+        y,
+        state: 'whole',
+        crackedAt: 0,
+        crack: null,
+      });
     }
-    this.total = this.tiles.filter((t) => t.state === 'whole').length;
-    const texture = strip.rt.texture;
-    this.mesh = new Phaser.GameObjects.Mesh2D(scene, 0, 0, texture, this.verts, indices, true);
-    this.mesh.renderAsTriangles = true;
-    // The most the zone can ever throw: every tile in pieces.
-    const per = Math.min(8, Math.max(3, shards));
-    const soup = Array.from({ length: this.total * per }, (_, k) => [
-      k * 3,
-      k * 3 + 1,
-      k * 3 + 2,
-      0,
-    ]);
-    this.shardMesh = new Phaser.GameObjects.Mesh2D(
+    this.total = this.tiles.length;
+    this.centre = [
+      anchorAt.x + hit.reduce((sum, p) => sum + p[0], 0) / hit.length,
+      anchorAt.y + hit.reduce((sum, p) => sum + p[1], 0) / hit.length,
+    ];
+    this.touchedAt = this.centre;
+    this.mesh = new Phaser.GameObjects.Mesh2D(
       scene,
       0,
       0,
-      texture,
-      new Array<number>(this.total * per * 3 * 4).fill(0),
-      soup.flat(),
+      strip.rt.texture,
+      this.verts,
+      indices,
       true,
     );
-    this.shardMesh.renderAsTriangles = true;
-    this.cracks = new Phaser.GameObjects.Graphics(scene);
-    this.dust = new Phaser.GameObjects.Graphics(scene);
+    this.mesh.renderAsTriangles = true;
     this.root = scene.add.container(0, 0);
-    this.root.add([this.mesh, this.cracks, this.shardMesh, this.dust]);
+    this.root.add([this.mesh, this.stamps.root]);
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.onUpdate, this);
   }
 
@@ -183,21 +159,19 @@ export class TileZone {
     let touched = false;
     for (const tile of this.tiles) {
       if (tile.state !== 'whole') continue;
-      if (Math.hypot(x - (tile.x + tile.w / 2), y - (tile.y + tile.h / 2)) > radius + tile.w / 2)
-        continue;
+      if (Math.hypot(x - tile.x, y - tile.y) > radius + this.half) continue;
       tile.state = 'cracked';
       tile.crackedAt = this.scene.time.now;
       touched = true;
     }
+    if (touched) this.touchedAt = [x, y];
     return touched;
   }
 
   /** Whether any tile of the zone lies within `radius` of the point (to tell which zone a finger is on). */
   near(x: number, y: number, radius: number): boolean {
     return this.tiles.some(
-      (t) =>
-        t.state === 'whole' &&
-        Math.hypot(x - (t.x + t.w / 2), y - (t.y + t.h / 2)) <= radius + t.w / 2,
+      (t) => t.state === 'whole' && Math.hypot(x - t.x, y - t.y) <= radius + this.half,
     );
   }
 
@@ -209,7 +183,13 @@ export class TileZone {
   destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.onUpdate, this);
     this.gone = true;
+    this.stamps.destroy();
     this.root.destroy();
+  }
+
+  /** Half a tile, for how far a finger reaches. */
+  private get half(): number {
+    return 6.5;
   }
 
   // --- motion ---
@@ -217,36 +197,35 @@ export class TileZone {
   private onUpdate(time: number, delta: number): void {
     if (this.gone) return;
     const dt = Math.min(0.05, delta / 1000);
-    this.cracks.clear();
-    this.cracks.lineStyle(1, 0x2f2a3a, 0.9);
     this.tiles.forEach((tile, index) => {
       if (tile.state !== 'cracked') return;
-      const age = time - tile.crackedAt;
-      if (age > CRACK_MS) return this.shatter(index, time);
+      const age = (time - tile.crackedAt) / 1000;
+      if (age > CRACK_S) return this.shatter(index, time);
       if (age < 0) return;
-      const cx = tile.x + tile.w / 2;
-      const cy = tile.y + tile.h / 2;
-      this.cracks.lineBetween(cx - tile.w * 0.4, cy - tile.h * 0.3, cx, cy);
-      this.cracks.lineBetween(cx, cy, cx + tile.w * 0.35, cy + tile.h * 0.4);
-      this.cracks.lineBetween(cx, cy, cx + tile.w * 0.1, cy - tile.h * 0.45);
+      this.showCrack(tile, age);
     });
     this.mesh.vertices = this.verts;
-    this.stepShards(time, dt);
-    this.stepDust(time, dt);
-    if (this.finishing && !this.finished && this.settled(time)) {
+    this.shake(time, dt);
+    if (this.finishing && !this.finished && this.tiles.every((t) => t.state === 'gone')) {
       this.finished = true;
       this.gone = true;
       this.events.onGone();
     }
   }
 
-  /** Everything has broken and the last shard and puff have gone. */
-  private settled(time: number): boolean {
-    return (
-      this.tiles.every((t) => t.state === 'gone' || t.state === 'inert') &&
-      this.shards.every((s) => time - s.born > SHARD_LIFE_MS) &&
-      this.puffs.length === 0
-    );
+  /** The tile at its stage of cracks, trembling and swelling a little as the break nears. */
+  private showCrack(tile: Tile, age: number): void {
+    const pose = {
+      x: tile.x,
+      y: tile.y,
+      px: crackShake(age),
+      sx: this.stamp,
+      sy: this.stamp * 0.9,
+      scale: 1 + (CRACK_GROW - 1) * (age / CRACK_S),
+    };
+    const id = `tile-crack-${crackStage(age)}`;
+    if (tile.crack) tile.crack.set(id, pose);
+    else tile.crack = this.stamps.add(id, pose);
   }
 
   private shatter(index: number, time: number): void {
@@ -258,44 +237,64 @@ export class TileZone {
       this.verts[o + k] = 0;
       this.verts[o + k + 1] = 0;
     }
-    const cx = tile.x + tile.w / 2;
-    const cy = tile.y + tile.h / 2;
-    const per = Math.min(8, Math.max(3, this.feel().shards));
-    for (let k = 0; k < per; k++) {
-      const a = RING[k % 8] as readonly [number, number];
-      const b = RING[(k + 1) % 8] as readonly [number, number];
-      this.shards.push({
-        x: cx,
-        y: cy,
-        vx: ((a[0] + b[0]) / 2) * 60 + Phaser.Math.Between(-20, 20),
-        vy: ((a[1] + b[1]) / 2) * 40 - 60 - Phaser.Math.Between(0, 40),
-        spin: Phaser.Math.FloatBetween(-6, 6),
-        angle: 0,
-        born: time,
-        from: [cx, cy],
-        local: [
-          0,
-          0,
-          a[0] * tile.w * 0.5,
-          a[1] * tile.h * 0.5,
-          b[0] * tile.w * 0.5,
-          b[1] * tile.h * 0.5,
-        ],
-      });
+    tile.crack?.setVisible(false);
+    this.leavePit(tile, index);
+    this.burst(tile, index);
+    this.jolt = Math.min(1, this.jolt + 0.5);
+    if (!this.rang) {
+      this.rang = true;
+      if (this.strip.surface !== 'floor') this.fx.ring(this.strip.surface, tile.x, tile.y);
     }
-    for (let d = 0; d < 5; d++) {
-      this.puffs.push({
-        x: cx,
-        y: cy,
-        r: Phaser.Math.Between(2, 4),
-        born: time,
-        vx: Phaser.Math.Between(-25, 25),
-        vy: Phaser.Math.Between(-30, -5),
-      });
-    }
-    this.events.onBreak?.(cx, cy);
+    this.events.onBreak?.(tile.x, tile.y);
     this.events.onShare(this.share);
     if (!this.finishing && this.broken >= this.total * this.feel().threshold) this.finish(time);
+  }
+
+  /** The cement showing where the tile was, drawn on the plane a touch squashed to cover the seams. */
+  private leavePit(tile: Tile, index: number): void {
+    this.stamps.add(`tile-pit-${pickBy(index * 3 + 1, 0.5) ? 'a' : 'b'}`, {
+      x: tile.x,
+      y: tile.y,
+      sx: this.stamp * PIT_SCALE[0],
+      sy: this.stamp * PIT_SCALE[1],
+    });
+  }
+
+  /** The pop, the shards, the puff and the glint of a tile going off (the budget of a frame limits them). */
+  private burst(tile: Tile, index: number): void {
+    const { shards, puffShare } = this.feel();
+    this.fx.pop(tile.x, tile.y);
+    const away = Math.atan2(tile.y - this.touchedAt[1], tile.x - this.touchedAt[0]);
+    for (let k = 0; k < Math.min(4, Math.max(1, shards)); k++) {
+      const angle = away + (Math.random() - 0.5) * 2.2;
+      const speed = Phaser.Math.FloatBetween(SHARD_SPEED[0], SHARD_SPEED[1]);
+      this.fx.shard(
+        tile.x + (Math.random() - 0.5) * 7,
+        tile.y + (Math.random() - 0.5) * 7,
+        {
+          vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 20,
+          vy: -(28 + Math.random() * 55),
+          spin: (Math.random() - 0.5) * 900,
+          angle: Math.random() * 360,
+        },
+        SHARD_VARIANTS[(k * 2 + Math.floor(Math.random() * 2)) % SHARD_VARIANTS.length] ?? 'a',
+      );
+    }
+    if (pickBy(index, puffShare)) {
+      this.fx.puff(tile.x + (Math.random() - 0.5) * 6, tile.y - 3, {
+        scale: 0.85 + Math.random() * 0.4,
+        delayS: 0.05,
+      });
+    }
+    if (pickBy(index * 7 + 3, 0.65)) {
+      this.fx.glint(
+        tile.x + (Math.random() - 0.5) * 9,
+        tile.y - 3 + (Math.random() - 0.5) * 9,
+        GLINT_VARIANTS[index % GLINT_VARIANTS.length] ?? 'a',
+        0.9,
+        0.02,
+      );
+    }
   }
 
   /** The zone is at the threshold: what is left falls apart, each tile a beat after the one before. */
@@ -309,42 +308,13 @@ export class TileZone {
     this.events.onDone();
   }
 
-  private stepShards(time: number, dt: number): void {
-    const verts = this.shardMesh.vertices;
-    verts.fill(0);
-    this.shards.forEach((s, n) => {
-      const age = (time - s.born) / SHARD_LIFE_MS;
-      s.vy += SHARD_GRAVITY * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.angle += s.spin * dt;
-      const k = Math.max(0, 1 - age);
-      const cos = Math.cos(s.angle) * k;
-      const sin = Math.sin(s.angle) * k;
-      const base = n * 12;
-      for (let c = 0; c < 3; c++) {
-        const lx = s.local[c * 2] as number;
-        const ly = s.local[c * 2 + 1] as number;
-        verts[base + c * 4] = s.x + lx * cos - ly * sin;
-        verts[base + c * 4 + 1] = s.y + lx * sin + ly * cos;
-        // The point of the picture this corner was cut from.
-        verts[base + c * 4 + 2] = (s.from[0] + lx - this.origin[0]) / this.size[0];
-        verts[base + c * 4 + 3] = (s.from[1] + ly - this.origin[1]) / this.size[1];
-      }
-    });
-    this.shardMesh.vertices = verts;
-    this.shards = this.shards.filter((s) => time - s.born < SHARD_LIFE_MS);
-  }
-
-  private stepDust(time: number, dt: number): void {
-    this.dust.clear();
-    this.puffs = this.puffs.filter((p) => time - p.born < PUFF_MS);
-    for (const p of this.puffs) {
-      const age = (time - p.born) / PUFF_MS;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      this.dust.fillStyle(0xe8dfcf, 0.4 * (1 - age));
-      this.dust.fillCircle(p.x, p.y, p.r * (1 + age));
-    }
+  /** "Juice": the zone shakes a little and swells for a moment with every break, then settles. */
+  private shake(time: number, dt: number): void {
+    const { shakePx, pulse, pulseMs } = this.feel();
+    this.jolt = Math.max(0, this.jolt - dt / ((pulseMs * 2) / 1000));
+    const s = 1 + pulse * this.jolt;
+    const sway = Math.sin(time * 0.09) * shakePx * this.jolt;
+    this.root.setScale(s);
+    this.root.setPosition(this.centre[0] * (1 - s) + sway, this.centre[1] * (1 - s));
   }
 }

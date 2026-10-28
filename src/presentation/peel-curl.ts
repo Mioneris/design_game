@@ -20,6 +20,12 @@ export interface CurlSpec {
   readonly origin: Vec;
   /** Radius of the roll, base px. */
   readonly radius: number;
+  /**
+   * The fold of a strip on a wall follows the wall: a line across it is a line of the wall's plane,
+   * which slopes on the screen. `s` then grows by `shear` for each px a point lies to the right of
+   * the corner (0 for a floor or a wall drawn flat).
+   */
+  readonly shear?: number;
 }
 
 /** Where a point of the flat strip goes: its place on the wall plus a lift off the wall. */
@@ -47,9 +53,15 @@ export function turnOf(arc: number, radius: number): number {
   return (-radius + Math.sqrt(radius * radius + 2 * growth * arc)) / growth;
 }
 
+/** How far along the strip a point is: its distance from the corner along `dir`, and the slope of the wall. */
+export const alongOf = (p: Vec, spec: Pick<CurlSpec, 'dir' | 'origin' | 'shear'>): number =>
+  (p.x - spec.origin.x) * spec.dir.x +
+  (p.y - spec.origin.y) * spec.dir.y +
+  (spec.shear ?? 0) * (p.x - spec.origin.x);
+
 export function curlPoint(p: Vec, spec: CurlSpec, line: number): Curled {
-  const { dir, origin, radius } = spec;
-  const s = (p.x - origin.x) * dir.x + (p.y - origin.y) * dir.y;
+  const { dir, radius } = spec;
+  const s = alongOf(p, spec);
   if (s >= line) return { x: p.x, y: p.y, lift: 0, torn: false, turned: 0 };
   const turned = turnOf(line - s, radius);
   const wide = radius * (1 + (GROWTH_PER_TURN * turned) / (2 * Math.PI));

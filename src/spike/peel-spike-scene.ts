@@ -9,6 +9,9 @@ import { planBare, planDirt, type DirtItem } from '../presentation/dirt-plan';
 import { EraseStrip } from '../presentation/erase-strip';
 import { BASE_HEIGHT, BASE_WIDTH } from '../presentation/layout';
 import type { CurlSpec, Vec } from '../presentation/peel-curl';
+import { FeelSettings } from '../application/feel';
+import { loadFeelDefaults } from '../content';
+import { CleanFx } from '../presentation/clean-fx';
 import { PeelSheet } from '../presentation/peel-sheet';
 
 /**
@@ -327,6 +330,7 @@ export class PeelSpikeScene extends Phaser.Scene {
     const sheet = new PeelSheet(
       this,
       {
+        index: peel.index,
         rt: entry.strip.rt,
         anchorAt: peel.anchorAt,
         rect: peel.rect,
@@ -334,6 +338,8 @@ export class PeelSpikeScene extends Phaser.Scene {
         dir: peel.dir,
         corner: peel.corner,
         length: peel.length,
+        surface: peel.surface,
+        shear: peel.shear,
       },
       () => ({ ...this.sheetFeel, threshold: this.tuning.threshold }),
       {
@@ -359,6 +365,7 @@ export class PeelSpikeScene extends Phaser.Scene {
           this.drawMarker();
         },
       },
+      this.fx(),
     );
     this.sheet = sheet;
     entry.strip.rt.setVisible(false);
@@ -383,6 +390,13 @@ export class PeelSpikeScene extends Phaser.Scene {
   /** The sheet's tuning: the sliders of the spike. */
   sheetFeel = { followHz: 7, curlRadius: 9, lift: 0.7, fallMs: 850, fallGravity: 2300 };
   private sheet: PeelSheet | null = null;
+  private effects: CleanFx | null = null;
+
+  /** The drawn effects, made once; the spike loads only its room's atlas, so they draw nothing here. */
+  private fx(): CleanFx {
+    this.effects ??= new CleanFx(this, this.params.manifest, new FeelSettings(loadFeelDefaults()));
+    return this.effects;
+  }
   private sheetFrom: { x: number; y: number; dir: Point } | null = null;
 
   // --- tiles: free breaking under the finger, in zones that finish by themselves ---

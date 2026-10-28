@@ -41,6 +41,22 @@ describe('wall and floor polygons (from the T7 constants)', () => {
   });
 });
 
+describe('surfaces and slopes of the strips (STYLE §16.2)', () => {
+  it('walls know their plane and the slope of their fold lines, the floor has none', () => {
+    const left = wallCuts('L', { left: -159, top: -141, right: 3, bottom: 81 });
+    const right = wallCuts('R', { left: -3, top: -141, right: 159, bottom: 81 });
+    expect(left.every((c) => c.surface === 'L' && c.shear === 0.5)).toBe(true);
+    expect(right.every((c) => c.surface === 'R' && c.shear === -0.5)).toBe(true);
+    expect(floorCuts().every((c) => c.surface === 'floor' && c.shear === 0)).toBe(true);
+  });
+
+  it('a strip of wall reaches the height of the wall along its sloped fold lines', () => {
+    for (const cut of wallCuts('L', { left: -159, top: -141, right: 3, bottom: 81 })) {
+      expect(cut.length).toBeCloseTo(WALL_HEIGHT, 3);
+    }
+  });
+});
+
 describe('wallCuts: strictly vertical panels along the seams of the wallpaper', () => {
   const frame = { left: -159, top: -141, right: 3, bottom: 81 };
   const left = wallCuts('L', frame);

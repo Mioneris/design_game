@@ -33,6 +33,16 @@
 | Music Jingles | https://kenney.nl/assets/music-jingles | `jingles_PIZZI02` | комната убрана, фанфара (`roomClean`) |
 | | | `jingles_STEEL02` | дом открыт, большая фанфара (`houseDone`) |
 
+### OpenGameArt (CC0), Ф10.7b
+
+Скачано 28.10.2026. Файлы не менялись, кроме перекодирования MP3 → Ogg (ffmpeg, q5) у бумаги.
+
+| Пак | Автор | Страница | Файлы в игре | Где звучит |
+| --- | --- | --- | --- | --- |
+| 75 CC0 breaking / falling / hit sfx | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | `bfh1_glass_breaking_02`, `_05`, `bfh1_rock_breaking_03` | плитка лопается (`tileBreak`) |
+| | | | `bfh1_wood_breaking_01`, `_02`, `_04` | секция пола отрывается (`boardSnap`) |
+| Various Paper Sound Effects | luckius | https://opengameart.org/content/various-paper-sound-effects | `paper_ripped_-_1` (в игре `paper_ripped_1.ogg`) | обои отрываются (`paperTear`) |
+
 ### Музыка (OpenGameArt, CC0)
 
 | Трек | Автор | Страница | Файл в игре |

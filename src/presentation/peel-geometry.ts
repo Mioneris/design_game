@@ -1,5 +1,6 @@
 import type { Point } from '../domain/erase-grid';
 import type { WallPlane } from '../domain/content';
+import { wallShear, type Surface } from './clean-fx-math';
 import { GRID_N, WALL_HEIGHT, projectOffset } from './iso';
 
 /**
@@ -79,10 +80,21 @@ export interface PeelCut {
   readonly corner: Point;
   /** How far the strip reaches from the corner along `dir`. */
   readonly length: number;
+  /** The surface the strip lies on: the matrix of its plane lays the drawn effects on it (STYLE §16.2). */
+  readonly surface: Surface;
+  /**
+   * A line across the strip is a line of the plane, which on a wall slopes on the screen: how far
+   * along the strip a point is, is `dx * dir.x + dy * dir.y + shear * dx` (0 on the floor).
+   */
+  readonly shear: number;
 }
 
-const lengthOf = (hit: readonly Point[], corner: Point, dir: Point): number =>
-  Math.max(...hit.map((p) => (p[0] - corner[0]) * dir[0] + (p[1] - corner[1]) * dir[1]));
+const lengthOf = (hit: readonly Point[], corner: Point, dir: Point, shear = 0): number =>
+  Math.max(
+    ...hit.map(
+      (p) => (p[0] - corner[0]) * dir[0] + (p[1] - corner[1]) * dir[1] + shear * (p[0] - corner[0]),
+    ),
+  );
 
 /**
  * A wall is cut along the seams of its wallpaper, strictly vertical: panels from the outer edge of
@@ -116,7 +128,9 @@ export function wallCuts(plane: WallPlane, frame: Box): PeelCut[] {
       rect: { left: panel.left, top: frame.top, right: panel.right, bottom: frame.bottom },
       dir,
       corner,
-      length: lengthOf(hit, corner, dir),
+      length: lengthOf(hit, corner, dir, wallShear(plane)),
+      surface: plane,
+      shear: wallShear(plane),
     };
   });
 }
@@ -147,6 +161,8 @@ export function floorCuts(): PeelCut[] {
       dir,
       corner,
       length: lengthOf(hit, corner, dir),
+      surface: 'floor',
+      shear: 0,
     };
   });
 }

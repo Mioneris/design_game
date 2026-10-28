@@ -1,0 +1,4 @@
+paper_ripped_1.ogg: "paper_ripped_-_1" from "Various Paper Sound Effects" by luckius (OpenGameArt).
+https://opengameart.org/content/various-paper-sound-effects
+CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Converted from MP3 to Ogg Vorbis (ffmpeg, q5), otherwise unchanged.

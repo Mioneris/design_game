@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
 import type { Point } from '../domain/erase-grid';
+import { mulberry32 } from '../domain/rng';
+import type { CleanFx } from './clean-fx';
+import type { PlaneStamps, Stamp } from './plane-stamps';
+import { applyMatrix, lumpSpots, surfaceMatrix, type Surface } from './clean-fx-math';
 import type { ScreenPoint } from './iso';
-import { curlPoint, tornShare, type CurlSpec } from './peel-curl';
+import { alongOf, curlPoint, tornShare, type CurlSpec } from './peel-curl';
 import type { Box } from './peel-geometry';
 import { fallAt, rollRadius, stepSpring, type FallSpec, type Spring } from './peel-motion';
 
 /** What a strip of wallpaper or floor gives the sheet: its picture and where it lies, from `PeelStripPlan`. */
 export interface SheetStrip {
+  /** Which strip of its surface this is: it decides where the plaster lumps lie. */
+  readonly index: number;
   /** The strip's render texture: the sheet is this picture on a grid of vertices. */
   readonly rt: Phaser.GameObjects.RenderTexture;
   readonly anchorAt: ScreenPoint;
@@ -15,6 +21,9 @@ export interface SheetStrip {
   readonly dir: Point;
   readonly corner: Point;
   readonly length: number;
+  /** The surface the strip lies on, and the slope of the fold lines on it (see `PeelCut`). */
+  readonly surface: Surface;
+  readonly shear: number;
 }
 
 /** Numbers read each frame, so the sliders of the dev panel act at once (rule 13). */
@@ -50,9 +59,18 @@ const ACROSS_STEP = 14;
 const MAX_ALONG = 64;
 /** The sheet is wider the higher it is: it is nearer to the eye. */
 const PERSPECTIVE = 0.012;
-/** Where the shadow of a lifted part falls on the wall, per unit of lift. */
-const SHADOW = { x: 0.25, y: 0.55 };
-const SHADOW_ALPHA = 0.3;
+/** How far the fold travels between the scraps, puffs and glints it sheds, px (STYLE §16.4). */
+const SCRAP_EVERY = 16;
+const PLASTER_EVERY = 22;
+const PUFF_EVERY = 36;
+const GLINT_EVERY = 42;
+/** The most pieces the fold sheds in one frame, so that a fast finger does not make a cloud. */
+const SHED_PER_FRAME = 3;
+/** The pieces of backing are 40 x 46 px (STYLE §16.3); lumps of plaster lie on it. */
+const BACKING_H = 46;
+const LUMPS = 3;
+/** The white edges of the sheets next to the strip, every so often down its side. */
+const EDGES = 4;
 const BACK_TINT = 0xd8cdb6;
 const SHADE_KEY = 'peel-shade';
 const SHADE_PX = 64;
@@ -83,10 +101,12 @@ function ensureShadeTexture(scene: Phaser.Scene): void {
  * A strip of wallpaper (or a row of boards) in the hands of the player (Ф10.6.4). The strip's
  * picture is laid over a grid of vertices and bent with `curlPoint`: the finger takes the corner and
  * pulls along the strip, the sheet rolls off the wall behind it. It has depth: the torn part rises
- * and widens, shows its back, casts a shadow on the wall and has light on the roll. Torn far
- * enough it lets go by itself and flies away down the room, fading as it falls. All of this is
- * four meshes in one container; the scene builds the container into the room in place of the
- * strip's render texture (`root`).
+ * and widens, shows its back and has light on the roll. Below it lies the backing of the wall
+ * (glue, plaster, the white edges of the neighbouring sheets: pictures laid on the plane of the
+ * wall) and the fold sheds scraps, plaster, puffs and glints. Torn far enough it lets go by itself
+ * and flies away down the room, fading as it falls. All of this is three meshes and a plane in
+ * one container; the scene builds the container into the room in place of the strip's render
+ * texture (`root`).
  */
 export class PeelSheet {
   readonly root: Phaser.GameObjects.Container;
@@ -98,7 +118,6 @@ export class PeelSheet {
   /** The vertices as the curl left them, for the flight to move as one piece. */
   private curled: number[] = [];
   private shadeVerts: number[] = [];
-  private shadowVerts: number[] = [];
   private verts: number[] = [];
   private readonly cells: number[] = [];
   private readonly origin: ScreenPoint;
@@ -110,7 +129,11 @@ export class PeelSheet {
   private readonly front: Phaser.GameObjects.Mesh2D;
   private readonly back: Phaser.GameObjects.Mesh2D;
   private readonly shade: Phaser.GameObjects.Mesh2D;
-  private readonly shadow: Phaser.GameObjects.Mesh2D;
+  /** The wall under the sheet: backing, lumps of plaster and edges, laid on the plane of the wall. */
+  private readonly backing: PlaneStamps;
+  private readonly edges: { readonly stamp: Stamp; readonly at: number }[] = [];
+  /** Where the fold was when each kind of shed piece was last made, px. */
+  private shed = { scrap: 0, plaster: 0, puff: 0, glint: 0 };
   private fall: { spec: FallSpec; started: number; centre: Point } | null = null;
   private clock = 0;
   private lastShare = 0;
@@ -121,6 +144,7 @@ export class PeelSheet {
     private readonly strip: SheetStrip,
     private readonly feel: () => SheetFeel,
     private readonly events: SheetEvents,
+    private readonly fx: CleanFx,
   ) {
     const { anchorAt, corner, dir, hit, rect } = strip;
     this.origin = { x: anchorAt.x + corner[0], y: anchorAt.y + corner[1] };
@@ -161,7 +185,6 @@ export class PeelSheet {
       }
     }
     this.verts = this.flat.slice();
-    this.shadowVerts = this.flat.slice();
     this.curled = this.flat.slice();
     ensureShadeTexture(scene);
     const texture = strip.rt.texture;
@@ -173,15 +196,14 @@ export class PeelSheet {
       mesh.renderAsTriangles = true;
       return mesh;
     };
-    this.shadow = make(texture, this.shadowVerts);
-    (this.shadow as unknown as { tint: number }).tint = 0x000000;
-    this.shadow.setAlpha(0);
     this.front = make(texture, this.verts);
     this.back = make(texture, this.verts);
     (this.back as unknown as { tint: number }).tint = BACK_TINT;
     this.shade = make(SHADE_KEY, this.shadeVerts);
+    this.backing = fx.stamps(surfaceMatrix(strip.surface));
+    this.layBacking();
     this.root = scene.add.container(0, 0);
-    this.root.add([this.shadow, this.front, this.back, this.shade]);
+    this.root.add([this.backing.root, this.front, this.back, this.shade]);
     this.apply(0);
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.onUpdate, this);
   }
@@ -266,7 +288,7 @@ export class PeelSheet {
       centre,
     };
     this.curled = this.verts.slice();
-    this.shadow.setAlpha(0);
+    this.shedAll();
     this.events.onDetach();
   }
 
@@ -289,6 +311,8 @@ export class PeelSheet {
     this.back.vertices = this.verts;
     this.shade.vertices = this.shadeVerts;
     for (const mesh of [this.front, this.back, this.shade]) mesh.setAlpha(moved.alpha);
+    // The wall under the sheet stays where it is and fades with it, showing the clean wall below.
+    this.backing.root.setAlpha(moved.alpha);
     if (moved.done) {
       this.phase = 'dead';
       this.events.onGone();
@@ -315,13 +339,13 @@ export class PeelSheet {
       dir: { x: this.strip.dir[0], y: this.strip.dir[1] },
       origin: this.origin,
       radius: rollRadius(curlRadius, pull),
+      shear: this.strip.shear,
     };
     // The roll sits under the finger: the share torn off is how far the finger has gone.
     this.line = pull;
     this.lastShare = tornShare(this.line, this.strip.length);
-    const { flat, verts, shadeVerts, shadowVerts } = this;
+    const { flat, verts, shadeVerts } = this;
     const [ax, ay] = this.across;
-    const strengthOfShadow = this.phase === 'flying' ? 0 : 1;
     for (let k = 0; k < flat.length; k += 4) {
       const px = flat[k] as number;
       const py = flat[k + 1] as number;
@@ -336,15 +360,13 @@ export class PeelSheet {
       shadeVerts[k] = x;
       shadeVerts[k + 1] = y;
       shadeVerts[k + 3] = (c.turned / (2 * Math.PI)) % 1;
-      shadowVerts[k] = c.x + c.lift * SHADOW.x;
-      shadowVerts[k + 1] = c.y + c.lift * SHADOW.y;
     }
     this.split(spec);
     this.front.vertices = verts;
     this.back.vertices = verts;
     this.shade.vertices = shadeVerts;
-    this.shadow.vertices = shadowVerts;
-    this.shadow.setAlpha(this.line > 0 ? SHADOW_ALPHA * strengthOfShadow : 0);
+    this.showEdges();
+    if (this.phase === 'held') this.shedAlong();
   }
 
   /** Triangles on the wall go to the front mesh, torn ones to the back (their centre is behind the roll). */
@@ -352,7 +374,6 @@ export class PeelSheet {
     const stuck: number[] = [];
     const torn: number[] = [];
     const { flat, cells } = this;
-    const { dir, origin } = spec;
     for (let k = 0; k < cells.length; k += 3) {
       const a = cells[k] as number;
       const b = cells[k + 1] as number;
@@ -361,12 +382,154 @@ export class PeelSheet {
       const y =
         ((flat[a * 4 + 1] as number) + (flat[b * 4 + 1] as number) + (flat[c * 4 + 1] as number)) /
         3;
-      const s = (x - origin.x) * dir.x + (y - origin.y) * dir.y;
+      const s = alongOf({ x, y }, spec);
       (s < this.line ? torn : stuck).push(a, b, c, 0);
     }
     this.front.indices = stuck;
     this.back.indices = torn;
     this.shade.indices = torn;
-    this.shadow.indices = torn;
+  }
+
+  // --- the wall under the sheet ---
+
+  /** The strip's box on the plane of the wall: where its top and bottom lie, and its middle. */
+  private planeBox(): { top: number; bottom: number; x: number; width: number } {
+    const { anchorAt, hit, shear } = this.strip;
+    const planeY = hit.map((p) => anchorAt.y + p[1] + shear * (anchorAt.x + p[0]));
+    const xs = hit.map((p) => anchorAt.x + p[0]);
+    return {
+      top: Math.min(...planeY),
+      bottom: Math.max(...planeY),
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      width: Math.max(...xs) - Math.min(...xs),
+    };
+  }
+
+  /**
+   * Backing in a stack down the strip, lumps of plaster on it and the white edges of the neighbours
+   * down both sides (STYLE §16.4). They lie under the sheet, so only the torn part shows them.
+   */
+  private layBacking(): void {
+    const { top, bottom, x, width } = this.planeBox();
+    const matrix = this.backing.matrix;
+    const rng = mulberry32(this.strip.index * 977 + 13);
+    // A point of the plane (x, y on the wall's own flat sheet) is where the matrix puts it on the screen.
+    const put = (id: string, px: number, py: number, scale = 1, mirror = false): Stamp | null => {
+      const [sx, sy] = applyMatrix(matrix, [px, py]);
+      return this.backing.add(id, { x: sx, y: sy, scale, mirror });
+    };
+    const pieces = Math.max(1, Math.ceil((bottom - top) / BACKING_H));
+    for (let j = 0; j < pieces; j++) {
+      const y = Math.min(top + BACKING_H / 2 + j * BACKING_H, bottom - BACKING_H / 2);
+      put(`peel-backing-${'abc'[(this.strip.index + j) % 3]}`, x, y);
+    }
+    lumpSpots(LUMPS, width, bottom - top, rng).forEach(([dx, dy], k) => {
+      put(
+        `plaster-${'abcd'[(this.strip.index + k) % 4]}`,
+        x + (dx as number),
+        top + (dy as number),
+        0.9,
+      );
+    });
+    // The edges of the sheets on both sides; the one on the right is the mirror of the left one.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < EDGES; i++) {
+        const at = 22 + 40 * i;
+        const stamp = put(
+          `peel-edge-${'abc'[(i + (side > 0 ? 1 : 0)) % 3]}`,
+          x + side * (width / 2 + 3.5),
+          top + at,
+          1,
+          side > 0,
+        );
+        if (stamp) {
+          stamp.setVisible(false);
+          this.edges.push({ stamp, at });
+        }
+      }
+    }
+  }
+
+  /** An edge shows once the fold has passed it. */
+  private showEdges(): void {
+    for (const { stamp, at } of this.edges) stamp.setVisible(this.line > at);
+  }
+
+  // --- what the fold sheds ---
+
+  /** A point on the fold, across the strip at `t` (0..1), in stage coordinates. */
+  private foldAt(t: number): Point {
+    const { anchorAt, hit, corner, shear } = this.strip;
+    const xs = hit.map((p) => anchorAt.x + p[0]);
+    const x = Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * t;
+    const cornerX = anchorAt.x + corner[0];
+    return [x, anchorAt.y + corner[1] + this.line - shear * (x - cornerX)];
+  }
+
+  /** The fold has moved: scraps and plaster fall from it, puffs and glints flash on it. */
+  private shedAlong(): void {
+    for (let n = 0; n < SHED_PER_FRAME; n++) {
+      if (this.line - this.shed.scrap >= SCRAP_EVERY) {
+        this.shed.scrap += SCRAP_EVERY;
+        this.dropScrap();
+      } else if (this.line - this.shed.plaster >= PLASTER_EVERY) {
+        this.shed.plaster += PLASTER_EVERY;
+        this.dropPlaster();
+      } else break;
+    }
+    if (this.line - this.shed.puff >= PUFF_EVERY) {
+      this.shed.puff = this.line;
+      const [x, y] = this.foldAt(Math.random());
+      this.fx.puff(x, y - 4, { scale: 0.85 * (0.8 + Math.random() * 0.5) });
+    }
+    if (this.line - this.shed.glint >= GLINT_EVERY) {
+      this.shed.glint = this.line;
+      const [x, y] = this.foldAt(Math.random());
+      this.fx.glint(x, y - 3, 'abc'[Math.floor(Math.random() * 3)] as 'a' | 'b' | 'c');
+    }
+  }
+
+  private dropScrap(): void {
+    const [x, y] = this.foldAt(0.08 + Math.random() * 0.84);
+    this.fx.bit(`scrap-${'abcdef'[Math.floor(Math.random() * 6)]}`, x, y, {
+      flight: {
+        vx: (Math.random() - 0.5) * 38 - 12,
+        vy: -14 - Math.random() * 22,
+        spin: (Math.random() - 0.5) * 520,
+        angle: Math.random() * 90,
+      },
+      gravity: 300,
+      life: 1.5,
+      tail: 0.4,
+      land: 20 + Math.random() * 26,
+    });
+  }
+
+  private dropPlaster(): void {
+    const [x, y] = this.foldAt(0.1 + Math.random() * 0.8);
+    this.fx.bit(`plaster-${'abcd'[Math.floor(Math.random() * 4)]}`, x, y, {
+      flight: {
+        vx: (Math.random() - 0.5) * 22,
+        vy: -6 - Math.random() * 18,
+        spin: (Math.random() - 0.5) * 400,
+        angle: Math.random() * 360,
+      },
+      gravity: 300,
+      life: 1.5,
+      tail: 0.4,
+      scale: 0.9,
+      land: 14 + Math.random() * 30,
+    });
+  }
+
+  /** The sheet lets go: a last flurry of scraps and puffs along the whole fold. */
+  private shedAll(): void {
+    for (let k = 0; k < 4; k++) this.dropScrap();
+    for (let k = 0; k < 2; k++) this.dropPlaster();
+    for (let k = 0; k < 2; k++) {
+      const [x, y] = this.foldAt((k + 0.5) / 2);
+      this.fx.puff(x, y - 4);
+      this.fx.glint(x, y - 3, 'abc'[k % 3] as 'a' | 'b' | 'c');
+    }
   }
 }

@@ -5,6 +5,7 @@ import type { Point } from '../domain/erase-grid';
 import type { ArtAsset, ArtManifest } from './art-manifest';
 import { itemOfAsset, type ItemPlan } from './item-plan';
 import { project, type ScreenPoint } from './iso';
+import type { Surface } from './clean-fx-math';
 import { floorCuts, wallCuts, type PeelCut } from './peel-geometry';
 
 /** Box against the anchor of an item, base px. */
@@ -63,6 +64,9 @@ export interface PeelStripPlan {
   readonly dir: Point;
   readonly corner: Point;
   readonly length: number;
+  /** The surface the strip lies on and the slope of its fold lines (see `PeelCut`). */
+  readonly surface: Surface;
+  readonly shear: number;
   readonly layers: readonly PeelLayerPlan[];
 }
 
@@ -246,6 +250,8 @@ function peelItems(
       dir: cut.dir,
       corner: cut.corner,
       length: cut.length,
+      surface: cut.surface,
+      shear: cut.shear,
       layers,
     },
   }));
