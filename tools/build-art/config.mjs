@@ -46,7 +46,6 @@ export const PALETTE_ORDER = [
   'scandi',
   'loft',
   'boho',
-  'premium',
   'premium-gold',
   'premium-emerald',
   'premium-rose',

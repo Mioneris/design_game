@@ -29,8 +29,6 @@
   "animation": null,
   "interaction": null,
   "tokens": [
-    "glass.base",
-    "glass.line",
     "ink.base",
     "sofa.base",
     "sofa.line",

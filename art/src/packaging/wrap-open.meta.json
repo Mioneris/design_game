@@ -31,15 +31,7 @@
   "tokens": [
     "glass.base",
     "glass.line",
-    "ink.base",
-    "sofa.base",
-    "sofa.line",
-    "sofa.right",
-    "sofa.top",
-    "sofaseat.base",
-    "sofaseat.line",
-    "sofaseat.right",
-    "sofaseat.top"
+    "ink.base"
   ],
   "part": "packaging"
 }

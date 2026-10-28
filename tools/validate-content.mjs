@@ -7,28 +7,10 @@ import { AUDIO_SRC_DIR, sourceOf } from './build-audio.mjs';
 
 const CONTENT_DIR = 'src/content';
 const ART_DIR = 'art';
-/**
- * Second pots of recipe A whose `potTop` differs from the main pot of their room (9.3c: they kept
- * the value of the living room), so the foliage floats above them (STYLE §13.9 asks for equal
- * values). Art of the staff, accepted: reported in reports/F9-content.md and listed here so that
- * the check stays red for every other form.
- */
-const KNOWN_FORM_MISMATCHES = new Set([
-  'kitchen/plants-pot-scandi-v2',
-  'kitchen/plants-pot-loft-v2',
-  'bedroom/plants-pot-scandi-v2',
-  'bedroom/plants-pot-loft-v2',
-  'bedroom/plants-pot-boho-v2',
-  'bathroom/plants-pot-scandi-v2',
-  'bathroom/plants-pot-loft-v2',
-  'bathroom/plants-pot-boho-v2',
-]);
 
 /** Recipes per style and zone (TZ «Разнообразие мебели»): A and B; premium: pa and pb. */
 const RECIPES_PER_STYLE = 2;
 const PREMIUM_RECIPES_PER_STYLE = 2;
-/** The style of the old premium parts (replaced by the premium looks of the client's style). */
-const LEGACY_PREMIUM_STYLE = 'premium';
 /** Emotions a portrait has eyes, brows and a mouth for (STYLE §12, `Emotion` in src/domain/ids.ts). */
 const EMOTIONS = ['neutral', 'happy', 'doubtful', 'delighted', 'unhappy'];
 const ID = z.string().regex(/^[a-z][a-z0-9_]*$/, 'lowercase snake_case id');
@@ -589,8 +571,7 @@ function crossChecks(c, artDir) {
   }
   // Every part in art/ belongs to a recipe, as its main file or as a further form of a slot. Zone
   // companions (no `kind: part`) are not parts: they are drawn with any variant of the zone and need
-  // no recipe (STYLE §13.6). The old premium style (`style: premium`, palette `premium`) is no
-  // recipe any more (TZ 26.10.2026); its files stay in art/ until the staff removes them (T19).
+  // no recipe (STYLE §13.6).
   const usedParts = new Set(
     c.recipes.flatMap((r) => {
       const room = roomsById.get(r.roomTypeId);
@@ -604,11 +585,7 @@ function crossChecks(c, artDir) {
   );
   for (const room of c.rooms) {
     for (const meta of metasInArt(room.id).values()) {
-      if (
-        meta.kind === 'part' &&
-        meta.style !== LEGACY_PREMIUM_STYLE &&
-        !usedParts.has(`${room.id}/${meta.id}`)
-      )
+      if (meta.kind === 'part' && !usedParts.has(`${room.id}/${meta.id}`))
         err(`art/src/${room.id}/${meta.id}: part is not in any recipe`);
     }
   }
@@ -1109,10 +1086,9 @@ function checkRecipeParts(recipe, styleKey, isPremium, room, metasInArt) {
       const alt = metas.get(form)?.provides ?? {};
       for (const point of new Set([...Object.keys(main), ...Object.keys(alt)])) {
         if (point === 'glowDY' || main[point] === alt[point]) continue;
-        if (!KNOWN_FORM_MISMATCHES.has(`${recipe.roomTypeId}/${form}`))
-          errors.push(
-            `${at}: form "${form}" provides ${point}=${alt[point]}, the main form ${main[point]}`,
-          );
+        errors.push(
+          `${at}: form "${form}" provides ${point}=${alt[point]}, the main form ${main[point]}`,
+        );
       }
     }
   }

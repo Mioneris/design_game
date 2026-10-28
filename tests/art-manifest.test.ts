@@ -45,7 +45,6 @@ const manifest = {
   defaultPalette: 'scandi',
   atlases: [
     { key: 'living', room: 'living', palettes: ['scandi', 'loft'], zones: [] },
-    { key: 'living-premium', room: 'living', palettes: ['premium'], zones: [] },
     { key: 'living-premium-gold-rug', room: 'living', palettes: ['premium-gold'], zones: ['rug'] },
     {
       key: 'living-premium-gold-sofa',
@@ -71,7 +70,6 @@ describe('art manifest lookups', () => {
 
   it('finds the atlas that holds a palette', () => {
     expect(atlasFor(manifest, 'living', 'loft')?.key).toBe('living');
-    expect(atlasFor(manifest, 'living', 'premium')?.key).toBe('living-premium');
     expect(atlasFor(manifest, 'kitchen', 'loft')).toBeUndefined();
   });
 

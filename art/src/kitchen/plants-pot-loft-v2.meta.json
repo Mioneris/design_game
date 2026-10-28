@@ -7,11 +7,11 @@
   "zone": "plants",
   "size": [
     47,
-    49
+    47
   ],
   "anchor": [
     23,
-    26
+    24
   ],
   "place": {
     "u": 0.8,
@@ -34,7 +34,7 @@
   "recipe": "a",
   "variant": 2,
   "provides": {
-    "potTop": 24
+    "potTop": 22
   },
   "tokens": [
     "concrete.base",

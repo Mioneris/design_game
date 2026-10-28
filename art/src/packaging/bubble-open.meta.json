@@ -31,11 +31,7 @@
   "tokens": [
     "glass.base",
     "glass.line",
-    "ink.base",
-    "pot.base",
-    "pot.line",
-    "pot.right",
-    "pot.top"
+    "ink.base"
   ],
   "part": "packaging"
 }

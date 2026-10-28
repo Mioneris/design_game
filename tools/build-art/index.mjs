@@ -79,7 +79,6 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
   const game = palettes.filter((p) => !p.ad).map((p) => p.id);
   const hasRecipes = assets.some((a) => isPremiumPart(a.meta));
   const recipePalettes = palettes.filter((p) => p.ad && p.recipe).map((p) => p.id);
-  const legacy = palettes.filter((p) => p.ad && !p.recipe).map((p) => p.id);
   const startup = STARTUP_ROOMS.includes(room);
   const atlas = (key, lazy, kind, pairs, zone = null) => ({
     key,
@@ -116,7 +115,6 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
       plan.push(atlas(`${room}-${id}`, true, 'game', pairsFor([id])));
     }
   }
-  if (legacy.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(legacy)));
   if (hasRecipes) {
     for (const id of recipePalettes) {
       const name = id.replace(/^premium-/, '');

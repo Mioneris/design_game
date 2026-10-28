@@ -115,7 +115,6 @@ describe('build-art: atlas plan', () => {
   const palettes = [
     { id: 'scandi', ad: false },
     { id: 'loft', ad: false },
-    { id: 'premium', ad: true },
   ];
   const asset = (id: string, zone: string | null, state: string, extra: object = {}) => ({
     id,
@@ -132,8 +131,10 @@ describe('build-art: atlas plan', () => {
   const names = (plan: { frames: Pair[] }) =>
     plan.frames.map((f) => frameName('living', f.asset.id, f.palette)).sort();
 
-  it('splits zone palettes, fixed items and the lazy premium atlas', () => {
-    const [main, premium] = planAtlases('living', assets, palettes, 'scandi');
+  it('splits zone palettes and fixed items', () => {
+    const plan = planAtlases('living', assets, palettes, 'scandi');
+    const [main] = plan;
+    expect(plan).toHaveLength(1);
     expect(main?.lazy).toBe(false);
     expect(names(main!)).toEqual([
       'living/cat@scandi',
@@ -141,24 +142,21 @@ describe('build-art: atlas plan', () => {
       'living/sofa@loft',
       'living/sofa@scandi',
     ]);
-    expect(premium?.key).toBe('living-premium');
-    expect(premium?.lazy).toBe(true);
-    expect(names(premium!)).toEqual(['living/sofa@premium']);
   });
 
   it('builds a part in the palette of its own style only, a companion in every palette', () => {
     const parts = [
       asset('legs-loft', 'sofa', 'after', { kind: 'part', style: 'loft' }),
-      asset('legs-premium', 'sofa', 'after', { kind: 'part', style: 'premium' }),
       asset('pouf', 'sofa', 'after'),
     ];
-    const [main, premium] = planAtlases('living', parts, palettes, 'scandi');
+    const plan = planAtlases('living', parts, palettes, 'scandi');
+    const [main] = plan;
     expect(names(main!)).toEqual([
       'living/legs-loft@loft',
       'living/pouf@loft',
       'living/pouf@scandi',
     ]);
-    expect(names(premium!)).toEqual(['living/legs-premium@premium', 'living/pouf@premium']);
+    expect(plan).toHaveLength(1);
   });
 
   describe('premium recipe parts (STYLE §13.8)', () => {
@@ -180,7 +178,6 @@ describe('build-art: atlas plan', () => {
         premium: true,
         recipe: 'pa',
       }),
-      asset('legs-premium', 'sofa', 'after', { kind: 'part', style: 'premium' }),
       asset('pouf', 'sofa', 'after'),
     ];
 
@@ -188,7 +185,6 @@ describe('build-art: atlas plan', () => {
       const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
       expect(plan.map((p) => p.key)).toEqual([
         'kitchen',
-        'kitchen-premium',
         'kitchen-premium-gold-light',
         'kitchen-premium-gold-sofa',
         'kitchen-premium-rose-light',
@@ -196,7 +192,6 @@ describe('build-art: atlas plan', () => {
       ]);
       const of = (key: string) => plan.find((p) => p.key === key)!;
       expect(names(plan[0]!).some((n) => n.includes('-loft-pa'))).toBe(false);
-      expect(names(plan[1]!).some((n) => n.includes('-loft-pa'))).toBe(false);
       expect(names(of('kitchen-premium-gold-sofa')).filter((n) => n.includes('-pa'))).toEqual([
         'living/frame-loft-pa@premium-gold',
       ]);
@@ -211,17 +206,15 @@ describe('build-art: atlas plan', () => {
       const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
       const has = (key: string) =>
         names(plan.find((p) => p.key === key)!).filter((n) => n.includes('pouf'));
-      expect(has('kitchen-premium')).toEqual(['living/pouf@premium']);
       expect(has('kitchen-premium-gold-sofa')).toEqual(['living/pouf@premium-gold']);
       expect(has('kitchen-premium-rose-sofa')).toEqual(['living/pouf@premium-rose']);
       expect(has('kitchen-premium-gold-light')).toEqual([]);
     });
 
-    it('leaves a room without recipes with the premium palette it had', () => {
+    it('gives a room without recipes its room atlas only', () => {
       const plain = parts.filter((p) => !(p.meta as { premium?: boolean }).premium);
       const plan = planAtlases('kitchen', plain, withRecipes, 'scandi');
-      expect(plan.map((p) => p.key)).toEqual(['kitchen', 'kitchen-premium']);
-      expect(names(plan[1]!)).toEqual(['living/legs-premium@premium', 'living/pouf@premium']);
+      expect(plan.map((p) => p.key)).toEqual(['kitchen']);
     });
 
     it('keeps premium parts out of the gallery atlas', () => {
@@ -260,11 +253,9 @@ describe('build-art: atlas plan', () => {
     );
     expect(names(gallery!)).toEqual([
       'living/cat@loft',
-      'living/cat@premium',
       'living/cat@scandi',
       'living/old@scandi',
       'living/sofa@loft',
-      'living/sofa@premium',
       'living/sofa@scandi',
     ]);
   });
