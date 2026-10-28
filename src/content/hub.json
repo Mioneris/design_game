@@ -21,12 +21,7 @@
   ],
   "lot": "lot",
   "house": {
-    "parts": ["house-facade", "house-door", "house-porch", "house-roof", "house-chimney"],
-    "fence": "house-fence",
     "windowSlots": 4,
-    "windowClosed": "window-closed",
-    "windowOpen": "window-open",
-    "windowDonePrefix": "window-done-",
     "flowers": "flowers-porch",
     "flowerPoints": ["flowers", "flowers.2"]
   },

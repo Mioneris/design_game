@@ -79,6 +79,7 @@ export function premiumItems(
         roomTypeId: roomTypeId(room),
         zoneId: zoneId(zone),
         parts,
+        altForms: {},
       },
     };
   });

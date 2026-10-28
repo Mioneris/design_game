@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
-import { keyOf, type Translate } from '../application/i18n';
+import { keyOf, wishText, type Translate } from '../application/i18n';
 import type { RoomView } from '../application/room-view';
 import type { Emotion } from '../domain/ids';
 import { buildPortrait } from './assemble';
@@ -41,7 +41,7 @@ export class PortraitView {
 
   /** Shows the client with `emotion`; `react` plays the pop (a reaction to a pick). */
   render(view: RoomView, emotion: Emotion, t: Translate, react: boolean): void {
-    const wish = t(keyOf(view.wishKey), { style: t(keyOf(`style.${view.wishStyleId}`)) });
+    const wish = wishText(t, view.wishKey, view.wishStyleId, view.orderRoomTypeIds);
     this.text.setText(t('order.bubble', { name: t(keyOf(view.clientNameKey)), wish }));
     if (emotion !== this.shown || !this.inner) {
       this.inner?.destroy();

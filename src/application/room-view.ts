@@ -1,11 +1,13 @@
 import type { Catalog } from '../domain/catalog';
 import type { Appearance } from '../domain/appearance';
-import type { DirtKind, GameContent, Variant } from '../domain/content';
+import type { DirtKind, GameContent, StandardVariant } from '../domain/content';
+import { premiumLooks } from '../domain/premium';
 import { clientOf } from '../domain/guest';
 import type {
   Emotion,
   PaletteId,
-  RecipeId,
+  RoomTypeId,
+  Seed,
   SlotId,
   StyleId,
   VariantId,
@@ -21,10 +23,11 @@ import type { OrderSession } from '../domain/order-session';
 export type OptionKind = 'open' | 'trial' | 'locked' | 'premium-ad' | 'premium-ready';
 
 export interface OptionView {
-  readonly variantId: VariantId;
-  readonly recipeId: RecipeId;
-  readonly palette: PaletteId;
-  /** Null for the premium variant: it has no style. */
+  /** Null on the premium card before its ad: the look is only picked once the ad was watched. */
+  readonly variantId: VariantId | null;
+  /** Null on the closed premium card for the same reason. */
+  readonly palette: PaletteId | null;
+  /** Null for a premium card: the tray does not show a style on it. */
   readonly styleId: StyleId | null;
   readonly kind: OptionKind;
   readonly selected: boolean;
@@ -55,7 +58,7 @@ export interface TaskView {
 export interface ZoneView {
   readonly zoneId: ZoneId;
   readonly selectedVariantId: VariantId | null;
-  /** Standard variants in content order, the premium one last. */
+  /** Standard variants in content order, the premium card last. */
   readonly options: readonly OptionView[];
 }
 
@@ -63,6 +66,10 @@ export interface ZoneView {
 export interface RoomView {
   readonly slotId: SlotId;
   readonly roomTypeId: string;
+  /** Room types of the whole order, in order: the wish names all of them. */
+  readonly orderRoomTypeIds: readonly string[];
+  /** Seed of the order: the look of each item (recipe A or B, form of a slot) comes from it. */
+  readonly orderSeed: Seed;
   readonly clientNameKey: string;
   readonly portrait: Appearance;
   readonly wishStyleId: StyleId;
@@ -82,24 +89,46 @@ export interface RoomView {
 }
 
 function optionOf(
-  variant: Variant,
+  variant: StandardVariant,
   session: OrderSession,
   catalog: Catalog,
   selected: VariantId | null,
 ): OptionView {
-  const standard = variant.tier === 'standard';
   let kind: OptionKind;
-  if (!standard) kind = session.isSelectable(variant, catalog) ? 'premium-ready' : 'premium-ad';
-  else if (catalog.isOwned(variant)) kind = 'open';
+  if (catalog.isOwned(variant)) kind = 'open';
   else kind = variant.styleId === session.order.trialStyleId ? 'trial' : 'locked';
   return {
     variantId: variant.id,
-    recipeId: variant.recipeId,
     palette: variant.palette,
-    styleId: standard ? variant.styleId : null,
+    styleId: variant.styleId,
     kind,
     selected: variant.id === selected,
   };
+}
+
+/**
+ * The premium card of a zone: the look that was unlocked, or a closed card when the style of the
+ * order has premium looks in this zone and no ad was watched yet; none when it has no looks.
+ */
+function premiumOptionOf(
+  session: OrderSession,
+  content: GameContent,
+  roomTypeId: RoomTypeId,
+  zone: ZoneId,
+  selected: VariantId | null,
+): OptionView | null {
+  const granted = session.premiumGrantOf(roomTypeId, zone);
+  if (granted) {
+    return {
+      variantId: granted.id,
+      palette: granted.palette,
+      styleId: null,
+      kind: 'premium-ready',
+      selected: granted.id === selected,
+    };
+  }
+  if (premiumLooks(content, roomTypeId, zone, session.order.wishStyleId).length === 0) return null;
+  return { variantId: null, palette: null, styleId: null, kind: 'premium-ad', selected: false };
 }
 
 export function describeRoom(
@@ -110,23 +139,27 @@ export function describeRoom(
 ): RoomView {
   const room = session.room(slot);
   const client = clientOf(session.order, content);
-  const variants = [...content.variants.values()].filter((v) => v.roomTypeId === room.roomType.id);
+  const variants = [...content.variants.values()].filter(
+    (v): v is StandardVariant => v.tier === 'standard' && v.roomTypeId === room.roomType.id,
+  );
   const zones = room.roomType.zones.map((zone): ZoneView => {
     const selected = room.selection(zone.id);
-    const own = variants.filter((v) => v.zoneId === zone.id);
-    const ordered = [
-      ...own.filter((v) => v.tier === 'standard'),
-      ...own.filter((v) => v.tier === 'premium'),
-    ];
+    const standard = variants.filter((v) => v.zoneId === zone.id);
+    const premium = premiumOptionOf(session, content, room.roomType.id, zone.id, selected);
     return {
       zoneId: zone.id,
       selectedVariantId: selected,
-      options: ordered.map((v) => optionOf(v, session, catalog, selected)),
+      options: [
+        ...standard.map((v) => optionOf(v, session, catalog, selected)),
+        ...(premium ? [premium] : []),
+      ],
     };
   });
   return {
     slotId: slot,
     roomTypeId: room.roomType.id,
+    orderRoomTypeIds: session.order.rooms.map((r) => r.roomTypeId),
+    orderSeed: session.order.seed,
     clientNameKey: client.nameKey,
     portrait: client.portrait,
     wishStyleId: session.order.wishStyleId,

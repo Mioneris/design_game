@@ -3,12 +3,11 @@ import type { Coins, Emotion, Stars, StyleId } from './ids';
 import { DomainError } from './errors';
 
 /** How a chosen variant sits with the client: favorite style, "also likes", or neither. */
-export type StyleFit = 'primary' | 'secondary' | 'other';
+export type StyleFit = 'premium' | 'primary' | 'secondary' | 'other';
 
-/** Premium variants have no style and fit every client as their favorite. */
+/** A premium look of the favorite style earns the bonus; premium of another style is just that style. */
 export function fitOf(variant: Variant, primary: StyleId, secondary: StyleId): StyleFit {
-  if (variant.tier === 'premium') return 'primary';
-  if (variant.styleId === primary) return 'primary';
+  if (variant.styleId === primary) return variant.tier === 'premium' ? 'premium' : 'primary';
   return variant.styleId === secondary ? 'secondary' : 'other';
 }
 
@@ -48,6 +47,7 @@ export function rewardBonus(payout: Coins, multiplier: number): Coins {
 
 /** Client reaction to a single choice (TZ hypothesis: the face is the main feedback). */
 export function emotionFor(fit: StyleFit): Emotion {
+  if (fit === 'premium') return 'delighted';
   if (fit === 'primary') return 'happy';
   return fit === 'secondary' ? 'doubtful' : 'unhappy';
 }
@@ -61,7 +61,8 @@ export function resultEmotion(stars: Stars): Emotion {
 
 /**
  * Resting mood from the points of the zones chosen so far: their mean as a share of the best score,
- * rounded to the nearest of the three (1 happy, 0.5 doubtful, 0 unhappy). No choice yet: neutral.
+ * a zone counting no more than `primary` (the premium bonus does not show on the face), rounded to
+ * the nearest of the three (1 happy, 0.5 doubtful, 0 unhappy). No choice yet: neutral.
  * Computed from the current choices, so it needs no storage and survives a reload.
  */
 export function moodFor(
@@ -70,7 +71,7 @@ export function moodFor(
   thresholds: Economy['emotion'],
 ): Emotion {
   if (points.length === 0) return 'neutral';
-  const mean = points.reduce((sum, p) => sum + p, 0) / points.length;
+  const mean = points.reduce((sum, p) => sum + Math.min(p, scoring.primary), 0) / points.length;
   const share = mean / scoring.primary;
   if (share >= thresholds.happyFrom) return 'happy';
   return share >= thresholds.doubtfulFrom ? 'doubtful' : 'unhappy';

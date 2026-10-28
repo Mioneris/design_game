@@ -5,7 +5,7 @@ import { Catalog } from '../src/domain/catalog';
 import { orderId, roomTypeId, type ZoneId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 import { OrderSession } from '../src/domain/order-session';
-import { C, S, SL, testContent, V } from './helpers/content';
+import { C, S, SL, premiumId, testContent, V } from './helpers/content';
 
 const content = testContent();
 const slot = SL('h1/r1');
@@ -39,11 +39,12 @@ describe('describeRoom', () => {
   it('lists the zones in room order with the standard variants first and the premium one last', () => {
     const v = view(cleanSession());
     expect(v.zones.map((z) => z.zoneId)).toEqual(['z1', 'z2', 'z3']);
+    // The premium card has no look before its ad.
     expect(v.zones[0]?.options.map((o) => o.variantId)).toEqual([
       'r1/z1_a',
       'r1/z1_b',
       'r1/z1_c',
-      'r1/z1_premium',
+      null,
     ]);
     expect(v.total).toBe(3);
     expect(v.chosen).toBe(0);
@@ -71,18 +72,19 @@ describe('describeRoom', () => {
     ]);
 
     const session = cleanSession();
-    session.grantPremium(V('r1/z1_premium'));
+    session.grantPremium(premiumId('r1', 'z1', 'a'));
     const granted = view(session, catalog);
     expect(granted.zones[0]?.options[3]?.kind).toBe('premium-ready');
-    // The grant is per variant: the premium card of another zone stays behind the ad.
+    expect(granted.zones[0]?.options[3]?.variantId).toBe(premiumId('r1', 'z1', 'a'));
+    // The grant is per zone: the premium card of another zone stays behind the ad.
     expect(granted.zones[1]?.options[3]?.kind).toBe('premium-ad');
   });
 
   it('keeps an unlocked premium open for the rest of the order, also after a pick elsewhere', () => {
     const catalog = Catalog.initial(content);
     const session = cleanSession();
-    session.grantPremium(V('r1/z1_premium'));
-    session.selectVariant(slot, V('r1/z1_premium'), catalog);
+    session.grantPremium(premiumId('r1', 'z1', 'a'));
+    session.selectVariant(slot, premiumId('r1', 'z1', 'a'), catalog);
     session.selectVariant(slot, V('r1/z2_a'), catalog);
     session.selectVariant(slot, V('r1/z1_a'), catalog);
     expect(view(session, catalog).zones[0]?.options[3]?.kind).toBe('premium-ready');

@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import type { HubView } from '../../application/hub-view';
 import { Animator } from '../animate';
+import { atlasFor, atlasTextureKey } from '../art-manifest';
+import { queueAtlas } from '../asset-loader';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HubBar } from '../hub-bar';
-import { BACKGROUND_TILE_WIDTH, hubDisplayOf, planHub } from '../hub-plan';
+import { BACKGROUND_TILE_WIDTH, HUB_ROOM, hubDisplayOf, planHub } from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
 import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
 import { OrderCard } from '../order-card';
@@ -64,6 +66,24 @@ export class HubScene extends Phaser.Scene {
     this.settingsPanel = null;
     this.busy = false;
     this.houses = [];
+  }
+
+  /**
+   * The facade parts of a house are built in its palette, and every palette but the first house's
+   * is a lazy atlas (STYLE §14.7): the hub loads those of the houses it is about to show.
+   */
+  preload(): void {
+    const { session, manifest, root } = this.context;
+    const palettes = new Set([session.hubView().facadePalette]);
+    if (this.arrival === 'result' && this.finishedHouse) {
+      palettes.add(session.hubView(this.finishedHouse).facadePalette);
+    }
+    for (const palette of palettes) {
+      const atlas = atlasFor(manifest, HUB_ROOM, palette, 'facade');
+      if (atlas && !this.textures.exists(atlasTextureKey(atlas.key))) {
+        queueAtlas(this.load, atlas, root);
+      }
+    }
   }
 
   create(): void {

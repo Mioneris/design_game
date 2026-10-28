@@ -1,6 +1,8 @@
+import type { HouseShape } from '../domain/content';
 import type { HubView, HubWindowState, HubWindowView } from '../application/hub-view';
 import type { HubLayout } from '../application/hub-layout';
 import { paletteInRoom, type ArtAsset, type ArtManifest } from './art-manifest';
+import { housePartsOf } from './house-parts';
 import { ArtPlanError, spriteOf, type SpritePlan } from './item-plan';
 import { projectOffset } from './iso';
 
@@ -14,7 +16,9 @@ export type { HubWindowState, HubWindowView };
 /** What the hub shows of the game: the palette of the house and the state of its windows. */
 export interface HubDisplay {
   readonly facadePalette: string;
-  /** One entry per room slot of the house, in slot order; slots past the list stay closed. */
+  /** The forms the house is built of: the generator's pick (or the written house's). */
+  readonly shape: HouseShape;
+  /** One entry per room slot of the house, in slot order; slots past the list have shutters. */
   readonly windows: readonly HubWindowView[];
   /** Flowers at the porch: a room of the house is done. */
   readonly flowers: boolean;
@@ -26,6 +30,7 @@ export interface HubDisplay {
 export function hubDisplayOf(view: HubView): HubDisplay {
   return {
     facadePalette: view.facadePalette,
+    shape: view.shape,
     windows: view.windows,
     flowers: view.flowers,
     markSlot: view.markSlot,
@@ -106,42 +111,47 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
   const standing: { sprite: HubSprite; key: number }[] = [];
   const stand = (s: HubSprite, key: number): void => void standing.push({ sprite: s, key });
 
-  const facadeId = house.parts[0];
-  if (!facadeId) throw new ArtPlanError('hub: the house has no parts');
-  const facade = assetOf(manifest, facadeId);
+  const parts = housePartsOf(display.shape);
+  const facade = assetOf(manifest, parts.facade);
   const houseKey = sortKeyAt(facade, facade.place.u, facade.place.v);
   const windowCenters: Point[] = [];
   for (let slot = 0; slot < house.windowSlots; slot++) {
-    windowCenters.push(at(pointOf(facade, facadeId, `window.${slot}`)));
+    windowCenters.push(at(pointOf(facade, parts.facade, `window.${slot}`)));
   }
 
-  const [first, ...rest] = house.parts;
-  stand(sprite(first as string, onLot(0, 0)), houseKey);
+  stand(sprite(parts.facade, onLot(0, 0)), houseKey);
   const windows: HubSprite[] = [];
   windowCenters.forEach((center, slot) => {
-    const view = display.windows[slot] ?? { state: 'closed', look: null };
-    const id =
-      view.state === 'done'
-        ? `${house.windowDonePrefix}${view.look ?? ''}`
-        : view.state === 'open'
-          ? house.windowOpen
-          : house.windowClosed;
+    // A slot past the rooms of the house is shut: not a room that waits, no room at all.
+    const view = display.windows[slot];
+    const id = !view
+      ? parts.window('shut')
+      : view.state === 'done'
+        ? parts.window('done', view.look ?? '')
+        : parts.window(view.state === 'open' ? 'open' : 'closed');
     const window = sprite(id, center);
     windows.push(window);
     stand(window, houseKey);
   });
-  for (const id of rest) stand(sprite(id, onLot(0, 0)), houseKey);
+  stand(sprite(parts.door, onLot(0, 0)), houseKey);
+  stand(sprite(parts.porch, onLot(0, 0)), houseKey);
+  stand(sprite(parts.roof, onLot(0, 0)), houseKey);
+  // The chimney stands on the point of the roof that the roof's art declares, on the side it leans.
+  const roof = assetOf(manifest, parts.roof);
+  const chimneyId = parts.chimney(roof.seat ?? 'f');
+  const chimney = assetOf(manifest, chimneyId);
+  const chimneyAt = at(pointOf(roof, parts.roof, 'chimney'));
+  stand(sprite(chimneyId, chimneyAt), houseKey);
 
-  const porchId = house.parts.find((id) => assetOf(manifest, id).part === 'porch');
-  if (display.flowers && porchId) {
-    const porch = assetOf(manifest, porchId);
+  if (display.flowers) {
+    const porch = assetOf(manifest, parts.porch);
     for (const name of house.flowerPoints) {
-      stand(sprite(house.flowers, at(pointOf(porch, porchId, name))), houseKey);
+      stand(sprite(house.flowers, at(pointOf(porch, parts.porch, name))), houseKey);
     }
   }
 
-  const fence = assetOf(manifest, house.fence);
-  stand(sprite(house.fence, onLot(0, 0)), sortKeyAt(fence, fence.place.u, fence.place.v));
+  const fence = assetOf(manifest, parts.fence);
+  stand(sprite(parts.fence, onLot(0, 0)), sortKeyAt(fence, fence.place.u, fence.place.v));
   for (const item of layout.scenery) {
     stand(
       sprite(item.asset, onLot(item.u, item.v)),
@@ -152,11 +162,10 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
   standing.sort((a, b) => a.key - b.key);
   const world = [sprite(layout.lot, onLot(0, 0)), ...standing.map((s) => s.sprite)];
 
-  const chimneyId = house.parts.find((id) => assetOf(manifest, id).part === 'chimney');
-  const chimney = chimneyId ? assetOf(manifest, chimneyId) : null;
-  const smokeFrom = at(
-    chimney && chimneyId ? pointOf(chimney, chimneyId, 'smoke') : { x: 0, y: 0 },
-  );
+  const smokeFrom = {
+    x: chimneyAt.x + pointOf(chimney, chimneyId, 'smoke').x,
+    y: chimneyAt.y + pointOf(chimney, chimneyId, 'smoke').y,
+  };
   const smoke = layout.smoke.puffs.map((p) =>
     sprite(layout.smoke.asset, { x: smokeFrom.x + p.dx, y: smokeFrom.y + p.dy }),
   );

@@ -7,6 +7,7 @@
     "multipliers": [0.5, 1, 1.5, 2]
   },
   "scoring": {
+    "premium": 1.25,
     "todo": "TODO(gate)",
     "primary": 1,
     "secondary": 0.5,
@@ -33,7 +34,9 @@
     "todo": "TODO(gate)",
     "baseSeed": 20261025,
     "closedStyleChance": 0.35,
-    "namedClientChance": 0.3
+    "namedClientChance": 0.3,
+    "twoRoomChance": 0.3,
+    "twoRoomBonus": 1.25
   },
   "catalog": {
     "todo": "TODO(gate)",

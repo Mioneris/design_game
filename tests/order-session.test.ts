@@ -5,7 +5,9 @@ import { DomainError } from '../src/domain/errors';
 import { orderId, roomTypeId, type StyleId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 import { OrderSession } from '../src/domain/order-session';
-import { C, S, SL, testContent, V } from './helpers/content';
+import { C, S, SL, Z, premiumId, testContent, V } from './helpers/content';
+
+const PREM = premiumId('r1', 'z1', 'a');
 
 const content: GameContent = testContent();
 
@@ -108,14 +110,14 @@ describe('OrderSession: free choice', () => {
     const cat = catalog();
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat);
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat); // same variant: nothing happens
-    session.grantPremium(V('r1/z1_premium'));
-    session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat);
+    session.grantPremium(PREM);
+    session.selectVariant(SL('h1/r1'), PREM, cat);
     session.selectVariant(SL('h1/r1'), V('r1/z1_a'), cat);
     const picks = session.pullEvents().filter((e) => e.type === 'VariantSelected');
     expect(picks.map((e) => [e.variantId, e.previousVariantId])).toEqual([
       ['r1/z1_a', null],
-      ['r1/z1_premium', 'r1/z1_a'],
-      ['r1/z1_a', 'r1/z1_premium'],
+      [PREM, 'r1/z1_a'],
+      ['r1/z1_a', PREM],
     ]);
   });
 
@@ -162,14 +164,14 @@ describe('OrderSession: free choice', () => {
   it('premium variants need a grant, and only premium variants can be granted', () => {
     const session = cleaned(OrderSession.start(order(), content));
     const cat = catalog();
-    expect(code(() => session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat))).toBe(
-      'VARIANT_LOCKED',
-    );
+    expect(code(() => session.selectVariant(SL('h1/r1'), PREM, cat))).toBe('VARIANT_LOCKED');
     expect(code(() => session.grantPremium(V('r1/z1_a')))).toBe('VARIANT_MISPLACED');
-    session.grantPremium(V('r1/z1_premium'));
-    session.grantPremium(V('r1/z1_premium'));
+    session.grantPremium(PREM);
+    session.grantPremium(PREM);
     expect(session.pullEvents().filter((e) => e.type === 'PremiumGranted')).toHaveLength(1);
-    session.selectVariant(SL('h1/r1'), V('r1/z1_premium'), cat);
+    // A look of another style than the client's is not for this order.
+    expect(code(() => session.grantPremium(premiumId('r1', 'z1', 'b')))).toBe('VARIANT_MISPLACED');
+    session.selectVariant(SL('h1/r1'), PREM, cat);
   });
 
   it('rejects a variant from another room or zone', () => {
@@ -233,8 +235,9 @@ describe('OrderSession: finish', () => {
     expect(session.finish().score).toBe(0.25);
   });
 
-  it('a premium variant counts as the favorite style of any client', () => {
+  it('a premium look of the client style earns 1.25 per zone, whoever the client is', () => {
     for (const client of ['ann', 'bob', 'cat']) {
+      const style = { ann: 'a', bob: 'b', cat: 'c' }[client]!;
       const session = cleaned(
         OrderSession.start(
           order({ clientId: C(client), wishStyleId: S({ ann: 'a', bob: 'b', cat: 'c' }[client]!) }),
@@ -243,17 +246,36 @@ describe('OrderSession: finish', () => {
       );
       for (const room of session.rooms) {
         for (const zone of room.roomType.zones) {
-          session.grantPremium(V(`r1/${zone.id}_premium`));
-          session.selectVariant(room.slotId, V(`r1/${zone.id}_premium`), catalog());
+          const look = session.premiumFor(room.slotId, zone.id);
+          expect(look.styleId, client).toBe(style);
+          session.grantPremium(look.id);
+          session.selectVariant(room.slotId, look.id, catalog());
         }
       }
       expect(session.finish(), client).toMatchObject({
         matched: 3,
         partial: 0,
-        score: 1,
+        score: 1.25,
         stars: 3,
       });
     }
+  });
+
+  it('picks the same premium look for the same order, room and zone, and another one elsewhere', () => {
+    const session = cleaned(OrderSession.start(order(), content));
+    const first = session.premiumFor(SL('h1/r1'), Z('z1'));
+    expect(session.premiumFor(SL('h1/r1'), Z('z1')).id).toBe(first.id);
+    const seen = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8].map(
+        (seed) =>
+          cleaned(OrderSession.start(order({ seed }), content)).premiumFor(SL('h1/r1'), Z('z1')).id,
+      ),
+    );
+    // Two recipes x two palettes: eight orders reach more than one look.
+    expect(seen.size).toBeGreaterThan(1);
+    expect(session.premiumGrantOf(roomTypeId('r1'), Z('z1'))).toBeNull();
+    session.grantPremium(first.id);
+    expect(session.premiumGrantOf(roomTypeId('r1'), Z('z1'))?.id).toBe(first.id);
   });
 
   it('counts zones across all rooms of a multi-room order', () => {
@@ -293,7 +315,7 @@ describe('OrderSession: snapshot', () => {
     session.reportCleaning(SL('h1/r1'), task!.id, 0.4);
     const done = cleaned(OrderSession.start(order(), content));
     done.selectVariant(SL('h1/r1'), V('r1/z1_a'), catalog());
-    done.grantPremium(V('r1/z2_premium'));
+    done.grantPremium(premiumId('r1', 'z2', 'a', 'pb', 'rose'));
     for (const original of [session, done]) {
       const restored = OrderSession.restore(
         JSON.parse(JSON.stringify(original.toSnapshot())),

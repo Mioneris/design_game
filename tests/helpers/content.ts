@@ -30,22 +30,34 @@ function variantsFor(room: string, zones: string[]): RawContent['variants'][numb
         zoneId: zone,
         roomTypeId: room,
         palette: style,
-        recipeId: id,
+        recipeIds: [id, `${id}_b`],
         tier: 'standard',
       });
+      list.push({
+        id: `${room}/${zone}_premium_${style}`,
+        styleId: style,
+        zoneId: zone,
+        roomTypeId: room,
+        palettes: PREMIUM_PALETTES,
+        recipeIds: [`${id}_pa`, `${id}_pb`],
+        tier: 'premium',
+      });
     }
-    const id = `${room}/${zone}_premium`;
-    list.push({
-      id,
-      zoneId: zone,
-      roomTypeId: room,
-      palette: 'premium',
-      recipeId: id,
-      tier: 'premium',
-    });
   }
   return list;
 }
+
+/** Palettes of the premium sets of the test content. */
+export const PREMIUM_PALETTES = ['premium-gold', 'premium-rose'];
+
+/** Id of an expanded premium look of the test content (`buildContent` names it so). */
+export const premiumId = (
+  room: string,
+  zone: string,
+  style: string,
+  recipe: 'pa' | 'pb' = 'pa',
+  palette = 'gold',
+): VariantId => variantId(`${room}/${zone}_premium_${style}_${recipe}_${palette}`);
 
 const spots = [
   { u: 0, v: 0, kinds: ['trash', 'stain'] },
@@ -55,16 +67,18 @@ const spots = [
   { u: 1, v: 1, kinds: ['trash', 'stain'] },
 ];
 
-/** One recipe per variant, one part per recipe: the test zones have a single slot "main". */
+/** Every recipe of every variant, one part per recipe: the test zones have a single slot "main". */
 function recipesFor(
   variants: readonly RawContent['variants'][number][],
 ): RawContent['recipes'][number][] {
-  return variants.map((v) => ({
-    id: v.id,
-    roomTypeId: v.roomTypeId,
-    zoneId: v.zoneId,
-    parts: { main: `${v.zoneId}-main-${v.tier === 'premium' ? 'premium' : v.styleId}` },
-  }));
+  return variants.flatMap((v) =>
+    v.recipeIds.map((id) => ({
+      id,
+      roomTypeId: v.roomTypeId,
+      zoneId: v.zoneId,
+      parts: { main: `${v.zoneId}-main-${id.split('/')[1]}` },
+    })),
+  );
 }
 
 type DeepMutable<T> = { -readonly [K in keyof T]: DeepMutable<T[K]> };
@@ -142,7 +156,6 @@ export function rawTestContent(): RawContent {
     ],
     orderTemplates: [
       { id: 'one', roomTypeIds: ['r1'], baseReward: { min: 100, max: 200 }, weight: 1 },
-      { id: 'two', roomTypeIds: ['r1', 'r2'], baseReward: { min: 300, max: 400 }, weight: 1 },
       { id: 'solo_r2', roomTypeIds: ['r2'], baseReward: { min: 50, max: 60 }, weight: 1 },
     ],
     manualOrders: [
@@ -159,22 +172,50 @@ export function rawTestContent(): RawContent {
       {
         id: 'h1',
         facadePalette: 'brick',
+        shape: {
+          body: 'classic',
+          roof: 'gable',
+          windows: 'rect',
+          door: 'panel',
+          porch: 'canopy',
+          fence: 'picket',
+          chimney: 'brick',
+        },
         slots: [
           { id: 'h1/r1', roomTypeId: 'r1' },
           { id: 'h1/r2', roomTypeId: 'r2' },
         ],
       },
-      { id: 'h2', facadePalette: 'sand', slots: [{ id: 'h2/r1', roomTypeId: 'r1' }] },
+      {
+        id: 'h2',
+        facadePalette: 'sand',
+        shape: {
+          body: 'classic',
+          roof: 'gable',
+          windows: 'rect',
+          door: 'panel',
+          porch: 'canopy',
+          fence: 'picket',
+          chimney: 'brick',
+        },
+        slots: [{ id: 'h2/r1', roomTypeId: 'r1' }],
+      },
     ],
     economy: {
       startingCoins: 0,
       stars: { thresholds: [0.3, 0.6, 0.9], multipliers: [0.5, 1, 1.5, 2] },
-      scoring: { primary: 1, secondary: 0.5, other: 0 },
+      scoring: { premium: 1.25, primary: 1, secondary: 0.5, other: 0 },
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
       rewarded: { payoutMultiplier: 2 },
       ads: { interstitialEveryOrders: 2 },
       cleaning: { stainDoneThreshold: 0.85 },
-      generator: { baseSeed: 42, closedStyleChance: 0.5, namedClientChance: 0.5 },
+      generator: {
+        baseSeed: 42,
+        closedStyleChance: 0.5,
+        namedClientChance: 0.5,
+        twoRoomChance: 0.5,
+        twoRoomBonus: 1.25,
+      },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },
     },
   } as unknown as RawContent;

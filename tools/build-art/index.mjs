@@ -4,6 +4,7 @@ import {
   DEFAULT_PALETTE,
   HAIR_COLORS,
   HAIR_MATERIAL,
+  PALETTE_ATLAS_ROOMS,
   PALETTE_ORDER,
   packOptionsFor,
   PIPELINE_VERSION,
@@ -105,7 +106,16 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
     .flatMap((asset) =>
       (colorwaysOf(asset.meta) ?? [defaultPalette]).map((palette) => ({ asset, palette })),
     );
-  const plan = [atlas(room, !startup, 'game', [...fixed, ...pairsFor(game)])];
+  // A room in PALETTE_ATLAS_ROOMS keeps only the default palette in its atlas; each other palette
+  // is a lazy atlas of the frames that change with it.
+  const split = PALETTE_ATLAS_ROOMS.includes(room);
+  const inRoomAtlas = split ? game.filter((id) => id === defaultPalette) : game;
+  const plan = [atlas(room, !startup, 'game', [...fixed, ...pairsFor(inRoomAtlas)])];
+  if (split) {
+    for (const id of game.filter((p) => p !== defaultPalette)) {
+      plan.push(atlas(`${room}-${id}`, true, 'game', pairsFor([id])));
+    }
+  }
   if (legacy.length) plan.push(atlas(`${room}-premium`, true, 'game', pairsFor(legacy)));
   if (hasRecipes) {
     for (const id of recipePalettes) {
@@ -356,14 +366,23 @@ function manifestAsset(meta) {
     style: meta.style ?? null,
     slotOrder: meta.slotOrder ?? null,
     pass: meta.pass ?? null,
-    // Premium recipe part (STYLE §13.8): the recipe it belongs to (`pa` | `pb`).
+    // Recipe of a furniture part: `pa` | `pb` premium (STYLE §13.8), `b` recipe B, `a` + `variant` 2 a
+    // second form of a slot of recipe A (§13.9); a plain recipe-A part has none.
     premium: meta.premium === true,
     recipe: meta.recipe ?? null,
+    variant: meta.variant ?? null,
     provides: meta.provides ?? null,
     emotion: meta.emotion ?? null,
     nineSlice: meta.nineSlice ?? null,
     colorways: colorwaysOf(meta),
     // Attachment points of a house part (STYLE §14): name -> [x, y] against the anchor, base px.
     points: meta.points ?? null,
+    // How the generator picks a house part (STYLE §14.2): form, body, side of the chimney, what a
+    // chimney sits on, the curtain style a finished window shows.
+    form: meta.form ?? null,
+    body: meta.body ?? null,
+    seat: meta.seat ?? null,
+    attach: meta.attach ?? null,
+    look: meta.look ?? null,
   };
 }

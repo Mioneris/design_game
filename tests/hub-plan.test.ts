@@ -23,6 +23,12 @@ const asset = (over: Partial<ArtAsset> = {}): ArtAsset => ({
   pass: null,
   premium: false,
   recipe: null,
+  variant: null,
+  form: null,
+  body: null,
+  seat: null,
+  attach: null,
+  look: null,
   provides: null,
   emotion: null,
   nineSlice: null,
@@ -37,19 +43,37 @@ const windows = Object.fromEntries(
 const assets: Record<string, ArtAsset> = {
   sky: asset({ layer: 'slab', order: 0 }),
   lot: asset({ layer: 'floor', footprint: { du: 6, dv: 6 } }),
-  facade: asset({ zone: 'facade', part: 'facade', footprint: { du: 4, dv: 4 }, points: windows }),
-  roof: asset({ zone: 'facade', part: 'roof' }),
-  chimney: asset({ zone: 'facade', part: 'chimney', points: { smoke: [3, -40] } }),
-  porch: asset({
+  'house-facade': asset({
+    zone: 'facade',
+    part: 'facade',
+    footprint: { du: 4, dv: 4 },
+    points: windows,
+  }),
+  'house-door': asset({ zone: 'facade', part: 'door' }),
+  'house-roof': asset({
+    zone: 'facade',
+    part: 'roof',
+    seat: 'f',
+    points: { chimney: [20, -40] },
+  }),
+  'house-chimney-f': asset({
+    zone: 'facade',
+    part: 'chimney',
+    seat: 'f',
+    attach: 'chimney',
+    points: { smoke: [3, -40] },
+  }),
+  'house-porch': asset({
     zone: 'facade',
     part: 'porch',
     points: { flowers: [-20, 8], 'flowers.2': [20, 8] },
   }),
-  fence: asset({ footprint: { du: 5, dv: 5 } }),
+  'house-fence': asset({ footprint: { du: 5, dv: 5 } }),
   tree: asset({ footprint: { du: 1, dv: 1 } }),
-  'win-closed': asset(),
-  'win-open': asset(),
-  'win-done-loft': asset(),
+  'window-closed': asset(),
+  'window-open': asset(),
+  'window-shut': asset({ zone: 'facade' }),
+  'window-done-loft': asset(),
   flowers: asset(),
   puff: asset({ layer: 'fx' }),
   mark: asset({ layer: 'fx' }),
@@ -91,12 +115,7 @@ const layout: HubLayout = {
   clouds: [{ asset: 'cloud', x: 30, y: 40 }],
   lot: 'lot',
   house: {
-    parts: ['facade', 'roof', 'chimney', 'porch'],
-    fence: 'fence',
     windowSlots: 4,
-    windowClosed: 'win-closed',
-    windowOpen: 'win-open',
-    windowDonePrefix: 'win-done-',
     flowers: 'flowers',
     flowerPoints: ['flowers', 'flowers.2'],
   },
@@ -111,6 +130,15 @@ const layout: HubLayout = {
 
 const display = (over: Partial<HubDisplay> = {}): HubDisplay => ({
   facadePalette: 'sky',
+  shape: {
+    body: 'classic',
+    roof: 'gable',
+    windows: 'rect',
+    door: 'panel',
+    porch: 'canopy',
+    fence: 'picket',
+    chimney: 'brick',
+  },
   windows: [{ state: 'open', look: null }],
   flowers: false,
   markSlot: 0,
@@ -124,24 +152,26 @@ describe('planHub', () => {
     const plan = planHub(manifest, layout, display());
     expect(frames(plan.behind)).toEqual(['hub/sky@brick', 'hub/cloud@brick']);
     expect(plan.behind.map((s) => s.tiled)).toEqual([true, false]);
-    expect(frames(plan.world)).toContain('hub/roof@sky');
-    expect(frames(plan.world)).toContain('hub/fence@brick');
+    expect(frames(plan.world)).toContain('hub/house-roof@sky');
+    expect(frames(plan.world)).toContain('hub/house-fence@brick');
     expect(frames(plan.world)[0]).toBe('hub/lot@brick');
   });
 
   it('keeps the parts of the house in order, windows right after the facade', () => {
     const names = frames(planHub(manifest, layout, display()).world).filter((f) =>
-      /facade|win-|roof|chimney|porch/.test(f),
+      /facade|window-|door|roof|chimney|porch/.test(f),
     );
+    // Slots past the rooms of the house (one here) are shut.
     expect(names).toEqual([
-      'hub/facade@sky',
-      'hub/win-open@brick',
-      'hub/win-closed@brick',
-      'hub/win-closed@brick',
-      'hub/win-closed@brick',
-      'hub/roof@sky',
-      'hub/chimney@sky',
-      'hub/porch@sky',
+      'hub/house-facade@sky',
+      'hub/window-open@brick',
+      'hub/window-shut@sky',
+      'hub/window-shut@sky',
+      'hub/window-shut@sky',
+      'hub/house-door@sky',
+      'hub/house-porch@sky',
+      'hub/house-roof@sky',
+      'hub/house-chimney-f@sky',
     ]);
   });
 
@@ -156,9 +186,9 @@ describe('planHub', () => {
         ],
       }),
     );
-    expect(frames(plan.world)).toContain('hub/win-done-loft@brick');
+    expect(frames(plan.world)).toContain('hub/window-done-loft@brick');
     expect(plan.windowCenters[2]).toEqual({ x: 120, y: 205 });
-    const done = plan.world.find((s) => s.assetId === 'win-done-loft');
+    const done = plan.world.find((s) => s.assetId === 'window-done-loft');
     expect(done).toMatchObject({ x: 100, y: 205 });
   });
 
@@ -166,10 +196,10 @@ describe('planHub', () => {
     const plan = planHub(manifest, layout, display());
     const ids = plan.world.map((s) => s.assetId);
     // tree at (0,0) is far (key 2) -> before the house (key 8); tree at (5,5) is near (key 12) -> after the fence (10)
-    expect(ids.indexOf('tree')).toBeLessThan(ids.indexOf('facade'));
+    expect(ids.indexOf('tree')).toBeLessThan(ids.indexOf('house-facade'));
     expect(ids.lastIndexOf('tree')).toBe(ids.length - 1);
-    expect(ids.indexOf('fence')).toBeGreaterThan(ids.indexOf('chimney'));
-    expect(sortKeyAt(assets.fence as ArtAsset, 0, 0)).toBe(10);
+    expect(ids.indexOf('house-fence')).toBeGreaterThan(ids.indexOf('house-chimney-f'));
+    expect(sortKeyAt(assets['house-fence'] as ArtAsset, 0, 0)).toBe(10);
   });
 
   it('adds flowers at the porch only once a room is done', () => {
@@ -187,10 +217,56 @@ describe('planHub', () => {
     expect(planHub(manifest, layout, display({ markSlot: null })).mark).toBeNull();
   });
 
+  it('builds the parts the shape names: the chimney of the roof side, the windows of the form', () => {
+    const arch = { ...assets['window-closed']!, points: null };
+    const shaped: ArtManifest = {
+      ...manifest,
+      rooms: {
+        hub: {
+          ...manifest.rooms.hub!,
+          assets: {
+            ...assets,
+            'house-roof-hip-tall': { ...assets['house-roof']!, seat: 'r' },
+            'house-chimney-pipe-r': assets['house-chimney-f']!,
+            'house-facade-tall': assets['house-facade']!,
+            'window-open-arch': arch,
+            'window-shut-arch': { ...arch, zone: 'facade' },
+            'house-door-arch': assets['house-door']!,
+            'house-porch-deck': assets['house-porch']!,
+            'house-fence-hedge': assets['house-fence']!,
+          },
+        },
+      },
+    };
+    const shape = {
+      body: 'tall',
+      roof: 'hip',
+      windows: 'arch',
+      door: 'arch',
+      porch: 'deck',
+      fence: 'hedge',
+      chimney: 'pipe',
+    };
+    const names = frames(planHub(shaped, layout, display({ shape })).world);
+    for (const frame of [
+      'hub/house-facade-tall@sky',
+      'hub/house-roof-hip-tall@sky',
+      'hub/house-chimney-pipe-r@sky',
+      'hub/window-open-arch@brick',
+      'hub/window-shut-arch@sky',
+      'hub/house-door-arch@sky',
+      'hub/house-porch-deck@sky',
+      'hub/house-fence-hedge@brick',
+    ]) {
+      expect(names, frame).toContain(frame);
+    }
+  });
+
   it('starts the smoke at the chimney point and reports missing art', () => {
     const plan = planHub(manifest, layout, display());
-    expect(plan.smokeFrom).toEqual({ x: 103, y: 160 });
-    expect(plan.smoke[0]).toMatchObject({ x: 104, y: 158 });
+    // The chimney stands on the point of the roof (100 + 20, 200 - 40); the smoke rises from its own point.
+    expect(plan.smokeFrom).toEqual({ x: 123, y: 120 });
+    expect(plan.smoke[0]).toMatchObject({ x: 124, y: 118 });
     expect(() => planHub(manifest, { ...layout, lot: 'nope' }, display())).toThrow(
       /no asset "nope"/,
     );

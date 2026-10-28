@@ -160,5 +160,477 @@
         "max": 2
       }
     }
+  },
+  {
+    "id": "kitchen",
+    "zones": [
+      {
+        "id": "floor",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "walls",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "cabinets",
+        "shared": false,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "counter"
+          },
+          {
+            "id": "upper"
+          }
+        ]
+      },
+      {
+        "id": "table",
+        "shared": false,
+        "slots": [
+          {
+            "id": "chairs",
+            "passes": ["back", "front"]
+          },
+          {
+            "id": "top"
+          }
+        ]
+      },
+      {
+        "id": "curtains",
+        "shared": true,
+        "slots": [
+          {
+            "id": "rod"
+          },
+          {
+            "id": "panel"
+          }
+        ]
+      },
+      {
+        "id": "light",
+        "shared": true,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "stem"
+          },
+          {
+            "id": "shade"
+          }
+        ],
+        "glow": true
+      },
+      {
+        "id": "plants",
+        "shared": true,
+        "slots": [
+          {
+            "id": "stand",
+            "optional": true
+          },
+          {
+            "id": "pot"
+          },
+          {
+            "id": "foliage"
+          }
+        ]
+      }
+    ],
+    "grid": {
+      "width": 6,
+      "height": 6
+    },
+    "dirtSpots": [
+      {
+        "u": 1.8,
+        "v": 2.3,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.2,
+        "v": 2.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.7,
+        "v": 2.1,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 1.7,
+        "v": 4.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.0,
+        "v": 3.4,
+        "kinds": ["stain"]
+      },
+      {
+        "u": 4.5,
+        "v": 3.5,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 1.5,
+        "v": 5.0,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 3.0,
+        "v": 5.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.6,
+        "v": 4.9,
+        "kinds": ["trash"]
+      }
+    ],
+    "dirtCounts": {
+      "trash": {
+        "min": 3,
+        "max": 5
+      },
+      "stain": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  },
+  {
+    "id": "bedroom",
+    "zones": [
+      {
+        "id": "floor",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "walls",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "bed",
+        "shared": false,
+        "slots": [
+          {
+            "id": "frame"
+          },
+          {
+            "id": "mattress"
+          },
+          {
+            "id": "pillows"
+          }
+        ]
+      },
+      {
+        "id": "wardrobe",
+        "shared": false,
+        "slots": [
+          {
+            "id": "body"
+          },
+          {
+            "id": "doors"
+          }
+        ]
+      },
+      {
+        "id": "curtains",
+        "shared": true,
+        "slots": [
+          {
+            "id": "rod"
+          },
+          {
+            "id": "panel"
+          }
+        ]
+      },
+      {
+        "id": "light",
+        "shared": true,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "stem"
+          },
+          {
+            "id": "shade"
+          }
+        ],
+        "glow": true
+      },
+      {
+        "id": "plants",
+        "shared": true,
+        "slots": [
+          {
+            "id": "stand",
+            "optional": true
+          },
+          {
+            "id": "pot"
+          },
+          {
+            "id": "foliage"
+          }
+        ]
+      }
+    ],
+    "grid": {
+      "width": 6,
+      "height": 6
+    },
+    "dirtSpots": [
+      {
+        "u": 1.8,
+        "v": 2.3,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.2,
+        "v": 2.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.7,
+        "v": 2.1,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 1.7,
+        "v": 4.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.0,
+        "v": 3.4,
+        "kinds": ["stain"]
+      },
+      {
+        "u": 4.5,
+        "v": 3.5,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 1.5,
+        "v": 5.0,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 3.0,
+        "v": 5.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.6,
+        "v": 4.9,
+        "kinds": ["trash"]
+      }
+    ],
+    "dirtCounts": {
+      "trash": {
+        "min": 3,
+        "max": 5
+      },
+      "stain": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  },
+  {
+    "id": "bathroom",
+    "zones": [
+      {
+        "id": "floor",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "walls",
+        "shared": true,
+        "slots": [
+          {
+            "id": "pattern"
+          }
+        ]
+      },
+      {
+        "id": "bath",
+        "shared": false,
+        "slots": [
+          {
+            "id": "tub"
+          },
+          {
+            "id": "fixtures"
+          },
+          {
+            "id": "screen"
+          }
+        ]
+      },
+      {
+        "id": "sink",
+        "shared": false,
+        "slots": [
+          {
+            "id": "vanity"
+          },
+          {
+            "id": "top"
+          },
+          {
+            "id": "faucet"
+          },
+          {
+            "id": "mirror"
+          }
+        ]
+      },
+      {
+        "id": "curtains",
+        "shared": true,
+        "slots": [
+          {
+            "id": "rod"
+          },
+          {
+            "id": "panel"
+          }
+        ]
+      },
+      {
+        "id": "light",
+        "shared": true,
+        "slots": [
+          {
+            "id": "base"
+          },
+          {
+            "id": "stem"
+          },
+          {
+            "id": "shade"
+          }
+        ],
+        "glow": true
+      },
+      {
+        "id": "plants",
+        "shared": true,
+        "slots": [
+          {
+            "id": "stand",
+            "optional": true
+          },
+          {
+            "id": "pot"
+          },
+          {
+            "id": "foliage"
+          }
+        ]
+      }
+    ],
+    "grid": {
+      "width": 6,
+      "height": 6
+    },
+    "dirtSpots": [
+      {
+        "u": 1.8,
+        "v": 2.3,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.2,
+        "v": 2.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.7,
+        "v": 2.1,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 1.7,
+        "v": 4.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.0,
+        "v": 3.4,
+        "kinds": ["stain"]
+      },
+      {
+        "u": 4.5,
+        "v": 3.5,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 1.5,
+        "v": 5.0,
+        "kinds": ["trash"]
+      },
+      {
+        "u": 3.0,
+        "v": 5.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.6,
+        "v": 4.9,
+        "kinds": ["trash"]
+      }
+    ],
+    "dirtCounts": {
+      "trash": {
+        "min": 3,
+        "max": 5
+      },
+      "stain": {
+        "min": 1,
+        "max": 2
+      }
+    }
   }
 ]

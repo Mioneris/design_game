@@ -7,5 +7,32 @@
       "max": 140
     },
     "weight": 1
+  },
+  {
+    "id": "single_kitchen",
+    "roomTypeIds": ["kitchen"],
+    "baseReward": {
+      "min": 80,
+      "max": 140
+    },
+    "weight": 1
+  },
+  {
+    "id": "single_bedroom",
+    "roomTypeIds": ["bedroom"],
+    "baseReward": {
+      "min": 80,
+      "max": 140
+    },
+    "weight": 1
+  },
+  {
+    "id": "single_bathroom",
+    "roomTypeIds": ["bathroom"],
+    "baseReward": {
+      "min": 80,
+      "max": 140
+    },
+    "weight": 1
   }
 ]

@@ -21,15 +21,8 @@ export interface HubLayout {
   readonly clouds: readonly { readonly asset: string; readonly x: number; readonly y: number }[];
   readonly lot: string;
   readonly house: {
-    /** Parts of the house at the lot's anchor, in drawing order (`slotOrder`). */
-    readonly parts: readonly string[];
-    readonly fence: string;
     /** Windows the facade declares as `window.0` … `window.<n-1>`: one per room slot. */
     readonly windowSlots: number;
-    readonly windowClosed: string;
-    readonly windowOpen: string;
-    /** `<prefix><look>`: the window of a finished room, look = palette of its curtains. */
-    readonly windowDonePrefix: string;
     readonly flowers: string;
     /** Points of the porch the flowers stand at. */
     readonly flowerPoints: readonly string[];

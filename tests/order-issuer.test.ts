@@ -94,14 +94,54 @@ describe('issueOrder: manual first, then the generator (T5)', () => {
     for (let i = 1; i < 40; i++) {
       const order = issueOrder(i, c)!;
       expect(order.wishStyleId).toBe(clientOf(order, c.content).favoriteStyleId);
+      // r1 pays 100-200, r2 50-60; two rooms pay the sum of their bases times the 1.25 bonus.
       const reward =
         order.rooms.length === 2
-          ? [300, 400]
+          ? [Math.round(150 * 1.25), Math.round(260 * 1.25)]
           : order.rooms[0]!.roomTypeId === 'r2'
             ? [50, 60]
             : [100, 200];
       expect(order.basePayout).toBeGreaterThanOrEqual(reward[0]!);
       expect(order.basePayout).toBeLessThanOrEqual(reward[1]!);
+    }
+  });
+
+  it('twoRoomChance 0 gives one room, 1 gives the two rooms of the open house in its order', () => {
+    const single = ctx((raw) => void (raw.economy.generator.twoRoomChance = 0));
+    const pairs = ctx((raw) => void (raw.economy.generator.twoRoomChance = 1));
+    for (let i = 1; i < 30; i++) {
+      expect(issueOrder(i, single)!.rooms).toHaveLength(1);
+      expect(issueOrder(i, pairs)!.rooms.map((r) => r.id)).toEqual(['h1/r1', 'h1/r2']);
+    }
+  });
+
+  it('a house with one room left gets a single-room order even when two are wanted', () => {
+    const c = ctx((raw) => void (raw.economy.generator.twoRoomChance = 1));
+    c.street.completeSlots([SL('h1/r1')]);
+    for (let i = 1; i < 30; i++) {
+      expect(issueOrder(i, c)!.rooms.map((r) => r.id)).toEqual(['h1/r2']);
+    }
+  });
+
+  it('the pair pays the sum of the two bases times twoRoomBonus', () => {
+    const c = ctx((raw) => {
+      raw.economy.generator.twoRoomChance = 1;
+      raw.economy.generator.twoRoomBonus = 2;
+    });
+    for (let i = 1; i < 30; i++) {
+      const pay = issueOrder(i, c)!.basePayout;
+      expect(pay).toBeGreaterThanOrEqual(2 * (100 + 50));
+      expect(pay).toBeLessThanOrEqual(2 * (200 + 60));
+    }
+  });
+
+  it('whether an order takes two rooms does not change its style or client', () => {
+    const one = ctx((raw) => void (raw.economy.generator.twoRoomChance = 0));
+    const two = ctx((raw) => void (raw.economy.generator.twoRoomChance = 1));
+    for (let i = 1; i < 30; i++) {
+      const a = issueOrder(i, one)!;
+      const b = issueOrder(i, two)!;
+      expect([a.wishStyleId, a.clientId, a.seed]).toEqual([b.wishStyleId, b.clientId, b.seed]);
     }
   });
 

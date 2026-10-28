@@ -1,6 +1,12 @@
 import { layoutDirt } from './cleaning';
 import type { VariantAccess } from './catalog';
-import type { Client, GameContent, Variant } from './content';
+import {
+  PREMIUM_PALETTE,
+  type Client,
+  type GameContent,
+  type PremiumVariant,
+  type Variant,
+} from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
 import { clientOf } from './guest';
@@ -9,11 +15,14 @@ import {
   type Coins,
   type Emotion,
   type PaletteId,
+  type RoomTypeId,
   type SlotId,
   type Stars,
   type VariantId,
+  type ZoneId,
 } from './ids';
 import type { Order } from './order';
+import { pickPremium } from './premium';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
 import {
@@ -153,6 +162,30 @@ export class OrderSession extends EventSource {
     }
   }
 
+  /** The premium look a rewarded ad would unlock in a zone of a room: the same on every call. */
+  premiumFor(slot: SlotId, zone: ZoneId): PremiumVariant {
+    const room = this.room(slot);
+    if (!room.hasZone(zone)) {
+      throw new DomainError('VARIANT_MISPLACED', `Zone ${zone} is not in ${slot}`);
+    }
+    return pickPremium(this.order, slot, room.roomType.id, zone, this.content);
+  }
+
+  /** The premium look already unlocked in a zone of a room type, if any. */
+  premiumGrantOf(roomTypeId: RoomTypeId, zone: ZoneId): PremiumVariant | null {
+    for (const id of this.premiumGrants) {
+      const variant = this.variant(id);
+      if (
+        variant.tier === 'premium' &&
+        variant.roomTypeId === roomTypeId &&
+        variant.zoneId === zone
+      ) {
+        return variant;
+      }
+    }
+    return null;
+  }
+
   /** Called after a rewarded ad was watched (the Ads port is driven by the caller). */
   grantPremium(id: VariantId): void {
     this.assertActive();
@@ -160,7 +193,10 @@ export class OrderSession extends EventSource {
     if (variant.tier !== 'premium') {
       throw new DomainError('VARIANT_MISPLACED', `Variant ${id} is not premium`);
     }
-    if (!this.rooms.some((r) => r.roomType.id === variant.roomTypeId)) {
+    if (
+      variant.styleId !== this.order.wishStyleId ||
+      !this.rooms.some((r) => r.roomType.id === variant.roomTypeId)
+    ) {
       throw new DomainError('VARIANT_MISPLACED', `Variant ${id} does not fit this order`);
     }
     if (this.premiumGrants.has(id)) return;
@@ -214,7 +250,7 @@ export class OrderSession extends EventSource {
         const chosen = room.selection(zone.id);
         if (!chosen) continue;
         const fit = this.fitOf(this.variant(chosen));
-        if (fit === 'primary') matched++;
+        if (fit === 'primary' || fit === 'premium') matched++;
         if (fit === 'secondary') partial++;
         points += pointsFor(fit, scoring);
       }
@@ -237,12 +273,17 @@ export class OrderSession extends EventSource {
     return result;
   }
 
-  /** What each room of the order shows from outside: the palette of its chosen curtains. */
+  /**
+   * What each room of the order shows from outside: the palette of its chosen curtains. Premium
+   * curtains show as the premium window, whichever of the four palettes they are in.
+   */
   windowLooks(): Record<string, PaletteId> {
     const looks: Record<string, PaletteId> = {};
     for (const room of this.rooms) {
       const chosen = room.selection(WINDOW_ZONE);
-      if (chosen) looks[room.slotId] = this.variant(chosen).palette;
+      if (!chosen) continue;
+      const variant = this.variant(chosen);
+      looks[room.slotId] = variant.tier === 'premium' ? PREMIUM_PALETTE : variant.palette;
     }
     return looks;
   }

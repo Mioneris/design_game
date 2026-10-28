@@ -1,6 +1,7 @@
 import type { RoomView } from '../application/room-view';
 import type { GameContent, Variant } from '../domain/content';
-import type { VariantId, ZoneId } from '../domain/ids';
+import { lookOf } from '../domain/look';
+import type { Seed, SlotId, VariantId, ZoneId } from '../domain/ids';
 import { compareDrawOrder, type ArtManifest } from './art-manifest';
 import {
   ArtPlanError,
@@ -39,17 +40,32 @@ function variantOf(content: GameContent, id: VariantId): Variant {
   return variant;
 }
 
-/** The recipe of a variant assembled in its palette, plus the companions of its zone. */
+/** What decides the look of an item in an order: the order's seed and the room it stands in. */
+export interface LookKey {
+  readonly seed: Seed;
+  readonly slotId: SlotId;
+}
+
+export const lookKeyOf = (view: Pick<RoomView, 'orderSeed' | 'slotId'>): LookKey => ({
+  seed: view.orderSeed,
+  slotId: view.slotId,
+});
+
+/**
+ * The recipe a variant shows in this order (recipe A or B, form of each slot: `lookOf`) assembled
+ * in its palette, plus the companions of its zone.
+ */
 export function planVariant(
   manifest: ArtManifest,
   content: GameContent,
   variantId: VariantId,
+  look: LookKey,
 ): VariantPlan {
   const variant = variantOf(content, variantId);
   const room = content.roomTypes.get(variant.roomTypeId);
   const zone = room?.zones.find((z) => z.id === variant.zoneId);
-  const recipe = content.recipes.get(variant.recipeId);
-  if (!zone || !recipe) throw new ArtPlanError(`variant "${variantId}": no zone or recipe`);
+  if (!zone) throw new ArtPlanError(`variant "${variantId}": no zone`);
+  const recipe = lookOf(variant, look.seed, look.slotId, content);
   return {
     item: planItem(manifest, zone, recipe, variant.palette),
     companions: planCompanions(manifest, variant.roomTypeId, variant.zoneId, variant.palette),
@@ -69,7 +85,7 @@ export function planRoom(manifest: ArtManifest, content: GameContent, view: Room
   for (const zone of view.zones) {
     const plans = zone.selectedVariantId
       ? (() => {
-          const built = planVariant(manifest, content, zone.selectedVariantId);
+          const built = planVariant(manifest, content, zone.selectedVariantId, lookKeyOf(view));
           return [built.item, ...built.companions];
         })()
       : planShell(manifest, view.roomTypeId, zone.zoneId);
@@ -153,7 +169,7 @@ export function zoneBox(
   const zone = view.zones.find((z) => z.zoneId === zoneId);
   const variantId = zone?.selectedVariantId ?? zone?.options[0]?.variantId;
   if (!variantId) return null;
-  return itemBox(planVariant(manifest, content, variantId).item);
+  return itemBox(planVariant(manifest, content, variantId, lookKeyOf(view)).item);
 }
 
 /** Where to put and how to scale an item so that it fits a window (miniature in a tray card). */

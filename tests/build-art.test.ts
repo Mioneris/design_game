@@ -379,8 +379,15 @@ describe('build-art: living room', () => {
     expect(hub.assets['house-facade']?.points?.['window.0']).toHaveLength(2);
     const hubFrames = framesByAtlas.get('hub')!;
     // A part of the house exists in every house palette, a fixed asset in the default one only.
-    for (const palette of hub.palettes!)
-      expect(hubFrames.has(`hub/house-roof@${palette}`)).toBe(true);
+    // The room atlas holds the first house's palette; every other palette is a lazy atlas of its own.
+    expect(hubFrames.has('hub/house-roof@brick')).toBe(true);
+    expect(hubFrames.has('hub/house-roof@sand')).toBe(false);
+    for (const palette of hub.palettes!.filter((p) => p !== 'brick')) {
+      const atlas = result.manifest.atlases.find((a) => a.key === `hub-${palette}`);
+      expect(atlas, palette).toMatchObject({ room: 'hub', lazy: true, palettes: [palette] });
+      expect(framesByAtlas.get(`hub-${palette}`)?.has(`hub/house-roof@${palette}`)).toBe(true);
+      expect(framesByAtlas.get(`hub-${palette}`)?.has('hub/lot@brick')).toBe(false);
+    }
     expect(hubFrames.has('hub/lot@brick')).toBe(true);
     expect(hubFrames.has('hub/lot@sky')).toBe(false);
     expect(framesByAtlas.has('gallery-hub')).toBe(true);

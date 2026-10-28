@@ -1,5 +1,5 @@
 import type { Appearance } from '../domain/appearance';
-import type { GameContent, House } from '../domain/content';
+import type { GameContent, House, HouseShape } from '../domain/content';
 import { clientOf } from '../domain/guest';
 import type { Coins, HouseId, OrderId, StyleId } from '../domain/ids';
 import { wishKeyOf, type Order } from '../domain/order';
@@ -34,9 +34,10 @@ export interface HubCard {
 export interface HubView {
   readonly coins: Coins;
   readonly houseId: HouseId;
-  /** 1-based place of the shown house on the street and the length of the street. */
+  /** 1-based place of the shown house on the street, and the length of a finite street (null: no end). */
   readonly houseNumber: number;
-  readonly houseCount: number;
+  readonly houseCount: number | null;
+  readonly shape: HouseShape;
   readonly facadePalette: string;
   readonly windows: readonly HubWindowView[];
   /** Window that carries the badge of the order: the first room of it still to do. */
@@ -64,9 +65,9 @@ export interface HubState {
  */
 export function describeHub(state: HubState, focus?: HouseId): HubView {
   const { street, content, order } = state;
-  const houses = content.houses;
-  const house: House | undefined =
-    houses.find((h) => h.id === focus) ?? street.currentHouse() ?? houses[houses.length - 1];
+  // At the end of a finite street its last house stays on show.
+  const house: House | null =
+    (focus && street.house(focus)) || street.currentHouse() || lastHouse(street);
   if (!house) throw new Error('describeHub: the content has no houses');
 
   const windows = house.slots.map((slot): HubWindowView => {
@@ -95,8 +96,9 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
   return {
     coins: state.balance,
     houseId: house.id,
-    houseNumber: houses.indexOf(house) + 1,
-    houseCount: houses.length,
+    houseNumber: street.indexOf(house.id) + 1,
+    houseCount: content.houseGenerator ? null : content.houses.length,
+    shape: house.shape,
     facadePalette: house.facadePalette,
     windows,
     markSlot: mark < 0 ? null : mark,
@@ -104,4 +106,10 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
     card,
     streetDone: street.currentHouse() === null,
   };
+}
+
+function lastHouse(street: Street): House | null {
+  let last: House | null = null;
+  for (let i = 0; street.houseAt(i) !== null; i++) last = street.houseAt(i);
+  return last;
 }

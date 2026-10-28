@@ -1,0 +1,39 @@
+{
+  "id": "bubble-pop",
+  "file": "bubble-pop.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    8
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.2,
+    "dv": 0.2
+  },
+  "sortKey": 2.42,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "tap",
+    "task": "pop"
+  },
+  "tokens": [
+    "glass.line",
+    "glass.top"
+  ],
+  "part": "packaging"
+}

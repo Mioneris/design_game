@@ -1,6 +1,7 @@
 import type { GameContent, House, RoomSlot } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
+import { HousePlan } from './house-look';
 import type { HouseId, PaletteId, SlotId } from './ids';
 
 export type HouseStatus = 'locked' | 'open' | 'done';
@@ -17,31 +18,53 @@ export interface StreetSnapshot {
 /**
  * The street of houses. A slot is done after one finished order on it; a house opens when
  * every earlier house is done, so statuses are derived and cannot drift from the slot set.
- * A done slot also remembers its look (what its window shows from outside).
+ * A done slot also remembers its look (what its window shows from outside). The street has no end
+ * when the content has a house generator (`HousePlan` makes the houses after the written ones).
  */
 export class Street extends EventSource {
   private constructor(
-    private readonly houses: readonly House[],
+    private readonly plan: HousePlan,
     private readonly completed: Map<SlotId, PaletteId | null>,
   ) {
     super();
   }
 
   static initial(content: GameContent): Street {
-    return new Street(content.houses, new Map());
+    return new Street(HousePlan.of(content), new Map());
   }
 
   /** Slot ids the content no longer knows are dropped. */
   static restore(content: GameContent, snapshot: StreetSnapshot): Street {
-    const known = new Set(content.houses.flatMap((h) => h.slots.map((s) => s.id)));
+    const plan = HousePlan.of(content);
+    const known = (slot: SlotId): boolean => {
+      const house = plan.at(plan.indexOf(houseIdOf(slot)));
+      return house?.slots.some((s) => s.id === slot) ?? false;
+    };
     return new Street(
-      content.houses,
+      plan,
       new Map(
         snapshot.completedSlots
-          .filter((id) => known.has(id))
+          .filter(known)
           .map((id): [SlotId, PaletteId | null] => [id, snapshot.looks[id] ?? null]),
       ),
     );
+  }
+
+  /** The house with that id; throws for one the street does not have. */
+  house(id: HouseId): House {
+    const house = this.plan.at(this.plan.indexOf(id));
+    if (!house) throw new DomainError('UNKNOWN_REF', `House ${id}`);
+    return house;
+  }
+
+  /** Position of the house on the street (0 is the first). */
+  indexOf(id: HouseId): number {
+    return this.plan.indexOf(id);
+  }
+
+  /** The house at a position, or null past the end of a finite street. */
+  houseAt(index: number): House | null {
+    return this.plan.at(index);
   }
 
   isSlotDone(id: SlotId): boolean {
@@ -55,16 +78,17 @@ export class Street extends EventSource {
 
   status(id: HouseId): HouseStatus {
     const current = this.currentHouse();
-    const index = this.houses.findIndex((h) => h.id === id);
-    if (index < 0) throw new DomainError('UNKNOWN_REF', `House ${id}`);
-    const house = this.houses[index] as House;
+    const house = this.house(id);
     if (this.isHouseDone(house)) return 'done';
     return current?.id === id ? 'open' : 'locked';
   }
 
-  /** First house that still has work to do; null once the whole street is finished. */
+  /** First house that still has work to do; null once a finite street is finished. */
   currentHouse(): House | null {
-    return this.houses.find((h) => !this.isHouseDone(h)) ?? null;
+    for (let i = 0; ; i++) {
+      const house = this.plan.at(i);
+      if (house === null || !this.isHouseDone(house)) return house;
+    }
   }
 
   /** Slots of the current house that no order has finished yet. */
@@ -101,4 +125,9 @@ export class Street extends EventSource {
   private isHouseDone(house: House): boolean {
     return house.slots.every((s) => this.completed.has(s.id));
   }
+}
+
+/** `house_03/kitchen` is a slot of `house_03`. */
+function houseIdOf(slot: SlotId): HouseId {
+  return slot.slice(0, Math.max(slot.indexOf('/'), 0)) as HouseId;
 }

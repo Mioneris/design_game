@@ -1,3 +1,4 @@
+import { loadGameContent } from '../content';
 import type { HubLayout } from '../application/hub-layout';
 import type { ArtManifest } from '../presentation/art-manifest';
 import {
@@ -58,6 +59,7 @@ function windowOf(choice: string): HubWindowView {
 export function displayOf(view: HubGalleryView): HubDisplay {
   return {
     facadePalette: view.hubPalette,
+    shape: loadGameContent().houses[0]!.shape,
     windows: view.hubWindows.map(windowOf),
     flowers: view.hubFlowers,
     markSlot: view.hubMark ? view.hubWindows.findIndex((w) => w === 'open') : null,

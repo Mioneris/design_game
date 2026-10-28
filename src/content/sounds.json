@@ -14,7 +14,13 @@
     "rug": "place.soft",
     "curtains": "place.cloth",
     "light": "place.lamp",
-    "plants": "place.clay"
+    "plants": "place.clay",
+    "cabinets": "place.pattern",
+    "table": "place.pattern",
+    "bed": "place.soft",
+    "wardrobe": "place.pattern",
+    "bath": "place.pattern",
+    "sink": "place.pattern"
   },
   "sounds": {
     "pick": {

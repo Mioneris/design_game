@@ -1,0 +1,45 @@
+{
+  "id": "wrap-closed",
+  "file": "wrap-closed.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    68,
+    84
+  ],
+  "anchor": [
+    34,
+    48
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.2,
+    "dv": 1.2
+  },
+  "sortKey": 2.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "glass.base",
+    "glass.line",
+    "ink.base",
+    "sofa.base",
+    "sofa.line",
+    "sofa.right",
+    "sofa.top",
+    "sofaseat.base",
+    "sofaseat.line",
+    "sofaseat.right",
+    "sofaseat.top"
+  ],
+  "part": "packaging"
+}

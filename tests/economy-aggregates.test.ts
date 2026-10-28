@@ -3,7 +3,7 @@ import { Catalog } from '../src/domain/catalog';
 import { DomainError } from '../src/domain/errors';
 import { purchaseStyle, purchaseVariant } from '../src/domain/purchase';
 import { Wallet } from '../src/domain/wallet';
-import { S, testContent, V } from './helpers/content';
+import { S, premiumId, testContent, V } from './helpers/content';
 
 describe('Wallet', () => {
   it('credits and debits with events', () => {
@@ -41,7 +41,7 @@ describe('Catalog', () => {
     const catalog = Catalog.initial(content);
     expect(catalog.isOwned(content.variants.get(V('r1/z1_a'))!)).toBe(true);
     expect(catalog.isOwned(content.variants.get(V('r1/z1_b'))!)).toBe(false);
-    expect(catalog.isOwned(content.variants.get(V('r1/z1_premium'))!)).toBe(false);
+    expect(catalog.isOwned(content.variants.get(premiumId('r1', 'z1', 'a'))!)).toBe(false);
   });
 
   it('a trial is available once per closed style', () => {
@@ -115,7 +115,7 @@ describe('purchases', () => {
   it('premium variants are not for sale', () => {
     const catalog = Catalog.initial(content);
     expect(() =>
-      purchaseVariant(catalog, new Wallet(500), content, V('r1/z1_premium')),
+      purchaseVariant(catalog, new Wallet(500), content, premiumId('r1', 'z1', 'a')),
     ).toThrowError(/premium/);
   });
 });

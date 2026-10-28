@@ -1,0 +1,69 @@
+{
+  "id": "wrap-film",
+  "file": "wrap-film.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    66,
+    84
+  ],
+  "anchor": [
+    33,
+    48
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.2,
+    "dv": 1.2
+  },
+  "sortKey": 2.41,
+  "order": 0,
+  "animation": null,
+  "interaction": {
+    "type": "erase",
+    "task": "wrap",
+    "hit": [
+      [
+        -31,
+        -13
+      ],
+      [
+        -10,
+        -41
+      ],
+      [
+        0,
+        -46
+      ],
+      [
+        30,
+        -31
+      ],
+      [
+        30,
+        18
+      ],
+      [
+        0,
+        33
+      ],
+      [
+        -30,
+        18
+      ]
+    ]
+  },
+  "tokens": [
+    "glass.base",
+    "glass.line"
+  ],
+  "part": "packaging"
+}

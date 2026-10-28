@@ -21,14 +21,14 @@ describe('real content (src/content)', () => {
     expect(economy.match(/TODO\(gate\)/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('every variant is a zone plus a palette: standard ones use their style, premium has none', () => {
+  it('standard variants use their style palette, premium looks the four premium palettes', () => {
     const variants = [...loadGameContent().variants.values()];
     for (const v of variants) {
       if (v.tier === 'standard') expect(v.palette).toBe(v.styleId);
-      else expect(v).not.toHaveProperty('styleId');
+      else expect(v.palette).toMatch(/^premium-/);
     }
     expect(new Set(variants.filter((v) => v.tier === 'premium').map((v) => v.palette))).toEqual(
-      new Set(['premium']),
+      new Set(['premium-gold', 'premium-emerald', 'premium-rose', 'premium-midnight']),
     );
   });
 
@@ -38,12 +38,13 @@ describe('real content (src/content)', () => {
     }
   });
 
-  it('the living room has 7 zones, 3 styles x 7 standard variants, a premium per zone', () => {
+  it('every room has 7 zones; per zone 3 standard variants and 3 x 2 x 4 premium looks', () => {
     const content = loadGameContent();
-    expect(content.roomTypes.get('living' as never)?.zones).toHaveLength(7);
+    expect([...content.roomTypes.keys()]).toEqual(['living', 'kitchen', 'bedroom', 'bathroom']);
+    for (const room of content.roomTypes.values()) expect(room.zones, room.id).toHaveLength(7);
     const variants = [...content.variants.values()];
-    expect(variants.filter((v) => v.tier === 'standard')).toHaveLength(21);
-    expect(variants.filter((v) => v.tier === 'premium')).toHaveLength(7);
+    expect(variants.filter((v) => v.tier === 'standard')).toHaveLength(4 * 7 * 3);
+    expect(variants.filter((v) => v.tier === 'premium')).toHaveLength(4 * 7 * 3 * 8);
   });
 
   it('every hand-written order can be played to 3 stars', async () => {
@@ -56,7 +57,10 @@ describe('real content (src/content)', () => {
       for (const task of session.rooms[0]!.tasks)
         game.reportCleaning(session.rooms[0]!.slotId, task.id, 1);
       for (const zone of session.rooms[0]!.roomType.zones) {
-        game.selectVariant(session.rooms[0]!.slotId, V(`living/${zone.id}_${manual.wishStyleId}`));
+        game.selectVariant(
+          session.rooms[0]!.slotId,
+          V(`${session.rooms[0]!.roomType.id}/${zone.id}_${manual.wishStyleId}`),
+        );
       }
       expect(game.finishOrder().stars).toBe(3);
     }
@@ -72,7 +76,7 @@ describe('real content (src/content)', () => {
       for (const room of session.rooms) {
         for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
         for (const zone of room.roomType.zones)
-          game.selectVariant(room.slotId, V(`living/${zone.id}_scandi`));
+          game.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_scandi`));
       }
       expect(game.finishOrder().payout).toBeGreaterThan(0);
     }
@@ -165,7 +169,12 @@ describe('tools/validate-content catches broken content', () => {
       (j: Json) => (j[0].wishKey = 'order.nope.wish'),
       /missing key "order.nope.wish"/,
     ],
-    ['duplicate house', 'houses.json', (j: Json) => (j[1].id = j[0].id), /duplicate house/],
+    [
+      'duplicate room slot',
+      'houses.json',
+      (j: Json) => (j[0].slots[1].id = j[0].slots[0].id),
+      /duplicate slot/,
+    ],
     [
       'zero multiplier (a result must pay)',
       'economy.json',
@@ -236,20 +245,20 @@ describe('tools/validate-content catches broken content', () => {
     [
       'recipe for another zone than its variant',
       'variants.json',
-      (j: Json) => (j[0].recipeId = 'living/walls_scandi'),
+      (j: Json) => (j[0].recipeIds[0] = 'living/walls_scandi'),
       /recipe "living\/walls_scandi" is for living\/walls/,
     ],
     [
       'variant with an unknown recipe',
       'variants.json',
-      (j: Json) => (j[0].recipeId = 'living/nope'),
+      (j: Json) => (j[0].recipeIds[0] = 'living/nope'),
       /unknown recipe "living\/nope"/,
     ],
     [
       'part that is in no recipe',
       'recipes.json',
       (j: Json) => (j[1].parts.pattern = 'floor-pattern-scandi'),
-      /floor-pattern-loft: part is not in any recipe/,
+      /floor-pattern-scandi-b: part is not in any recipe/,
     ],
     [
       'client with a part the generator does not know',
@@ -315,26 +324,53 @@ describe('tools/validate-content catches broken content', () => {
     [
       'palette that is not in art/palettes',
       'variants.json',
-      (j: Json) => (j[1].palette = 'nope'),
+      (j: Json) => (j[0].palette = 'nope'),
       /palette "nope".*not readable/,
     ],
     [
       'standard palette different from its style',
       'variants.json',
-      (j: Json) => (j[1].palette = 'boho'),
+      (j: Json) => (j[0].palette = 'boho'),
       /must equal the style/,
     ],
     [
-      'premium variant on a regular palette',
+      'premium set with a palette that is not a premium one',
       'variants.json',
-      (j: Json) => (j[3].palette = 'scandi'),
-      /must use palette "premium"/,
+      (j: Json) => (j[1].palettes[3] = 'premium-nope'),
+      /"premium-nope" is not a premium palette/,
     ],
     [
-      'premium variant with a style',
+      'premium set that lacks one of the four palettes',
       'variants.json',
-      (j: Json) => (j[3].styleId = 'scandi'),
-      /premium variant has no style/,
+      (j: Json) => j[1].palettes.pop(),
+      /premium palette "premium-midnight" is missing/,
+    ],
+    [
+      'a style with one recipe instead of A and B',
+      'variants.json',
+      (j: Json) => j[0].recipeIds.pop(),
+      /1 recipes, expected 2/,
+    ],
+    [
+      'a named client with an accessory',
+      'clients.json',
+      (j: Json) => (j[0].portrait.accessories = ['glasses_round']),
+      /anna: a named client has no accessories/,
+    ],
+    [
+      'a form of a slot with another potTop than the main pot',
+      'recipes.json',
+      (j: Json) => {
+        const plants = j.find((r: Json) => r.id === 'living/plants_scandi');
+        plants.altForms.pot = ['plants-pot-scandi-b-v2'];
+      },
+      /living\/plants_scandi: form "plants-pot-scandi-b-v2" provides potTop=18/,
+    ],
+    [
+      'a two-room chance outside 0..1',
+      'economy.json',
+      (j: Json) => (j.generator.twoRoomChance = 1.5),
+      /twoRoomChance/,
     ],
     [
       'second style equal to the favorite',
@@ -420,7 +456,7 @@ describe('tools/validate-content catches broken content', () => {
     }
     const errors = validateContent(undefined, join(dir, 'art')).errors;
     const zoneErrors = errors.filter((e) => /no "after" asset of zone "sofa"/.test(e));
-    expect(zoneErrors).toHaveLength(4); // sofa zone x (3 standard + 1 premium)
+    expect(zoneErrors).toHaveLength(6); // sofa zone x 3 styles x (standard + premium set)
     expect(zoneErrors.join('\n')).toMatch(/living\/sofa_scandi: no "after" asset of zone "sofa"/);
     // The recipes cannot assemble either, and the parts are gone from the art side.
     expect(errors.join('\n')).toMatch(/living\/sofa_loft: legs "sofa-legs-loft": no art\/src/);

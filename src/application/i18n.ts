@@ -42,3 +42,23 @@ export function createTranslator(dictionaries: Dictionaries, language: Language)
     });
   };
 }
+
+/**
+ * The wish line of an order: `{style}` is the wished style, `{rooms}` names the rooms of the order
+ * in the accusative (`room.<type>.acc`), two of them joined by `order.rooms.pair`. A manual wish
+ * that has no `{rooms}` simply leaves it out.
+ */
+export function wishText(
+  t: Translate,
+  wishKey: string,
+  styleId: string,
+  roomTypeIds: readonly string[],
+): string {
+  const names = roomTypeIds.map((id) => t(keyOf(`room.${id}.acc`)));
+  const [first, second] = names;
+  const rooms =
+    first !== undefined && second !== undefined
+      ? t(keyOf('order.rooms.pair'), { a: first, b: second })
+      : (first ?? '');
+  return t(keyOf(wishKey), { style: t(keyOf(`style.${styleId}`)), rooms });
+}

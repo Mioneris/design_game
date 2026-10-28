@@ -11,6 +11,7 @@ import {
   atlasKeysOf,
   fitInto,
   itemBox,
+  lookKeyOf,
   planRoom,
   planVariant,
   unionBox,
@@ -84,14 +85,18 @@ describe('planRoom: what the room shows', () => {
 
   it('puts a zone variant and its companions in with the variant', () => {
     const names = ids(viewWith(['living/sofa_loft', 'living/light_scandi']));
-    expect(names).toEqual(expect.arrayContaining(['living/sofa_loft', 'pouf']));
-    expect(names).toEqual(expect.arrayContaining(['living/light_scandi', 'sunbeam']));
+    // Which recipe (A or B) and form the order shows comes from its seed: match the recipe's id.
+    expect(names.some((n) => /^living\/sofa_loft(_b)?(~|$)/.test(n))).toBe(true);
+    expect(names).toContain('pouf');
+    expect(names.some((n) => /^living\/light_scandi(_b)?(~|$)/.test(n))).toBe(true);
+    expect(names).toContain('sunbeam');
     expect(names).not.toContain('plant-small');
   });
 
   it('keeps the shell of a floor that has a pattern (the base stays under it)', () => {
     const names = ids(viewWith(['living/floor_boho']));
-    expect(names).toEqual(expect.arrayContaining(['slab', 'floor', 'living/floor_boho']));
+    expect(names).toEqual(expect.arrayContaining(['slab', 'floor']));
+    expect(names.some((n) => /^living\/floor_boho(_b)?$/.test(n))).toBe(true);
   });
 
   it('draws in layer, then order or sortKey order', () => {
@@ -101,23 +106,25 @@ describe('planRoom: what the room shows', () => {
     }
   });
 
-  it('draws every zone variant of the content, premium included', () => {
+  it('draws every zone variant of the content', () => {
     const view = viewWith([]);
     for (const zone of view.zones) {
       for (const option of zone.options) {
-        const built = planVariant(manifest, content, option.variantId);
+        if (option.variantId === null) continue;
+        const built = planVariant(manifest, content, option.variantId, lookKeyOf(view));
         expect(built.item.sprites.length, option.variantId).toBeGreaterThan(0);
       }
     }
   });
 
   it('names the lazy atlas a premium variant needs, and only then', () => {
-    const premium = viewWith(['living/sofa_premium'], ['living/sofa_premium']);
+    const look = 'living/sofa_premium_scandi_pb_rose';
+    const premium = viewWith([look], [look]);
     const keys = atlasKeysOf(planRoom(manifest, content, premium).map((i) => i.plan));
-    expect(keys.has('living-premium')).toBe(true);
+    expect(keys.has('living-premium-rose-sofa')).toBe(true);
     expect(keys.has('living')).toBe(true);
     const plain = atlasKeysOf(planRoom(manifest, content, viewWith([])).map((i) => i.plan));
-    expect(plain.has('living-premium')).toBe(false);
+    expect([...plain].some((key) => key.startsWith('living-premium'))).toBe(false);
   });
 });
 
@@ -154,7 +161,12 @@ describe('boxes and the highlight', () => {
   });
 
   it('a relative item box is measured from the anchor', () => {
-    const { item } = planVariant(manifest, content, variantId('living/sofa_scandi'));
+    const { item } = planVariant(
+      manifest,
+      content,
+      variantId('living/sofa_scandi'),
+      lookKeyOf(viewWith([])),
+    );
     const world = itemBox(item);
     const own = itemBox(item, true);
     expect(world.w).toBe(own.w);

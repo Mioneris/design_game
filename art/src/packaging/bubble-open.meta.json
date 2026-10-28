@@ -1,0 +1,41 @@
+{
+  "id": "bubble-open",
+  "file": "bubble-open.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    68,
+    67
+  ],
+  "anchor": [
+    34,
+    32
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.2,
+    "dv": 1.2
+  },
+  "sortKey": 2.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "glass.base",
+    "glass.line",
+    "ink.base",
+    "pot.base",
+    "pot.line",
+    "pot.right",
+    "pot.top"
+  ],
+  "part": "packaging"
+}

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { keyOf, type Translate } from '../application/i18n';
+import { keyOf, wishText, type Translate } from '../application/i18n';
 import type { HubView } from '../application/hub-view';
 import { buildPortrait } from './assemble';
 import type { ArtManifest } from './art-manifest';
@@ -59,7 +59,7 @@ export class OrderCard {
         })
         .setOrigin(0, 0.5),
     );
-    const wish = t(keyOf(card.wishKey), { style: t(keyOf(`style.${card.wishStyleId}`)) });
+    const wish = wishText(t, card.wishKey, card.wishStyleId, card.roomTypeIds);
     this.body.add(
       scene.add
         .text(at.wish.x, at.wish.y, wish, {

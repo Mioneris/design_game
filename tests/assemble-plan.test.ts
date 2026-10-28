@@ -41,23 +41,32 @@ const item = (id: string) => {
 const assetIds = (id: string) => item(id).sprites.map((s) => s.assetId);
 
 describe('item plan: recipes assemble into items', () => {
-  it('all 28 recipes make a plan whose frames exist in the game atlases', () => {
-    expect(content.variants.size).toBe(28);
+  it('every recipe and every form of a slot makes a plan whose frames exist in the game atlases', () => {
+    let plans = 0;
     for (const variant of content.variants.values()) {
-      const plan = planItem(
-        manifest,
-        zoneOf(recipeOf(variant.recipeId)),
-        recipeOf(variant.recipeId),
-        variant.palette,
-      );
-      expect(plan.sprites.length, variant.id).toBeGreaterThan(0);
-      for (const sprite of plan.sprites) {
-        expect(frames.has(sprite.frame), `${variant.id}: ${sprite.frame}`).toBe(true);
-        expect(manifest.atlases.find((a) => a.key === sprite.atlas)?.palettes).toContain(
-          variant.palette,
-        );
+      const ids = variant.tier === 'standard' ? variant.recipeIds : [variant.recipeId];
+      for (const id of ids) {
+        const recipe = recipeOf(id);
+        const forms = [
+          recipe,
+          ...Object.entries(recipe.altForms).flatMap(([slot, list]) =>
+            list.map((form) => ({ ...recipe, parts: { ...recipe.parts, [slot]: form } })),
+          ),
+        ];
+        for (const form of forms) {
+          const plan = planItem(manifest, zoneOf(form), form, variant.palette);
+          plans++;
+          expect(plan.sprites.length, id).toBeGreaterThan(0);
+          for (const sprite of plan.sprites) {
+            expect(frames.has(sprite.frame), `${id}: ${sprite.frame}`).toBe(true);
+            expect(manifest.atlases.find((a) => a.key === sprite.atlas)?.palettes).toContain(
+              variant.palette,
+            );
+          }
+        }
       }
     }
+    expect(plans).toBeGreaterThan(content.recipes.size);
   });
 
   it('draws the sofa legs, frame, far arm, cushions, near arm', () => {
@@ -93,9 +102,11 @@ describe('item plan: recipes assemble into items', () => {
   });
 
   it('the premium recipe is built in the premium palette', () => {
-    for (const sprite of item('living/sofa_premium').sprites) {
-      expect(sprite.frame.endsWith('@premium')).toBe(true);
-      expect(sprite.atlas).toBe('living-premium');
+    const look = content.variants.get('living/sofa_premium_boho_pa_midnight' as never)!;
+    const recipe = recipeOf(look.tier === 'premium' ? look.recipeId : '');
+    for (const sprite of planItem(manifest, zoneOf(recipe), recipe, look.palette).sprites) {
+      expect(sprite.frame.endsWith('@premium-midnight')).toBe(true);
+      expect(sprite.atlas).toBe('living-premium-midnight-sofa');
     }
   });
 

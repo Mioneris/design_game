@@ -6,6 +6,7 @@ import type {
   Economy,
   GameContent,
   House,
+  HouseShape,
   ManualOrder,
   OrderTemplate,
   Range,
@@ -51,15 +52,23 @@ export interface RawContent {
     zoneId: string;
     /** Optional slots are absent; JSON inference may also yield `undefined` for them. */
     parts: Readonly<Record<string, string | undefined>>;
+    /** Further forms of a slot (STYLE §13.9); absent for a recipe without variations. */
+    altForms?: Readonly<Record<string, readonly string[] | undefined>> | undefined;
   }[];
+  /**
+   * A standard entry is one variant (palette = style, `recipeIds` = A, B). A premium entry is a
+   * set: it becomes one variant per recipe and palette (`expandPremium`), so an ad unlocks an
+   * ordinary variant id and the save keeps working as before.
+   */
   readonly variants: readonly {
     id: string;
-    recipeId: string;
-    /** Absent on premium variants: they have no style. */
-    styleId?: string;
+    recipeIds: readonly string[];
+    styleId: string;
     zoneId: string;
     roomTypeId: string;
-    palette: string;
+    /** Standard: the style's palette. Premium: the palettes the set is built in. */
+    palette?: string | undefined;
+    palettes?: readonly string[] | undefined;
     tier: string;
   }[];
   readonly clients: readonly {
@@ -98,8 +107,19 @@ export interface RawContent {
   readonly houses: readonly {
     id: string;
     facadePalette: string;
+    shape: HouseShape;
     slots: readonly { id: string; roomTypeId: string }[];
   }[];
+  /** Absent: the street ends with `houses`. */
+  readonly houseGenerator?:
+    | {
+        readonly forms: { readonly [part in keyof HouseShape]: readonly string[] };
+        readonly palettes: readonly string[];
+        readonly roomTypes: readonly string[];
+        readonly minRooms: number;
+        readonly maxRooms: number;
+      }
+    | undefined;
   readonly economy: Omit<Economy, 'stars'> & {
     readonly stars: { thresholds: readonly number[]; multipliers: readonly number[] };
   };
@@ -142,10 +162,15 @@ export function buildContent(raw: RawContent): GameContent {
         parts: Object.fromEntries(
           Object.entries(r.parts).filter((e): e is [string, string] => e[1] !== undefined),
         ),
+        altForms: Object.fromEntries(
+          Object.entries(r.altForms ?? {}).filter(
+            (e): e is [string, string[]] => e[1] !== undefined,
+          ),
+        ),
       })),
       'recipe',
     ),
-    variants: indexById(raw.variants.map(buildVariant), 'variant'),
+    variants: indexById(raw.variants.flatMap(buildVariants), 'variant'),
     appearance: buildAppearance(raw.appearance),
     clients: indexById(
       raw.clients.map((c): Client => ({
@@ -176,10 +201,14 @@ export function buildContent(raw: RawContent): GameContent {
       raw.houses.map((h): House => ({
         id: houseId(h.id),
         facadePalette: h.facadePalette,
+        shape: h.shape,
         slots: h.slots.map((s) => ({ id: slotId(s.id), roomTypeId: roomTypeId(s.roomTypeId) })),
       })),
       'house',
     ),
+    houseGenerator: raw.houseGenerator
+      ? { ...raw.houseGenerator, roomTypes: raw.houseGenerator.roomTypes.map(roomTypeId) }
+      : null,
     economy: buildEconomy(raw.economy),
   };
 }
@@ -191,19 +220,37 @@ function buildAppearance(raw: RawContent['appearance']): AppearanceConfig {
   };
 }
 
-function buildVariant(v: RawContent['variants'][number]): Variant {
+function buildVariants(v: RawContent['variants'][number]): Variant[] {
   const base = {
-    id: variantId(v.id),
     zoneId: zoneId(v.zoneId),
     roomTypeId: roomTypeId(v.roomTypeId),
-    recipeId: recipeId(v.recipeId),
-    palette: paletteId(v.palette),
+    styleId: styleId(v.styleId),
   };
-  if (v.tier === 'premium') return { ...base, tier: 'premium' };
-  if (v.tier === 'standard' && v.styleId !== undefined) {
-    return { ...base, tier: 'standard', styleId: styleId(v.styleId) };
+  if (v.tier === 'standard' && v.palette !== undefined) {
+    return [
+      {
+        ...base,
+        id: variantId(v.id),
+        tier: 'standard',
+        palette: paletteId(v.palette),
+        recipeIds: v.recipeIds.map(recipeId),
+      },
+    ];
   }
-  throw new DomainError('INVALID_ARGUMENT', `Variant ${v.id}: unknown tier or missing style`);
+  if (v.tier === 'premium' && v.palettes !== undefined) {
+    return v.recipeIds.flatMap((recipe) =>
+      v.palettes!.map((palette): Variant => ({
+        ...base,
+        id: variantId(
+          `${v.id}_${recipe.slice(recipe.lastIndexOf('_') + 1)}_${palette.replace(/^premium-/, '')}`,
+        ),
+        tier: 'premium',
+        palette: paletteId(palette),
+        recipeId: recipeId(recipe),
+      })),
+    );
+  }
+  throw new DomainError('INVALID_ARGUMENT', `Variant ${v.id}: unknown tier or missing palette`);
 }
 
 function buildEconomy(raw: RawContent['economy']): Economy {

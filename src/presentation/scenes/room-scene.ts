@@ -20,7 +20,7 @@ import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } fr
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { ResultView } from '../result-view';
-import { atlasKeysOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
+import { atlasKeysOf, lookKeyOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { SceneKey } from '../scene-keys';
@@ -416,6 +416,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private select(option: OptionView): void {
+    if (option.variantId === null) return;
     try {
       this.context.session.selectVariant(this.slot, option.variantId);
     } catch (error) {
@@ -435,10 +436,14 @@ export class RoomScene extends Phaser.Scene {
       const result = await this.context.ads.showRewarded();
       if (result !== 'watched' || this.finished || !this.scene.isActive()) return;
       const { manifest, content, session } = this.context;
-      const plan = planVariant(manifest, content, option.variantId);
+      // The ad decides the look: the same one every time for this order, room and zone.
+      const view = session.roomView(this.slot);
+      if (this.activeZone === null) return;
+      const look = session.premiumPick(this.slot, this.activeZone);
+      const plan = planVariant(manifest, content, look, lookKeyOf(view));
       await this.assets.ensure(atlasKeysOf([plan.item, ...plan.companions]));
-      session.grantPremiumVariant(option.variantId);
-      this.select(option);
+      session.grantPremiumVariant(look);
+      this.select({ ...option, variantId: look, kind: 'premium-ready' });
     } catch (error) {
       console.error(error);
     } finally {

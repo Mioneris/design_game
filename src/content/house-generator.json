@@ -1,0 +1,16 @@
+{
+  "todo": "TODO(gate): every roll is an equal pick from its list (STYLE \u00a714.6); weights, if wanted, come after the plan test",
+  "forms": {
+    "body": ["classic", "tall", "wing"],
+    "roof": ["gable", "hip", "front"],
+    "windows": ["rect", "arch", "pediment"],
+    "door": ["panel", "arch", "glazed"],
+    "porch": ["canopy", "hood", "deck"],
+    "fence": ["picket", "hedge", "stone"],
+    "chimney": ["brick", "pipe", "stone"]
+  },
+  "palettes": ["brick", "sand", "mint", "sky", "lemon", "graphite"],
+  "roomTypes": ["living", "kitchen", "bedroom", "bathroom"],
+  "minRooms": 3,
+  "maxRooms": 4
+}

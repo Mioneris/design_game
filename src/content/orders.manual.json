@@ -11,7 +11,7 @@
   {
     "id": "slice_2",
     "clientId": "boris",
-    "roomTypeIds": ["living"],
+    "roomTypeIds": ["kitchen"],
     "wishStyleId": "loft",
     "basePayout": 120,
     "seed": 1002,
@@ -20,7 +20,7 @@
   {
     "id": "slice_3",
     "clientId": "chloe",
-    "roomTypeIds": ["living"],
+    "roomTypeIds": ["bedroom"],
     "wishStyleId": "boho",
     "basePayout": 150,
     "seed": 1003,

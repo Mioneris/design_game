@@ -80,16 +80,16 @@ describe('emotions', () => {
 });
 
 describe('style fit', () => {
-  const variant = (tier: 'standard' | 'premium', style?: string): Variant => {
+  const variant = (tier: 'standard' | 'premium', style: string): Variant => {
     const base = {
       id: variantId('r/z_x'),
       zoneId: zoneId('z'),
       roomTypeId: roomTypeId('r'),
-      recipeId: recipeId('r/z_x'),
+      styleId: styleId(style),
     };
     return tier === 'premium'
-      ? { ...base, tier, palette: paletteId('premium') }
-      : { ...base, tier, palette: paletteId(style!), styleId: styleId(style!) };
+      ? { ...base, tier, palette: paletteId('premium-gold'), recipeId: recipeId('r/z_x_pa') }
+      : { ...base, tier, palette: paletteId(style), recipeIds: [recipeId('r/z_x')] };
   };
   const a = styleId('a');
   const b = styleId('b');
@@ -100,13 +100,24 @@ describe('style fit', () => {
     expect(fitOf(variant('standard', 'c'), a, b)).toBe('other');
   });
 
-  it('a premium variant fits as the favorite whoever the client is', () => {
-    expect(fitOf(variant('premium'), a, b)).toBe('primary');
-    expect(fitOf(variant('premium'), b, a)).toBe('primary');
+  it('a premium look of the favorite style earns the premium bonus', () => {
+    expect(fitOf(variant('premium', 'a'), a, b)).toBe('premium');
+    expect(fitOf(variant('premium', 'b'), b, a)).toBe('premium');
+  });
+
+  it('a premium look of the second style is just that style', () => {
+    expect(fitOf(variant('premium', 'b'), a, b)).toBe('secondary');
+  });
+
+  it('the premium bonus reaches the points, and a premium choice delights', () => {
+    expect(pointsFor('premium', { premium: 1.25, primary: 1, secondary: 0.5, other: 0 })).toBe(
+      1.25,
+    );
+    expect(emotionFor('premium')).toBe('delighted');
   });
 
   it('points come from the scoring config', () => {
-    const scoring = { primary: 1, secondary: 0.5, other: 0 };
+    const scoring = { premium: 1.25, primary: 1, secondary: 0.5, other: 0 };
     expect(
       ['primary', 'secondary', 'other'].map((f) => pointsFor(f as 'primary', scoring)),
     ).toEqual([1, 0.5, 0]);
@@ -114,7 +125,7 @@ describe('style fit', () => {
 });
 
 describe('moodFor: resting mood from the chosen zones', () => {
-  const scoring = { primary: 1, secondary: 0.5, other: 0 };
+  const scoring = { premium: 1.25, primary: 1, secondary: 0.5, other: 0 };
   const emotion = { happyFrom: 0.75, doubtfulFrom: 0.25 };
 
   it('is neutral before the first choice', () => {
@@ -130,13 +141,21 @@ describe('moodFor: resting mood from the chosen zones', () => {
     expect(moodFor([1, 0, 0, 0, 0], scoring, emotion)).toBe('unhappy');
   });
 
+  it('the face counts a premium zone as no more than the best score', () => {
+    // 1.25 and 0.5 would average above 0.75 on their own; capped at 1 they give 0.75: still happy.
+    expect(moodFor([1.25, 0.5, 1], scoring, emotion)).toBe('happy');
+    expect(moodFor([1.25, 0, 0.5], scoring, emotion)).toBe('doubtful');
+  });
+
   it('puts the border values on the better side', () => {
     expect(moodFor([0.75], scoring, emotion)).toBe('happy');
     expect(moodFor([0.25], scoring, emotion)).toBe('doubtful');
   });
 
   it('reads the thresholds from the config and scales by the best score', () => {
-    expect(moodFor([0.5], { primary: 2, secondary: 1, other: 0 }, emotion)).toBe('doubtful');
+    expect(moodFor([0.5], { premium: 2.5, primary: 2, secondary: 1, other: 0 }, emotion)).toBe(
+      'doubtful',
+    );
     expect(moodFor([1], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('happy');
     expect(moodFor([0.5], scoring, { happyFrom: 1, doubtfulFrom: 0.9 })).toBe('unhappy');
   });

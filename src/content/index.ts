@@ -7,6 +7,7 @@ import appearance from './appearance.json';
 import clients from './clients.json';
 import economy from './economy.json';
 import feel from './feel.json';
+import houseGenerator from './house-generator.json';
 import houses from './houses.json';
 import sounds from './sounds.json';
 import hub from './hub.json';
@@ -29,6 +30,7 @@ export function loadGameContent(): GameContent {
     orderTemplates,
     manualOrders,
     houses,
+    houseGenerator,
     economy,
   };
   return buildContent(raw);

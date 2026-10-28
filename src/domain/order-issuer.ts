@@ -1,5 +1,5 @@
 import type { Catalog } from './catalog';
-import type { GameContent, ManualOrder, RoomSlot, OrderTemplate } from './content';
+import type { GameContent, ManualOrder, OrderTemplate, Range, RoomSlot } from './content';
 import { guestId } from './guest';
 import { orderId, type RoomTypeId, type StyleId } from './ids';
 import type { Order } from './order';
@@ -45,27 +45,41 @@ function fromManual(manual: ManualOrder, rooms: RoomSlot[], ctx: IssueContext): 
 
 function generateOrder(index: number, slots: readonly RoomSlot[], ctx: IssueContext): Order | null {
   const { content, catalog } = ctx;
-  const rng = new Rng(deriveSeed(content.economy.generator.baseSeed, index));
+  const { generator } = content.economy;
+  const rng = new Rng(deriveSeed(generator.baseSeed, index));
+  // The draws below are spent in every case, so the style, the client and the payout do not depend
+  // on whether the order took one room or two, nor on a named client or a guest being chosen.
+  const wantsPair = rng.chance(generator.twoRoomChance);
+  const pairRoll = rng.next();
   const options = content.templates
+    .filter((template) => template.roomTypeIds.length === 1)
     .map((template) => ({ template, rooms: bindSlots(template.roomTypeIds, slots) }))
     .filter((o): o is { template: OrderTemplate; rooms: RoomSlot[] } => o.rooms !== null);
   if (options.length === 0) return null;
-  const { template, rooms } = rng.weightedPick(options, (o) => o.template.weight);
+  const single = rng.weightedPick(options, (o) => o.template.weight);
+  // Pairs come from the rooms of the open house that are not done, in the house's order.
+  const pairs = slots.flatMap((a, i) => slots.slice(i + 1).map((b): RoomSlot[] => [a, b]));
+  const pair =
+    wantsPair && pairs.length > 0 ? (pairs[Math.floor(pairRoll * pairs.length)] ?? null) : null;
+  const rooms = pair ?? single.rooms;
   const style = pickStyle(rng, [...content.styles.keys()], catalog, content);
-  // The draws below are spent in every case, so the payout and the dirt seed do not depend on
-  // whether a named client or a guest was chosen.
   const named = [...content.clients.values()].filter((c) => c.favoriteStyleId === style);
-  const takesNamed = rng.chance(content.economy.generator.namedClientChance);
+  const takesNamed = rng.chance(generator.namedClientChance);
   const namedPick = named.length > 0 ? rng.pick(named) : null;
   const guestSeed = rng.nextSeed();
   const client = takesNamed ? namedPick : null;
+  const rangeOf = (room: RoomSlot | undefined): Range =>
+    (room && content.templates.find((t) => t.roomTypeIds[0] === room.roomTypeId)?.baseReward) ||
+    single.template.baseReward;
+  const baseA = rng.int(rangeOf(rooms[0]).min, rangeOf(rooms[0]).max);
+  const baseB = rng.int(rangeOf(rooms[1]).min, rangeOf(rooms[1]).max);
   return {
     id: orderId(`gen_${index}`),
     clientId: client ? client.id : guestId(index),
     guestSeed: client ? null : guestSeed,
     rooms,
     wishStyleId: style,
-    basePayout: rng.int(template.baseReward.min, template.baseReward.max),
+    basePayout: pair ? Math.round((baseA + baseB) * generator.twoRoomBonus) : baseA,
     trialStyleId: trialFor(style, catalog),
     seed: rng.nextSeed(),
   };

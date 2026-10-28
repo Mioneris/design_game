@@ -47,7 +47,13 @@ export interface Recipe {
   readonly id: RecipeId;
   readonly roomTypeId: RoomTypeId;
   readonly zoneId: ZoneId;
+  /** The default form of each slot. */
   readonly parts: Readonly<Record<string, string>>;
+  /**
+   * Further forms of a slot (STYLE §13.9: the second legs, the second shade). Which form an order
+   * shows is `lookOf`; a slot without an entry has the one form in `parts`.
+   */
+  readonly altForms: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface DirtSpot {
@@ -77,30 +83,37 @@ export interface Style {
 
 export type VariantTier = 'standard' | 'premium';
 
-/** Palette of the premium tier (art/palettes/premium.json); the shape is shared with the zone. */
+/**
+ * What a finished room shows in its window of the hub when its curtains are premium: the old
+ * premium window (the premium palettes of the recipes have no window of their own).
+ */
 export const PREMIUM_PALETTE = 'premium' as PaletteId;
 
 interface VariantBase {
   readonly id: VariantId;
   readonly zoneId: ZoneId;
   readonly roomTypeId: RoomTypeId;
-  /** A variant is a recipe (which parts) plus a palette (their colours). */
-  readonly recipeId: RecipeId;
+  readonly styleId: StyleId;
   readonly palette: PaletteId;
 }
 
-/** A style variant: its palette is the style's palette. */
+/**
+ * A style variant: its palette is the style's palette and it has two or more recipes (A, B); which
+ * one an order shows is a pure function of the order's seed (`lookOf`).
+ */
 export interface StandardVariant extends VariantBase {
   readonly tier: 'standard';
-  readonly styleId: StyleId;
+  readonly recipeIds: readonly RecipeId[];
 }
 
 /**
- * Unlocked per order by a rewarded ad, never sold in the catalog. Has no style: it counts as the
- * client's main style, whoever the client is.
+ * One premium look: a premium recipe of the style in one of the four premium palettes (TZ, «Премиум
+ * в стиле клиента»). Unlocked per order by a rewarded ad, never sold in the catalog; the look an ad
+ * shows is picked by `pickPremium`. It counts as the client's main style, with a bonus.
  */
 export interface PremiumVariant extends VariantBase {
   readonly tier: 'premium';
+  readonly recipeId: RecipeId;
 }
 
 export type Variant = StandardVariant | PremiumVariant;
@@ -114,6 +127,7 @@ export interface Client {
   readonly secondaryStyleId: StyleId;
 }
 
+/** A generated order of one room; two-room orders are made from two of these (`twoRoomChance`). */
 export interface OrderTemplate {
   readonly id: TemplateId;
   readonly roomTypeIds: readonly RoomTypeId[];
@@ -137,10 +151,37 @@ export interface RoomSlot {
   readonly roomTypeId: RoomTypeId;
 }
 
+/** The forms a house is built of (STYLE §14.3); `windows` is the one form of all four windows. */
+export interface HouseShape {
+  readonly body: string;
+  readonly roof: string;
+  readonly windows: string;
+  readonly door: string;
+  readonly porch: string;
+  readonly fence: string;
+  readonly chimney: string;
+}
+
 export interface House {
   readonly id: HouseId;
   readonly facadePalette: string;
+  readonly shape: HouseShape;
   readonly slots: readonly RoomSlot[];
+}
+
+/**
+ * How the houses after the fixed ones are made (STYLE §14.6, Ф9.4). Lists are in the order of the
+ * table of §14.3: a roll picks from them with equal chance, so reordering a list changes every
+ * house of the street.
+ */
+export interface HouseGeneratorConfig {
+  readonly forms: { readonly [part in keyof HouseShape]: readonly string[] };
+  /** Facade palettes in the order of art/src/hub/palettes/tokens.json. */
+  readonly palettes: readonly string[];
+  /** Room types in the order the rooms of a house come in. */
+  readonly roomTypes: readonly RoomTypeId[];
+  readonly minRooms: number;
+  readonly maxRooms: number;
 }
 
 /** Balance numbers (T16): every value here is a TODO(gate) placeholder in economy.json. */
@@ -154,6 +195,8 @@ export interface Economy {
   };
   /** Points a chosen variant earns by how well its style fits the client; the score is the mean. */
   readonly scoring: {
+    /** A premium look of the client's main style (TZ: 1.25); the client's face counts it as `primary`. */
+    readonly premium: number;
     readonly primary: number;
     readonly secondary: number;
     readonly other: number;
@@ -184,6 +227,10 @@ export interface Economy {
     readonly closedStyleChance: number;
     /** Chance that a generated order goes to a named client whose favorite is the chosen style. */
     readonly namedClientChance: number;
+    /** Chance that a generated order asks for two rooms, when the open house still has two. */
+    readonly twoRoomChance: number;
+    /** A two-room order pays the sum of the bases of its rooms times this. */
+    readonly twoRoomBonus: number;
   };
   readonly catalog: {
     readonly stylePrices: Readonly<Record<string, Coins>>;
@@ -200,6 +247,9 @@ export interface GameContent {
   readonly appearance: AppearanceConfig;
   readonly templates: readonly OrderTemplate[];
   readonly manualOrders: readonly ManualOrder[];
+  /** The houses written by hand, first on the street. */
   readonly houses: readonly House[];
+  /** Null: the street ends with `houses`. Otherwise it goes on with houses made by the generator. */
+  readonly houseGenerator: HouseGeneratorConfig | null;
   readonly economy: Economy;
 }

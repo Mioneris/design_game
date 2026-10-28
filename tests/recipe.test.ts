@@ -13,15 +13,24 @@ describe('recipes', () => {
     return zone;
   };
 
-  it('every variant points at a recipe of its own zone, one recipe per variant', () => {
+  it('every variant points at recipes of its own zone: two for a style, the premium set apart', () => {
     const variants = [...content.variants.values()];
-    expect(variants).toHaveLength(28);
+    // 4 rooms x 7 zones x 3 styles: a standard variant each, and 2 recipes x 4 palettes premium looks.
+    expect(variants.filter((v) => v.tier === 'standard')).toHaveLength(84);
+    expect(variants.filter((v) => v.tier === 'premium')).toHaveLength(84 * 8);
+    const used = new Set<string>();
     for (const v of variants) {
-      const recipe = content.recipes.get(v.recipeId);
-      expect(recipe, v.id).toBeDefined();
-      expect([recipe?.roomTypeId, recipe?.zoneId]).toEqual([v.roomTypeId, v.zoneId]);
+      const ids = v.tier === 'standard' ? v.recipeIds : [v.recipeId];
+      if (v.tier === 'standard') expect(ids, v.id).toHaveLength(2);
+      for (const id of ids) {
+        const recipe = content.recipes.get(id);
+        expect(recipe, v.id).toBeDefined();
+        expect([recipe?.roomTypeId, recipe?.zoneId]).toEqual([v.roomTypeId, v.zoneId]);
+        used.add(id);
+      }
     }
-    expect(new Set(variants.map((v) => v.recipeId)).size).toBe(28);
+    expect(used.size).toBe(content.recipes.size);
+    expect(content.recipes.size).toBe(336);
   });
 
   it('a slot with passes expands into one file per pass, in slot order', () => {

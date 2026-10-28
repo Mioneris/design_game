@@ -8,11 +8,59 @@
     }
   },
   {
+    "id": "living/floor_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "living/floor_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "living/floor_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pb"
+    }
+  },
+  {
     "id": "living/floor_loft",
     "roomTypeId": "living",
     "zoneId": "floor",
     "parts": {
       "pattern": "floor-pattern-loft"
+    }
+  },
+  {
+    "id": "living/floor_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-b"
+    }
+  },
+  {
+    "id": "living/floor_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "living/floor_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pb"
     }
   },
   {
@@ -24,11 +72,27 @@
     }
   },
   {
-    "id": "living/floor_premium",
+    "id": "living/floor_boho_b",
     "roomTypeId": "living",
     "zoneId": "floor",
     "parts": {
-      "pattern": "floor-pattern-premium"
+      "pattern": "floor-pattern-boho-b"
+    }
+  },
+  {
+    "id": "living/floor_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "living/floor_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pb"
     }
   },
   {
@@ -40,11 +104,59 @@
     }
   },
   {
+    "id": "living/walls_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "living/walls_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "living/walls_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pb"
+    }
+  },
+  {
     "id": "living/walls_loft",
     "roomTypeId": "living",
     "zoneId": "walls",
     "parts": {
       "pattern": "walls-pattern-loft"
+    }
+  },
+  {
+    "id": "living/walls_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-b"
+    }
+  },
+  {
+    "id": "living/walls_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "living/walls_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pb"
     }
   },
   {
@@ -56,11 +168,27 @@
     }
   },
   {
-    "id": "living/walls_premium",
+    "id": "living/walls_boho_b",
     "roomTypeId": "living",
     "zoneId": "walls",
     "parts": {
-      "pattern": "walls-pattern-premium"
+      "pattern": "walls-pattern-boho-b"
+    }
+  },
+  {
+    "id": "living/walls_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "living/walls_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pb"
     }
   },
   {
@@ -72,6 +200,45 @@
       "frame": "sofa-frame-scandi",
       "arms": "sofa-arms-scandi",
       "cushions": "sofa-cushions-scandi"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-scandi-v2"]
+    }
+  },
+  {
+    "id": "living/sofa_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-scandi-b",
+      "frame": "sofa-frame-scandi-b",
+      "arms": "sofa-arms-scandi-b",
+      "cushions": "sofa-cushions-scandi-b"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "living/sofa_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-scandi-pa",
+      "frame": "sofa-frame-scandi-pa",
+      "arms": "sofa-arms-scandi-pa",
+      "cushions": "sofa-cushions-scandi-pa"
+    }
+  },
+  {
+    "id": "living/sofa_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-scandi-pb",
+      "frame": "sofa-frame-scandi-pb",
+      "arms": "sofa-arms-scandi-pb",
+      "cushions": "sofa-cushions-scandi-pb"
     }
   },
   {
@@ -83,6 +250,45 @@
       "frame": "sofa-frame-loft",
       "arms": "sofa-arms-loft",
       "cushions": "sofa-cushions-loft"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-loft-v2"]
+    }
+  },
+  {
+    "id": "living/sofa_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-loft-b",
+      "frame": "sofa-frame-loft-b",
+      "arms": "sofa-arms-loft-b",
+      "cushions": "sofa-cushions-loft-b"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-loft-b-v2"]
+    }
+  },
+  {
+    "id": "living/sofa_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-loft-pa",
+      "frame": "sofa-frame-loft-pa",
+      "arms": "sofa-arms-loft-pa",
+      "cushions": "sofa-cushions-loft-pa"
+    }
+  },
+  {
+    "id": "living/sofa_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-loft-pb",
+      "frame": "sofa-frame-loft-pb",
+      "arms": "sofa-arms-loft-pb",
+      "cushions": "sofa-cushions-loft-pb"
     }
   },
   {
@@ -94,17 +300,45 @@
       "frame": "sofa-frame-boho",
       "arms": "sofa-arms-boho",
       "cushions": "sofa-cushions-boho"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-boho-v2"]
     }
   },
   {
-    "id": "living/sofa_premium",
+    "id": "living/sofa_boho_b",
     "roomTypeId": "living",
     "zoneId": "sofa",
     "parts": {
-      "legs": "sofa-legs-premium",
-      "frame": "sofa-frame-premium",
-      "arms": "sofa-arms-premium",
-      "cushions": "sofa-cushions-premium"
+      "legs": "sofa-legs-boho-b",
+      "frame": "sofa-frame-boho-b",
+      "arms": "sofa-arms-boho-b",
+      "cushions": "sofa-cushions-boho-b"
+    },
+    "altForms": {
+      "legs": ["sofa-legs-boho-b-v2"]
+    }
+  },
+  {
+    "id": "living/sofa_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-boho-pa",
+      "frame": "sofa-frame-boho-pa",
+      "arms": "sofa-arms-boho-pa",
+      "cushions": "sofa-cushions-boho-pa"
+    }
+  },
+  {
+    "id": "living/sofa_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "sofa",
+    "parts": {
+      "legs": "sofa-legs-boho-pb",
+      "frame": "sofa-frame-boho-pb",
+      "arms": "sofa-arms-boho-pb",
+      "cushions": "sofa-cushions-boho-pb"
     }
   },
   {
@@ -118,6 +352,36 @@
     }
   },
   {
+    "id": "living/rug_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-scandi-b",
+      "pattern": "rug-pattern-scandi-b",
+      "edge": "rug-edge-scandi-b"
+    }
+  },
+  {
+    "id": "living/rug_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-scandi-pa",
+      "pattern": "rug-pattern-scandi-pa",
+      "edge": "rug-edge-scandi-pa"
+    }
+  },
+  {
+    "id": "living/rug_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-scandi-pb",
+      "pattern": "rug-pattern-scandi-pb",
+      "edge": "rug-edge-scandi-pb"
+    }
+  },
+  {
     "id": "living/rug_loft",
     "roomTypeId": "living",
     "zoneId": "rug",
@@ -125,6 +389,36 @@
       "base": "rug-base-loft",
       "pattern": "rug-pattern-loft",
       "edge": "rug-edge-loft"
+    }
+  },
+  {
+    "id": "living/rug_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-loft-b",
+      "pattern": "rug-pattern-loft-b",
+      "edge": "rug-edge-loft-b"
+    }
+  },
+  {
+    "id": "living/rug_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-loft-pa",
+      "pattern": "rug-pattern-loft-pa",
+      "edge": "rug-edge-loft-pa"
+    }
+  },
+  {
+    "id": "living/rug_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-loft-pb",
+      "pattern": "rug-pattern-loft-pb",
+      "edge": "rug-edge-loft-pb"
     }
   },
   {
@@ -138,13 +432,33 @@
     }
   },
   {
-    "id": "living/rug_premium",
+    "id": "living/rug_boho_b",
     "roomTypeId": "living",
     "zoneId": "rug",
     "parts": {
-      "base": "rug-base-premium",
-      "pattern": "rug-pattern-premium",
-      "edge": "rug-edge-premium"
+      "base": "rug-base-boho-b",
+      "pattern": "rug-pattern-boho-b",
+      "edge": "rug-edge-boho-b"
+    }
+  },
+  {
+    "id": "living/rug_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-boho-pa",
+      "pattern": "rug-pattern-boho-pa",
+      "edge": "rug-edge-boho-pa"
+    }
+  },
+  {
+    "id": "living/rug_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "rug",
+    "parts": {
+      "base": "rug-base-boho-pb",
+      "pattern": "rug-pattern-boho-pb",
+      "edge": "rug-edge-boho-pb"
     }
   },
   {
@@ -157,12 +471,66 @@
     }
   },
   {
+    "id": "living/curtains_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-b",
+      "panel": "curtains-panel-scandi-b"
+    }
+  },
+  {
+    "id": "living/curtains_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pa",
+      "panel": "curtains-panel-scandi-pa"
+    }
+  },
+  {
+    "id": "living/curtains_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pb",
+      "panel": "curtains-panel-scandi-pb"
+    }
+  },
+  {
     "id": "living/curtains_loft",
     "roomTypeId": "living",
     "zoneId": "curtains",
     "parts": {
       "rod": "curtains-rod-loft",
       "panel": "curtains-panel-loft"
+    }
+  },
+  {
+    "id": "living/curtains_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-b",
+      "panel": "curtains-panel-loft-b"
+    }
+  },
+  {
+    "id": "living/curtains_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pa",
+      "panel": "curtains-panel-loft-pa"
+    }
+  },
+  {
+    "id": "living/curtains_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pb",
+      "panel": "curtains-panel-loft-pb"
     }
   },
   {
@@ -175,12 +543,30 @@
     }
   },
   {
-    "id": "living/curtains_premium",
+    "id": "living/curtains_boho_b",
     "roomTypeId": "living",
     "zoneId": "curtains",
     "parts": {
-      "rod": "curtains-rod-premium",
-      "panel": "curtains-panel-premium"
+      "rod": "curtains-rod-boho-b",
+      "panel": "curtains-panel-boho-b"
+    }
+  },
+  {
+    "id": "living/curtains_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pa",
+      "panel": "curtains-panel-boho-pa"
+    }
+  },
+  {
+    "id": "living/curtains_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pb",
+      "panel": "curtains-panel-boho-pb"
     }
   },
   {
@@ -191,6 +577,42 @@
       "base": "light-base-scandi",
       "stem": "light-stem-scandi",
       "shade": "light-shade-scandi"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-v2"]
+    }
+  },
+  {
+    "id": "living/light_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-b",
+      "stem": "light-stem-scandi-b",
+      "shade": "light-shade-scandi-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "living/light_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pa",
+      "stem": "light-stem-scandi-pa",
+      "shade": "light-shade-scandi-pa"
+    }
+  },
+  {
+    "id": "living/light_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pb",
+      "stem": "light-stem-scandi-pb",
+      "shade": "light-shade-scandi-pb"
     }
   },
   {
@@ -201,6 +623,42 @@
       "base": "light-base-loft",
       "stem": "light-stem-loft",
       "shade": "light-shade-loft"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-v2"]
+    }
+  },
+  {
+    "id": "living/light_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-b",
+      "stem": "light-stem-loft-b",
+      "shade": "light-shade-loft-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-b-v2"]
+    }
+  },
+  {
+    "id": "living/light_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pa",
+      "stem": "light-stem-loft-pa",
+      "shade": "light-shade-loft-pa"
+    }
+  },
+  {
+    "id": "living/light_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pb",
+      "stem": "light-stem-loft-pb",
+      "shade": "light-shade-loft-pb"
     }
   },
   {
@@ -211,16 +669,42 @@
       "base": "light-base-boho",
       "stem": "light-stem-boho",
       "shade": "light-shade-boho"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-v2"]
     }
   },
   {
-    "id": "living/light_premium",
+    "id": "living/light_boho_b",
     "roomTypeId": "living",
     "zoneId": "light",
     "parts": {
-      "base": "light-base-premium",
-      "stem": "light-stem-premium",
-      "shade": "light-shade-premium"
+      "base": "light-base-boho-b",
+      "stem": "light-stem-boho-b",
+      "shade": "light-shade-boho-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-b-v2"]
+    }
+  },
+  {
+    "id": "living/light_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pa",
+      "stem": "light-stem-boho-pa",
+      "shade": "light-shade-boho-pa"
+    }
+  },
+  {
+    "id": "living/light_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pb",
+      "stem": "light-stem-boho-pb",
+      "shade": "light-shade-boho-pb"
     }
   },
   {
@@ -231,6 +715,40 @@
       "stand": "plants-stand-scandi",
       "pot": "plants-pot-scandi",
       "foliage": "plants-foliage-scandi"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-v2"]
+    }
+  },
+  {
+    "id": "living/plants_scandi_b",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-b",
+      "foliage": "plants-foliage-scandi-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "living/plants_scandi_pa",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi-pa",
+      "pot": "plants-pot-scandi-pa",
+      "foliage": "plants-foliage-scandi-pa"
+    }
+  },
+  {
+    "id": "living/plants_scandi_pb",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-pb",
+      "foliage": "plants-foliage-scandi-pb"
     }
   },
   {
@@ -240,6 +758,40 @@
     "parts": {
       "pot": "plants-pot-loft",
       "foliage": "plants-foliage-loft"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-v2"]
+    }
+  },
+  {
+    "id": "living/plants_loft_b",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-b",
+      "foliage": "plants-foliage-loft-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-b-v2"]
+    }
+  },
+  {
+    "id": "living/plants_loft_pa",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-loft-pa",
+      "pot": "plants-pot-loft-pa",
+      "foliage": "plants-foliage-loft-pa"
+    }
+  },
+  {
+    "id": "living/plants_loft_pb",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-pb",
+      "foliage": "plants-foliage-loft-pb"
     }
   },
   {
@@ -249,15 +801,2560 @@
     "parts": {
       "pot": "plants-pot-boho",
       "foliage": "plants-foliage-boho"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-v2"]
     }
   },
   {
-    "id": "living/plants_premium",
+    "id": "living/plants_boho_b",
     "roomTypeId": "living",
     "zoneId": "plants",
     "parts": {
-      "pot": "plants-pot-premium",
-      "foliage": "plants-foliage-premium"
+      "pot": "plants-pot-boho-b",
+      "foliage": "plants-foliage-boho-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-b-v2"]
+    }
+  },
+  {
+    "id": "living/plants_boho_pa",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-pa",
+      "foliage": "plants-foliage-boho-pa"
+    }
+  },
+  {
+    "id": "living/plants_boho_pb",
+    "roomTypeId": "living",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-boho-pb",
+      "pot": "plants-pot-boho-pb",
+      "foliage": "plants-foliage-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/floor_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi"
+    }
+  },
+  {
+    "id": "kitchen/floor_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "kitchen/floor_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/floor_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/floor_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft"
+    }
+  },
+  {
+    "id": "kitchen/floor_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-b"
+    }
+  },
+  {
+    "id": "kitchen/floor_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/floor_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/floor_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho"
+    }
+  },
+  {
+    "id": "kitchen/floor_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-b"
+    }
+  },
+  {
+    "id": "kitchen/floor_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/floor_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/walls_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi"
+    }
+  },
+  {
+    "id": "kitchen/walls_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "kitchen/walls_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/walls_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/walls_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft"
+    }
+  },
+  {
+    "id": "kitchen/walls_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-b"
+    }
+  },
+  {
+    "id": "kitchen/walls_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/walls_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/walls_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho"
+    }
+  },
+  {
+    "id": "kitchen/walls_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-b"
+    }
+  },
+  {
+    "id": "kitchen/walls_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/walls_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-scandi",
+      "counter": "cabinets-counter-scandi",
+      "upper": "cabinets-upper-scandi"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-scandi-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-scandi-b",
+      "counter": "cabinets-counter-scandi-b",
+      "upper": "cabinets-upper-scandi-b"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-scandi-pa",
+      "counter": "cabinets-counter-scandi-pa",
+      "upper": "cabinets-upper-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-scandi-pb",
+      "counter": "cabinets-counter-scandi-pb",
+      "upper": "cabinets-upper-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-loft",
+      "counter": "cabinets-counter-loft",
+      "upper": "cabinets-upper-loft"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-loft-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-loft-b",
+      "counter": "cabinets-counter-loft-b",
+      "upper": "cabinets-upper-loft-b"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-loft-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-loft-pa",
+      "counter": "cabinets-counter-loft-pa",
+      "upper": "cabinets-upper-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-loft-pb",
+      "counter": "cabinets-counter-loft-pb",
+      "upper": "cabinets-upper-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-boho",
+      "counter": "cabinets-counter-boho",
+      "upper": "cabinets-upper-boho"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-boho-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-boho-b",
+      "counter": "cabinets-counter-boho-b",
+      "upper": "cabinets-upper-boho-b"
+    },
+    "altForms": {
+      "upper": ["cabinets-upper-boho-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/cabinets_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-boho-pa",
+      "counter": "cabinets-counter-boho-pa",
+      "upper": "cabinets-upper-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/cabinets_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "cabinets",
+    "parts": {
+      "base": "cabinets-base-boho-pb",
+      "counter": "cabinets-counter-boho-pb",
+      "upper": "cabinets-upper-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/table_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-scandi",
+      "top": "table-top-scandi"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-scandi-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-scandi-b",
+      "top": "table-top-scandi-b"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-scandi-pa",
+      "top": "table-top-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/table_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-scandi-pb",
+      "top": "table-top-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/table_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-loft",
+      "top": "table-top-loft"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-loft-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-loft-b",
+      "top": "table-top-loft-b"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-loft-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-loft-pa",
+      "top": "table-top-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/table_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-loft-pb",
+      "top": "table-top-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/table_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-boho",
+      "top": "table-top-boho"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-boho-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-boho-b",
+      "top": "table-top-boho-b"
+    },
+    "altForms": {
+      "chairs": ["table-chairs-boho-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/table_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-boho-pa",
+      "top": "table-top-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/table_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "table",
+    "parts": {
+      "chairs": "table-chairs-boho-pb",
+      "top": "table-top-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/curtains_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi",
+      "panel": "curtains-panel-scandi"
+    }
+  },
+  {
+    "id": "kitchen/curtains_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-b",
+      "panel": "curtains-panel-scandi-b"
+    }
+  },
+  {
+    "id": "kitchen/curtains_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pa",
+      "panel": "curtains-panel-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/curtains_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pb",
+      "panel": "curtains-panel-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/curtains_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft",
+      "panel": "curtains-panel-loft"
+    }
+  },
+  {
+    "id": "kitchen/curtains_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-b",
+      "panel": "curtains-panel-loft-b"
+    }
+  },
+  {
+    "id": "kitchen/curtains_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pa",
+      "panel": "curtains-panel-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/curtains_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pb",
+      "panel": "curtains-panel-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/curtains_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho",
+      "panel": "curtains-panel-boho"
+    }
+  },
+  {
+    "id": "kitchen/curtains_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-b",
+      "panel": "curtains-panel-boho-b"
+    }
+  },
+  {
+    "id": "kitchen/curtains_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pa",
+      "panel": "curtains-panel-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/curtains_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pb",
+      "panel": "curtains-panel-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/light_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi",
+      "stem": "light-stem-scandi",
+      "shade": "light-shade-scandi"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-b",
+      "stem": "light-stem-scandi-b",
+      "shade": "light-shade-scandi-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pa",
+      "stem": "light-stem-scandi-pa",
+      "shade": "light-shade-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/light_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pb",
+      "stem": "light-stem-scandi-pb",
+      "shade": "light-shade-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/light_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft",
+      "stem": "light-stem-loft",
+      "shade": "light-shade-loft"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-b",
+      "stem": "light-stem-loft-b",
+      "shade": "light-shade-loft-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pa",
+      "stem": "light-stem-loft-pa",
+      "shade": "light-shade-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/light_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pb",
+      "stem": "light-stem-loft-pb",
+      "shade": "light-shade-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/light_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho",
+      "stem": "light-stem-boho",
+      "shade": "light-shade-boho"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-b",
+      "stem": "light-stem-boho-b",
+      "shade": "light-shade-boho-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/light_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pa",
+      "stem": "light-stem-boho-pa",
+      "shade": "light-shade-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/light_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pb",
+      "stem": "light-stem-boho-pb",
+      "shade": "light-shade-boho-pb"
+    }
+  },
+  {
+    "id": "kitchen/plants_scandi",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi",
+      "pot": "plants-pot-scandi",
+      "foliage": "plants-foliage-scandi"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_scandi_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-b",
+      "foliage": "plants-foliage-scandi-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_scandi_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi-pa",
+      "pot": "plants-pot-scandi-pa",
+      "foliage": "plants-foliage-scandi-pa"
+    }
+  },
+  {
+    "id": "kitchen/plants_scandi_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-pb",
+      "foliage": "plants-foliage-scandi-pb"
+    }
+  },
+  {
+    "id": "kitchen/plants_loft",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft",
+      "foliage": "plants-foliage-loft"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_loft_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-b",
+      "foliage": "plants-foliage-loft-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_loft_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-loft-pa",
+      "pot": "plants-pot-loft-pa",
+      "foliage": "plants-foliage-loft-pa"
+    }
+  },
+  {
+    "id": "kitchen/plants_loft_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-pb",
+      "foliage": "plants-foliage-loft-pb"
+    }
+  },
+  {
+    "id": "kitchen/plants_boho",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho",
+      "foliage": "plants-foliage-boho"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_boho_b",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-b",
+      "foliage": "plants-foliage-boho-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-b-v2"]
+    }
+  },
+  {
+    "id": "kitchen/plants_boho_pa",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-pa",
+      "foliage": "plants-foliage-boho-pa"
+    }
+  },
+  {
+    "id": "kitchen/plants_boho_pb",
+    "roomTypeId": "kitchen",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-boho-pb",
+      "pot": "plants-pot-boho-pb",
+      "foliage": "plants-foliage-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/floor_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi"
+    }
+  },
+  {
+    "id": "bedroom/floor_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "bedroom/floor_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/floor_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/floor_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft"
+    }
+  },
+  {
+    "id": "bedroom/floor_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-b"
+    }
+  },
+  {
+    "id": "bedroom/floor_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/floor_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/floor_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho"
+    }
+  },
+  {
+    "id": "bedroom/floor_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-b"
+    }
+  },
+  {
+    "id": "bedroom/floor_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/floor_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/walls_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi"
+    }
+  },
+  {
+    "id": "bedroom/walls_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "bedroom/walls_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/walls_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/walls_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft"
+    }
+  },
+  {
+    "id": "bedroom/walls_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-b"
+    }
+  },
+  {
+    "id": "bedroom/walls_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/walls_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/walls_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho"
+    }
+  },
+  {
+    "id": "bedroom/walls_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-b"
+    }
+  },
+  {
+    "id": "bedroom/walls_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/walls_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/bed_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-scandi",
+      "mattress": "bed-mattress-scandi",
+      "pillows": "bed-pillows-scandi"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-scandi-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-scandi-b",
+      "mattress": "bed-mattress-scandi-b",
+      "pillows": "bed-pillows-scandi-b"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-scandi-pa",
+      "mattress": "bed-mattress-scandi-pa",
+      "pillows": "bed-pillows-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/bed_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-scandi-pb",
+      "mattress": "bed-mattress-scandi-pb",
+      "pillows": "bed-pillows-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/bed_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-loft",
+      "mattress": "bed-mattress-loft",
+      "pillows": "bed-pillows-loft"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-loft-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-loft-b",
+      "mattress": "bed-mattress-loft-b",
+      "pillows": "bed-pillows-loft-b"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-loft-pa",
+      "mattress": "bed-mattress-loft-pa",
+      "pillows": "bed-pillows-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/bed_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-loft-pb",
+      "mattress": "bed-mattress-loft-pb",
+      "pillows": "bed-pillows-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/bed_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-boho",
+      "mattress": "bed-mattress-boho",
+      "pillows": "bed-pillows-boho"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-boho-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-boho-b",
+      "mattress": "bed-mattress-boho-b",
+      "pillows": "bed-pillows-boho-b"
+    },
+    "altForms": {
+      "pillows": ["bed-pillows-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/bed_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-boho-pa",
+      "mattress": "bed-mattress-boho-pa",
+      "pillows": "bed-pillows-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/bed_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "bed",
+    "parts": {
+      "frame": "bed-frame-boho-pb",
+      "mattress": "bed-mattress-boho-pb",
+      "pillows": "bed-pillows-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-scandi",
+      "doors": "wardrobe-doors-scandi"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-scandi-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-scandi-b",
+      "doors": "wardrobe-doors-scandi-b"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-scandi-pa",
+      "doors": "wardrobe-doors-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-scandi-pb",
+      "doors": "wardrobe-doors-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-loft",
+      "doors": "wardrobe-doors-loft"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-loft-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-loft-b",
+      "doors": "wardrobe-doors-loft-b"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-loft-pa",
+      "doors": "wardrobe-doors-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-loft-pb",
+      "doors": "wardrobe-doors-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-boho",
+      "doors": "wardrobe-doors-boho"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-boho-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-boho-b",
+      "doors": "wardrobe-doors-boho-b"
+    },
+    "altForms": {
+      "doors": ["wardrobe-doors-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-boho-pa",
+      "doors": "wardrobe-doors-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/wardrobe_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "wardrobe",
+    "parts": {
+      "body": "wardrobe-body-boho-pb",
+      "doors": "wardrobe-doors-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/curtains_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi",
+      "panel": "curtains-panel-scandi"
+    }
+  },
+  {
+    "id": "bedroom/curtains_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-b",
+      "panel": "curtains-panel-scandi-b"
+    }
+  },
+  {
+    "id": "bedroom/curtains_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pa",
+      "panel": "curtains-panel-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/curtains_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pb",
+      "panel": "curtains-panel-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/curtains_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft",
+      "panel": "curtains-panel-loft"
+    }
+  },
+  {
+    "id": "bedroom/curtains_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-b",
+      "panel": "curtains-panel-loft-b"
+    }
+  },
+  {
+    "id": "bedroom/curtains_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pa",
+      "panel": "curtains-panel-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/curtains_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pb",
+      "panel": "curtains-panel-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/curtains_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho",
+      "panel": "curtains-panel-boho"
+    }
+  },
+  {
+    "id": "bedroom/curtains_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-b",
+      "panel": "curtains-panel-boho-b"
+    }
+  },
+  {
+    "id": "bedroom/curtains_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pa",
+      "panel": "curtains-panel-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/curtains_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pb",
+      "panel": "curtains-panel-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/light_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi",
+      "stem": "light-stem-scandi",
+      "shade": "light-shade-scandi"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-b",
+      "stem": "light-stem-scandi-b",
+      "shade": "light-shade-scandi-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pa",
+      "stem": "light-stem-scandi-pa",
+      "shade": "light-shade-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/light_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pb",
+      "stem": "light-stem-scandi-pb",
+      "shade": "light-shade-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/light_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft",
+      "stem": "light-stem-loft",
+      "shade": "light-shade-loft"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-b",
+      "stem": "light-stem-loft-b",
+      "shade": "light-shade-loft-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pa",
+      "stem": "light-stem-loft-pa",
+      "shade": "light-shade-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/light_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pb",
+      "stem": "light-stem-loft-pb",
+      "shade": "light-shade-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/light_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho",
+      "stem": "light-stem-boho",
+      "shade": "light-shade-boho"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-b",
+      "stem": "light-stem-boho-b",
+      "shade": "light-shade-boho-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/light_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pa",
+      "stem": "light-stem-boho-pa",
+      "shade": "light-shade-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/light_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pb",
+      "stem": "light-stem-boho-pb",
+      "shade": "light-shade-boho-pb"
+    }
+  },
+  {
+    "id": "bedroom/plants_scandi",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi",
+      "pot": "plants-pot-scandi",
+      "foliage": "plants-foliage-scandi"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_scandi_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-b",
+      "foliage": "plants-foliage-scandi-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_scandi_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi-pa",
+      "pot": "plants-pot-scandi-pa",
+      "foliage": "plants-foliage-scandi-pa"
+    }
+  },
+  {
+    "id": "bedroom/plants_scandi_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-pb",
+      "foliage": "plants-foliage-scandi-pb"
+    }
+  },
+  {
+    "id": "bedroom/plants_loft",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft",
+      "foliage": "plants-foliage-loft"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_loft_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-b",
+      "foliage": "plants-foliage-loft-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_loft_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-loft-pa",
+      "pot": "plants-pot-loft-pa",
+      "foliage": "plants-foliage-loft-pa"
+    }
+  },
+  {
+    "id": "bedroom/plants_loft_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-pb",
+      "foliage": "plants-foliage-loft-pb"
+    }
+  },
+  {
+    "id": "bedroom/plants_boho",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho",
+      "foliage": "plants-foliage-boho"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_boho_b",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-b",
+      "foliage": "plants-foliage-boho-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bedroom/plants_boho_pa",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-pa",
+      "foliage": "plants-foliage-boho-pa"
+    }
+  },
+  {
+    "id": "bedroom/plants_boho_pb",
+    "roomTypeId": "bedroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-boho-pb",
+      "pot": "plants-pot-boho-pb",
+      "foliage": "plants-foliage-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/floor_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi"
+    }
+  },
+  {
+    "id": "bathroom/floor_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "bathroom/floor_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/floor_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/floor_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft"
+    }
+  },
+  {
+    "id": "bathroom/floor_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-b"
+    }
+  },
+  {
+    "id": "bathroom/floor_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/floor_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/floor_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho"
+    }
+  },
+  {
+    "id": "bathroom/floor_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-b"
+    }
+  },
+  {
+    "id": "bathroom/floor_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/floor_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "floor",
+    "parts": {
+      "pattern": "floor-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/walls_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi"
+    }
+  },
+  {
+    "id": "bathroom/walls_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-b"
+    }
+  },
+  {
+    "id": "bathroom/walls_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/walls_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/walls_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft"
+    }
+  },
+  {
+    "id": "bathroom/walls_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-b"
+    }
+  },
+  {
+    "id": "bathroom/walls_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/walls_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/walls_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho"
+    }
+  },
+  {
+    "id": "bathroom/walls_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-b"
+    }
+  },
+  {
+    "id": "bathroom/walls_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/walls_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "walls",
+    "parts": {
+      "pattern": "walls-pattern-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/bath_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-scandi",
+      "fixtures": "bath-fixtures-scandi",
+      "screen": "bath-screen-scandi"
+    },
+    "altForms": {
+      "screen": ["bath-screen-scandi-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-scandi-b",
+      "fixtures": "bath-fixtures-scandi-b",
+      "screen": "bath-screen-scandi-b"
+    },
+    "altForms": {
+      "screen": ["bath-screen-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-scandi-pa",
+      "fixtures": "bath-fixtures-scandi-pa",
+      "screen": "bath-screen-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/bath_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-scandi-pb",
+      "fixtures": "bath-fixtures-scandi-pb",
+      "screen": "bath-screen-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/bath_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-loft",
+      "fixtures": "bath-fixtures-loft",
+      "screen": "bath-screen-loft"
+    },
+    "altForms": {
+      "screen": ["bath-screen-loft-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-loft-b",
+      "fixtures": "bath-fixtures-loft-b",
+      "screen": "bath-screen-loft-b"
+    },
+    "altForms": {
+      "screen": ["bath-screen-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-loft-pa",
+      "fixtures": "bath-fixtures-loft-pa",
+      "screen": "bath-screen-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/bath_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-loft-pb",
+      "fixtures": "bath-fixtures-loft-pb",
+      "screen": "bath-screen-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/bath_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-boho",
+      "fixtures": "bath-fixtures-boho",
+      "screen": "bath-screen-boho"
+    },
+    "altForms": {
+      "screen": ["bath-screen-boho-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-boho-b",
+      "fixtures": "bath-fixtures-boho-b",
+      "screen": "bath-screen-boho-b"
+    },
+    "altForms": {
+      "screen": ["bath-screen-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/bath_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-boho-pa",
+      "fixtures": "bath-fixtures-boho-pa",
+      "screen": "bath-screen-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/bath_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "bath",
+    "parts": {
+      "tub": "bath-tub-boho-pb",
+      "fixtures": "bath-fixtures-boho-pb",
+      "screen": "bath-screen-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/sink_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-scandi",
+      "top": "sink-top-scandi",
+      "faucet": "sink-faucet-scandi",
+      "mirror": "sink-mirror-scandi"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-scandi-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-scandi-b",
+      "top": "sink-top-scandi-b",
+      "faucet": "sink-faucet-scandi-b",
+      "mirror": "sink-mirror-scandi-b"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-scandi-pa",
+      "top": "sink-top-scandi-pa",
+      "faucet": "sink-faucet-scandi-pa",
+      "mirror": "sink-mirror-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/sink_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-scandi-pb",
+      "top": "sink-top-scandi-pb",
+      "faucet": "sink-faucet-scandi-pb",
+      "mirror": "sink-mirror-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/sink_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-loft",
+      "top": "sink-top-loft",
+      "faucet": "sink-faucet-loft",
+      "mirror": "sink-mirror-loft"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-loft-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-loft-b",
+      "top": "sink-top-loft-b",
+      "faucet": "sink-faucet-loft-b",
+      "mirror": "sink-mirror-loft-b"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-loft-pa",
+      "top": "sink-top-loft-pa",
+      "faucet": "sink-faucet-loft-pa",
+      "mirror": "sink-mirror-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/sink_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-loft-pb",
+      "top": "sink-top-loft-pb",
+      "faucet": "sink-faucet-loft-pb",
+      "mirror": "sink-mirror-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/sink_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-boho",
+      "top": "sink-top-boho",
+      "faucet": "sink-faucet-boho",
+      "mirror": "sink-mirror-boho"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-boho-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-boho-b",
+      "top": "sink-top-boho-b",
+      "faucet": "sink-faucet-boho-b",
+      "mirror": "sink-mirror-boho-b"
+    },
+    "altForms": {
+      "mirror": ["sink-mirror-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/sink_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-boho-pa",
+      "top": "sink-top-boho-pa",
+      "faucet": "sink-faucet-boho-pa",
+      "mirror": "sink-mirror-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/sink_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "sink",
+    "parts": {
+      "vanity": "sink-vanity-boho-pb",
+      "top": "sink-top-boho-pb",
+      "faucet": "sink-faucet-boho-pb",
+      "mirror": "sink-mirror-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/curtains_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi",
+      "panel": "curtains-panel-scandi"
+    }
+  },
+  {
+    "id": "bathroom/curtains_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-b",
+      "panel": "curtains-panel-scandi-b"
+    }
+  },
+  {
+    "id": "bathroom/curtains_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pa",
+      "panel": "curtains-panel-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/curtains_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-scandi-pb",
+      "panel": "curtains-panel-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/curtains_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft",
+      "panel": "curtains-panel-loft"
+    }
+  },
+  {
+    "id": "bathroom/curtains_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-b",
+      "panel": "curtains-panel-loft-b"
+    }
+  },
+  {
+    "id": "bathroom/curtains_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pa",
+      "panel": "curtains-panel-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/curtains_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-loft-pb",
+      "panel": "curtains-panel-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/curtains_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho",
+      "panel": "curtains-panel-boho"
+    }
+  },
+  {
+    "id": "bathroom/curtains_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-b",
+      "panel": "curtains-panel-boho-b"
+    }
+  },
+  {
+    "id": "bathroom/curtains_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pa",
+      "panel": "curtains-panel-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/curtains_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "curtains",
+    "parts": {
+      "rod": "curtains-rod-boho-pb",
+      "panel": "curtains-panel-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/light_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi",
+      "stem": "light-stem-scandi",
+      "shade": "light-shade-scandi"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-b",
+      "stem": "light-stem-scandi-b",
+      "shade": "light-shade-scandi-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pa",
+      "stem": "light-stem-scandi-pa",
+      "shade": "light-shade-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/light_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-scandi-pb",
+      "stem": "light-stem-scandi-pb",
+      "shade": "light-shade-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/light_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft",
+      "stem": "light-stem-loft",
+      "shade": "light-shade-loft"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-b",
+      "stem": "light-stem-loft-b",
+      "shade": "light-shade-loft-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pa",
+      "stem": "light-stem-loft-pa",
+      "shade": "light-shade-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/light_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-loft-pb",
+      "stem": "light-stem-loft-pb",
+      "shade": "light-shade-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/light_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho",
+      "stem": "light-stem-boho",
+      "shade": "light-shade-boho"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-b",
+      "stem": "light-stem-boho-b",
+      "shade": "light-shade-boho-b"
+    },
+    "altForms": {
+      "shade": ["light-shade-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/light_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pa",
+      "stem": "light-stem-boho-pa",
+      "shade": "light-shade-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/light_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "light",
+    "parts": {
+      "base": "light-base-boho-pb",
+      "stem": "light-stem-boho-pb",
+      "shade": "light-shade-boho-pb"
+    }
+  },
+  {
+    "id": "bathroom/plants_scandi",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi",
+      "pot": "plants-pot-scandi",
+      "foliage": "plants-foliage-scandi"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_scandi_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-b",
+      "foliage": "plants-foliage-scandi-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-scandi-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_scandi_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-scandi-pa",
+      "pot": "plants-pot-scandi-pa",
+      "foliage": "plants-foliage-scandi-pa"
+    }
+  },
+  {
+    "id": "bathroom/plants_scandi_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-scandi-pb",
+      "foliage": "plants-foliage-scandi-pb"
+    }
+  },
+  {
+    "id": "bathroom/plants_loft",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft",
+      "foliage": "plants-foliage-loft"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_loft_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-b",
+      "foliage": "plants-foliage-loft-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-loft-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_loft_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-loft-pa",
+      "pot": "plants-pot-loft-pa",
+      "foliage": "plants-foliage-loft-pa"
+    }
+  },
+  {
+    "id": "bathroom/plants_loft_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-loft-pb",
+      "foliage": "plants-foliage-loft-pb"
+    }
+  },
+  {
+    "id": "bathroom/plants_boho",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho",
+      "foliage": "plants-foliage-boho"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_boho_b",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-b",
+      "foliage": "plants-foliage-boho-b"
+    },
+    "altForms": {
+      "pot": ["plants-pot-boho-b-v2"]
+    }
+  },
+  {
+    "id": "bathroom/plants_boho_pa",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "pot": "plants-pot-boho-pa",
+      "foliage": "plants-foliage-boho-pa"
+    }
+  },
+  {
+    "id": "bathroom/plants_boho_pb",
+    "roomTypeId": "bathroom",
+    "zoneId": "plants",
+    "parts": {
+      "stand": "plants-stand-boho-pb",
+      "pot": "plants-pot-boho-pb",
+      "foliage": "plants-foliage-boho-pb"
     }
   }
 ]

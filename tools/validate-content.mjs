@@ -7,7 +7,28 @@ import { AUDIO_SRC_DIR, sourceOf } from './build-audio.mjs';
 
 const CONTENT_DIR = 'src/content';
 const ART_DIR = 'art';
-const PREMIUM_PALETTE = 'premium';
+/**
+ * Second pots of recipe A whose `potTop` differs from the main pot of their room (9.3c: they kept
+ * the value of the living room), so the foliage floats above them (STYLE §13.9 asks for equal
+ * values). Art of the staff, accepted: reported in reports/F9-content.md and listed here so that
+ * the check stays red for every other form.
+ */
+const KNOWN_FORM_MISMATCHES = new Set([
+  'kitchen/plants-pot-scandi-v2',
+  'kitchen/plants-pot-loft-v2',
+  'bedroom/plants-pot-scandi-v2',
+  'bedroom/plants-pot-loft-v2',
+  'bedroom/plants-pot-boho-v2',
+  'bathroom/plants-pot-scandi-v2',
+  'bathroom/plants-pot-loft-v2',
+  'bathroom/plants-pot-boho-v2',
+]);
+
+/** Recipes per style and zone (TZ «Разнообразие мебели»): A and B; premium: pa and pb. */
+const RECIPES_PER_STYLE = 2;
+const PREMIUM_RECIPES_PER_STYLE = 2;
+/** The style of the old premium parts (replaced by the premium looks of the client's style). */
+const LEGACY_PREMIUM_STYLE = 'premium';
 /** Emotions a portrait has eyes, brows and a mouth for (STYLE §12, `Emotion` in src/domain/ids.ts). */
 const EMOTIONS = ['neutral', 'happy', 'doubtful', 'delighted', 'unhappy'];
 const ID = z.string().regex(/^[a-z][a-z0-9_]*$/, 'lowercase snake_case id');
@@ -21,6 +42,10 @@ const PART_ID = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, 'kebab-case as
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
 const range = z.strictObject({ min: z.number().int().min(0), max: z.number().int().min(0) });
+
+/** The parts of a house that have forms (STYLE §14.3): the keys of a house shape. */
+const HOUSE_PARTS = ['body', 'roof', 'windows', 'door', 'porch', 'fence', 'chimney'];
+const houseShape = z.strictObject(Object.fromEntries(HOUSE_PARTS.map((part) => [part, ID])));
 
 const schemas = {
   styles: z.array(z.strictObject({ id: ID, defaultUnlocked: z.boolean() })),
@@ -63,16 +88,26 @@ const schemas = {
       roomTypeId: ID,
       zoneId: ID,
       parts: z.record(ID, PART_NAME),
+      /** Further forms of a slot (STYLE §13.9); the order picks one of the slot's forms by its seed. */
+      altForms: z.record(ID, z.array(PART_NAME).min(1)).optional(),
     }),
   ),
+  /**
+   * A standard entry is one variant: `palette` is its style, `recipeIds` are the recipes A and B.
+   * A premium entry is a set of looks: `recipeIds` (pa, pb) times `palettes`, expanded at load.
+   */
   variants: z.array(
     z.strictObject({
       id: SLASH_ID,
-      recipeId: SLASH_ID,
-      styleId: ID.optional(),
+      recipeIds: z.array(SLASH_ID).min(1),
+      styleId: ID,
       zoneId: ID,
       roomTypeId: ID,
-      palette: ID,
+      palette: ID.optional(),
+      palettes: z
+        .array(z.string().regex(/^premium-[a-z]+$/))
+        .min(1)
+        .optional(),
       tier: z.enum(['standard', 'premium']),
     }),
   ),
@@ -127,10 +162,22 @@ const schemas = {
       z.strictObject({
         id: ID,
         facadePalette: ID,
+        shape: houseShape,
         slots: z.array(z.strictObject({ id: SLASH_ID, roomTypeId: ID })).min(1),
       }),
     )
     .min(1),
+  /** How the houses after the written ones are made (STYLE §14.6). */
+  houseGenerator: z.strictObject({
+    todo: TODO,
+    forms: z.strictObject(
+      Object.fromEntries(HOUSE_PARTS.map((part) => [part, z.array(ID).min(1)])),
+    ),
+    palettes: z.array(ID).min(1),
+    roomTypes: z.array(ID).min(1),
+    minRooms: z.number().int().min(1),
+    maxRooms: z.number().int().min(1),
+  }),
   hub: z.strictObject({
     todo: TODO,
     origin: z.strictObject({ x: z.number(), y: z.number() }),
@@ -140,12 +187,7 @@ const schemas = {
     clouds: z.array(z.strictObject({ asset: PART_ID, x: z.number(), y: z.number() })),
     lot: PART_ID,
     house: z.strictObject({
-      parts: z.array(PART_ID).min(1),
-      fence: PART_ID,
       windowSlots: z.number().int().min(1),
-      windowClosed: PART_ID,
-      windowOpen: PART_ID,
-      windowDonePrefix: z.string().min(1),
       flowers: PART_ID,
       flowerPoints: z.array(z.string().min(1)).min(1),
     }),
@@ -170,6 +212,8 @@ const schemas = {
     }),
     scoring: z.strictObject({
       todo: TODO,
+      /** A premium look of the favorite style: a bonus over `primary`. */
+      premium: z.number().min(0).max(2),
       primary: z.number().min(0).max(1),
       secondary: z.number().min(0).max(1),
       other: z.number().min(0).max(1),
@@ -187,6 +231,8 @@ const schemas = {
       baseSeed: UINT32,
       closedStyleChance: z.number().min(0).max(1),
       namedClientChance: z.number().min(0).max(1),
+      twoRoomChance: z.number().min(0).max(1),
+      twoRoomBonus: z.number().min(1),
     }),
     catalog: z.strictObject({
       todo: TODO,
@@ -294,6 +340,7 @@ const FILES = {
   orderTemplates: 'order-templates.json',
   manualOrders: 'orders.manual.json',
   houses: 'houses.json',
+  houseGenerator: 'house-generator.json',
   hub: 'hub.json',
   economy: 'economy.json',
   feel: 'feel.json',
@@ -431,8 +478,9 @@ function crossChecks(c, artDir) {
     }
   }
 
-  // Variants: a variant is a zone plus a palette. Standard: palette = style, one per (room, zone,
-  // style). Premium: palette "premium", no style, one per (room, zone). The art side must exist.
+  // Variants (STYLE §13.8, §13.9, TZ «Разнообразие мебели», «Премиум в стиле клиента»). A standard
+  // entry is one per (room, zone, style): palette = style, two recipes (A, B). A premium entry is
+  // one per (room, zone, style) too: a set of premium recipes times the four premium palettes.
   const standard = new Map();
   const premium = new Map();
   const artCache = new Map();
@@ -449,18 +497,25 @@ function crossChecks(c, artDir) {
   const recipesById = new Map(c.recipes.map((r) => [r.id, r]));
   const usedRecipes = new Set();
   const checkedRecipes = new Map();
-  const checkRecipe = (recipe, styleKey) => {
+  const checkRecipe = (recipe, styleKey, isPremium) => {
+    const key = `${styleKey}/${isPremium}`;
     const seen = checkedRecipes.get(recipe.id);
     if (seen !== undefined) {
-      if (seen !== styleKey)
+      if (seen !== key)
         err(
-          `recipes.json: ${recipe.id}: used by variants of different styles ("${seen}", "${styleKey}")`,
+          `recipes.json: ${recipe.id}: used by variants of different styles or tiers ("${seen}", "${key}")`,
         );
       return;
     }
-    checkedRecipes.set(recipe.id, styleKey);
+    checkedRecipes.set(recipe.id, key);
     errors.push(
-      ...checkRecipeParts(recipe, styleKey, roomsById.get(recipe.roomTypeId), metasInArt),
+      ...checkRecipeParts(
+        recipe,
+        styleKey,
+        isPremium,
+        roomsById.get(recipe.roomTypeId),
+        metasInArt,
+      ),
     );
   };
   const palettes = new Map();
@@ -468,44 +523,61 @@ function crossChecks(c, artDir) {
     if (!palettes.has(id)) palettes.set(id, readPalette(artDir, id));
     return palettes.get(id);
   };
+  const premiumPalettes = readPremiumPaletteIds(artDir);
   for (const v of c.variants) {
     const room = roomsById.get(v.roomTypeId);
     if (!room) err(`variants.json: ${v.id}: unknown room "${v.roomTypeId}"`);
     else if (!room.zones.some((z) => z.id === v.zoneId))
       err(`variants.json: ${v.id}: zone "${v.zoneId}" is not in ${v.roomTypeId}`);
-    if (v.tier === 'standard') {
-      if (v.styleId === undefined) err(`variants.json: ${v.id}: standard variant has no styleId`);
-      else if (!styleIds.has(v.styleId))
-        err(`variants.json: ${v.id}: unknown style "${v.styleId}"`);
+    if (!styleIds.has(v.styleId)) err(`variants.json: ${v.id}: unknown style "${v.styleId}"`);
+    const isPremium = v.tier === 'premium';
+    const key = `${v.roomTypeId}/${v.zoneId}/${v.styleId}`;
+    const expected = `${v.roomTypeId}/${v.zoneId}_${isPremium ? 'premium_' : ''}${v.styleId}`;
+    if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
+    (isPremium ? premium : standard).set(key, ((isPremium ? premium : standard).get(key) ?? 0) + 1);
+
+    if (isPremium) {
+      if (v.palette !== undefined)
+        err(`variants.json: ${v.id}: a premium set has palettes, not palette`);
+      const set = new Set(v.palettes ?? []);
+      for (const id of premiumPalettes)
+        if (!set.has(id)) err(`variants.json: ${v.id}: premium palette "${id}" is missing`);
+      for (const id of set)
+        if (!premiumPalettes.includes(id))
+          err(`variants.json: ${v.id}: "${id}" is not a premium palette of art/palettes/premium`);
+      if (v.recipeIds.length !== PREMIUM_RECIPES_PER_STYLE)
+        err(
+          `variants.json: ${v.id}: ${v.recipeIds.length} premium recipes, expected ${PREMIUM_RECIPES_PER_STYLE}`,
+        );
+    } else {
+      if (v.palettes !== undefined)
+        err(`variants.json: ${v.id}: a standard variant has a palette, not palettes`);
       if (v.palette !== v.styleId)
         err(`variants.json: ${v.id}: palette "${v.palette}" must equal the style "${v.styleId}"`);
-      const key = `${v.roomTypeId}/${v.zoneId}/${v.styleId}`;
-      standard.set(key, (standard.get(key) ?? 0) + 1);
-    } else {
-      if (v.styleId !== undefined) err(`variants.json: ${v.id}: premium variant has no style`);
-      if (v.palette !== PREMIUM_PALETTE)
-        err(`variants.json: ${v.id}: premium variant must use palette "${PREMIUM_PALETTE}"`);
-      const key = `${v.roomTypeId}/${v.zoneId}`;
-      premium.set(key, (premium.get(key) ?? 0) + 1);
-    }
-    const expected = `${v.roomTypeId}/${v.zoneId}_${v.tier === 'premium' ? PREMIUM_PALETTE : v.styleId}`;
-    if (v.id !== expected) err(`variants.json: id "${v.id}" should be "${expected}"`);
-
-    const recipe = recipesById.get(v.recipeId);
-    if (!recipe) err(`variants.json: ${v.id}: unknown recipe "${v.recipeId}"`);
-    else {
-      usedRecipes.add(recipe.id);
-      if (recipe.roomTypeId !== v.roomTypeId || recipe.zoneId !== v.zoneId)
+      if (v.recipeIds.length !== RECIPES_PER_STYLE)
         err(
-          `variants.json: ${v.id}: recipe "${recipe.id}" is for ${recipe.roomTypeId}/${recipe.zoneId}`,
+          `variants.json: ${v.id}: ${v.recipeIds.length} recipes, expected ${RECIPES_PER_STYLE} (A, B)`,
         );
-      else checkRecipe(recipe, v.tier === 'premium' ? PREMIUM_PALETTE : v.styleId);
+      const palette = paletteFile(v.palette ?? '');
+      if (palette.error) err(`variants.json: ${v.id}: palette "${v.palette}": ${palette.error}`);
+      else if (palette.ad)
+        err(`variants.json: ${v.id}: palette "${v.palette}" is a premium palette`);
     }
+    if (new Set(v.recipeIds).size !== v.recipeIds.length)
+      err(`variants.json: ${v.id}: a recipe is listed twice`);
 
-    const palette = paletteFile(v.palette);
-    if (palette.error) err(`variants.json: ${v.id}: palette "${v.palette}": ${palette.error}`);
-    else if (palette.ad !== (v.tier === 'premium'))
-      err(`variants.json: ${v.id}: palette "${v.palette}" has ad=${palette.ad}, tier is ${v.tier}`);
+    for (const recipeId of v.recipeIds) {
+      const recipe = recipesById.get(recipeId);
+      if (!recipe) err(`variants.json: ${v.id}: unknown recipe "${recipeId}"`);
+      else {
+        usedRecipes.add(recipe.id);
+        if (recipe.roomTypeId !== v.roomTypeId || recipe.zoneId !== v.zoneId)
+          err(
+            `variants.json: ${v.id}: recipe "${recipe.id}" is for ${recipe.roomTypeId}/${recipe.zoneId}`,
+          );
+        else checkRecipe(recipe, v.styleId, isPremium);
+      }
+    }
     const zones = zonesInArt(v.roomTypeId);
     if (!zones.has(v.zoneId))
       err(
@@ -515,35 +587,45 @@ function crossChecks(c, artDir) {
   for (const recipe of c.recipes) {
     if (!usedRecipes.has(recipe.id)) err(`recipes.json: ${recipe.id}: no variant uses this recipe`);
   }
-  // Every part in art/ belongs to a recipe. Zone companions (no `kind: part`) are not parts: they
-  // are drawn with any variant of the zone and need no recipe (STYLE §13.6). Parts with a `recipe`
-  // field are the exception: premium recipes (`pa`/`pb`, STYLE §13.8), recipe B and slot variations
-  // (`b`, `a` + `variant`, STYLE §13.9) join the content in 9.6, which removes this exception.
+  // Every part in art/ belongs to a recipe, as its main file or as a further form of a slot. Zone
+  // companions (no `kind: part`) are not parts: they are drawn with any variant of the zone and need
+  // no recipe (STYLE §13.6). The old premium style (`style: premium`, palette `premium`) is no
+  // recipe any more (TZ 26.10.2026); its files stay in art/ until the staff removes them (T19).
   const usedParts = new Set(
     c.recipes.flatMap((r) => {
       const room = roomsById.get(r.roomTypeId);
       const zone = room?.zones.find((x) => x.id === r.zoneId);
-      return zone ? recipeFiles(zone, r).map((f) => `${r.roomTypeId}/${f.assetId}`) : [];
+      if (!zone) return [];
+      const forms = Object.entries(r.altForms ?? {}).flatMap(([slot, list]) =>
+        list.map((form) => recipeFiles(zone, { parts: { [slot]: form } })),
+      );
+      return [recipeFiles(zone, r), ...forms].flat().map((f) => `${r.roomTypeId}/${f.assetId}`);
     }),
   );
   for (const room of c.rooms) {
     for (const meta of metasInArt(room.id).values()) {
-      if (meta.kind === 'part' && meta.recipe == null && !usedParts.has(`${room.id}/${meta.id}`))
+      if (
+        meta.kind === 'part' &&
+        meta.style !== LEGACY_PREMIUM_STYLE &&
+        !usedParts.has(`${room.id}/${meta.id}`)
+      )
         err(`art/src/${room.id}/${meta.id}: part is not in any recipe`);
     }
   }
   for (const room of c.rooms) {
     for (const zone of room.zones) {
       for (const style of styleIds) {
-        const n = standard.get(`${room.id}/${zone.id}/${style}`) ?? 0;
-        if (n !== 1)
-          err(
-            `variants.json: ${room.id}/${zone.id} has ${n} standard variants of style "${style}", expected 1`,
-          );
+        for (const [label, counts] of [
+          ['standard', standard],
+          ['premium', premium],
+        ]) {
+          const n = counts.get(`${room.id}/${zone.id}/${style}`) ?? 0;
+          if (n !== 1)
+            err(
+              `variants.json: ${room.id}/${zone.id} has ${n} ${label} variants of style "${style}", expected 1`,
+            );
+        }
       }
-      const n = premium.get(`${room.id}/${zone.id}`) ?? 0;
-      if (n !== 1)
-        err(`variants.json: ${room.id}/${zone.id} has ${n} premium variants, expected 1`);
     }
   }
 
@@ -552,6 +634,10 @@ function crossChecks(c, artDir) {
 
   // Clients, templates, manual orders, houses.
   for (const x of c.clients) {
+    // Named clients keep the look of their portrait; accessories go to generated guests only
+    // (TZ 26.10.2026).
+    if (x.portrait.accessories.length > 0)
+      err(`clients.json: ${x.id}: a named client has no accessories`);
     if (!styleIds.has(x.favoriteStyleId))
       err(`clients.json: ${x.id}: unknown style "${x.favoriteStyleId}"`);
     if (!styleIds.has(x.secondaryStyleId))
@@ -568,7 +654,13 @@ function crossChecks(c, artDir) {
       err(`order-templates.json: ${t.id}: baseReward min > max`);
     for (const r of t.roomTypeIds)
       if (!roomIds.has(r)) err(`order-templates.json: ${t.id}: unknown room "${r}"`);
+    if (t.roomTypeIds.length !== 1)
+      err(
+        `order-templates.json: ${t.id}: a template is one room; two-room orders are made from two`,
+      );
+    const generated = c.houseGenerator?.roomTypes ?? [];
     if (
+      !generated.includes(t.roomTypeIds[0]) &&
       !c.houses.some((h) =>
         fits(
           t.roomTypeIds,
@@ -579,7 +671,10 @@ function crossChecks(c, artDir) {
       err(`order-templates.json: ${t.id}: no house has the rooms this template needs`);
     }
   }
-  const usedRooms = new Set(c.houses.flatMap((h) => h.slots.map((s) => s.roomTypeId)));
+  const usedRooms = new Set([
+    ...c.houses.flatMap((h) => h.slots.map((s) => s.roomTypeId)),
+    ...(c.houseGenerator?.roomTypes ?? []),
+  ]);
   for (const room of usedRooms) {
     if (!c.orderTemplates.some((t) => t.roomTypeIds.length === 1 && t.roomTypeIds[0] === room)) {
       err(
@@ -822,31 +917,84 @@ function checkHub(c, styleIds, metas, artDir) {
   for (const id of hub.background) has(id, 'background');
   hub.clouds.forEach((cloud) => has(cloud.asset, 'clouds'));
   has(hub.lot, 'lot');
-  hub.house.parts.forEach((id) => has(id, 'house.parts'));
-  for (const key of ['fence', 'windowClosed', 'windowOpen', 'flowers'])
-    has(hub.house[key], `house.${key}`);
-  for (const style of styleIds) {
-    has(`${hub.house.windowDonePrefix}${style}`, `house.windowDonePrefix (style "${style}")`);
-  }
+  has(hub.house.flowers, 'house.flowers');
   hub.scenery.forEach((item) => has(item.asset, 'scenery'));
   has(hub.smoke.asset, 'smoke');
   has(hub.butterflies.asset, 'butterflies');
   has(hub.mark.asset, 'mark');
 
-  const part = (name) => hub.house.parts.find((id) => metas.get(id)?.part === name);
-  if (!part('facade')) err('hub.json: house.parts has no part "facade"');
-  needPoints(
-    hub.house.parts[0],
-    Array.from({ length: hub.house.windowSlots }, (_, n) => `window.${n}`),
+  // The parts of every form of every part (STYLE §14.3, §14.5). The house generator can pick any
+  // of the forms it lists; the written houses use the forms of their shapes.
+  const forms = Object.fromEntries(
+    HOUSE_PARTS.map((part) => [
+      part,
+      [
+        ...new Set([
+          ...(c.houseGenerator?.forms[part] ?? []),
+          ...c.houses.map((h) => h.shape[part]),
+        ]),
+      ],
+    ]),
   );
-  needPoints(part('porch'), hub.house.flowerPoints);
-  needPoints(part('chimney'), ['smoke']);
+  const base = Object.fromEntries(HOUSE_PARTS.map((part) => [part, forms[part][0]]));
+  const looks = [...styleIds, 'premium'];
+  for (const body of forms.body) {
+    const facade = housePartIds({ ...base, body }).facade;
+    has(facade, `body "${body}"`);
+    needPoints(facade, [
+      ...Array.from({ length: hub.house.windowSlots }, (_, n) => `window.${n}`),
+      'door',
+    ]);
+    for (const roof of forms.roof) {
+      const id = housePartIds({ ...base, body, roof }).roof;
+      const meta = has(id, `roof "${roof}" of body "${body}"`);
+      needPoints(id, ['chimney']);
+      if (meta && meta.body !== body)
+        err(`art/src/${HUB_ROOM}/${id}: body is "${meta.body}", expected "${body}"`);
+      if (meta && !['f', 'r'].includes(meta.seat))
+        err(`art/src/${HUB_ROOM}/${id}: seat is not "f" or "r"`);
+    }
+  }
+  for (const chimney of forms.chimney) {
+    for (const seat of ['f', 'r']) {
+      const id = housePartIds({ ...base, chimney }).chimney(seat);
+      const meta = has(id, `chimney "${chimney}" (${seat})`);
+      needPoints(id, ['smoke']);
+      if (meta && (meta.seat !== seat || meta.attach !== 'chimney'))
+        err(`art/src/${HUB_ROOM}/${id}: expected seat "${seat}" and attach "chimney"`);
+    }
+  }
+  for (const door of forms.door) has(housePartIds({ ...base, door }).door, `door "${door}"`);
+  for (const fence of forms.fence) has(housePartIds({ ...base, fence }).fence, `fence "${fence}"`);
+  for (const porch of forms.porch) {
+    const id = housePartIds({ ...base, porch }).porch;
+    has(id, `porch "${porch}"`);
+    needPoints(id, hub.house.flowerPoints);
+  }
+  for (const windows of forms.windows) {
+    const ids = housePartIds({ ...base, windows });
+    for (const state of ['closed', 'open', 'shut'])
+      has(ids.window(state), `windows "${windows}" (${state})`);
+    for (const look of looks)
+      has(ids.window('done', look), `windows "${windows}" (done in the look "${look}")`);
+  }
+  if (c.houseGenerator) {
+    const g = c.houseGenerator;
+    for (const id of g.palettes)
+      if (!hubPaletteIds(artDir).includes(id))
+        err(`house-generator.json: palette "${id}" is not in art/src/${HUB_ROOM}/palettes`);
+    for (const id of g.roomTypes)
+      if (!c.rooms.some((r) => r.id === id)) err(`house-generator.json: unknown room "${id}"`);
+    if (g.minRooms > g.maxRooms) err('house-generator.json: minRooms > maxRooms');
+    if (g.maxRooms > hub.house.windowSlots)
+      err(
+        `house-generator.json: ${g.maxRooms} rooms, the facade has ${hub.house.windowSlots} windows`,
+      );
+    if (g.maxRooms > g.roomTypes.length)
+      err('house-generator.json: maxRooms is more than the room types (a type is used once)');
+  }
 
-  const palettes = existsSync(join(artDir, 'src', HUB_ROOM, 'palettes'))
-    ? readdirSync(join(artDir, 'src', HUB_ROOM, 'palettes'))
-        .filter((f) => f.endsWith('.json') && f !== 'tokens.json')
-        .map((f) => f.slice(0, -'.json'.length))
-    : [];
+  const palettes = hubPaletteIds(artDir);
   for (const house of c.houses) {
     if (!palettes.includes(house.facadePalette)) {
       err(
@@ -860,6 +1008,35 @@ function checkHub(c, styleIds, metas, artDir) {
     }
   }
   return errors;
+}
+
+/** Palettes of the hub: art/src/hub/palettes/<id>.json. */
+function hubPaletteIds(artDir) {
+  const dir = join(artDir, 'src', HUB_ROOM, 'palettes');
+  return existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith('.json') && f !== 'tokens.json')
+        .map((f) => f.slice(0, -'.json'.length))
+    : [];
+}
+
+/**
+ * Art ids of the parts of a house (STYLE §14.2). Mirrors housePartsOf in
+ * src/presentation/house-parts.ts (tests/house-parts.test.ts keeps the two in step): this script
+ * runs on plain Node and cannot import TS.
+ */
+export function housePartIds(shape) {
+  const suffix = (form, first) => (form === first ? '' : `-${form}`);
+  return {
+    facade: `house-facade${suffix(shape.body, 'classic')}`,
+    roof: `house-roof${suffix(shape.roof, 'gable')}${suffix(shape.body, 'classic')}`,
+    door: `house-door${suffix(shape.door, 'panel')}`,
+    porch: `house-porch${suffix(shape.porch, 'canopy')}`,
+    fence: `house-fence${suffix(shape.fence, 'picket')}`,
+    chimney: (seat) => `house-chimney${suffix(shape.chimney, 'brick')}-${seat}`,
+    window: (state, look = '') =>
+      `window-${state === 'done' ? `done-${look}` : state}${suffix(shape.windows, 'rect')}`,
+  };
 }
 
 /** *.meta.json of art/src/<room>, by asset id; empty when the folder is missing. */
@@ -903,9 +1080,48 @@ const GLOW_POINTS = [
 ];
 
 /** Everything that has to hold for a recipe to assemble into one item. Returns error messages. */
-function checkRecipeParts(recipe, styleKey, room, metasInArt) {
+function checkRecipeParts(recipe, styleKey, isPremium, room, metasInArt) {
   const errors = [];
   const at = `recipes.json: ${recipe.id}`;
+  errors.push(...checkItemParts(recipe, styleKey, isPremium, room, metasInArt, at));
+  // Further forms of a slot (STYLE §13.9): each one has to make the same kind of item as the
+  // default form, and hand the same attachment points to the parts after it.
+  const zone = room?.zones.find((z) => z.id === recipe.zoneId);
+  const metas = metasInArt(recipe.roomTypeId);
+  for (const [slot, forms] of Object.entries(recipe.altForms ?? {})) {
+    if (!zone?.slots.some((s) => s.id === slot) || recipe.parts[slot] === undefined) {
+      errors.push(`${at}: altForms: "${slot}" is not a slot of the recipe`);
+      continue;
+    }
+    for (const form of forms) {
+      const swapped = { ...recipe, parts: { ...recipe.parts, [slot]: form } };
+      errors.push(
+        ...checkItemParts(
+          swapped,
+          styleKey,
+          isPremium,
+          room,
+          metasInArt,
+          `${at} [${slot}: ${form}]`,
+        ),
+      );
+      const main = metas.get(recipe.parts[slot])?.provides ?? {};
+      const alt = metas.get(form)?.provides ?? {};
+      for (const point of new Set([...Object.keys(main), ...Object.keys(alt)])) {
+        if (point === 'glowDY' || main[point] === alt[point]) continue;
+        if (!KNOWN_FORM_MISMATCHES.has(`${recipe.roomTypeId}/${form}`))
+          errors.push(
+            `${at}: form "${form}" provides ${point}=${alt[point]}, the main form ${main[point]}`,
+          );
+      }
+    }
+  }
+  return errors;
+}
+
+/** One concrete item of a recipe: its files exist and fit each other. */
+function checkItemParts(recipe, styleKey, isPremium, room, metasInArt, at) {
+  const errors = [];
   const zone = room?.zones.find((z) => z.id === recipe.zoneId);
   if (!zone) return [`${at}: zone "${recipe.zoneId}" is not in room "${recipe.roomTypeId}"`];
   const slotIds = new Set(zone.slots.map((s) => s.id));
@@ -931,6 +1147,7 @@ function checkRecipeParts(recipe, styleKey, room, metasInArt) {
       ['part', meta.part, file.slot],
       ['state', meta.state, 'after'],
       ['style', meta.style, styleKey],
+      ['premium', meta.premium === true, isPremium],
       ['pass', meta.pass ?? null, file.pass],
     ].filter(([, actual, expected]) => actual !== expected);
     for (const [field, actual, expected] of wrong)
@@ -966,10 +1183,23 @@ function checkRecipeParts(recipe, styleKey, room, metasInArt) {
   return errors;
 }
 
+/** Ids of the four premium palettes (art/palettes/premium/*.json). */
+function readPremiumPaletteIds(artDir) {
+  const dir = join(artDir, 'palettes', 'premium');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')).id)
+    .sort();
+}
+
 /** Reads art/palettes/<id>.json: { ad } when valid, { error } otherwise. */
 function readPalette(artDir, id) {
   try {
-    const palette = JSON.parse(readFileSync(join(artDir, 'palettes', `${id}.json`), 'utf8'));
+    const file = id.startsWith('premium-')
+      ? join('premium', `${id.slice('premium-'.length)}.json`)
+      : `${id}.json`;
+    const palette = JSON.parse(readFileSync(join(artDir, 'palettes', file), 'utf8'));
     if (palette.id !== id) return { error: `file declares id "${palette.id}"` };
     return { ad: palette.ad === true };
   } catch (error) {

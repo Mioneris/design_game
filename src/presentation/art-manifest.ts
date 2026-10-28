@@ -64,7 +64,9 @@ export interface ArtAsset {
   pass: 'back' | 'front' | null;
   /** Premium recipe part (STYLE §13.8): `style` is the client's style, `recipe` is `pa` or `pb`. */
   premium: boolean;
-  recipe: 'pa' | 'pb' | null;
+  /** `pa`/`pb` premium, `b` recipe B, `a` with `variant` a second form of recipe A (§13.9). */
+  recipe: string | null;
+  variant: number | null;
   /** Attachment points a part declares for the parts after it (STYLE §13.3). */
   provides: Record<string, number> | null;
   emotion: string | null;
@@ -74,6 +76,14 @@ export interface ArtAsset {
   colorways: string[] | null;
   /** Attachment points of a house part (STYLE §14): name -> [x, y] against the anchor, base px. */
   points: Record<string, [number, number]> | null;
+  /** House part (STYLE §14.2): form (`arch`), body it is drawn for (`wing`), side of the chimney (`f` | `r`). */
+  form: string | null;
+  body: string | null;
+  seat: 'f' | 'r' | null;
+  /** What a chimney sits on (`chimney`: the point of the roof). */
+  attach: string | null;
+  /** Curtain style a finished window shows (`window-done-<look>`). */
+  look: string | null;
 }
 
 export interface ArtRoom {

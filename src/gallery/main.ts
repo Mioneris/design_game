@@ -27,18 +27,20 @@ import {
   premiumStyles,
   type PremiumRecipe,
 } from './premium-recipes';
+import { housesTab } from './houses-tab';
 import { recipesTab } from './recipes-tab';
 import './style.css';
 
 /** STYLE §8: bottom-to-top draw order of layers. */
 const LAYERS = ['slab', 'floor', 'wall', 'wall-decor', 'floor-decal', 'object', 'fx'] as const;
 
-type Tab = 'assets' | 'recipes' | 'clients' | 'hub';
+type Tab = 'assets' | 'recipes' | 'clients' | 'hub' | 'houses';
 const TABS: { value: Tab; text: string }[] = [
   { value: 'assets', text: 'Ассеты' },
   { value: 'recipes', text: 'Рецепты' },
   { value: 'clients', text: 'Клиенты' },
   { value: 'hub', text: 'Хаб' },
+  { value: 'houses', text: 'Дома' },
 ];
 
 interface ViewState extends HubGalleryView {
@@ -56,6 +58,11 @@ interface ViewState extends HubGalleryView {
   mode: 'standard' | 'premium';
   premiumStyle: string;
   premiumRecipe: PremiumRecipe;
+  /** Standard recipes: A or B, and the default or the second form of the slots that have two (STYLE §13.9). */
+  recipe: 'a' | 'b';
+  forms: 1 | 2;
+  /** Tab "Дома": base seed of the street. */
+  housesSeed: number;
 }
 
 /** The gallery lives at /gallery/, one level below the site root. */
@@ -83,6 +90,12 @@ function readState(manifest: ArtManifest): ViewState {
     mode: q.get('mode') === 'premium' ? 'premium' : 'standard',
     premiumStyle: q.get('ps') ?? 'scandi',
     premiumRecipe: q.get('pr') === 'pb' ? 'pb' : 'pa',
+    recipe: q.get('rc') === 'b' ? 'b' : 'a',
+    forms: q.get('fm') === '2' ? 2 : 1,
+    housesSeed:
+      Number.isInteger(Number(q.get('hs'))) && q.get('hs')
+        ? Number(q.get('hs')) >>> 0
+        : loadGameContent().economy.generator.baseSeed,
     ...readHub(q, manifest),
   };
 }
@@ -118,6 +131,9 @@ function writeState(view: ViewState): void {
     mode: view.mode,
     ps: view.premiumStyle,
     pr: view.premiumRecipe,
+    rc: view.recipe,
+    fm: String(view.forms),
+    hs: String(view.housesSeed),
     hp: view.hubPalette,
     hw: view.hubWindows.join(','),
     hf: view.hubFlowers ? '1' : '0',
@@ -237,7 +253,9 @@ async function main(): Promise<void> {
         ? recipesTab(el, manifest, gameContent, frameSource, view)
         : view.tab === 'hub'
           ? hubTab(el, manifest, hubLayout, frameSource, view, refresh)
-          : clientsTab(el, manifest, gameContent, frameSource, view, names)),
+          : view.tab === 'houses'
+            ? housesTab(el, manifest, gameContent, hubLayout, frameSource, view)
+            : clientsTab(el, manifest, gameContent, frameSource, view, names)),
     );
   };
   const refresh = (): void => {
@@ -370,6 +388,20 @@ async function main(): Promise<void> {
       groups.push(el('div', { className: 'group' }, reseed), scale, background);
       return groups;
     }
+    if (view.tab === 'houses') {
+      const reseed = el('button', { type: 'button' }, 'Новый seed');
+      reseed.addEventListener('click', () => {
+        view.housesSeed = Math.floor(Math.random() * 4294967296) >>> 0;
+        refresh();
+      });
+      const base = el('button', { type: 'button' }, 'Seed игры');
+      base.addEventListener('click', () => {
+        view.housesSeed = gameContent.economy.generator.baseSeed;
+        refresh();
+      });
+      groups.push(el('div', { className: 'group' }, reseed, base), scale, background);
+      return groups;
+    }
     if (view.tab === 'hub') {
       groups.push(background, scale);
       return groups;
@@ -386,6 +418,28 @@ async function main(): Promise<void> {
           pick((v: 'standard' | 'premium') => (view.mode = v)),
         ),
       );
+      if (view.mode === 'standard') {
+        groups.push(
+          segmented(
+            'Рецепт',
+            [
+              { value: 'a', text: 'A' },
+              { value: 'b', text: 'B' },
+            ],
+            () => view.recipe,
+            pick((v: 'a' | 'b') => (view.recipe = v)),
+          ),
+          segmented(
+            'Форма слота',
+            [
+              { value: '1', text: 'основная' },
+              { value: '2', text: 'вторая' },
+            ],
+            () => String(view.forms),
+            pick((v: string) => (view.forms = v === '2' ? 2 : 1)),
+          ),
+        );
+      }
       if (view.mode === 'premium') {
         const styles = [
           ...new Set(premiumRooms(manifest).flatMap((room) => premiumStyles(manifest, room))),

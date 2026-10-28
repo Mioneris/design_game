@@ -8,7 +8,7 @@ import { settleOrder } from '../src/domain/settlement';
 import { Street } from '../src/domain/street';
 import { Wallet } from '../src/domain/wallet';
 import { buildContent } from '../src/application/content';
-import { C, rawTestContent, S, SL, testContent, V } from './helpers/content';
+import { C, rawTestContent, S, SL, testContent, V, Z } from './helpers/content';
 
 const content = testContent();
 
@@ -73,8 +73,9 @@ describe('settleOrder: what a room shows from outside', () => {
 
   it('a premium curtain shows as the premium look', () => {
     const { session, street, catalog } = finishWith(null);
-    session.grantPremium(V('r1/curtains_premium'));
-    session.selectVariant(SL('h1/r1'), V('r1/curtains_premium'), catalog);
+    const look = session.premiumFor(SL('h1/r1'), Z('curtains'));
+    session.grantPremium(look.id);
+    session.selectVariant(SL('h1/r1'), look.id, catalog);
     settleOrder(session, new Wallet(), catalog, street);
     expect(street.lookOf(SL('h1/r1'))).toBe('premium');
   });

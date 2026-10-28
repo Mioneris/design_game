@@ -53,6 +53,14 @@ export const PALETTE_ORDER = [
   'premium-midnight',
 ];
 
+/**
+ * Rooms with palettes of their own whose palettes are not all needed at once: the room atlas holds
+ * the default palette, every other palette is an atlas of its own (`<room>-<palette>`, lazy) that
+ * the game loads when a house in that palette comes up. The hub: six facade palettes, one house
+ * on show at a time (STYLE §14.7).
+ */
+export const PALETTE_ATLAS_ROOMS = ['hub'];
+
 /** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
 export const STARTUP_ROOMS = ['ui', 'living', 'portraits', 'hub'];
 

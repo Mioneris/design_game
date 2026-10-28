@@ -2,7 +2,7 @@ import { Catalog } from '../domain/catalog';
 import type { GameContent } from '../domain/content';
 import { DomainError } from '../domain/errors';
 import { drainEvents, type EventSource } from '../domain/events';
-import type { Coins, HouseId, SlotId, StyleId, VariantId } from '../domain/ids';
+import type { Coins, HouseId, SlotId, StyleId, VariantId, ZoneId } from '../domain/ids';
 import type { Order } from '../domain/order';
 import { issueOrder } from '../domain/order-issuer';
 import { OrderSession, type OrderResult } from '../domain/order-session';
@@ -202,6 +202,11 @@ export class GameSession {
     const session = this.requireActive();
     session.reportCleaning(slot, taskId, progress);
     this.commit(session);
+  }
+
+  /** The premium look the rewarded ad of a zone unlocks (STYLE: the same on every call). */
+  premiumPick(slot: SlotId, zone: ZoneId): VariantId {
+    return this.requireActive().premiumFor(slot, zone).id;
   }
 
   /** Call after the rewarded ad finished; the Ads port itself is driven by the presentation. */

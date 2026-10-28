@@ -14,6 +14,9 @@ export interface RecipesView {
   mode: 'standard' | 'premium';
   premiumStyle: string;
   premiumRecipe: PremiumRecipe;
+  /** Standard mode: recipe A or B, and the default or the second form of the slots that have two. */
+  recipe: 'a' | 'b';
+  forms: 1 | 2;
 }
 
 type Make = <K extends keyof HTMLElementTagNameMap>(
@@ -25,11 +28,28 @@ type Make = <K extends keyof HTMLElementTagNameMap>(
 /** The room is 360 x 330 base px around the slab, walls and the lamp glow (T7 constants). */
 export const ROOM_BOX = { minX: 0, minY: 120, maxX: 360, maxY: 450 };
 
-/** The standard variant of a style, or the premium one, of a zone: what the palette picks. */
-function variantOf(content: GameContent, roomId: string, zoneId: string, palette: string) {
-  return [...content.variants.values()].find(
-    (v) => v.roomTypeId === roomId && v.zoneId === zoneId && v.palette === palette,
+/** The recipe of a style in a zone that the view picks: A or B, each slot in its first or second form. */
+function recipeOf(
+  content: GameContent,
+  roomId: string,
+  zoneId: string,
+  view: Pick<RecipesView, 'palette' | 'recipe' | 'forms'>,
+): Recipe | undefined {
+  const variant = [...content.variants.values()].find(
+    (v) =>
+      v.tier === 'standard' &&
+      v.roomTypeId === roomId &&
+      v.zoneId === zoneId &&
+      v.palette === view.palette,
   );
+  if (variant?.tier !== 'standard') return undefined;
+  const recipeId = variant.recipeIds[view.recipe === 'b' ? 1 : 0] ?? variant.recipeIds[0];
+  const recipe = recipeId && content.recipes.get(recipeId);
+  if (!recipe) return undefined;
+  if (view.forms === 1) return recipe;
+  const parts = { ...recipe.parts };
+  for (const [slot, forms] of Object.entries(recipe.altForms)) if (forms[0]) parts[slot] = forms[0];
+  return { ...recipe, parts };
 }
 
 /** Everything the chosen palette puts into the room: recipe items, zone companions, room scenery. */
@@ -37,22 +57,21 @@ export function roomPlans(
   manifest: ArtManifest,
   content: GameContent,
   roomId: string,
-  palette: string,
+  view: Pick<RecipesView, 'palette' | 'recipe' | 'forms'>,
 ): { plans: ItemPlan[]; errors: string[] } {
   const room = content.roomTypes.get(roomId as never);
   const plans: ItemPlan[] = [];
   const errors: string[] = [];
   if (!room) return { plans, errors: [`no room ${roomId}`] };
   for (const zone of room.zones) {
-    const variant = variantOf(content, roomId, zone.id, palette);
-    const recipe = variant && content.recipes.get(variant.recipeId);
-    if (!variant || !recipe) {
-      errors.push(`${zone.id}: no variant in palette ${palette}`);
+    const recipe = recipeOf(content, roomId, zone.id, view);
+    if (!recipe) {
+      errors.push(`${zone.id}: no variant in palette ${view.palette}`);
       continue;
     }
     try {
-      plans.push(planItem(manifest, zone, recipe, variant.palette));
-      plans.push(...planCompanions(manifest, roomId, zone.id, variant.palette));
+      plans.push(planItem(manifest, zone, recipe, view.palette));
+      plans.push(...planCompanions(manifest, roomId, zone.id, view.palette));
     } catch (error) {
       errors.push(`${zone.id}: ${String(error instanceof Error ? error.message : error)}`);
     }
@@ -126,7 +145,7 @@ export function recipesTab(
   if (view.mode === 'premium') return premiumTab(el, manifest, source, view);
   const out: Node[] = [];
   for (const room of content.roomTypes.values()) {
-    const { plans, errors } = roomPlans(manifest, content, room.id, view.palette);
+    const { plans, errors } = roomPlans(manifest, content, room.id, view);
     const canvas = el('canvas');
     const ctx = prepareCanvas(canvas, ROOM_BOX, view.scale);
     const missing: string[] = [];
@@ -141,7 +160,7 @@ export function recipesTab(
       el(
         'h2',
         {},
-        `${room.id} — ${view.palette} `,
+        `${room.id} — ${view.palette} ${view.recipe.toUpperCase()}${view.forms === 2 ? ' · форма 2' : ''} `,
         el('small', {}, `${plans.length} слоёв предметов`),
       ),
       el('div', { className: 'card' }, el('div', { className: 'scroll' }, canvas)),
@@ -155,8 +174,7 @@ export function recipesTab(
     );
     const cards = el('div', { className: 'cards' });
     for (const zone of room.zones) {
-      const variant = variantOf(content, room.id, zone.id, view.palette);
-      const recipe = variant && content.recipes.get(variant.recipeId);
+      const recipe = recipeOf(content, room.id, zone.id, view);
       if (!recipe) continue;
       try {
         cards.append(

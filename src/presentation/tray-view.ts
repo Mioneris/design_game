@@ -5,7 +5,7 @@ import type { GameContent } from '../domain/content';
 import { buildItem } from './assemble';
 import type { ArtManifest } from './art-manifest';
 import { BASE_WIDTH, SCREEN } from './layout';
-import { fitInto, itemBox, planVariant } from './room-plan';
+import { fitInto, itemBox, lookKeyOf, planVariant, type LookKey } from './room-plan';
 import { onTap, type UiKit } from './ui-kit';
 
 /** Which piece of the UI kit a card is drawn on. */
@@ -51,6 +51,7 @@ export class TrayView {
   }
 
   render(view: RoomView, zone: ZoneView | undefined, t: Translate): void {
+    this.look = lookKeyOf(view);
     this.cards.removeAll(true);
     if (!view.isCleaned) {
       const { cards } = SCREEN;
@@ -73,6 +74,8 @@ export class TrayView {
   destroy(): void {
     this.root.destroy();
   }
+
+  private look: LookKey | null = null;
 
   private card(option: OptionView, left: number, t: Translate): Phaser.GameObjects.Container {
     const { cards } = SCREEN;
@@ -107,8 +110,10 @@ export class TrayView {
   /** The variant's own pictures, fitted into the card's window; the lamp glow is left out. */
   private miniature(option: OptionView): Phaser.GameObjects.Container {
     const { window } = SCREEN.cards;
+    const look = this.look;
+    if (option.variantId === null || look === null) throw new Error('tray: card without a look');
     const plan = {
-      ...planVariant(this.deps.manifest, this.deps.content, option.variantId).item,
+      ...planVariant(this.deps.manifest, this.deps.content, option.variantId, look).item,
       glow: null,
     };
     const built = buildItem(this.scene, plan);

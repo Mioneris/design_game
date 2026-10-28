@@ -50,8 +50,11 @@ export class HubBar {
 
   update(view: HubView, t: Translate): void {
     this.coins.setText(String(view.coins));
+    // A street with no end counts houses; a finite one shows how far along it the player is.
     this.street.setText(
-      t(keyOf('hub.houseProgress'), { n: view.houseNumber, total: view.houseCount }),
+      view.houseCount === null
+        ? t(keyOf('hub.houseNumber'), { n: view.houseNumber })
+        : t(keyOf('hub.houseProgress'), { n: view.houseNumber, total: view.houseCount }),
     );
   }
 
