@@ -83,5 +83,15 @@
   "settings.on": "On",
   "settings.off": "Off",
   "settings.close": "Close",
-  "order.rooms.pair": "{a} and {b}"
+  "order.rooms.pair": "{a} and {b}",
+  "hub.catalog": "Catalog",
+  "catalog.title": "Catalog",
+  "catalog.owned": "Yours",
+  "catalog.trial": "Free trial available",
+  "catalog.closed": "Not bought yet",
+  "catalog.buyStyle": "Buy style · {price}",
+  "catalog.buyVariant": "{price}",
+  "catalog.bought": "Bought",
+  "catalog.close": "Close",
+  "result.buyStyle": "{style} · {price}"
 }

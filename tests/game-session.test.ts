@@ -191,6 +191,54 @@ describe('GameSession: catalog', () => {
     expect(game.catalog.isStyleUnlocked(S('b'))).toBe(true);
   });
 
+  it('keeps the offer for the result screen until the style is bought or the next order starts', async () => {
+    const { game } = await start();
+    expect(game.styleOffer).toBeNull();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    expect(game.styleOffer).toEqual({ styleId: 'b', price: 100 });
+    game.purchaseStyle(S('b'));
+    expect(game.styleOffer).toBeNull();
+  });
+
+  it('drops the offer when the next order starts', async () => {
+    const { game } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    game.startOrder();
+    expect(game.styleOffer).toBeNull();
+  });
+
+  it('buys a single variant of a closed style, which then shows as owned in the catalog view', async () => {
+    const { game } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder(); // 200 coins
+    game.purchaseVariant(V('r1/z1_b'));
+    expect(game.balance).toBe(170);
+    const view = game.catalogView(S('b'));
+    const row = view.rooms.flatMap((r) => r.variants).find((v) => v.variantId === V('r1/z1_b'));
+    expect(row).toMatchObject({ owned: true, price: 30 });
+    expect(() => game.purchaseVariant(V('r1/z1_b'))).toThrow(DomainError);
+  });
+
+  it('purchases survive a restart (the save needs no new field)', async () => {
+    const { game, store, content } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    game.purchaseVariant(V('r1/z1_c'));
+    game.purchaseStyle(S('b'));
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.snapshot()).toEqual(game.snapshot());
+    expect(again.balance).toBe(game.balance);
+    expect(again.catalog.isStyleUnlocked(S('b'))).toBe(true);
+    expect(again.catalog.isOwned(content.variants.get(V('r1/z1_c'))!)).toBe(true);
+  });
+
   it('refuses when the wallet is short and leaves everything as it was', async () => {
     const { game } = await start();
     expect(() => game.purchaseStyle(S('b'))).toThrow(DomainError);

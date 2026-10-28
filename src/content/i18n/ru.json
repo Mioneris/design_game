@@ -83,5 +83,15 @@
   "settings.on": "Вкл",
   "settings.off": "Выкл",
   "settings.close": "Закрыть",
-  "order.rooms.pair": "{a} и {b}"
+  "order.rooms.pair": "{a} и {b}",
+  "hub.catalog": "Каталог",
+  "catalog.title": "Каталог",
+  "catalog.owned": "Открыт",
+  "catalog.trial": "Есть бесплатный пробник",
+  "catalog.closed": "Ещё не куплен",
+  "catalog.buyStyle": "Купить стиль · {price}",
+  "catalog.buyVariant": "{price}",
+  "catalog.bought": "Куплено",
+  "catalog.close": "Закрыть",
+  "result.buyStyle": "{style} · {price}"
 }

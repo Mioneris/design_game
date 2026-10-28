@@ -82,6 +82,8 @@ export const RESULT_SCREEN = {
   stars: { y: 500, gap: 52, scale: 2 },
   /** The coin icon stands at `coinX`, the amount starts at `textX`; coins fly out of the icon. */
   payout: { coinX: 146, textX: 164, y: 544 },
+  /** The invitation to buy the style just tried, right of the payout. */
+  offer: { x: 270, y: 544, w: 130 },
   buttons: { y: 596, double: { x: 98, w: 128 }, next: { x: 262, w: 140 } },
   /** The coin counter is the hub's own (the same place), so the coins land where the hub shows them. */
   counter: HUB_SCREEN.coins,

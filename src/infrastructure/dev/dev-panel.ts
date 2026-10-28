@@ -208,6 +208,13 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     sliders,
     soundSection(sounds, audio),
     row(
+      // The hub draws the coins once, so the page reloads after the grant (the save is written first).
+      button('+500 coins', () => {
+        session.grantCoins(500);
+        session.flush().then(() => location.reload());
+      }),
+    ),
+    row(
       // The first launch is an empty save (hub: flight from the house into the room), so a wipe is it.
       button('reset to first launch', () => {
         session.reset().then(

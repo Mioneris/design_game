@@ -6,7 +6,10 @@ import { imageOf } from './assemble';
 import { HUB_ROOM } from './hub-plan';
 import { spriteOf } from './item-plan';
 import { HUB_SCREEN, INK } from './layout';
-import { onTap, type UiKit } from './ui-kit';
+import { onTap, sinkOnPress, type UiKit } from './ui-kit';
+
+/** The catalog button hangs under the coin counter. */
+const CATALOG_DY = 38;
 
 /** The top bar of the hub: the coins, how far along the street the player is, and the gear of the settings. */
 export class HubBar {
@@ -14,7 +17,14 @@ export class HubBar {
   private readonly coins: Phaser.GameObjects.Text;
   private readonly street: Phaser.GameObjects.Text;
 
-  constructor(scene: Phaser.Scene, kit: UiKit, manifest: ArtManifest, onSettings: () => void) {
+  constructor(
+    scene: Phaser.Scene,
+    kit: UiKit,
+    manifest: ArtManifest,
+    onSettings: () => void,
+    onCatalog: () => void,
+    t: Translate,
+  ) {
     const { coins, street, settings } = HUB_SCREEN;
     const pill = (x: number, y: number, width: number) =>
       kit.button({ id: 'counter-pill', x, y, width, label: '', color: INK, ledge: 2 });
@@ -36,7 +46,21 @@ export class HubBar {
     const hit = scene.add.zone(settings.x, settings.y, settings.hit, settings.hit).setInteractive();
     onTap(hit, onSettings);
 
+    const catalog = kit.button({
+      id: 'btn-secondary',
+      x: coins.x,
+      y: coins.y + CATALOG_DY,
+      width: coins.w,
+      label: t(keyOf('hub.catalog')),
+      fontSize: 12,
+      color: INK,
+      ledge: 4,
+    });
+    catalog.setEnabled(true);
+    onTap(catalog.background, onCatalog, sinkOnPress(catalog.container));
+
     this.root = scene.add.container(0, 0, [
+      catalog.container,
       pill(coins.x, coins.y, coins.w).container,
       kit.image('coin', coins.x - coins.w / 2 + 16, coins.y),
       this.coins,

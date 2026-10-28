@@ -14,6 +14,7 @@ import { Wallet } from '../domain/wallet';
 import type { SaveStore, Unsubscribe } from '../ports';
 import { shouldShowInterstitial } from './ads-policy';
 import type { GameEvent, GameEventListener } from './game-events';
+import { describeCatalog, type CatalogView } from './catalog-view';
 import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
@@ -27,6 +28,12 @@ interface Settlement {
   readonly orderId: OrderResult['orderId'];
   readonly payout: Coins;
   doubled: boolean;
+}
+
+/** The result screen invites the player to buy the style they have just tried for free. */
+export interface StyleOffer {
+  readonly styleId: StyleId;
+  readonly price: Coins;
 }
 
 export interface GameSessionDeps {
@@ -43,6 +50,8 @@ export class GameSession {
   private saving: Promise<void> = Promise.resolve();
   /** Not saved: the offer lives as long as the result screen (a reload forfeits it). */
   private settlement: Settlement | null = null;
+  /** Not saved either: the invitation to buy the style whose trial the last order spent. */
+  private offer: StyleOffer | null = null;
 
   private constructor(
     private readonly content: GameContent,
@@ -186,6 +195,16 @@ export class GameSession {
     );
   }
 
+  /** The catalog screen model; `focus` is the style shown first (the one a lock or an offer names). */
+  catalogView(focus?: StyleId): CatalogView {
+    return describeCatalog(this.catalogState, this.content, this.wallet.balance, focus);
+  }
+
+  /** Invitation to buy a tried style, until it is bought or the next order starts; null otherwise. */
+  get styleOffer(): StyleOffer | null {
+    return this.offer && !this.catalogState.isStyleUnlocked(this.offer.styleId) ? this.offer : null;
+  }
+
   /** What the rewarded ad would add to the order just finished; null when there is no offer. */
   get rewardOffer(): { readonly orderId: OrderResult['orderId']; readonly bonus: Coins } | null {
     const last = this.settlement;
@@ -204,6 +223,7 @@ export class GameSession {
   /** Starts the next order, or returns the one in progress. Null when the street is finished. */
   startOrder(): Order | null {
     if (this.active) return this.active.order;
+    this.offer = null;
     const order = issueOrder(this.completed, this.issueContext());
     if (!order) return null;
     this.active = OrderSession.start(order, this.content, !this.tutorial.done);
@@ -292,6 +312,12 @@ export class GameSession {
     this.commit(this.wallet, this.catalogState);
   }
 
+  /** Dev panel "+500 coins": lets the catalog be tried without playing for the money. */
+  grantCoins(amount: Coins): void {
+    this.wallet.credit(amount);
+    this.commit(this.wallet);
+  }
+
   /** Dev panel "reset save": waits for pending writes, wipes the store, starts from scratch. */
   async reset(): Promise<void> {
     await this.flush();
@@ -304,6 +330,7 @@ export class GameSession {
     this.tutorial = { done: false };
     this.learned.clear();
     this.settlement = null;
+    this.offer = null;
   }
 
   /** Resolves when every save queued so far has been written (or has failed and been reported). */
@@ -349,7 +376,12 @@ export class GameSession {
   /** Publishes what the aggregates recorded; saves unless it was only cleaning progress. */
   private commit(...sources: EventSource[]): void {
     const events = drainEvents(...sources);
-    for (const event of events) this.publish(event);
+    for (const event of events) {
+      if (event.type === 'StylePurchaseOffered') {
+        this.offer = { styleId: event.styleId, price: event.price };
+      }
+      this.publish(event);
+    }
     if (events.some((e) => e.type !== 'CleaningProgressed')) this.persist();
   }
 

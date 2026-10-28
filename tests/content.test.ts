@@ -21,6 +21,31 @@ describe('real content (src/content)', () => {
     expect(economy.match(/TODO\(gate\)/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
+  it('the prices of the slice gate stand in economy.json, without TODO(gate)', () => {
+    const { economy } = loadGameContent();
+    expect(economy.catalog.stylePrices).toEqual({ loft: 600, boho: 1200 });
+    expect(economy.catalog.variantPrice).toBe(60);
+    expect(economy.rewarded.payoutMultiplier).toBe(2);
+    expect(economy.ads.interstitialEveryOrders).toBe(2);
+    expect(economy.scoring.premium).toBe(1.25);
+    const raw = JSON.parse(
+      readFileSync(new URL('../src/content/economy.json', import.meta.url), 'utf8'),
+    ) as Json;
+    for (const section of ['catalog', 'scoring', 'rewarded', 'ads']) {
+      expect(raw[section].todo, section).toBeUndefined();
+    }
+  });
+
+  it('a style costs less than the sum of its variants (the bundle discount)', () => {
+    const { economy, variants } = loadGameContent();
+    for (const [style, price] of Object.entries(economy.catalog.stylePrices)) {
+      const own = [...variants.values()].filter(
+        (v) => v.styleId === style && v.tier === 'standard',
+      );
+      expect(price).toBeLessThan(own.length * economy.catalog.variantPrice);
+    }
+  });
+
   it('standard variants use their style palette, premium looks the four premium palettes', () => {
     const variants = [...loadGameContent().variants.values()];
     for (const v of variants) {

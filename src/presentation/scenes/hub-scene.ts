@@ -13,6 +13,7 @@ import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../la
 import { OrderCard } from '../order-card';
 import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
 import { SceneKey } from '../scene-keys';
+import { CatalogSheet } from '../catalog-sheet';
 import { SettingsPanel } from '../settings-panel';
 import type { HubArrival, HubSceneData, RoomSceneData } from '../scene-data';
 import {
@@ -53,6 +54,7 @@ export class HubScene extends Phaser.Scene {
   private bar!: HubBar;
   private card!: OrderCard;
   private settingsPanel: SettingsPanel | null = null;
+  private catalogSheet: CatalogSheet | null = null;
   private reopenSettings = false;
   private fromLoading = false;
   private veil!: Phaser.GameObjects.Rectangle;
@@ -68,6 +70,7 @@ export class HubScene extends Phaser.Scene {
     this.reopenSettings = data?.settingsOpen ?? false;
     this.fromLoading = data?.fromLoading ?? false;
     this.settingsPanel = null;
+    this.catalogSheet = null;
     this.busy = false;
     this.houses = [];
   }
@@ -133,7 +136,14 @@ export class HubScene extends Phaser.Scene {
     }
     this.current = next ?? first;
 
-    this.bar = new HubBar(this, kit, manifest, () => this.openSettings());
+    this.bar = new HubBar(
+      this,
+      kit,
+      manifest,
+      () => this.openSettings(),
+      () => this.openCatalog(),
+      t,
+    );
     this.bar.update(this.view, t);
     this.card = new OrderCard(this, kit, manifest, () => this.start());
     this.card.render(this.view, t);
@@ -155,6 +165,7 @@ export class HubScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribeRuntime();
       this.settingsPanel?.destroy();
+      this.catalogSheet?.destroy();
       this.animator.destroy();
       this.effects.destroy();
       this.backdrop.destroy();
@@ -399,6 +410,34 @@ export class HubScene extends Phaser.Scene {
         this.settingsPanel = null;
       },
     });
+  }
+
+  private openCatalog(): void {
+    if (this.busy || this.settingsPanel || this.catalogSheet) return;
+    const { audio, session } = this.context;
+    audio.play('tap');
+    this.catalogSheet = new CatalogSheet({
+      scene: this,
+      kit: new UiKit(this, this.context.manifest),
+      t: this.context.translate(),
+      audio,
+      view: (focus) => session.catalogView(focus),
+      onBuyStyle: (id) => session.purchaseStyle(id),
+      onBuyVariant: (id) => session.purchaseVariant(id),
+      onChange: () => this.refreshAfterPurchase(),
+      onClose: () => {
+        this.catalogSheet?.destroy();
+        this.catalogSheet = null;
+      },
+    });
+  }
+
+  /** The coins went down and the next order may now be a different one (its style is open). */
+  private refreshAfterPurchase(): void {
+    const t = this.context.translate();
+    this.view = this.context.session.hubView();
+    this.bar.update(this.view, t);
+    this.card.render(this.view, t);
   }
 
   private bindMark(): void {

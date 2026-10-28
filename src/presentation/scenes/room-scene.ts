@@ -1,3 +1,4 @@
+import { keyOf } from '../../application/i18n';
 import Phaser from 'phaser';
 import { ClientFace } from '../../application/client-face';
 import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
@@ -6,7 +7,7 @@ import { DomainError } from '../../domain/errors';
 import { resultEmotion } from '../../domain/rules';
 import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
-import type { SlotId, ZoneId } from '../../domain/ids';
+import type { SlotId, StyleId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { atlasFor } from '../art-manifest';
 import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
@@ -22,6 +23,7 @@ import { project, ROOM_BOUNDS } from '../iso';
 import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
+import { CatalogSheet } from '../catalog-sheet';
 import { ResultView } from '../result-view';
 import { planResultWipes, type ResultWipe } from '../result-sequence';
 import { atlasKeysOf, lookKeyOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
@@ -85,6 +87,7 @@ export class RoomScene extends Phaser.Scene {
   private snapshot!: BeforeSnapshot;
   private stage!: Phaser.GameObjects.Container;
   private result: ResultView | null = null;
+  private catalogSheet: CatalogSheet | null = null;
   /** The finger of the first order; null once the tutorial has been passed. */
   private hint: TutorialHint | null = null;
   /** What `refresh` saw last, to tell a change from the first look (null/undefined: not seen yet). */
@@ -109,6 +112,7 @@ export class RoomScene extends Phaser.Scene {
     this.adBusy = false;
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
+    this.catalogSheet = null;
     this.hint = null;
     this.lastCanFinish = null;
     this.lastStep = null;
@@ -225,6 +229,7 @@ export class RoomScene extends Phaser.Scene {
       unsubscribe();
       unsubscribeRuntime();
       unsubscribeCamera();
+      this.catalogSheet?.destroy();
       this.advance?.remove();
       this.faceTimer?.remove();
       this.dirt.destroy();
@@ -461,9 +466,36 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
+  /** The catalog over the room (a lock of the tray, the offer of the result). Buying applies at once. */
+  private openCatalog(focus?: StyleId): void {
+    if (this.catalogSheet) return;
+    const { session, audio, manifest } = this.context;
+    this.catalogSheet = new CatalogSheet(
+      {
+        scene: this,
+        kit: new UiKit(this, manifest),
+        t: this.context.translate(),
+        audio,
+        view: (style) => session.catalogView(style),
+        onBuyStyle: (id) => session.purchaseStyle(id),
+        onBuyVariant: (id) => session.purchaseVariant(id),
+        onChange: () => {
+          if (this.result) this.result.refreshWallet(session.balance, session.styleOffer !== null);
+          else this.refresh(false);
+        },
+        onClose: () => {
+          this.catalogSheet?.destroy();
+          this.catalogSheet = null;
+        },
+      },
+      focus,
+    );
+  }
+
   private pick(option: OptionView): void {
     if (option.kind === 'locked') {
       this.context.audio.play('nope');
+      this.openCatalog(option.styleId ?? undefined);
       return;
     }
     if (option.kind === 'premium-ad') {
@@ -614,6 +646,13 @@ export class RoomScene extends Phaser.Scene {
       result,
       balanceBefore,
       bonusOffer: session.rewardOffer?.bonus ?? null,
+      offerLabel: session.styleOffer
+        ? t('result.buyStyle', {
+            style: t(keyOf(`style.${session.styleOffer.styleId}`)),
+            price: session.styleOffer.price,
+          })
+        : null,
+      onOffer: () => this.openCatalog(session.styleOffer?.styleId),
       onDouble: async () => {
         const shown = await ads.showRewarded();
         if (shown !== 'watched' || !alive()) return null;

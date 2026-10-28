@@ -1,5 +1,5 @@
 {
-  "todo": "TODO(gate): every number in this file is a placeholder; balance is decided at the slice gate (T16)",
+  "todo": "TODO(gate): stars, emotion, cleaning and generator are placeholders; catalog, scoring, rewarded and ads were fixed at the slice gate 26.10.2026 (T16). World-theme prices come with F11d",
   "startingCoins": 0,
   "stars": {
     "todo": "TODO(gate)",
@@ -8,7 +8,6 @@
   },
   "scoring": {
     "premium": 1.25,
-    "todo": "TODO(gate)",
     "primary": 1,
     "secondary": 0.5,
     "other": 0
@@ -19,22 +18,29 @@
     "doubtfulFrom": 0.25
   },
   "rewarded": {
-    "todo": "TODO(gate)",
     "payoutMultiplier": 2
   },
   "ads": {
-    "todo": "TODO(gate)",
     "interstitialEveryOrders": 2
   },
   "cleaning": {
     "todo": "TODO(gate)",
     "stainDoneThreshold": 0.85,
     "floorDamagedChance": 0.7,
-    "furnitureShare": { "min": 0.6, "max": 1 },
+    "furnitureShare": {
+      "min": 0.6,
+      "max": 1
+    },
     "furnitureMin": 2,
     "tutorialCounts": {
-      "trash": { "min": 3, "max": 5 },
-      "stain": { "min": 1, "max": 2 }
+      "trash": {
+        "min": 3,
+        "max": 5
+      },
+      "stain": {
+        "min": 1,
+        "max": 2
+      }
     }
   },
   "generator": {
@@ -46,10 +52,9 @@
     "twoRoomBonus": 1.25
   },
   "catalog": {
-    "todo": "TODO(gate)",
     "stylePrices": {
-      "loft": 300,
-      "boho": 450
+      "loft": 600,
+      "boho": 1200
     },
     "variantPrice": 60
   }

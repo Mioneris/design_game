@@ -26,6 +26,10 @@ export interface ResultDeps {
   readonly balanceBefore: Coins;
   /** What the rewarded ad would add on top; null when there is no offer. */
   readonly bonusOffer: Coins | null;
+  /** Label of the invitation to buy the style the order tried for free; null when there is none. */
+  readonly offerLabel: string | null;
+  /** The invitation was tapped: the caller opens the catalog on that style. */
+  readonly onOffer: () => void;
   /** Shows the ad and pays the bonus: the coins paid, or null when the ad was not watched. */
   readonly onDouble: () => Promise<Coins | null>;
   /** "Next": the caller shows the interstitial if one is due and leaves for the hub. */
@@ -43,6 +47,7 @@ export class ResultView {
   private readonly payout: Phaser.GameObjects.Text;
   private readonly payoutCoin: Phaser.GameObjects.Image;
   private double: Button | null = null;
+  private offer: Button | null = null;
   private readonly next: Button;
   private shown: number;
   private busy = false;
@@ -116,6 +121,21 @@ export class ResultView {
       children.push(double.container);
       this.double = double;
     }
+    if (deps.offerLabel !== null) {
+      const offer = kit.button({
+        id: 'btn-primary',
+        x: at.offer.x,
+        y: at.offer.y,
+        width: at.offer.w,
+        label: deps.offerLabel,
+        fontSize: 12,
+        shadow: true,
+        ledge: 4,
+      });
+      onTap(offer.background, () => this.deps.onOffer(), sinkOnPress(offer.container));
+      children.push(offer.container);
+      this.offer = offer;
+    }
     this.root = scene.add.container(0, 0, children).setAlpha(0);
     // The payout and the buttons appear when their turn comes (`play`).
     for (const hidden of [
@@ -123,11 +143,23 @@ export class ResultView {
       this.payout,
       this.next.container,
       this.double?.container,
+      this.offer?.container,
     ]) {
       hidden?.setAlpha(0);
     }
     this.next.setEnabled(false);
     this.double?.setEnabled(false);
+    this.offer?.setEnabled(false);
+  }
+
+  /** The catalog was used over the screen: the counter shows the wallet, a bought style drops its offer. */
+  refreshWallet(coins: Coins, offerOpen: boolean): void {
+    this.shown = coins;
+    this.counter.setText(String(coins));
+    if (!offerOpen && this.offer) {
+      this.offer.container.destroy();
+      this.offer = null;
+    }
   }
 
   /** The panel fades in, the stars strike one by one, the coins fly; the buttons wake up last. */
@@ -166,6 +198,10 @@ export class ResultView {
     if (this.double) {
       this.double.container.setAlpha(1);
       this.double.setEnabled(true);
+    }
+    if (this.offer) {
+      this.offer.container.setAlpha(1);
+      this.offer.setEnabled(true);
     }
     await flight;
   }

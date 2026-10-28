@@ -204,7 +204,6 @@ const schemas = {
       multipliers: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     }),
     scoring: z.strictObject({
-      todo: TODO,
       /** A premium look of the favorite style: a bonus over `primary`. */
       premium: z.number().min(0).max(2),
       primary: z.number().min(0).max(1),
@@ -216,8 +215,8 @@ const schemas = {
       happyFrom: z.number().gt(0).max(1),
       doubtfulFrom: z.number().gt(0).max(1),
     }),
-    rewarded: z.strictObject({ todo: TODO, payoutMultiplier: z.number().min(1) }),
-    ads: z.strictObject({ todo: TODO, interstitialEveryOrders: z.number().int().min(0) }),
+    rewarded: z.strictObject({ payoutMultiplier: z.number().min(1) }),
+    ads: z.strictObject({ interstitialEveryOrders: z.number().int().min(0) }),
     cleaning: z.strictObject({
       todo: TODO,
       stainDoneThreshold: z.number().gt(0).max(1),

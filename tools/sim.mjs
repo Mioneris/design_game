@@ -41,13 +41,24 @@ try {
     random: ({ rng, options }) => rng.pick(options),
     // Never reads the wish: always takes scandi.
     stubborn: ({ options }) => options.find((v) => v.styleId === 'scandi') ?? options[0],
+    // F11a: like "random", but watches the rewarded ad in the first PREMIUM_ZONES zones of a room.
+    premium: ({ rng, options }) => rng.pick(options),
   };
+  /** The bots that take the premium look instead of a tray card (TZ, «Премиум в стиле клиента»). */
+  const WITH_PREMIUM = new Set(['premium']);
+  const PREMIUM_ZONES = 2;
+  /** Pace rule (TZ «Баланс»), counted in rooms: the first style after 3-5 rooms, the second after 8-13. */
+  const PACE = [
+    [3, 5],
+    [8, 13],
+  ];
 
   const pad = (value, width) => String(value).padEnd(width);
   const lines = [];
   /** What makes the run fail (exit code 1): the checks of the slice, F8a. */
   const problems = [];
   const out = (line = '') => lines.push(line);
+  const warnings = [];
 
   for (const [name, choose] of Object.entries(bots)) {
     const game = await GameSession.create({ content, store: memoryStore() });
@@ -58,6 +69,8 @@ try {
       stars: [0, 0, 0, 0],
       payout: 0,
       bought: [],
+      paceRooms: [],
+      rooms: 0,
       trials: 0,
       houses: 0,
       unwinnable: 0,
@@ -75,7 +88,7 @@ try {
       const session = game.activeOrder;
       for (const room of session.rooms) {
         for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
-        for (const zone of room.roomType.zones) {
+        for (const [zoneIndex, zone] of room.roomType.zones.entries()) {
           const options = [...content.variants.values()].filter(
             (v) =>
               v.roomTypeId === room.roomType.id &&
@@ -83,6 +96,12 @@ try {
               v.tier === 'standard' &&
               session.isSelectable(v, game.catalog),
           );
+          if (WITH_PREMIUM.has(name) && zoneIndex < PREMIUM_ZONES) {
+            const premium = game.premiumPick(room.slotId, zone.id);
+            game.grantPremiumVariant(premium);
+            game.selectVariant(room.slotId, premium);
+            continue;
+          }
           const variant = choose({ wish: order.wishStyleId, options, rng });
           game.selectVariant(room.slotId, variant.id);
         }
@@ -93,6 +112,7 @@ try {
       const manual = content.manualOrders[n - 1];
       if (manual && order.id !== manual.id) stats.manualOutOfOrder++;
       const result = game.finishOrder();
+      stats.rooms += session.rooms.length;
       const trial = order.trialStyleId !== null;
       // F4.9: an order is winnable when its style is open or carries the trial.
       if (!game.catalog.isStyleUnlocked(order.wishStyleId) && !trial) stats.unwinnable++;
@@ -111,7 +131,8 @@ try {
           game.balance >= game.catalog.stylePrice(id)
         ) {
           game.purchaseStyle(id);
-          stats.bought.push(`${id}@#${n}`);
+          stats.bought.push(`${id}@#${n} (room ${stats.rooms})`);
+          stats.paceRooms.push(stats.rooms);
         }
       }
       stats.rows.push(
@@ -131,6 +152,15 @@ try {
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
         ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}`,
     );
+    // Outside the pace range is a question for the HQ, not a failure: prices are not tuned here.
+    PACE.forEach(([min, max], i) => {
+      const at = stats.paceRooms[i];
+      if (at === undefined || at < min || at > max) {
+        warnings.push(
+          `bot "${name}": style #${i + 1} bought at room ${at ?? 'never'}, rule ${min}-${max}`,
+        );
+      }
+    });
     if (stats.unwinnable > 0) problems.push(`bot "${name}": ${stats.unwinnable} unwinnable orders`);
     if (stats.manualOutOfOrder > 0) {
       problems.push(`bot "${name}": ${stats.manualOutOfOrder} manual orders came out of order`);
@@ -138,6 +168,9 @@ try {
     out();
   }
   console.log(lines.join('\n'));
+  if (warnings.length > 0) {
+    console.log(`PACE (rooms):\n${warnings.map((w) => `  - ${w}`).join('\n')}`);
+  }
   if (problems.length > 0) {
     console.error(`sim FAILED:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     process.exitCode = 1;
