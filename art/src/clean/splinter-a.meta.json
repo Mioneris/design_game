@@ -1,0 +1,37 @@
+{
+  "id": "splinter-a",
+  "file": "splinter-a.svg",
+  "room": "clean",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    21,
+    11
+  ],
+  "anchor": [
+    11,
+    6
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "floorold.base",
+    "floorold.line",
+    "floorold.right",
+    "floorold.top"
+  ]
+}

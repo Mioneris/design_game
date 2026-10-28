@@ -1,0 +1,37 @@
+{
+  "id": "puff-3",
+  "file": "puff-3.svg",
+  "room": "clean",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    44,
+    38
+  ],
+  "anchor": [
+    22,
+    19
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "paper.line",
+    "web.base",
+    "web.right",
+    "web.top"
+  ]
+}

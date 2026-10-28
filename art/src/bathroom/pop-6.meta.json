@@ -1,0 +1,35 @@
+{
+  "id": "pop-6",
+  "file": "pop-6.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    36,
+    28
+  ],
+  "anchor": [
+    18,
+    14
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "paper.line",
+    "web.base"
+  ]
+}

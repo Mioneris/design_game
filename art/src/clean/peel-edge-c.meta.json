@@ -1,0 +1,36 @@
+{
+  "id": "peel-edge-c",
+  "file": "peel-edge-c.svg",
+  "room": "clean",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    16,
+    48
+  ],
+  "anchor": [
+    8,
+    24
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "paper.right",
+    "paper.top",
+    "wallold.line"
+  ]
+}

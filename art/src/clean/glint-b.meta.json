@@ -1,0 +1,34 @@
+{
+  "id": "glint-b",
+  "file": "glint-b.svg",
+  "room": "clean",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    24,
+    24
+  ],
+  "anchor": [
+    12,
+    12
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "paper.line"
+  ]
+}

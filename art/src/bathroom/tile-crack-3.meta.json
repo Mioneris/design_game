@@ -1,0 +1,36 @@
+{
+  "id": "tile-crack-3",
+  "file": "tile-crack-3.svg",
+  "room": "bathroom",
+  "state": "before",
+  "layer": "fx",
+  "zone": null,
+  "kind": null,
+  "size": [
+    14,
+    14
+  ],
+  "anchor": [
+    7,
+    7
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "crack.base",
+    "oldtile.right",
+    "oldtile.top"
+  ]
+}
