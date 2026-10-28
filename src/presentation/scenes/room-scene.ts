@@ -16,11 +16,12 @@ import { DirtController } from '../dirt-controller';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
-import { ROOM_BOUNDS } from '../iso';
+import { project, ROOM_BOUNDS } from '../iso';
 import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { ResultView } from '../result-view';
+import { planResultWipes, type ResultWipe } from '../result-sequence';
 import { atlasKeysOf, lookKeyOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
@@ -28,13 +29,16 @@ import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { TrayView } from '../tray-view';
 import { TutorialHint } from '../tutorial-hint';
-import { tutorialStep, type TutorialStep } from '../../application/tutorial';
+import { mechanicOf } from '../../application/dirt-mechanics';
+import { gestureStep, tutorialStep, type TutorialStep } from '../../application/tutorial';
 import { UiKit } from '../ui-kit';
 import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
 
 const YARD_COLOR = 0x6fa86a;
 const VEIL_DEPTH = 1000;
+/** The pause on a picture before a curtain starts (and before the veil of a dip takes it away). */
+const WIPE_LEAD_MS = 350;
 const hexOf = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 // The room is created first, so the UI that follows is drawn over it (display-list order).
 
@@ -195,8 +199,8 @@ export class RoomScene extends Phaser.Scene {
         this.roomCamera.zoomOut();
       },
     });
-    if (session.tutorialActive)
-      this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
+    // The tutorial order has the hint all the way; later it shows the first time of a new gesture.
+    this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
     const unsubscribeCamera = this.roomCamera.onChange((state) => this.zoom.update(state));
     this.zoom.update(this.roomCamera.state);
 
@@ -308,9 +312,17 @@ export class RoomScene extends Phaser.Scene {
       case 'RoomCleaned':
         if (event.slotId !== this.slot) return;
         this.refresh(false);
+        this.playCleanWave();
+        return;
+      case 'CleaningTaskCompleted':
+        // A wall, the boards or the tile done once is a gesture learned: its hint is not shown again.
+        if (event.kind === 'wallpaper' || event.kind === 'floor') {
+          const { session } = this.context;
+          session.learnGesture(mechanicOf(event.kind, session.roomView(this.slot).tiled));
+        }
+        this.refresh(false);
         return;
       case 'PremiumGranted':
-      case 'CleaningTaskCompleted':
         this.refresh(false);
         return;
       default:
@@ -331,7 +343,7 @@ export class RoomScene extends Phaser.Scene {
     this.hud.update(view, t);
     this.cueProgress(view);
     this.hint?.set(
-      tutorialStep(view),
+      this.hintStep(view),
       {
         view,
         pickIndex: zone?.options.findIndex((o) => o.kind === 'open' || o.kind === 'trial') ?? -1,
@@ -340,12 +352,40 @@ export class RoomScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * The last task is done: sparks sweep across the room from the back corner to the front while the
+   * rest of the old room fades (`cleanWaveMs`), so the room comes clean in a wave, not at a stroke.
+   */
+  private playCleanWave(): void {
+    const { feel } = this.context;
+    const bursts = feel.get('cleanWaveBursts');
+    const span = feel.get('cleanWaveMs');
+    const matrix = this.stage.getWorldTransformMatrix();
+    for (let i = 0; i < bursts; i++) {
+      const along = bursts === 1 ? 0.5 : i / (bursts - 1);
+      this.time.delayedCall(span * along * 0.85, () => {
+        if (this.finished || !this.scene.isActive()) return;
+        // Along the diagonal of the floor, a little to the side and up: a wave front, not a line.
+        const side = Phaser.Math.FloatBetween(-1.2, 1.2);
+        const at = project(along * 6 + side, along * 6 - side, Phaser.Math.Between(0, 40));
+        const out = matrix.transformPoint(at.x, at.y);
+        this.effects.burst(out.x, out.y);
+      });
+    }
+  }
+
+  /** The step the finger shows: the tutorial's in the first order, a new gesture's afterwards. */
+  private hintStep(view: RoomView): TutorialStep | null {
+    const { session } = this.context;
+    return session.tutorialActive ? tutorialStep(view) : gestureStep(view, session.learnedGestures);
+  }
+
   /** "Done" waking up and a step of the tutorial being met have a sound each; the first look has none. */
   private cueProgress(view: RoomView): void {
     const { audio } = this.context;
     if (this.lastCanFinish === false && view.canFinish) audio.play('ready');
     this.lastCanFinish = view.canFinish;
-    if (!this.hint) return;
+    if (!this.hint || !this.context.session.tutorialActive) return;
     const step = tutorialStep(view);
     if (this.lastStep && step !== this.lastStep) audio.play('tutorialStep');
     this.lastStep = step;
@@ -542,22 +582,12 @@ export class RoomScene extends Phaser.Scene {
 
     // A two-room order: the room closed first is wiped in first, then the one just finished.
     this.closedBefore = closed;
-    const holders: Phaser.GameObjects.Container[] = [];
-    for (const slot of closed) {
-      const holder = await this.wipeClosedRoom(slot, wait);
-      if (holder) holders.push(holder);
+    let holder: Phaser.GameObjects.Container | null = null;
+    for (const wipe of planResultWipes(closed, this.slot, (slot) => this.hasPictures(slot))) {
+      holder = await this.playWipe(wipe, holder, wait);
       if (!alive()) return;
     }
-    const curtain = new Curtain(this, this.stage);
-    const began = curtain.begin(this.slot);
-    this.stage.setVisible(true);
-    holders.forEach((holder) => holder.destroy());
-    if (began) {
-      await wait(350);
-      if (!alive()) return;
-      await this.wipe(curtain);
-      curtain.end();
-    }
+    holder?.destroy();
     if (!alive()) return;
 
     this.result = new ResultView({
@@ -604,35 +634,79 @@ export class RoomScene extends Phaser.Scene {
     );
   }
 
+  /** Both pictures of a room closed earlier in this order are still in memory. */
+  private hasPictures(slot: SlotId): boolean {
+    return (
+      this.textures.exists(afterSnapshotKey(slot)) && this.textures.exists(beforeSnapshotKey(slot))
+    );
+  }
+
   /**
-   * The wipe of a room closed earlier in this order: its "before" and "after" pictures (the room
-   * itself is gone). Returns the picture that stays over the live room until the next wipe has
-   * begun, so that the finished room is not seen for a frame; null when the pictures are gone (a
-   * reload in the second room), and the wipe is skipped.
+   * One wipe of the result. A room closed earlier is its two pictures (the room itself is gone);
+   * the last one is the live room. The picture the previous wipe left (`previous`, the finished
+   * room it ended on) stays until the veil of the dip covers the swap, so that the screen never
+   * jumps from one room to another. Returns the picture this wipe leaves on screen, or null.
    */
-  private async wipeClosedRoom(
-    slot: SlotId,
+  private async playWipe(
+    wipe: ResultWipe<SlotId>,
+    previous: Phaser.GameObjects.Container | null,
     wait: (ms: number) => Promise<void>,
   ): Promise<Phaser.GameObjects.Container | null> {
-    const key = afterSnapshotKey(slot);
-    if (!this.textures.exists(key) || !this.textures.exists(beforeSnapshotKey(slot))) return null;
-    this.stage.setVisible(false);
-    const holder = this.add.container(0, 0);
-    holder.add(
-      this.add
-        .image(ROOM_BOUNDS.left, ROOM_BOUNDS.top, key)
+    const feel = this.context.feel;
+    const alive = (): boolean => this.scene.isActive();
+    let veil: Phaser.GameObjects.Rectangle | null = null;
+    if (wipe.dip) {
+      // The finished room is seen for a moment before the veil takes it away.
+      await wait(WIPE_LEAD_MS);
+      veil = this.add
+        .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.context.hubLayout.veilColor))
         .setOrigin(0, 0)
-        .setScale(1 / RENDER_ZOOM),
-    );
-    // Over the room, under the portrait and the rest of the screen.
-    this.children.moveAbove(holder, this.stage);
-    const curtain = new Curtain(this, holder);
-    if (curtain.begin(slot)) {
-      await wait(350);
-      if (this.scene.isActive()) await this.wipe(curtain);
+        .setDepth(VEIL_DEPTH - 1)
+        .setAlpha(0);
+      await this.fade(veil, 1, feel.get('resultSwapMs') / 2);
+      if (!alive()) return null;
+    }
+    previous?.destroy();
+
+    let holder: Phaser.GameObjects.Container | null = null;
+    let curtain: Curtain;
+    if (wipe.live) {
+      this.stage.setVisible(true);
+      curtain = new Curtain(this, this.stage);
+    } else {
+      this.stage.setVisible(false);
+      holder = this.add.container(0, 0);
+      holder.add(
+        this.add
+          .image(ROOM_BOUNDS.left, ROOM_BOUNDS.top, afterSnapshotKey(wipe.slot))
+          .setOrigin(0, 0)
+          .setScale(1 / RENDER_ZOOM),
+      );
+      // Over the room, under the portrait and the rest of the screen.
+      this.children.moveAbove(holder, this.stage);
+      curtain = new Curtain(this, holder);
+    }
+    const began = curtain.begin(wipe.slot);
+    if (veil) {
+      await this.fade(veil, 0, feel.get('resultSwapMs') / 2);
+      veil.destroy();
+    }
+    if (began) {
+      await wait(WIPE_LEAD_MS);
+      if (alive()) await this.wipe(curtain);
       curtain.end();
     }
     return holder;
+  }
+
+  private fade(
+    target: Phaser.GameObjects.Rectangle,
+    alpha: number,
+    duration: number,
+  ): Promise<void> {
+    return new Promise((resolve) =>
+      this.tweens.add({ targets: target, alpha, duration, onComplete: () => resolve() }),
+    );
   }
 
   /** From the result to the hub: a fade to white, the hub shows the house just finished. */

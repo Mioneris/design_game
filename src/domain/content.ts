@@ -81,9 +81,8 @@ export interface FurnitureSpot {
 
 /** Tasks that are not tied to a cell of the dirt grid: pieces of the room itself. */
 export interface RoomRemovals {
-  /** Old furniture of the room; `furnitureCount` of them are tasks, the rest stays as scenery. */
+  /** Every piece of old furniture of the room: the pool the tasks are drawn from (`furnitureCountFor`). */
   readonly furniture: readonly FurnitureSpot[];
-  readonly furnitureCount: Range;
   readonly wallPlanes: readonly WallPlane[];
   readonly wallpaperCount: Range;
 }
@@ -95,6 +94,8 @@ export interface Range {
 
 export interface RoomType {
   readonly id: RoomTypeId;
+  /** Walls and floor are tile (the bathroom): tile is broken, wallpaper and boards are torn off. */
+  readonly tiled: boolean;
   /** Fixed order: the room walks the player through zones in this order. */
   readonly zones: readonly Zone[];
   readonly grid: { readonly width: number; readonly height: number };
@@ -249,6 +250,12 @@ export interface Economy {
     readonly stainDoneThreshold: number;
     /** Chance that the floor of a room is ruined and has to be torn up (a roll per room, by seed). */
     readonly floorDamagedChance: number;
+    /** Share of a room's old furniture that becomes tasks in an order, as fractions of 1 (0.6 to 1). */
+    readonly furnitureShare: { readonly min: number; readonly max: number };
+    /** At least this many pieces of furniture are tasks (a room with fewer has all of them). */
+    readonly furnitureMin: number;
+    /** Counts of the first, tutorial order: trash and stains only, a few of them (TZ, «Обучение»). */
+    readonly tutorialCounts: Readonly<Record<SpotKind, Range>>;
   };
   readonly generator: {
     readonly baseSeed: Seed;

@@ -5,7 +5,7 @@ import type { Point } from '../domain/erase-grid';
 import type { ArtAsset, ArtManifest } from './art-manifest';
 import { itemOfAsset, type ItemPlan } from './item-plan';
 import { project, type ScreenPoint } from './iso';
-import { bandsOf, clipBand, floorPolygon, wallPolygon } from './peel-geometry';
+import { floorCuts, wallCuts, type PeelCut } from './peel-geometry';
 
 /** Box against the anchor of an item, base px. */
 export interface LocalBox {
@@ -44,8 +44,10 @@ export interface PeelLayerPlan {
 }
 
 /**
- * The surface cut into `count` strips that come off from the top down. Every strip draws the whole
- * surface (all `layers`) into a band of its own, `rect`; `hit` is the part of the surface in it.
+ * The surface cut into strips that come off one by one (`peel-geometry`: a wall along the seams of
+ * its wallpaper, the floor along its boards). Every strip draws the whole surface (all `layers`)
+ * into a box of its own, `rect`; `hit` is the part of the surface in it. `corner` is where the
+ * finger takes the strip and `dir` the way it is pulled, `length` how far it reaches.
  */
 export interface PeelStripPlan {
   readonly index: number;
@@ -58,6 +60,9 @@ export interface PeelStripPlan {
     readonly bottom: number;
   };
   readonly hit: readonly Point[];
+  readonly dir: Point;
+  readonly corner: Point;
+  readonly length: number;
   readonly layers: readonly PeelLayerPlan[];
 }
 
@@ -95,9 +100,6 @@ export function pickAssets(
 /** The depth key of a piece of trash standing at (u, v): the far corner of its footprint. */
 const trashSortKey = (asset: ArtAsset, u: number, v: number): number =>
   u + v + asset.footprint.du + asset.footprint.dv;
-
-/** Strips a surface is cut into when nothing says otherwise (`peelStrips` in feel.json). */
-export const DEFAULT_STRIPS = 4;
 
 const isOldWall = (a: ArtAsset, plane: WallPlane): boolean =>
   a.state === 'before' && a.layer === 'wall' && a.plane === plane;
@@ -147,7 +149,6 @@ export function planDirt(
   roomTypeId: string,
   tasks: readonly TaskView[],
   pristine = false,
-  strips = DEFAULT_STRIPS,
 ): DirtItem[] {
   const assets = manifest.rooms[roomTypeId]?.assets ?? {};
   const pool = (test: (a: ArtAsset) => boolean): string[] =>
@@ -167,7 +168,7 @@ export function planDirt(
   for (const task of tasks) {
     if (task.done && !pristine) continue;
     if (task.kind === 'wallpaper' || task.kind === 'floor') {
-      if (!pristine) items.push(...peelItems(manifest, roomTypeId, assets, task, strips));
+      if (!pristine) items.push(...peelItems(manifest, roomTypeId, assets, task));
       continue;
     }
     if (task.kind === 'furniture' && pristine) continue;
@@ -199,19 +200,17 @@ export function planDirt(
   return items;
 }
 
-/** The strips of one wallpaper or floor task, top first; empty when the art has no such surface. */
+/** The strips of one wallpaper or floor task, in the order they come off; empty when the art has no such surface. */
 function peelItems(
   manifest: ArtManifest,
   roomTypeId: string,
   assets: Readonly<Record<string, ArtAsset>>,
   task: TaskView,
-  count: number,
 ): DirtItem[] {
   const [baseId, ...rest] = surfaceAssets(assets, task);
   const base = baseId ? assets[baseId] : undefined;
   if (!baseId || !base) return [];
   const plane = wallPlaneOf(task);
-  const polygon = plane ? wallPolygon(plane) : floorPolygon();
   const anchorAt = project(base.place.u, base.place.v, base.place.z);
   const [w, h] = base.size;
   const [ax, ay] = base.anchor;
@@ -229,7 +228,9 @@ function peelItems(
     };
   });
   const plan = itemOfAsset(manifest, roomTypeId, baseId, base, manifest.defaultPalette);
-  return bandsOf(polygon, count, -ay, h - ay).map((band, index) => ({
+  const frame = { left: -ax, top: -ay, right: w - ax, bottom: h - ay };
+  const cuts: PeelCut[] = plane ? wallCuts(plane, frame) : floorCuts();
+  return cuts.map((cut, index) => ({
     taskId: task.id,
     kind: task.kind,
     assetId: baseId,
@@ -238,10 +239,13 @@ function peelItems(
     hit: null,
     peel: {
       index,
-      count,
+      count: cuts.length,
       anchorAt,
-      rect: { left: -ax, top: band.top, right: w - ax, bottom: band.bottom },
-      hit: clipBand(polygon, band.top, band.bottom),
+      rect: cut.rect,
+      hit: cut.hit,
+      dir: cut.dir,
+      corner: cut.corner,
+      length: cut.length,
       layers,
     },
   }));

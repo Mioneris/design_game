@@ -66,6 +66,8 @@ export interface ZoneView {
 export interface RoomView {
   readonly slotId: SlotId;
   readonly roomTypeId: string;
+  /** The walls and the floor are tile: it is broken, not torn off. */
+  readonly tiled: boolean;
   /** Room types of the whole order, in order: the wish names all of them. */
   readonly orderRoomTypeIds: readonly string[];
   /** Seed of the order: the look of each item (recipe A or B, form of a slot) comes from it. */
@@ -168,6 +170,7 @@ export function describeRoom(
   return {
     slotId: slot,
     roomTypeId: room.roomType.id,
+    tiled: room.roomType.tiled,
     orderRoomTypeIds: session.order.rooms.map((r) => r.roomTypeId),
     orderSeed: session.order.seed,
     clientNameKey: client.nameKey,

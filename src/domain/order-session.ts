@@ -81,11 +81,14 @@ export class OrderSession extends EventSource {
     super();
   }
 
-  static start(order: Order, content: GameContent): OrderSession {
+  /** `tutorial`: the first order of the game; its rooms are cleaned of trash and stains only. */
+  static start(order: Order, content: GameContent, tutorial = false): OrderSession {
     const rooms = order.rooms.map((slot, index) => {
       const roomType = content.roomTypes.get(slot.roomTypeId);
       if (!roomType) throw new DomainError('UNKNOWN_REF', `Room type ${slot.roomTypeId}`);
-      const tasks = layoutDirt(roomType, deriveSeed(order.seed, index), content.economy.cleaning);
+      const tasks = layoutDirt(roomType, deriveSeed(order.seed, index), content.economy.cleaning, {
+        tutorial,
+      });
       return new RoomState(slot.id, roomType, tasks);
     });
     const session = new OrderSession(order, rooms, content, new Set());

@@ -37,6 +37,7 @@ export interface RawContent {
   readonly styles: readonly { id: string; defaultUnlocked: boolean }[];
   readonly rooms: readonly {
     id: string;
+    tiled: boolean;
     zones: readonly {
       id: string;
       shared: boolean;
@@ -48,7 +49,6 @@ export interface RawContent {
     dirtCounts: Record<SpotKind, Range>;
     removals: {
       furniture: readonly { id: string; u: number; v: number }[];
-      furnitureCount: Range;
       wallPlanes: readonly string[];
       wallpaperCount: Range;
     };
@@ -145,6 +145,7 @@ export function buildContent(raw: RawContent): GameContent {
     roomTypes: indexById(
       raw.rooms.map((r): RoomType => ({
         id: roomTypeId(r.id),
+        tiled: r.tiled,
         zones: r.zones.map((z) => ({
           id: zoneId(z.id),
           shared: z.shared,

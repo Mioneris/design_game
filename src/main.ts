@@ -47,7 +47,7 @@ if (__DEV_PANEL__) {
   Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform } });
 }
 
-createGame('game', {
+const game = createGame('game', {
   platform,
   ads,
   runtime,
@@ -60,3 +60,4 @@ createGame('game', {
   root,
   translate: () => createTranslator(dictionaries, runtime.current.language),
 });
+if (__DEV_PANEL__) Object.assign((window as unknown as { roomFlip: object }).roomFlip, { game });

@@ -147,16 +147,22 @@ describe('planDirt: old furniture, wallpaper and the floor', () => {
     expect(item!.box.right - item!.box.left).toBeGreaterThan(100);
   });
 
-  it('cuts a wall into strips from the top down, every strip holding the whole wall', () => {
-    const items = planDirt(manifest, 'living', [wallL], false, 4);
+  it('cuts a wall into vertical panels from the outer edge, every strip holding the whole wall', () => {
+    const items = planDirt(manifest, 'living', [wallL]);
     expect(items.map((i) => i.peel!.index)).toEqual([0, 1, 2, 3]);
     expect(items.every((i) => i.peel!.count === 4 && i.hit === null)).toBe(true);
     const rects = items.map((i) => i.peel!.rect);
-    for (let k = 1; k < rects.length; k++) expect(rects[k]!.top).toBe(rects[k - 1]!.bottom);
+    for (let k = 1; k < rects.length; k++) expect(rects[k]!.left).toBe(rects[k - 1]!.right);
     const frame = manifest.rooms.living!.assets['wall-left-old']!;
-    expect(rects[0]!.top).toBeLessThanOrEqual(-frame.anchor[1]);
-    expect(rects[3]!.bottom).toBeGreaterThanOrEqual(frame.size[1] - frame.anchor[1]);
-    for (const item of items) expect(item.peel!.hit.length).toBeGreaterThan(2);
+    expect(rects[0]!.left).toBeLessThanOrEqual(-frame.anchor[0]);
+    expect(rects[3]!.right).toBeGreaterThanOrEqual(0);
+    for (const item of items) {
+      expect(item.peel!.hit.length).toBeGreaterThan(2);
+      expect(item.peel!.dir).toEqual([0, 1]);
+    }
+    // A right wall starts at its outer (right) edge.
+    const right = planDirt(manifest, 'living', [wallR]);
+    expect(right[0]!.peel!.rect.left).toBeGreaterThan(right[3]!.peel!.rect.left);
   });
 
   it('draws the old wall first, then what lies on that wall and no other', () => {
@@ -172,19 +178,18 @@ describe('planDirt: old furniture, wallpaper and the floor', () => {
     expect(right!.peel!.layers[0]!.frame).toContain('/wall-right-old@');
   });
 
-  it('cuts the floor the same way, from the far corner to the near one', () => {
-    const items = planDirt(manifest, 'living', [floor], false, 3);
-    expect(items).toHaveLength(3);
+  it('cuts the floor into rows of boards, from the far edge to the near one', () => {
+    const items = planDirt(manifest, 'living', [floor]);
+    expect(items).toHaveLength(6);
     expect(items[0]!.peel!.layers.map((l) => l.frame)).toEqual([
       'living/floor-old@' + manifest.defaultPalette,
     ]);
-    expect(items[0]!.peel!.rect.bottom).toBeLessThan(items[2]!.peel!.rect.bottom);
+    expect(items[0]!.peel!.rect.top).toBeLessThan(items[5]!.peel!.rect.top);
+    expect(items[0]!.peel!.dir[0]).toBeGreaterThan(0);
   });
 
   it('lets a finished task go, and draws neither furniture nor surfaces in the pristine picture', () => {
-    expect(planDirt(manifest, 'living', [{ ...wallL, done: true }, floor], false, 2)).toHaveLength(
-      2,
-    );
+    expect(planDirt(manifest, 'living', [{ ...wallL, done: true }, floor], false)).toHaveLength(6);
     expect(planDirt(manifest, 'living', [sofa, wallL, floor], true)).toEqual([]);
   });
 });

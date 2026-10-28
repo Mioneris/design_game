@@ -97,6 +97,7 @@ export function rawTestContent(): RawContent {
     rooms: [
       {
         id: 'r1',
+        tiled: false,
         zones: [
           { id: 'z1', shared: true, slots: [{ id: 'main' }] },
           { id: 'z2', shared: true, slots: [{ id: 'main' }] },
@@ -110,20 +111,19 @@ export function rawTestContent(): RawContent {
             { id: 'old-a', u: 1, v: 1 },
             { id: 'old-b', u: 2, v: 2 },
           ],
-          furnitureCount: { min: 1, max: 1 },
           wallPlanes: ['L', 'R'],
           wallpaperCount: { min: 1, max: 1 },
         },
       },
       {
         id: 'r2',
+        tiled: false,
         zones: [{ id: 'z1', shared: true, slots: [{ id: 'main' }] }],
         grid: { width: 4, height: 4 },
         dirtSpots: spots,
         dirtCounts: { trash: { min: 0, max: 0 }, stain: { min: 0, max: 0 } },
         removals: {
           furniture: [],
-          furnitureCount: { min: 0, max: 0 },
           wallPlanes: [],
           wallpaperCount: { min: 0, max: 0 },
         },
@@ -223,7 +223,13 @@ export function rawTestContent(): RawContent {
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
       rewarded: { payoutMultiplier: 2 },
       ads: { interstitialEveryOrders: 2 },
-      cleaning: { stainDoneThreshold: 0.85, floorDamagedChance: 0.5 },
+      cleaning: {
+        stainDoneThreshold: 0.85,
+        floorDamagedChance: 0.5,
+        furnitureShare: { min: 0.6, max: 1 },
+        furnitureMin: 2,
+        tutorialCounts: { trash: { min: 1, max: 2 }, stain: { min: 1, max: 1 } },
+      },
       generator: {
         baseSeed: 42,
         closedStyleChance: 0.5,

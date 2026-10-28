@@ -10,7 +10,8 @@ async function violations(filePath: string, code: string): Promise<string[]> {
     .map((m) => m.message);
 }
 
-describe('layer import rules (T1)', () => {
+// Each case starts eslint; on a busy machine that takes longer than the default 5 s.
+describe('layer import rules (T1)', { timeout: 30_000 }, () => {
   const forbidden: [string, string, string][] = [
     ['src/domain/x.ts', "import Phaser from 'phaser';", 'phaser'],
     ['src/domain/x.ts', "import { A } from '../application/a';", 'application'],

@@ -4,6 +4,7 @@ import {
   FLOOR_TASK_ID,
   floorNeedsStripping,
   furnitureAssetOf,
+  furnitureCountFor,
   furnitureTaskId,
   layoutDirt,
   wallPlaneOf,
@@ -11,10 +12,12 @@ import {
 } from '../src/domain/cleaning';
 import { DomainError } from '../src/domain/errors';
 import { roomTypeId } from '../src/domain/ids';
+import { Rng } from '../src/domain/rng';
+import { loadGameContent } from '../src/content';
 import { testContent } from './helpers/content';
 
 const room = testContent().roomTypes.get(roomTypeId('r1'))!;
-const rules = { stainDoneThreshold: 0.85, floorDamagedChance: 0.5 };
+const rules = testContent().economy.cleaning;
 const spotTasks = (tasks: CleaningTask[]) =>
   tasks.filter((t) => t.kind === 'trash' || t.kind === 'stain');
 
@@ -64,8 +67,10 @@ describe('layoutDirt: furniture, wallpaper and the floor', () => {
       const tasks = tasksOf(seed);
       const furniture = tasks.filter((t) => t.kind === 'furniture');
       const walls = tasks.filter((t) => t.kind === 'wallpaper');
-      expect(furniture).toHaveLength(1);
-      expect(walls).toHaveLength(1);
+      // Two pieces in the pool and a minimum of two: both are tasks.
+      expect(furniture).toHaveLength(2);
+      expect(walls.length).toBeGreaterThanOrEqual(1);
+      expect(walls.length).toBeLessThanOrEqual(2);
       expect(['old-a', 'old-b']).toContain(furnitureAssetOf(furniture[0]!));
       expect(['L', 'R']).toContain(wallPlaneOf(walls[0]!));
       expect(tasks.filter((t) => t.kind === 'floor').length).toBeLessThanOrEqual(1);
@@ -97,7 +102,7 @@ describe('layoutDirt: furniture, wallpaper and the floor', () => {
       ...room,
       removals: {
         ...room.removals,
-        furnitureCount: { min: 0, max: 0 },
+        furniture: [],
         wallpaperCount: { min: 0, max: 0 },
       },
     };
@@ -171,5 +176,106 @@ describe('CleaningTask', () => {
     const task = stain();
     task.report(0.4);
     expect(CleaningTask.restore(task.toSnapshot()).toSnapshot()).toEqual(task.toSnapshot());
+  });
+});
+
+describe('furnitureCountFor (60–100% of the pieces, at least two)', () => {
+  const share = { furnitureShare: { min: 0.6, max: 1 }, furnitureMin: 2 };
+  const counts = (total: number): Set<number> =>
+    new Set(
+      Array.from({ length: 300 }, (_, seed) => furnitureCountFor(total, share, new Rng(seed))),
+    );
+
+  it.each([
+    [0, [0]],
+    [1, [1]],
+    [2, [2]],
+    [3, [2, 3]],
+    [4, [3, 4]],
+    [5, [3, 4, 5]],
+    [10, [6, 7, 8, 9, 10]],
+  ])('a pool of %i gives %j', (total, wanted) => {
+    expect([...counts(total)].sort((a, b) => a - b)).toEqual(wanted);
+  });
+});
+
+describe('layoutDirt: the tutorial order', () => {
+  const tutorialRules = {
+    ...rules,
+    tutorialCounts: { trash: { min: 1, max: 2 }, stain: { min: 1, max: 1 } },
+  };
+
+  it('has trash and stains only, in the tutorial counts, however the pool looks', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const tasks = layoutDirt(
+        room,
+        seed,
+        { ...tutorialRules, floorDamagedChance: 1 },
+        { tutorial: true },
+      );
+      expect(tasks.every((t) => t.kind === 'trash' || t.kind === 'stain')).toBe(true);
+      const trash = tasks.filter((t) => t.kind === 'trash').length;
+      expect(trash).toBeGreaterThanOrEqual(1);
+      expect(trash).toBeLessThanOrEqual(2);
+      expect(tasks.filter((t) => t.kind === 'stain')).toHaveLength(1);
+    }
+  });
+
+  it('the next orders have the new kinds again', () => {
+    const kinds = new Set(
+      Array.from({ length: 20 }, (_, seed) =>
+        layoutDirt(room, seed, rules).map((t) => t.kind),
+      ).flat(),
+    );
+    expect(kinds).toEqual(new Set(['trash', 'stain', 'furniture', 'wallpaper', 'floor']));
+  });
+});
+
+describe('layoutDirt: the real rooms (Ф10.6)', () => {
+  const content = loadGameContent();
+  const { cleaning } = content.economy;
+
+  it.each([...content.roomTypes.values()].map((r) => [r.id, r] as const))(
+    '%s: counts stay in the ranges of the plan and the spots are enough',
+    (_id, roomType) => {
+      const total = roomType.removals.furniture.length;
+      const lowest = Math.min(total, Math.max(2, Math.ceil(total * 0.6 - 1e-9)));
+      for (let seed = 0; seed < 300; seed++) {
+        const tasks = layoutDirt(roomType, seed, cleaning);
+        const of = (kind: string) => tasks.filter((t) => t.kind === kind).length;
+        expect(of('trash')).toBeGreaterThanOrEqual(5);
+        expect(of('trash')).toBeLessThanOrEqual(8);
+        expect(of('stain')).toBeGreaterThanOrEqual(3);
+        expect(of('stain')).toBeLessThanOrEqual(5);
+        expect(of('furniture')).toBeGreaterThanOrEqual(lowest);
+        expect(of('furniture')).toBeLessThanOrEqual(total);
+        expect(of('wallpaper')).toBeGreaterThanOrEqual(1);
+        expect(of('wallpaper')).toBeLessThanOrEqual(2);
+        expect(of('floor')).toBeLessThanOrEqual(1);
+      }
+    },
+  );
+
+  it('orders of one room on different seeds do not repeat one set of tasks', () => {
+    const kitchen = content.roomTypes.get(roomTypeId('kitchen'))!;
+    const sets = new Set(
+      Array.from({ length: 30 }, (_, seed) =>
+        layoutDirt(kitchen, seed, cleaning)
+          .filter((t) => t.kind === 'furniture' || t.kind === 'wallpaper' || t.kind === 'floor')
+          .map((t) => t.id)
+          .sort()
+          .join('|'),
+      ),
+    );
+    expect(sets.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('tears up the floor in about 70% of the rooms', () => {
+    const bathroom = content.roomTypes.get(roomTypeId('bathroom'))!;
+    const torn = Array.from({ length: 400 }, (_, seed) =>
+      layoutDirt(bathroom, seed, cleaning).some((t) => t.kind === 'floor'),
+    ).filter(Boolean).length;
+    expect(torn / 400).toBeGreaterThan(0.62);
+    expect(torn / 400).toBeLessThan(0.78);
   });
 });

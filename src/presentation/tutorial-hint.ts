@@ -26,6 +26,8 @@ export interface HintTarget {
 }
 
 const CAPTION_FONT_PX = 12;
+/** How far the finger travels in the demo of a pull, screen px. */
+const PULL_DEMO_PX = 70;
 /** The fingertip lands this far above the middle of a card or a button: the label stays readable. */
 const TAP_LIFT_Y = 8;
 
@@ -181,6 +183,20 @@ export class TutorialHint {
         const at = this.dirtOnScreen('erase');
         return at ? { kind: 'rub', at } : null;
       }
+      case 'pull': {
+        const strip = this.stripOnScreen('pull');
+        if (!strip) return null;
+        const reach = Math.min(strip.length * 0.8, PULL_DEMO_PX);
+        return {
+          kind: 'drag',
+          from: strip.corner,
+          to: { x: strip.corner.x + strip.dir.x * reach, y: strip.corner.y + strip.dir.y * reach },
+        };
+      }
+      case 'break': {
+        const strip = this.stripOnScreen('break');
+        return strip ? { kind: 'rub', at: strip.middle } : null;
+      }
     }
   }
 
@@ -195,6 +211,49 @@ export class TutorialHint {
     const task = open.find((t) => t.kind === 'trash' || t.kind === 'stain') ?? open[0];
     const center = task ? this.deps.world.dirtCenter(task.id) : null;
     return center ? this.toScreen(center) : null;
+  }
+
+  /**
+   * The strip the next gesture works on, in screen coordinates: of the strips of the room that are
+   * left, the first in the order they come off (a wall's panels from its outer edge, the boards from
+   * the far row), with its corner, the way it is pulled and the middle of it.
+   */
+  private stripOnScreen(
+    gesture: Mechanic,
+  ): { corner: Point; dir: Point; middle: Point; length: number } | null {
+    const { view } = this.target ?? {};
+    if (!view) return null;
+    const open = new Set(
+      view.tasks
+        .filter((t) => !t.done && mechanicOf(t.kind, view.tiled) === gesture)
+        .map((t) => t.id),
+    );
+    const handles = this.deps.world
+      .dirt()
+      .filter((h) => h.peel && h.strip && open.has(h.taskId))
+      .sort((a, b) => (a.strip?.index ?? 0) - (b.strip?.index ?? 0));
+    const peel = handles[0]?.peel;
+    if (!peel) return null;
+    const corner = this.toScreen({
+      x: peel.anchorAt.x + peel.corner[0],
+      y: peel.anchorAt.y + peel.corner[1],
+    });
+    const far = this.toScreen({
+      x: peel.anchorAt.x + peel.corner[0] + peel.dir[0],
+      y: peel.anchorAt.y + peel.corner[1] + peel.dir[1],
+    });
+    const xs = peel.hit.map((p) => p[0]);
+    const ys = peel.hit.map((p) => p[1]);
+    const middle = this.toScreen({
+      x: peel.anchorAt.x + (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: peel.anchorAt.y + (Math.min(...ys) + Math.max(...ys)) / 2,
+    });
+    return {
+      corner,
+      dir: { x: far.x - corner.x, y: far.y - corner.y },
+      middle,
+      length: peel.length,
+    };
   }
 
   private toScreen(p: Point): Point {

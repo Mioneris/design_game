@@ -155,9 +155,9 @@ describe('tools/validate-content catches broken content', () => {
       /is not an old-\* asset/,
     ],
     [
-      'more furniture tasks than pieces',
+      'more wallpaper tasks than walls',
       'rooms.json',
-      (j: Json) => (j[0].removals.furnitureCount.max = 9),
+      (j: Json) => (j[0].removals.wallpaperCount.max = 9),
       /up to 9 of/,
     ],
     ['unknown key (strict)', 'styles.json', (j: Json) => (j[0].colour = 'red'), /colour/],

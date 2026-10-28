@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fetchManifest } from '../presentation/art-manifest';
 import { BASE_HEIGHT, BASE_WIDTH } from '../presentation/layout';
+import { PeelSpikeScene, type PeelMode } from './peel-spike-scene';
 import { SpikeScene } from './spike-scene';
 
 /** /spike/ lives one level below the site root. */
@@ -48,7 +49,101 @@ function slider(
   return input;
 }
 
+/** `?peel=1`: the spike of Ф10.6.4 (curling wallpaper, lifting boards, breaking tiles). */
+async function peelSpike(): Promise<void> {
+  const query = new URLSearchParams(location.search);
+  const zoom = query.get('canvas') === '360' ? 1 : 2;
+  const room = query.get('room') === 'bathroom' ? 'bathroom' : 'living';
+  const manifest = await fetchManifest(ROOT);
+  const scene = new PeelSpikeScene({ manifest, root: ROOT, zoom, room });
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent: 'game',
+    width: BASE_WIDTH * zoom,
+    height: BASE_HEIGHT * zoom,
+    backgroundColor: '#6fa86a',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene,
+  });
+  (window as unknown as { __spike: unknown }).__spike = { game, scene };
+  const modes: [PeelMode, string][] = [
+    ['wall-R', 'Обои (правая)'],
+    ['wall-L', 'Обои (левая)'],
+    ['floor', 'Пол: доски'],
+    ['tiles', 'Кафель: стена'],
+    ['tiles-floor', 'Кафель: пол'],
+  ];
+  const modeButtons = modes.map(([id, label]) => {
+    const b = button(
+      label,
+      () => {
+        scene.setMode(id);
+        for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === b));
+      },
+      id === scene.mode,
+    );
+    return b;
+  });
+  const t = scene.tuning;
+  const stats = el('pre', { id: 'stats' });
+  bar.append(
+    row('Что', ...modeButtons),
+    row(
+      'Комната',
+      button('гостиная', () => (location.search = '?peel=1&room=living')),
+      button('ванная', () => (location.search = '?peel=1&room=bathroom')),
+    ),
+    row(
+      'Отклик',
+      slider(2, 20, scene.sheetFeel.followHz, 1, (v) => {
+        scene.sheetFeel.followHz = v;
+      }),
+    ),
+    row(
+      'Объём',
+      slider(0, 15, scene.sheetFeel.lift * 10, 1, (v) => {
+        scene.sheetFeel.lift = v / 10;
+      }),
+    ),
+    row(
+      'Изгиб',
+      slider(4, 24, scene.sheetFeel.curlRadius, 1, (v) => {
+        scene.sheetFeel.curlRadius = v;
+      }),
+    ),
+    row(
+      'Полёт',
+      slider(300, 1500, scene.sheetFeel.fallMs, 50, (v) => {
+        scene.sheetFeel.fallMs = v;
+      }),
+      slider(800, 4000, scene.sheetFeel.fallGravity, 100, (v) => {
+        scene.sheetFeel.fallGravity = v;
+      }),
+    ),
+    row(
+      'Осколков',
+      slider(2, 8, t.shardsPerTile, 1, (v) => {
+        t.shardsPerTile = v;
+      }),
+    ),
+    row(
+      'Сброс',
+      button('заново', () => scene.reset()),
+    ),
+    stats,
+  );
+  setInterval(() => {
+    const s = scene.stats();
+    stats.textContent = [
+      `${s.mode} · FPS ${s.fps.toFixed(0)} · осколков ${s.shards}`,
+      `${s.status}`,
+      `${t.triangles ? 'треугольники' : 'квады'} · сетка ${t.cols}×${t.rows} · плитка ${t.tileSize}px`,
+    ].join('\n');
+  }, 250);
+}
+
 async function main(): Promise<void> {
+  if (new URLSearchParams(location.search).has('peel')) return peelSpike();
   const mode: CanvasMode = new URLSearchParams(location.search).get('canvas') === '720' ? 720 : 360;
   const zoom = mode === 720 ? 2 : 1;
   const manifest = await fetchManifest(ROOT);

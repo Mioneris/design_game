@@ -73,6 +73,8 @@
   "result.double": "×2 · +{coins}",
   "tutorial.drag": "Вытащи мусор за пределы комнаты",
   "tutorial.erase": "Потри пятно пальцем",
+  "tutorial.pull": "Возьми за уголок и потяни",
+  "tutorial.break": "Води пальцем по плитке, чтобы разбить",
   "tutorial.pick": "Выбери вариант для этой зоны",
   "tutorial.done": "Всё готово? Жми «Готово»!",
   "settings.title": "Настройки",

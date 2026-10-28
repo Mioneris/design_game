@@ -81,8 +81,10 @@ describe('OrderSession: cleaning', () => {
     expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'trash' || t.kind === 'stain')).toHaveLength(
       3,
     );
-    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'furniture')).toHaveLength(1);
-    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'wallpaper')).toHaveLength(1);
+    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'furniture')).toHaveLength(2);
+    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'wallpaper').length).toBeGreaterThanOrEqual(
+      1,
+    );
     expect(a.pullEvents()).toEqual([
       {
         type: 'OrderStarted',

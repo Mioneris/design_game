@@ -1,4 +1,4 @@
-import type { DirtKind, Economy, RoomType, SpotKind, WallPlane } from './content';
+import type { DirtKind, Economy, Range, RoomType, SpotKind, WallPlane } from './content';
 import { DomainError } from './errors';
 import type { Seed } from './ids';
 import { deriveSeed, Rng } from './rng';
@@ -117,24 +117,54 @@ export function floorNeedsStripping(roomSeed: Seed, damagedChance: number): bool
   return new Rng(deriveSeed(roomSeed, 'floor')).chance(damagedChance);
 }
 
+/**
+ * How many pieces of old furniture of a room become tasks (TZ, «Уборка в полном MVP»): a share of
+ * all of them, at least `rules.furnitureMin` (a room with fewer has them all), at most all. The
+ * count is the only thing rolled here; which pieces is the caller's shuffle.
+ */
+export function furnitureCountFor(
+  total: number,
+  rules: Pick<Economy['cleaning'], 'furnitureShare' | 'furnitureMin'>,
+  rng: Rng,
+): number {
+  // The epsilon keeps 0.6 of 5 at 3, not 4: 0.6 * 5 is 3.0000000000000004 in floating point.
+  const low = Math.min(
+    total,
+    Math.max(rules.furnitureMin, Math.ceil(total * rules.furnitureShare.min - 1e-9)),
+  );
+  const high = Math.max(low, Math.min(total, Math.floor(total * rules.furnitureShare.max + 1e-9)));
+  return rng.int(low, high);
+}
+
+export interface LayoutOptions {
+  /** The tutorial order: only trash and stains, in the counts of `rules.tutorialCounts`. */
+  readonly tutorial?: boolean;
+}
+
 const SPOT_KINDS: readonly SpotKind[] = ['trash', 'stain'];
 
 /**
- * Cleaning tasks for one room, fully determined by the seed (T5). Spots are shuffled once and
- * handed out to trash first, then stains, so two tasks never share a cell. Furniture, wallpaper
- * and the floor come after, from the same stream: the first draws, and so the layout of trash and
- * stains, stay as they were before those tasks existed.
+ * Cleaning tasks for one room, fully determined by the seed (T5). The pool is everything old in the
+ * room: the dirt spots, all the old furniture, both walls and the floor; an order takes a part of
+ * it. Spots are shuffled once and handed out to trash first, then stains, so two tasks never
+ * share a cell. Furniture, wallpaper and the floor come after, from the same stream: the draws of
+ * trash and stains, and so their layout, do not depend on whether those tasks exist. The tutorial
+ * order has trash and stains only, in the tutorial counts.
  */
 export function layoutDirt(
   roomType: RoomType,
   seed: Seed,
   rules: Economy['cleaning'],
+  options: LayoutOptions = {},
 ): CleaningTask[] {
   const rng = new Rng(seed);
   const spots = rng.shuffle(roomType.dirtSpots);
   const tasks: CleaningTask[] = [];
+  const counts: Readonly<Record<SpotKind, Range>> = options.tutorial
+    ? rules.tutorialCounts
+    : roomType.dirtCounts;
   for (const kind of SPOT_KINDS) {
-    const range = roomType.dirtCounts[kind];
+    const range = counts[kind];
     const wanted = rng.int(range.min, range.max);
     const completeAt = kind === 'stain' ? rules.stainDoneThreshold : 1;
     let placed = 0;
@@ -147,8 +177,9 @@ export function layoutDirt(
       tasks.push(CleaningTask.create(`${kind}_${placed}`, kind, spot.u, spot.v, completeAt));
     }
   }
+  if (options.tutorial) return tasks;
   const { removals, grid } = roomType;
-  const furnitureWanted = rng.int(removals.furnitureCount.min, removals.furnitureCount.max);
+  const furnitureWanted = furnitureCountFor(removals.furniture.length, rules, rng);
   for (const piece of rng.shuffle(removals.furniture).slice(0, furnitureWanted)) {
     tasks.push(CleaningTask.create(furnitureTaskId(piece.id), 'furniture', piece.u, piece.v, 1));
   }

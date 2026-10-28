@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { mechanicOf } from '../application/dirt-mechanics';
+import { mechanicOf, type Mechanic } from '../application/dirt-mechanics';
 import type { FeelSettings } from '../application/feel';
 import type { GameSession } from '../application/game-session';
 import { DomainError } from '../domain/errors';
@@ -14,7 +14,10 @@ import type { Effects } from './effects';
 import { directionBetween, exitPoint, type Velocity } from './fling-math';
 import { ROOM_OUTLINE, unproject } from './iso';
 import { BASE_HEIGHT, BASE_WIDTH, SCREEN } from './layout';
+import { PeelSheet, type SheetFeel } from './peel-sheet';
+import type { PeelStripPlan } from './dirt-plan';
 import type { DirtHandle, RoomWorld } from './room-world';
+import { TileZone } from './tile-zone';
 import type { AudioService } from './audio';
 
 /** A stain reports its progress to the session each time it has grown by this much. */
@@ -29,7 +32,28 @@ const DISSOLVE_MS = 280;
 const SPIN_DEGREES = 200;
 /** Added to the distance of a piece of furniture: trash within reach of the finger wins over it. */
 const FURNITURE_PENALTY = 1000;
+/** The finger takes a strip's corner from this far (base px): a fingertip is wider than the corner. */
+const GRAB_RADIUS = 40;
+/** Side of one tile (the art's wall tiles are 13 px) and the pieces a tile falls into. */
+const TILE_SIZE = 13;
+const TILE_SHARDS = 6;
+/** Tiles that break in one stroke are heard at most this often, ms. */
+const BREAK_SOUND_GAP_MS = 80;
 const BASE_FRAME = { left: 0, top: 0, right: BASE_WIDTH, bottom: BASE_HEIGHT };
+
+const stripKey = (handle: DirtHandle): string => `${handle.taskId}#${handle.strip?.index ?? 0}`;
+
+/** Where the finger takes a strip: its corner, in the stage's coordinates. */
+const cornerOf = (peel: PeelStripPlan): Point => ({
+  x: peel.anchorAt.x + peel.corner[0],
+  y: peel.anchorAt.y + peel.corner[1],
+});
+
+/** How far along the strip, from its corner, a point is. */
+const alongOf = (peel: PeelStripPlan, at: Point): number => {
+  const corner = cornerOf(peel);
+  return (at.x - corner.x) * peel.dir[0] + (at.y - corner.y) * peel.dir[1];
+};
 
 export interface DirtControllerDeps {
   readonly scene: Phaser.Scene;
@@ -55,11 +79,12 @@ interface Held {
 
 /**
  * The player's hands in a dirty room: a finger on a piece of trash or old furniture drags it (and
- * delivers it by letting go in the lit area behind the room, or by a flick); a finger anywhere else
- * is the brush that erases every stain, wall and floor it crosses. These are the only two gestures
- * (`DragGesture`, `BrushGesture`); which one a task takes is `dirt-mechanics`. It decides nothing
- * about the game: it reports progress and completion to the session (`reportCleaning`) and draws
- * the effects. Wallpaper and floor come off in strips, in the order of the domain's `StripPeel`.
+ * delivers it by letting go in the lit area behind the room, or by a flick); a finger on the corner
+ * of the current strip of wallpaper or boards pulls it off (`PeelSheet`); on tile it breaks the
+ * tile (`TileZone`); anywhere else it is the brush that erases the stains it crosses. Which gesture
+ * a task takes is `dirt-mechanics`. It decides nothing about the game: it reports progress and
+ * completion to the session (`reportCleaning`) and draws the effects. Wallpaper and boards come
+ * off strip by strip in the order of the domain's `StripPeel`; tile zone by zone, in any order.
  */
 export class DirtController {
   private readonly matrix = new Phaser.GameObjects.Components.TransformMatrix();
@@ -72,6 +97,23 @@ export class DirtController {
   /** Which strip of a wall or floor may be wiped now: one per task, made when the brush first meets it. */
   private readonly peels = new Map<string, StripPeel>();
   private lastStrokeAt: number | null = null;
+  /** The room's walls and floor are tile: read at each press. */
+  private tiled = false;
+  /** The strip being pulled off, and what the finger took it by. */
+  private pull: {
+    readonly sheet: PeelSheet;
+    readonly handle: DirtHandle;
+    readonly pointerId: number;
+    /** How far along the strip the finger was when it took hold, so the sheet does not jump. */
+    readonly from: number;
+  } | null = null;
+  private readonly breaker: BrushGesture;
+  /** The zones of tile that have been touched, by task, and how many of a task's zones are done. */
+  private readonly zones = new Map<string, TileZone[]>();
+  private readonly zonesDone = new Map<string, number>();
+  private lastBreakSound = 0;
+  /** Strips whose sheet is in the air or falling back: they cannot be taken again yet. */
+  private readonly loose = new Set<string>();
 
   constructor(private readonly deps: DirtControllerDeps) {
     this.drag = new DragGesture<Held>(SCREEN.deliveryWindow, {
@@ -81,6 +123,10 @@ export class DirtController {
     this.brush = new BrushGesture({
       stroke: (from, to) => this.stroke(from, to),
       end: () => this.endStroke(),
+    });
+    this.breaker = new BrushGesture({
+      stroke: (from, to) => this.breakStroke(from, to),
+      end: () => undefined,
     });
     const { input } = deps.scene;
     input.on(Phaser.Input.Events.POINTER_DOWN, this.onDown, this);
@@ -97,6 +143,11 @@ export class DirtController {
     input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onUp, this);
     this.drag.cancel();
     this.brush.cancel();
+    this.breaker.cancel();
+    this.pull?.sheet.destroy();
+    this.pull = null;
+    for (const zones of this.zones.values()) zones.forEach((zone) => zone.destroy());
+    this.zones.clear();
     this.deps.audio.scrubStop();
     this.deps.zone.hide();
   }
@@ -104,30 +155,47 @@ export class DirtController {
   // --- pointer ---
 
   private onDown(pointer: Phaser.Input.Pointer): void {
-    if (this.drag.active || this.brush.active || !this.accepts(pointer)) return;
+    if (this.busy() || !this.accepts(pointer)) return;
     const view = this.deps.session.roomView(this.deps.slot);
     if (view.isCleaned) return;
+    this.tiled = view.tiled;
     this.completeAt = new Map(view.tasks.map((t) => [t.id, t.completeAt]));
     const local = this.toLocal({ x: pointer.worldX, y: pointer.worldY });
     const handles = this.deps.world.dirt();
     const piece = this.nearestDraggable(handles, local);
-    if (piece) {
-      this.grab(piece, pointer, local);
-    } else if (handles.some((h) => h.stain)) {
+    if (piece) return this.grab(piece, pointer, local);
+    const corner = this.cornerUnder(handles, local);
+    if (corner) return this.beginPull(corner, pointer);
+    if (handles.some((h) => this.mechanic(h) === 'break' && this.zoneUnder(h, local))) {
+      return this.breaker.begin(pointer.id, local);
+    }
+    if (handles.some((h) => h.stain && this.mechanic(h) === 'erase')) {
       this.brush.begin(pointer.id, local);
     }
   }
 
   private onMove(pointer: Phaser.Input.Pointer): void {
+    const local = this.toLocal({ x: pointer.worldX, y: pointer.worldY });
     if (this.drag.active) this.drag.move(pointer);
-    else if (this.brush.active) {
-      this.brush.move(pointer.id, this.toLocal({ x: pointer.worldX, y: pointer.worldY }));
-    }
+    else if (this.pull && this.pull.pointerId === pointer.id) this.pullTo(local);
+    else if (this.breaker.active) this.breaker.move(pointer.id, local);
+    else if (this.brush.active) this.brush.move(pointer.id, local);
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {
     if (this.drag.active) this.drag.end(pointer);
+    else if (this.pull && this.pull.pointerId === pointer.id) this.endPull();
+    else if (this.breaker.active) this.breaker.end(pointer.id);
     else if (this.brush.active) this.brush.end(pointer.id);
+  }
+
+  /** A gesture is going on: another press waits for it. */
+  private busy(): boolean {
+    return this.drag.active || this.brush.active || this.breaker.active || this.pull !== null;
+  }
+
+  private mechanic(handle: DirtHandle): Mechanic {
+    return mechanicOf(handle.kind, this.tiled);
   }
 
   /** A press starts a gesture inside the delivery window, and only when no UI element lies under it. */
@@ -236,12 +304,9 @@ export class DirtController {
     const { feel, audio } = this.deps;
     const speed = this.strokeSpeed(from, to);
     for (const handle of this.deps.world.dirt()) {
-      const { stain, strip } = handle;
-      if (!stain) continue;
-      // Of a wall or floor only the strip that is next in order takes the brush.
-      if (strip && !this.peelOf(handle).canWipe(strip.index)) continue;
-      const radius = feel.get(strip ? 'peelRadius' : 'brushRadius');
-      if (!stain.eraseSegment([from.x, from.y], [to.x, to.y], radius)) continue;
+      const { stain } = handle;
+      if (!stain || this.mechanic(handle) !== 'erase') continue;
+      if (!stain.eraseSegment([from.x, from.y], [to.x, to.y], feel.get('brushRadius'))) continue;
       this.touched.add(handle.taskId);
       audio.scrub(speed);
       this.afterErase(handle);
@@ -257,10 +322,6 @@ export class DirtController {
   }
 
   private afterErase(handle: DirtHandle): void {
-    if (handle.strip) {
-      this.afterPeel(handle, handle.strip.index);
-      return;
-    }
     const grid = handle.stain?.grid.progress ?? 0;
     if (grid >= this.deps.feel.get('stainThreshold')) {
       this.finishStain(handle);
@@ -273,7 +334,7 @@ export class DirtController {
   private endStroke(): void {
     for (const handle of this.deps.world.dirt()) {
       if (!this.touched.has(handle.taskId) || !handle.stain) continue;
-      const grid = handle.strip ? this.peelOf(handle).progress : handle.stain.grid.progress;
+      const grid = handle.stain.grid.progress;
       if (grid > (this.reported.get(handle.taskId) ?? 0)) this.reportProgress(handle.taskId, grid);
     }
     this.touched.clear();
@@ -289,9 +350,9 @@ export class DirtController {
     this.report(taskId, progress);
   }
 
-  // --- wallpaper and floor ---
+  // --- wallpaper and boards: pulled off by the corner ---
 
-  /** The order of the strips of a task, made when the brush first meets it. */
+  /** The order of the strips of a task, made when the finger first meets it. */
   private peelOf(handle: DirtHandle): StripPeel {
     let peel = this.peels.get(handle.taskId);
     if (!peel) {
@@ -301,37 +362,193 @@ export class DirtController {
     return peel;
   }
 
-  /** A strip was wiped a bit more: report it to the domain's order, and finish it once it is peeled. */
-  private afterPeel(handle: DirtHandle, index: number): void {
+  /** The strip whose corner is under the finger: of a task only the strip next in order can be taken. */
+  private cornerUnder(handles: readonly DirtHandle[], local: Point): DirtHandle | null {
+    let best: DirtHandle | null = null;
+    let nearest = GRAB_RADIUS;
+    for (const handle of handles) {
+      const { peel, strip } = handle;
+      if (this.mechanic(handle) !== 'pull' || !peel || !strip) continue;
+      if (this.loose.has(stripKey(handle)) || !this.peelOf(handle).canWipe(strip.index)) continue;
+      const corner = cornerOf(peel);
+      const distance = Math.hypot(local.x - corner.x, local.y - corner.y);
+      if (distance <= nearest) {
+        best = handle;
+        nearest = distance;
+      }
+    }
+    return best;
+  }
+
+  private beginPull(handle: DirtHandle, pointer: Phaser.Input.Pointer): void {
+    const { world, scene, audio } = this.deps;
+    const { peel, strip, stain } = handle;
+    if (!peel || !strip || !stain) return;
+    const rt = stain.rt;
+    const key = stripKey(handle);
+    const sheet = new PeelSheet(
+      scene,
+      {
+        rt,
+        anchorAt: peel.anchorAt,
+        rect: peel.rect,
+        hit: peel.hit,
+        dir: peel.dir,
+        corner: peel.corner,
+        length: peel.length,
+      },
+      () => this.sheetFeel(),
+      {
+        onShare: () => undefined,
+        onDetach: () => this.detachStrip(handle),
+        onGone: () => {
+          this.loose.delete(key);
+          sheet.destroy();
+          rt.destroy();
+        },
+        onBack: () => {
+          this.loose.delete(key);
+          rt.setVisible(true);
+          world.swapDisplay(handle.taskId, strip.index, rt);
+          sheet.destroy();
+        },
+      },
+    );
+    world.swapDisplay(handle.taskId, strip.index, sheet.root);
+    // Out of the room's layer the texture would be drawn on its own, over the sheet.
+    rt.setVisible(false);
+    this.loose.add(key);
+    const at = this.toLocal({ x: pointer.worldX, y: pointer.worldY });
+    this.pull = { sheet, handle, pointerId: pointer.id, from: alongOf(peel, at) };
+    audio.play('pick');
+  }
+
+  private pullTo(local: Point): void {
+    const pull = this.pull;
+    const peel = pull?.handle.peel;
+    if (!pull || !peel) return;
+    pull.sheet.pullTo(alongOf(peel, local) - pull.from);
+  }
+
+  /** The finger let go: a sheet torn far enough has already gone by itself, any other falls back. */
+  private endPull(): void {
+    this.pull?.sheet.letGo();
+    this.pull = null;
+  }
+
+  /** Torn far enough: the strip is done, the sheet flies off on its own, and the task is done with its last strip. */
+  private detachStrip(handle: DirtHandle): void {
+    const { world, effects, audio } = this.deps;
+    const strip = handle.strip;
+    if (!strip) return;
     const peel = this.peelOf(handle);
-    peel.report(index, Math.min(1, handle.stain?.grid.progress ?? 0));
-    if (peel.isDone(index)) {
-      this.finishStrip(handle, index, peel);
-    } else if (peel.progress - (this.reported.get(handle.taskId) ?? 0) >= REPORT_STEP) {
-      this.reportProgress(handle.taskId, peel.progress);
+    peel.report(strip.index, 1);
+    const released = world.release(handle.taskId, strip.index);
+    if (!released) return;
+    this.pull = null;
+    effects.scatter(this.sparkPoints(handle.stain, released.display, handle.stain?.hitArea ?? []));
+    audio.play('fling');
+    if (peel.done) this.report(handle.taskId, 1);
+    else this.reportProgress(handle.taskId, peel.progress);
+  }
+
+  private sheetFeel(): SheetFeel {
+    const { feel } = this.deps;
+    return {
+      followHz: feel.get('peelFollowHz'),
+      curlRadius: feel.get('peelCurlRadius'),
+      lift: feel.get('peelLift'),
+      threshold: feel.get('peelThreshold'),
+      fallMs: feel.get('peelFallMs'),
+      fallGravity: feel.get('peelFallGravity'),
+    };
+  }
+
+  // --- tile: broken under the finger ---
+
+  private zoneUnder(handle: DirtHandle, at: Point): boolean {
+    const { peel } = handle;
+    return (
+      !!peel &&
+      insidePolygon(peel.hit as [number, number][], at.x - peel.anchorAt.x, at.y - peel.anchorAt.y)
+    );
+  }
+
+  /** The finger went from one point to the next: tiles along the way crack. */
+  private breakStroke(from: Point, to: Point): void {
+    const radius = this.deps.feel.get('peelRadius');
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (radius / 2)));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      this.breakAt({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }, radius);
     }
   }
 
-  /** The rest of the strip vanishes with sparks; the task is done with its last strip. */
-  private finishStrip(handle: DirtHandle, index: number, peel: StripPeel): void {
-    const { world, effects, scene } = this.deps;
-    const released = world.release(handle.taskId, index);
-    if (!released) return;
-    const { display, stain } = released;
-    effects.scatter(this.sparkPoints(stain, display, stain?.hitArea ?? []));
-    if (peel.done) {
-      this.touched.delete(handle.taskId);
-      this.report(handle.taskId, 1);
-    } else {
-      this.reportProgress(handle.taskId, peel.progress);
+  private breakAt(at: Point, radius: number): void {
+    const handles = this.deps.world.dirt();
+    for (const handle of handles) {
+      if (this.mechanic(handle) === 'break' && this.zoneUnder(handle, at))
+        this.zonesOf(handle.taskId, handles);
     }
-    scene.tweens.add({
-      targets: display,
-      alpha: 0,
-      duration: DISSOLVE_MS,
-      ease: 'Sine.easeIn',
-      onComplete: () => display.destroy(),
-    });
+    for (const zones of this.zones.values())
+      zones.forEach((zone) => zone.touch(at.x, at.y, radius));
+  }
+
+  /** The zones of a task of tile, made when the finger first reaches it: each takes its strip's place in the room. */
+  private zonesOf(taskId: string, handles: readonly DirtHandle[]): TileZone[] {
+    const known = this.zones.get(taskId);
+    if (known) return known;
+    const { world, audio, effects, scene } = this.deps;
+    const zones: TileZone[] = [];
+    for (const handle of handles) {
+      const { peel, strip, stain } = handle;
+      if (handle.taskId !== taskId || !peel || !strip || !stain) continue;
+      const rt = stain.rt;
+      const zone: TileZone = new TileZone(
+        scene,
+        {
+          rt,
+          anchorAt: peel.anchorAt,
+          rect: peel.rect,
+          hit: peel.hit,
+          dir: peel.dir,
+          corner: peel.corner,
+          length: peel.length,
+        },
+        () => ({
+          tileSize: TILE_SIZE,
+          threshold: this.deps.feel.get('peelThreshold'),
+          shards: TILE_SHARDS,
+        }),
+        {
+          onShare: () => undefined,
+          onBreak: () => {
+            if (scene.time.now - this.lastBreakSound < BREAK_SOUND_GAP_MS) return;
+            this.lastBreakSound = scene.time.now;
+            audio.play('put');
+          },
+          onDone: () => {
+            // The zone is handed over before the task is reported, or the room would drop it at once.
+            if (!world.release(taskId, strip.index)) return;
+            effects.scatter(this.sparkPoints(stain, zone.root, stain.hitArea));
+            audio.play('fling');
+            const done = (this.zonesDone.get(taskId) ?? 0) + 1;
+            this.zonesDone.set(taskId, done);
+            if (done >= strip.count) this.report(taskId, 1);
+            else this.reportProgress(taskId, done / strip.count);
+          },
+          onGone: () => {
+            zone.destroy();
+            rt.destroy();
+          },
+        },
+      );
+      world.swapDisplay(taskId, strip.index, zone.root);
+      rt.setVisible(false);
+      zones.push(zone);
+    }
+    this.zones.set(taskId, zones);
+    return zones;
   }
 
   /** The rest of the stain vanishes with sparks, and the task is reported done. */

@@ -36,8 +36,13 @@ export interface FeelValues {
   readonly cameraFrictionPerSec: number;
   /** Pinch sensitivity: the scale follows the spread of the fingers to this power (1 = one to one). */
   readonly cameraPinchGain: number;
-  /** The dirty layer fading away once the room is clean. */
+  /** The old room thinning a step with each finished task (Ф10.6.5). */
   readonly dirtFadeMs: number;
+  /** How much of the old room that no task owns has faded by the time the last task is done, 0..1. */
+  readonly dirtStepFade: number;
+  /** The final wave when the room is clean: how long the rest of the old room takes to go, ms, and how many puffs of sparks cross the room. */
+  readonly cleanWaveMs: number;
+  readonly cleanWaveBursts: number;
   /** Trash: how far the delivery area reaches into the room from its silhouette, px. */
   readonly deliveryInset: number;
   /** Trash: a release faster than this (px/s) is a flick and delivers the piece. */
@@ -54,12 +59,19 @@ export interface FeelValues {
   /** Stains: radius of the brush (base px) and the share of a stain that counts as clean. */
   readonly brushRadius: number;
   readonly stainThreshold: number;
-  /** Wallpaper and floor: radius of the brush, base px */
+  /** Tile: radius of the finger that breaks it, base px */
   readonly peelRadius: number;
-  /** Wallpaper and floor: share of a strip that counts as peeled */
+  /** Wallpaper, floor and tile: share of a strip (zone) after which the rest goes by itself */
   readonly peelThreshold: number;
-  /** Wallpaper and floor: how many strips a surface is cut into (applies to the next room) */
-  readonly peelStrips: number;
+  /** Wallpaper: how tightly the sheet follows the finger, Hz */
+  readonly peelFollowHz: number;
+  /** Wallpaper: radius of the roll at the start, base px */
+  readonly peelCurlRadius: number;
+  /** Wallpaper: how high the torn part rises (the depth of the sheet) */
+  readonly peelLift: number;
+  /** Wallpaper: the flight of a torn sheet, ms, and the gravity pulling it down, px/s2 */
+  readonly peelFallMs: number;
+  readonly peelFallGravity: number;
   /** Old furniture: scale of a piece held by the finger (it is big, so it shrinks a little) */
   readonly furniturePickScale: number;
   /** Sparks of a delivered piece or a cleaned stain. */
@@ -94,6 +106,8 @@ export interface FeelValues {
   readonly resultStarMs: number;
   readonly resultCoinMs: number;
   readonly resultFadeMs: number;
+  /** Result of a two-room order: the veil that hides the swap from one room's picture to the next. */
+  readonly resultSwapMs: number;
   /** Tutorial finger: the wait before it shows, the quiet after a touch before it returns, one demo loop. */
   readonly tutorialDelayMs: number;
   readonly tutorialIdleMs: number;
@@ -144,7 +158,10 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   cameraTravelMs: { label: 'camera travel, ms', min: 0, max: 1500, step: 50 },
   cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
   cameraPinchGain: { label: 'camera pinch gain', min: 0.5, max: 2, step: 0.05 },
-  dirtFadeMs: { label: 'dirty layer fade, ms', min: 0, max: 1500, step: 50 },
+  dirtFadeMs: { label: 'dirty layer step fade, ms', min: 0, max: 1500, step: 50 },
+  dirtStepFade: { label: 'dirty layer faded by the last task', min: 0, max: 1, step: 0.05 },
+  cleanWaveMs: { label: 'clean wave, ms', min: 200, max: 3000, step: 100 },
+  cleanWaveBursts: { label: 'clean wave sparks, bursts', min: 0, max: 30, step: 1 },
   deliveryInset: { label: 'delivery area inset, px', min: 0, max: 40, step: 1 },
   flickMinSpeed: { label: 'flick min speed, px/s', min: 300, max: 3000, step: 50 },
   flyMs: { label: 'delivered flight, ms', min: 100, max: 1000, step: 20 },
@@ -154,9 +171,13 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   bounceMs: { label: 'pick/put bounce, ms', min: 60, max: 600, step: 20 },
   brushRadius: { label: 'brush radius, px', min: 4, max: 30, step: 1 },
   stainThreshold: { label: 'stain clean threshold', min: 0.5, max: 1, step: 0.01 },
-  peelRadius: { label: 'peel brush radius, px', min: 6, max: 40, step: 1 },
+  peelRadius: { label: 'tile break finger radius, px', min: 6, max: 40, step: 1 },
   peelThreshold: { label: 'peel strip threshold', min: 0.5, max: 1, step: 0.01 },
-  peelStrips: { label: 'peel strips', min: 2, max: 8, step: 1 },
+  peelFollowHz: { label: 'peel follow, Hz', min: 2, max: 20, step: 0.5 },
+  peelCurlRadius: { label: 'peel roll radius, px', min: 4, max: 24, step: 1 },
+  peelLift: { label: 'peel depth (lift)', min: 0, max: 1.5, step: 0.05 },
+  peelFallMs: { label: 'peel flight, ms', min: 300, max: 1500, step: 50 },
+  peelFallGravity: { label: 'peel gravity, px/s2', min: 800, max: 4000, step: 100 },
   furniturePickScale: { label: 'furniture held scale', min: 0.5, max: 1.3, step: 0.01 },
   sparkCount: { label: 'sparks per burst', min: 0, max: 40, step: 1 },
   hubZoomScale: { label: 'hub zoom to window, x', min: 1.5, max: 4, step: 0.1 },
@@ -181,6 +202,7 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   resultStarMs: { label: 'result star beat, ms', min: 100, max: 1000, step: 20 },
   resultCoinMs: { label: 'result coin flight, ms', min: 200, max: 1500, step: 50 },
   resultFadeMs: { label: 'result ui fade, ms', min: 0, max: 800, step: 50 },
+  resultSwapMs: { label: 'result room swap veil, ms', min: 100, max: 1200, step: 50 },
   tutorialDelayMs: { label: 'tutorial: finger shows after, ms', min: 0, max: 5000, step: 100 },
   tutorialIdleMs: {
     label: 'tutorial: finger returns after idle, ms',

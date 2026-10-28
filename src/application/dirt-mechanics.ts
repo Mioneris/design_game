@@ -1,21 +1,26 @@
 import type { DirtKind } from '../domain/content';
 
 /**
- * The two gestures that clean everything (TZ, «Состав MVP»): dragging an object out of the room,
- * and wiping a surface with the finger. This table is the one place that says which kind of task
- * takes which; scenes, sounds and the tutorial all ask it instead of comparing kinds.
+ * The four gestures that clean everything (TZ, «Уборка в полном MVP»): dragging an object out of
+ * the room, wiping a stain with the finger, pulling a strip of wallpaper (or a row of boards) off by
+ * its corner, and breaking tile. This table is the one place that says which kind of task takes
+ * which; scenes, sounds and the tutorial all ask it instead of comparing kinds.
  */
-export type Mechanic = 'drag' | 'erase';
+export type Mechanic = 'drag' | 'erase' | 'pull' | 'break';
 
-const MECHANIC_OF: Readonly<Record<DirtKind, Mechanic>> = {
-  trash: 'drag',
-  furniture: 'drag',
-  stain: 'erase',
-  wallpaper: 'erase',
-  floor: 'erase',
-};
+/** Wallpaper and the floor are torn off; where they are tile (`RoomType.tiled`) they are broken. */
+export function mechanicOf(kind: DirtKind, tiled = false): Mechanic {
+  switch (kind) {
+    case 'trash':
+    case 'furniture':
+      return 'drag';
+    case 'stain':
+      return 'erase';
+    case 'wallpaper':
+    case 'floor':
+      return tiled ? 'break' : 'pull';
+  }
+}
 
-export const mechanicOf = (kind: DirtKind): Mechanic => MECHANIC_OF[kind];
-
-/** Wiped in strips that come off in order (wallpaper, floor); a stain is wiped in any order. */
+/** Taken in strips (wallpaper, floor): torn off in order, or broken zone by zone. A stain is not. */
 export const isDirected = (kind: DirtKind): boolean => kind === 'wallpaper' || kind === 'floor';

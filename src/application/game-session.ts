@@ -19,6 +19,7 @@ import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { SaveService } from './save/save-service';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
+import type { Mechanic } from './dirt-mechanics';
 import type { TutorialSnapshot } from './tutorial';
 
 /** The order the player has just finished, while the result screen can still offer the rewarded ×2. */
@@ -141,6 +142,17 @@ export class GameSession {
     return this.active;
   }
 
+  /** Gestures the player has done in this session (not saved): their hint shows until then. */
+  private readonly learned = new Set<Mechanic>();
+
+  get learnedGestures(): ReadonlySet<Mechanic> {
+    return this.learned;
+  }
+
+  learnGesture(mechanic: Mechanic): void {
+    this.learned.add(mechanic);
+  }
+
   /** The first order is still being played with the finger hint (it ends with that order). */
   get tutorialActive(): boolean {
     return !this.tutorial.done;
@@ -194,7 +206,7 @@ export class GameSession {
     if (this.active) return this.active.order;
     const order = issueOrder(this.completed, this.issueContext());
     if (!order) return null;
-    this.active = OrderSession.start(order, this.content);
+    this.active = OrderSession.start(order, this.content, !this.tutorial.done);
     this.commit(this.active);
     return order;
   }
@@ -290,6 +302,7 @@ export class GameSession {
     this.completed = 0;
     this.active = null;
     this.tutorial = { done: false };
+    this.learned.clear();
     this.settlement = null;
   }
 

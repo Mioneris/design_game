@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomView, TaskView } from '../src/application/room-view';
-import { tutorialStep } from '../src/application/tutorial';
+import type { Mechanic } from '../src/application/dirt-mechanics';
+import { gestureStep, tutorialStep } from '../src/application/tutorial';
 
 const task = (id: string, kind: TaskView['kind'], done = false): TaskView => ({
   id,
@@ -16,6 +17,7 @@ const task = (id: string, kind: TaskView['kind'], done = false): TaskView => ({
 function view(patch: Partial<RoomView>): RoomView {
   return {
     isCleaned: false,
+    tiled: false,
     tasks: [],
     chosen: 0,
     total: 7,
@@ -35,14 +37,17 @@ describe('tutorialStep', () => {
     expect(tutorialStep(view({ tasks }))).toBe('erase');
   });
 
-  it('follows the gesture: old furniture is dragged, wallpaper and the floor are wiped', () => {
+  it('follows the gesture: old furniture is dragged like trash', () => {
     expect(tutorialStep(view({ tasks: [task('f1', 'furniture'), task('s1', 'stain')] }))).toBe(
       'drag',
     );
-    expect(tutorialStep(view({ tasks: [task('w1', 'wallpaper')] }))).toBe('erase');
+  });
+
+  it('has no step for wallpaper and the floor: the tutorial order has none of them', () => {
+    expect(tutorialStep(view({ tasks: [task('w1', 'wallpaper')] }))).toBeNull();
     expect(
       tutorialStep(view({ tasks: [task('fl', 'floor'), task('f1', 'furniture', true)] })),
-    ).toBe('erase');
+    ).toBeNull();
   });
 
   it('skips a step the room has nothing for', () => {
@@ -60,5 +65,33 @@ describe('tutorialStep', () => {
 
   it('has nothing to say about a room that needs no cleaning and has no tasks left', () => {
     expect(tutorialStep(view({ tasks: [task('t1', 'trash', true)] }))).toBeNull();
+  });
+});
+
+describe('gestureStep (the first time of a new gesture)', () => {
+  const none = new Set<Mechanic>();
+
+  it('shows the pull for wallpaper and the boards, the break for tile', () => {
+    expect(gestureStep(view({ tasks: [task('w1', 'wallpaper')] }), none)).toBe('pull');
+    expect(gestureStep(view({ tasks: [task('fl', 'floor')] }), none)).toBe('pull');
+    expect(gestureStep(view({ tiled: true, tasks: [task('w1', 'wallpaper')] }), none)).toBe(
+      'break',
+    );
+  });
+
+  it('is quiet once the gesture has been learned, or for the old gestures', () => {
+    expect(
+      gestureStep(view({ tasks: [task('w1', 'wallpaper')] }), new Set<Mechanic>(['pull'])),
+    ).toBeNull();
+    expect(
+      gestureStep(view({ tasks: [task('t1', 'trash'), task('s1', 'stain')] }), none),
+    ).toBeNull();
+  });
+
+  it('skips tasks that are done and a clean room', () => {
+    expect(gestureStep(view({ tasks: [task('w1', 'wallpaper', true)] }), none)).toBeNull();
+    expect(
+      gestureStep(view({ isCleaned: true, tasks: [task('w1', 'wallpaper')] }), none),
+    ).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   ALLOWED_TAGS,
   ART_SRC_DIR,
+  COMPANION_ZONES,
   FORBIDDEN_ATTRS,
   LITERAL_COLORS,
   PALETTES_DIR,
@@ -124,7 +125,9 @@ export function loadRoom(room, tokens, root = ART_SRC_DIR) {
       continue;
     }
     const svg = readFileSync(join(dir, file), 'utf8');
-    const meta = readJson(metaFile);
+    const read = readJson(metaFile);
+    const bound = COMPANION_ZONES[room]?.[id];
+    const meta = bound ? { ...read, zone: bound } : read;
     let broken = false;
     const fail = (message) => {
       errors.push(`${at}: ${message}`);

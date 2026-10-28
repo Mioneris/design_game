@@ -64,12 +64,12 @@ const schemas = {
           kinds: z.array(z.enum(['trash', 'stain'])).min(1),
         }),
       ),
+      tiled: z.boolean(),
       dirtCounts: z.strictObject({ trash: range, stain: range }),
       removals: z.strictObject({
         furniture: z.array(
           z.strictObject({ id: z.string().min(1), u: z.number().min(0), v: z.number().min(0) }),
         ),
-        furnitureCount: range,
         wallPlanes: z.array(z.enum(['L', 'R'])),
         wallpaperCount: range,
       }),
@@ -222,6 +222,11 @@ const schemas = {
       todo: TODO,
       stainDoneThreshold: z.number().gt(0).max(1),
       floorDamagedChance: z.number().min(0).max(1),
+      furnitureShare: z
+        .strictObject({ min: z.number().gt(0).max(1), max: z.number().gt(0).max(1) })
+        .refine((s) => s.min <= s.max, 'furnitureShare: min > max'),
+      furnitureMin: z.number().int().min(0),
+      tutorialCounts: z.strictObject({ trash: range, stain: range }),
     }),
     generator: z.strictObject({
       todo: TODO,
@@ -259,6 +264,9 @@ const schemas = {
     cameraFrictionPerSec: z.number().min(1).max(20),
     cameraPinchGain: z.number().min(0.5).max(2),
     dirtFadeMs: z.number().min(0).max(1500),
+    dirtStepFade: z.number().min(0).max(1),
+    cleanWaveMs: z.number().min(200).max(3000),
+    cleanWaveBursts: z.number().int().min(0).max(30),
     deliveryInset: z.number().min(0).max(40),
     flickMinSpeed: z.number().min(300).max(3000),
     flyMs: z.number().min(100).max(1000),
@@ -270,7 +278,11 @@ const schemas = {
     stainThreshold: z.number().min(0.5).max(1),
     peelRadius: z.number().min(6).max(40),
     peelThreshold: z.number().min(0.5).max(1),
-    peelStrips: z.number().int().min(2).max(8),
+    peelFollowHz: z.number().min(2).max(20),
+    peelCurlRadius: z.number().min(4).max(24),
+    peelLift: z.number().min(0).max(1.5),
+    peelFallMs: z.number().min(300).max(1500),
+    peelFallGravity: z.number().min(800).max(4000),
     furniturePickScale: z.number().min(0.5).max(1.3),
     sparkCount: z.number().min(0).max(40),
     hubZoomScale: z.number().min(1.5).max(4),
@@ -293,6 +305,7 @@ const schemas = {
     tutorialDelayMs: z.number().min(0).max(5000),
     tutorialIdleMs: z.number().min(500).max(8000),
     tutorialTapMs: z.number().min(600).max(3000),
+    resultSwapMs: z.number().min(100).max(1200),
     unloadClosedRoom: z.boolean(),
     snapshotPreview: z.boolean(),
   }),
@@ -484,7 +497,6 @@ function crossChecks(c, artDir) {
     // Removals (Ф10): old furniture and walls that can become tasks; dirt must not hide behind them.
     const { removals } = room;
     for (const [name, count, size] of [
-      ['furnitureCount', removals.furnitureCount, removals.furniture.length],
       ['wallpaperCount', removals.wallpaperCount, removals.wallPlanes.length],
     ]) {
       if (count.min > count.max) err(`rooms.json: ${room.id}.removals.${name}: min > max`);

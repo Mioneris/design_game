@@ -6,7 +6,7 @@ import type { ZoneId } from '../domain/ids';
 import type { Animator } from './animate';
 import { buildItem } from './assemble';
 import { atlasTextureKey, compareDrawOrder, type ArtManifest } from './art-manifest';
-import type { LocalBox } from './dirt-plan';
+import type { LocalBox, PeelStripPlan } from './dirt-plan';
 import { EraseStain, type Erasable } from './erase-stain';
 import { EraseStrip } from './erase-strip';
 import { project } from './iso';
@@ -26,7 +26,7 @@ const HIGHLIGHT_BEAT_FROM = 0.55;
 interface Node {
   item: RoomItem;
   /** What the container shows: the item's container, or the render texture of a stain. */
-  readonly display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
+  display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
   readonly stain: Erasable | null;
   readonly stop: () => void;
 }
@@ -48,6 +48,8 @@ export interface DirtHandle {
   readonly box: LocalBox;
   /** Which strip of the wall or floor this is, out of how many; null for any other dirt. */
   readonly strip: { readonly index: number; readonly count: number } | null;
+  /** Where the strip lies and how it is pulled (the plan it was built from); null for any other dirt. */
+  readonly peel: PeelStripPlan | null;
 }
 
 export interface RoomWorldDeps {
@@ -110,8 +112,23 @@ export class RoomWorld {
       string,
       { signature: string; layer: Owner['layer']; items: RoomItem[] }
     >();
+    // The new room's bare shell lies under the old one from the start: as the old room is cleaned
+    // away piece by piece, it shows through (Ф10.6.5), and nothing jumps when the last task is done.
+    const fresh = planRoom(manifest, content, view);
+    wanted.set(SCENERY, {
+      signature: 'scenery',
+      layer: 'after',
+      items: fresh.filter((item) => item.zoneId === null),
+    });
+    for (const zone of view.zones) {
+      wanted.set(zone.zoneId, {
+        signature: zone.selectedVariantId ?? 'shell',
+        layer: 'after',
+        items: fresh.filter((item) => item.zoneId === zone.zoneId),
+      });
+    }
     if (dirty) {
-      const plan = planBefore(manifest, view, false, this.deps.feel.get('peelStrips'));
+      const plan = planBefore(manifest, view, false);
       wanted.set(BEFORE_STATIC, {
         signature: 'static',
         layer: 'before',
@@ -125,20 +142,6 @@ export class RoomWorld {
         const owner = wanted.get(key);
         if (owner) owner.items.push(item);
         else wanted.set(key, { signature: item.dirt.assetId, layer: 'before', items: [item] });
-      }
-    } else {
-      const plan = planRoom(manifest, content, view);
-      wanted.set(SCENERY, {
-        signature: 'scenery',
-        layer: 'after',
-        items: plan.filter((item) => item.zoneId === null),
-      });
-      for (const zone of view.zones) {
-        wanted.set(zone.zoneId, {
-          signature: zone.selectedVariantId ?? 'shell',
-          layer: 'after',
-          items: plan.filter((item) => item.zoneId === zone.zoneId),
-        });
       }
     }
 
@@ -162,8 +165,27 @@ export class RoomWorld {
       this.owners.set(key, { signature: next.signature, layer: next.layer, nodes });
     }
     this.restack();
+    this.fadeStatics(view, this.built);
     this.built = true;
     this.moveRing(view, active);
+  }
+
+  /**
+   * The old room that no task owns (what is left of the shell, cracks, debris) goes with the work:
+   * it thins by a share of the tasks done, so the room is seen getting cleaner with every one. The
+   * last task takes the rest in the final wave (`fadeOut`).
+   */
+  private fadeStatics(view: RoomView, animate: boolean): void {
+    const nodes = this.owners.get(BEFORE_STATIC)?.nodes;
+    if (!nodes || view.tasks.length === 0) return;
+    const done = view.tasks.filter((t) => t.done).length;
+    const alpha = 1 - this.deps.feel.get('dirtStepFade') * (done / view.tasks.length);
+    const duration = animate ? this.deps.feel.get('dirtFadeMs') : 0;
+    for (const node of nodes) {
+      this.scene.tweens.killTweensOf(node.display);
+      if (duration <= 0) node.display.setAlpha(alpha);
+      else this.scene.tweens.add({ targets: node.display, alpha, duration, ease: 'Sine.easeOut' });
+    }
   }
 
   /** The pieces of dirt in the room, topmost last: what a finger can pick up or rub. */
@@ -180,6 +202,7 @@ export class RoomWorld {
           stain: node.stain,
           box: dirt.box,
           strip: dirt.peel ? { index: dirt.peel.index, count: dirt.peel.count } : null,
+          peel: dirt.peel,
           plan: node.item.plan,
         });
       }
@@ -232,7 +255,21 @@ export class RoomWorld {
       stain: node.stain,
       box: dirt.box,
       strip: dirt.peel ? { index: dirt.peel.index, count: dirt.peel.count } : null,
+      peel: dirt.peel,
     };
+  }
+
+  /**
+   * Puts another picture in the place of a strip's render texture, so that it keeps its place in the
+   * layers: the sheet of wallpaper being pulled takes the strip's place and is sorted like it.
+   */
+  swapDisplay(taskId: string, strip: number, display: DirtHandle['display']): void {
+    const node = this.owners
+      .get(dirtKey(taskId))
+      ?.nodes.find((n) => (n.item.dirt?.peel?.index ?? null) === strip);
+    if (!node) return;
+    this.before.replace(node.display, display, false);
+    node.display = display;
   }
 
   /** A piece of trash was put down at another cell: it sorts by the new place from now on. */
@@ -348,9 +385,9 @@ export class RoomWorld {
     node.display.destroy();
   }
 
-  /** The "before" layer goes: it fades away over the "after" room that is already there. */
+  /** The last of the "before" layer goes in the final wave, over the "after" room that is already there. */
   private fadeOut(nodes: readonly Node[]): void {
-    const duration = this.deps.feel.get('dirtFadeMs');
+    const duration = this.deps.feel.get('cleanWaveMs');
     const finish = (): void => {
       nodes.forEach((node) => this.dispose(node));
       this.before.setAlpha(1);

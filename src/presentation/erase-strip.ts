@@ -2,6 +2,10 @@ import Phaser from 'phaser';
 import { EraseGrid, type Point } from '../domain/erase-grid';
 import { BRUSH_KEY, BRUSH_PX, ensureBrushTexture, type Erasable } from './erase-stain';
 import type { ScreenPoint } from './iso';
+import { outsidePieces } from './peel-geometry';
+
+/** The strip's own part reaches this far past its hit polygon (half a stroke of the art's outline), base px. */
+const MASK_GROW = 1.5;
 
 /** One picture of the surface: the old wall, or a crack, a web, a torn patch that lies on it. */
 export interface StripLayer {
@@ -74,8 +78,19 @@ export class EraseStrip implements Erasable {
       this.rt.draw(picture, (layer.left - rect.left) * ts, (layer.top - rect.top) * ts);
       return picture;
     });
+    // A slanted strip's box holds bits of its neighbours: only the strip's own part is kept.
+    const cover = new Phaser.GameObjects.Graphics(scene);
+    cover.fillStyle(0xffffff, 1);
+    for (const piece of outsidePieces(rect, this.hit, MASK_GROW)) {
+      cover.fillPoints(
+        piece.map(([x, y]) => new Phaser.Math.Vector2((x - rect.left) * ts, (y - rect.top) * ts)),
+        true,
+      );
+    }
+    this.rt.erase(cover);
     this.rt.render();
     pictures.forEach((picture) => picture.destroy());
+    cover.destroy();
   }
 
   get hitArea(): readonly [number, number][] {

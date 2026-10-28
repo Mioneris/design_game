@@ -38,6 +38,17 @@ export const textureScaleOf = (room) =>
 /** Colours that are literals, not tokens (STYLE §5). */
 export const LITERAL_COLORS = ['#ffffff'];
 
+/**
+ * Companions of a zone that the art files leave without one (`zone: null` in the meta) or tie to a
+ * zone the room does not have (`rug`). STYLE §15.1 lists them as companions of a key zone, so the
+ * game draws them with it: the manifest gets the zone from here (art/ is the headquarters', T19).
+ */
+export const COMPANION_ZONES = {
+  kitchen: { fridge: 'cabinets', kettle: 'cabinets', 'fruit-bowl': 'table' },
+  bedroom: { 'frame-over-bed': 'bed', 'rug-bed': 'bed' },
+  bathroom: { toilet: 'sink', 'rug-bath': 'bath' },
+};
+
 /** Palette used for assets that do not change with the player's choice (non-zone items, "before" layer). */
 export const DEFAULT_PALETTE = 'scandi';
 

@@ -1,6 +1,7 @@
 [
   {
     "id": "living",
+    "tiled": false,
     "zones": [
       {
         "id": "floor",
@@ -148,16 +149,61 @@
         "u": 4.6,
         "v": 4.9,
         "kinds": ["trash"]
+      },
+      {
+        "u": 0.6,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.8,
+        "v": 1.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.6,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.8,
+        "v": 2.8,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 5.4,
+        "kinds": ["trash", "stain"]
       }
     ],
     "dirtCounts": {
       "trash": {
-        "min": 3,
-        "max": 5
+        "min": 5,
+        "max": 8
       },
       "stain": {
-        "min": 1,
-        "max": 2
+        "min": 3,
+        "max": 5
       }
     },
     "removals": {
@@ -173,19 +219,16 @@
           "v": 0.12
         }
       ],
-      "furnitureCount": {
-        "min": 1,
-        "max": 1
-      },
       "wallPlanes": ["L", "R"],
       "wallpaperCount": {
         "min": 1,
-        "max": 1
+        "max": 2
       }
     }
   },
   {
     "id": "kitchen",
+    "tiled": false,
     "zones": [
       {
         "id": "floor",
@@ -327,16 +370,61 @@
         "u": 5.05,
         "v": 5.05,
         "kinds": ["trash"]
+      },
+      {
+        "u": 3.4,
+        "v": 1.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 1.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 2.4,
+        "v": 1.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 5.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.4,
+        "v": 1.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 2.4,
+        "v": 5.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 1.4,
+        "v": 3.2,
+        "kinds": ["trash", "stain"]
       }
     ],
     "dirtCounts": {
       "trash": {
-        "min": 3,
-        "max": 5
+        "min": 5,
+        "max": 8
       },
       "stain": {
-        "min": 1,
-        "max": 2
+        "min": 3,
+        "max": 5
       }
     },
     "removals": {
@@ -360,21 +448,23 @@
           "id": "old-table",
           "u": 2.3,
           "v": 1.9
+        },
+        {
+          "id": "old-upper",
+          "u": 0.95,
+          "v": 0
         }
       ],
-      "furnitureCount": {
-        "min": 1,
-        "max": 1
-      },
       "wallPlanes": ["L", "R"],
       "wallpaperCount": {
         "min": 1,
-        "max": 1
+        "max": 2
       }
     }
   },
   {
     "id": "bedroom",
+    "tiled": false,
     "zones": [
       {
         "id": "floor",
@@ -515,16 +605,61 @@
         "u": 4.6,
         "v": 4.9,
         "kinds": ["trash"]
+      },
+      {
+        "u": 0.6,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 3.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 1.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 4.2,
+        "v": 1.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 2.8,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 4.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.6,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
       }
     ],
     "dirtCounts": {
       "trash": {
-        "min": 3,
-        "max": 5
+        "min": 5,
+        "max": 8
       },
       "stain": {
-        "min": 1,
-        "max": 2
+        "min": 3,
+        "max": 5
       }
     },
     "removals": {
@@ -540,19 +675,16 @@
           "v": 0.08
         }
       ],
-      "furnitureCount": {
-        "min": 1,
-        "max": 1
-      },
       "wallPlanes": ["L", "R"],
       "wallpaperCount": {
         "min": 1,
-        "max": 1
+        "max": 2
       }
     }
   },
   {
     "id": "bathroom",
+    "tiled": true,
     "zones": [
       {
         "id": "floor",
@@ -699,16 +831,61 @@
         "u": 4.6,
         "v": 4.9,
         "kinds": ["trash"]
+      },
+      {
+        "u": 0.6,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 2.4,
+        "v": 0.6,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 0.6,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 5.4,
+        "v": 3.0,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 1.2,
+        "v": 1.4,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.6,
+        "v": 4.2,
+        "kinds": ["trash", "stain"]
+      },
+      {
+        "u": 3.8,
+        "v": 2.8,
+        "kinds": ["trash", "stain"]
       }
     ],
     "dirtCounts": {
       "trash": {
-        "min": 3,
-        "max": 5
+        "min": 5,
+        "max": 8
       },
       "stain": {
-        "min": 1,
-        "max": 2
+        "min": 3,
+        "max": 5
       }
     },
     "removals": {
@@ -727,16 +904,17 @@
           "id": "old-vanity",
           "u": 0.05,
           "v": 1
+        },
+        {
+          "id": "old-mirror",
+          "u": 0.05,
+          "v": 1
         }
       ],
-      "furnitureCount": {
-        "min": 1,
-        "max": 1
-      },
       "wallPlanes": ["L", "R"],
       "wallpaperCount": {
         "min": 1,
-        "max": 1
+        "max": 2
       }
     }
   }

@@ -281,6 +281,28 @@ describe('GameSession: autosave through SaveStore', () => {
 });
 
 describe('GameSession: tutorial', () => {
+  it('cleans only trash and stains in the first order; the next orders have the new kinds', async () => {
+    const content = loadGameContent();
+    const { game } = await start(new MemorySaveStore(), content);
+    const kindsOf = (): Set<string> =>
+      new Set(game.activeOrder!.rooms.flatMap((r) => r.tasks.map((t) => t.kind)));
+    game.startOrder();
+    expect(kindsOf()).toEqual(new Set(['trash', 'stain']));
+    for (let n = 0; n < 3; n++) {
+      for (const room of game.activeOrder!.rooms) {
+        for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+        for (const zone of room.roomType.zones) {
+          game.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_scandi`));
+        }
+        if (game.activeOrder!.rooms.length > 1 && !game.activeOrder!.isOnLastRoom)
+          game.finishRoom();
+      }
+      game.finishOrder();
+      game.startOrder();
+      if (n === 0) expect(kindsOf().has('furniture')).toBe(true);
+    }
+  });
+
   it('is on for a new player and ends with the first finished order', async () => {
     const { game, store } = await start();
     expect(game.tutorialActive).toBe(true);
