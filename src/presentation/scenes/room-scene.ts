@@ -8,7 +8,7 @@ import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
 import type { SlotId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
-import { BeforeSnapshot } from '../before-snapshot';
+import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
 import type { Point } from '../camera-math';
 import { AssetLoader } from '../asset-loader';
 import { DeliveryZone } from '../delivery-zone';
@@ -16,6 +16,7 @@ import { DirtController } from '../dirt-controller';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
+import { ROOM_BOUNDS } from '../iso';
 import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
@@ -59,6 +60,8 @@ export class RoomScene extends Phaser.Scene {
   /** Veil of the window's colour: covers the room while the hub's camera is still in the window. */
   private veil: Phaser.GameObjects.Rectangle | null = null;
   private advance: Phaser.Time.TimerEvent | null = null;
+  /** The rooms of the order closed before this one: their pictures wait for the result's wipes. */
+  private closedBefore: readonly SlotId[] = [];
 
   private assets!: AssetLoader;
   private animator!: Animator;
@@ -110,8 +113,8 @@ export class RoomScene extends Phaser.Scene {
     if (this.fromLoading) camera.fadeIn(LOADING.fadeMs, ...LOADING.rgb);
 
     const order = session.startOrder();
-    const first = order?.rooms[0];
-    if (!order || !first) {
+    const active = session.activeOrder;
+    if (!order || !active) {
       this.add
         .text(BASE_WIDTH / 2, BASE_HEIGHT / 2, this.context.translate()('room.noOrder'), {
           fontFamily: FONT_FAMILY,
@@ -122,7 +125,8 @@ export class RoomScene extends Phaser.Scene {
         .setOrigin(0.5);
       return;
     }
-    this.slot = first.id;
+    // The room being played: the first of the order, or the next one after a "Done" (Ф10.4).
+    this.slot = active.activeSlot;
 
     this.assets = new AssetLoader(this, manifest, root);
     this.animator = new Animator(this, feel);
@@ -158,7 +162,7 @@ export class RoomScene extends Phaser.Scene {
       zone: this.deliveryZone,
       passThrough: [this.roomCamera.surface],
     });
-    this.snapshot = new BeforeSnapshot(this, manifest, feel);
+    this.snapshot = new BeforeSnapshot(this, manifest, feel, this.context.content);
     this.portrait = new PortraitView(this, kit, manifest, feel);
     // The tray's backdrop first: the zone tabs stand on it.
     this.tray = new TrayView(this, kit, {
@@ -172,7 +176,7 @@ export class RoomScene extends Phaser.Scene {
       kit,
       {
         rooms: order.rooms.map((r) => r.roomTypeId),
-        current: 0,
+        tabs: view.roomTabs,
         animator: this.animator,
         feel,
         onDone: () => this.finish(),
@@ -451,25 +455,63 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * "Done". In the last room it ends the order (the result); in any other it closes the room for
+   * good, and the camera flies through the facade to the next one.
+   */
   private finish(): void {
     const { session } = this.context;
     this.time.delayedCall(0, () => {
-      if (this.finished) return;
+      if (this.finished || this.leaving) return;
       try {
         // Once the order is finished the session has no room view; keep what the result needs.
         const view = session.roomView(this.slot);
+        if (!view.isLastRoom) {
+          this.closeRoom(view);
+          return;
+        }
         const houseId = session.street.currentHouse()?.id;
         const balanceBefore = session.balance;
+        const rooms = session.activeOrder?.rooms ?? [];
+        const closed = rooms
+          .slice(0, session.activeOrder?.activeRoomIndex ?? 0)
+          .map((r) => r.slotId);
         const result = session.finishOrder();
         this.finished = true;
         this.hint?.set(null, { view, pickIndex: -1 }, this.context.translate());
         this.advance?.remove();
         this.roomCamera.setMode('fixed');
-        void this.showResult(result, view, balanceBefore, houseId);
+        void this.showResult(result, view, balanceBefore, houseId, closed);
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
         console.warn(`[room] finish refused: ${error.code} ${error.message}`);
       }
+    });
+  }
+
+  /**
+   * "Done" in a room with another to come: the room as it stands is kept as a picture (the result
+   * wipes it in at the end), the room is closed in the session, and a veil of the glass colour
+   * hands the scene to the hub, whose camera comes out of this room's window.
+   */
+  private closeRoom(view: RoomView): void {
+    const { session, audio } = this.context;
+    this.snapshot.captureAfter(view);
+    session.finishRoom();
+    this.leaving = true;
+    this.hint?.set(null, { view, pickIndex: -1 }, this.context.translate());
+    this.advance?.remove();
+    this.roomCamera.setMode('fixed');
+    audio.play('confirm');
+    this.tweens.add({
+      targets: this.covered(0),
+      alpha: 1,
+      duration: this.context.feel.get('hubVeilMs'),
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        const data: HubSceneData = { arrival: 'between', closedSlot: view.slotId };
+        this.scene.start(SceneKey.Hub, data);
+      },
     });
   }
 
@@ -482,6 +524,7 @@ export class RoomScene extends Phaser.Scene {
     view: RoomView,
     balanceBefore: number,
     houseId: HouseId | undefined,
+    closed: readonly SlotId[],
   ): Promise<void> {
     const { feel, session, ads, manifest } = this.context;
     const t = this.context.translate();
@@ -497,21 +540,22 @@ export class RoomScene extends Phaser.Scene {
     await wait(Math.max(feel.get('resultFadeMs'), feel.get('cameraTravelMs')) + 80);
     if (!alive()) return;
 
+    // A two-room order: the room closed first is wiped in first, then the one just finished.
+    this.closedBefore = closed;
+    const holders: Phaser.GameObjects.Container[] = [];
+    for (const slot of closed) {
+      const holder = await this.wipeClosedRoom(slot, wait);
+      if (holder) holders.push(holder);
+      if (!alive()) return;
+    }
     const curtain = new Curtain(this, this.stage);
-    if (curtain.begin(this.slot)) {
+    const began = curtain.begin(this.slot);
+    this.stage.setVisible(true);
+    holders.forEach((holder) => holder.destroy());
+    if (began) {
       await wait(350);
       if (!alive()) return;
-      this.context.audio.play('curtain');
-      await new Promise<void>((resolve) =>
-        this.tweens.addCounter({
-          from: 0,
-          to: 1,
-          duration: feel.get('resultCurtainMs'),
-          ease: 'Sine.easeInOut',
-          onUpdate: (tween: Phaser.Tweens.Tween) => curtain.setProgress(tween.getValue() ?? 1),
-          onComplete: () => resolve(),
-        }),
-      );
+      await this.wipe(curtain);
       curtain.end();
     }
     if (!alive()) return;
@@ -545,11 +589,63 @@ export class RoomScene extends Phaser.Scene {
     await this.result.play();
   }
 
+  /** One wipe of a curtain, 0 to 1, with its sound. */
+  private async wipe(curtain: Curtain): Promise<void> {
+    this.context.audio.play('curtain');
+    await new Promise<void>((resolve) =>
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: this.context.feel.get('resultCurtainMs'),
+        ease: 'Sine.easeInOut',
+        onUpdate: (tween: Phaser.Tweens.Tween) => curtain.setProgress(tween.getValue() ?? 1),
+        onComplete: () => resolve(),
+      }),
+    );
+  }
+
+  /**
+   * The wipe of a room closed earlier in this order: its "before" and "after" pictures (the room
+   * itself is gone). Returns the picture that stays over the live room until the next wipe has
+   * begun, so that the finished room is not seen for a frame; null when the pictures are gone (a
+   * reload in the second room), and the wipe is skipped.
+   */
+  private async wipeClosedRoom(
+    slot: SlotId,
+    wait: (ms: number) => Promise<void>,
+  ): Promise<Phaser.GameObjects.Container | null> {
+    const key = afterSnapshotKey(slot);
+    if (!this.textures.exists(key) || !this.textures.exists(beforeSnapshotKey(slot))) return null;
+    this.stage.setVisible(false);
+    const holder = this.add.container(0, 0);
+    holder.add(
+      this.add
+        .image(ROOM_BOUNDS.left, ROOM_BOUNDS.top, key)
+        .setOrigin(0, 0)
+        .setScale(1 / RENDER_ZOOM),
+    );
+    // Over the room, under the portrait and the rest of the screen.
+    this.children.moveAbove(holder, this.stage);
+    const curtain = new Curtain(this, holder);
+    if (curtain.begin(slot)) {
+      await wait(350);
+      if (this.scene.isActive()) await this.wipe(curtain);
+      curtain.end();
+    }
+    return holder;
+  }
+
   /** From the result to the hub: a fade to white, the hub shows the house just finished. */
   private leaveToResultHub(houseId: HouseId | undefined): void {
     const camera = this.cameras.main;
     camera.fadeOut(300, 255, 255, 255);
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      // The pictures of the rooms closed earlier have been seen; they are not needed any more.
+      for (const slot of this.closedBefore) {
+        for (const key of [beforeSnapshotKey(slot), afterSnapshotKey(slot)]) {
+          if (this.textures.exists(key)) this.textures.remove(key);
+        }
+      }
       const data: HubSceneData = { arrival: 'result', finishedHouse: houseId };
       this.scene.start(SceneKey.Hub, data);
     });

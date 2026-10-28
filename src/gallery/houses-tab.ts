@@ -43,6 +43,7 @@ function displayOf(house: House, frame: number): HubDisplay {
     windows: windowsOf(house, frame),
     flowers: frame % 2 === 0,
     markSlot: 1,
+    queuedSlots: house.slots.length > 2 ? [2] : [],
   };
 }
 

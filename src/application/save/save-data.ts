@@ -1,5 +1,6 @@
 import type { CatalogSnapshot } from '../../domain/catalog';
 import type { CleaningTaskSnapshot } from '../../domain/cleaning';
+import type { DirtKind } from '../../domain/content';
 import {
   clientId,
   orderId,
@@ -22,16 +23,17 @@ import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
 import type { Settings } from '../settings';
 import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 5;
+export const CURRENT_SAVE_VERSION = 6;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
  * carries `guestSeed` (generated clients, Ф5.0c). v3: the street remembers the look of each
  * finished room, the curtains its window shows in the hub (Ф7). v4: the tutorial remembers it was
- * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b).
+ * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b). v6: the active order
+ * remembers which of its rooms is being played; the rooms before it are closed (Ф10.4).
  */
 export interface SaveData {
-  readonly version: 5;
+  readonly version: 6;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -94,14 +96,18 @@ function texts<T>(value: unknown, path: string, brand: (raw: string) => T): T[] 
   return list(value, path).map((item, i) => brand(text(item, `${path}[${i}]`)));
 }
 
+const DIRT_KINDS: readonly DirtKind[] = ['trash', 'stain', 'furniture', 'wallpaper', 'floor'];
+
 function parseTask(value: unknown, path: string): CleaningTaskSnapshot {
   const t = record(value, path);
   const kind = text(t['kind'], `${path}.kind`);
-  if (kind !== 'trash' && kind !== 'stain') throw new SaveFormatError(`${path}.kind: ${kind}`);
+  if (!DIRT_KINDS.some((known) => known === kind)) {
+    throw new SaveFormatError(`${path}.kind: ${kind}`);
+  }
   if (typeof t['done'] !== 'boolean') throw new SaveFormatError(`${path}.done: expected boolean`);
   return {
     id: text(t['id'], `${path}.id`),
-    kind,
+    kind: kind as DirtKind,
     u: coordinate(t['u'], `${path}.u`),
     v: coordinate(t['v'], `${path}.v`),
     completeAt: unit(t['completeAt'], `${path}.completeAt`),
@@ -186,12 +192,18 @@ export function parseSave(value: unknown): SaveData {
   let activeOrder: OrderSessionSnapshot | null = null;
   if (active !== null && active !== undefined) {
     const a = record(active, 'save.activeOrder');
+    const rooms = list(a['rooms'], 'save.activeOrder.rooms').map((r, i) =>
+      parseRoom(r, `save.activeOrder.rooms[${i}]`),
+    );
+    const activeRoomIndex = count(a['activeRoomIndex'], 'save.activeOrder.activeRoomIndex');
+    if (activeRoomIndex >= rooms.length) {
+      throw new SaveFormatError('save.activeOrder.activeRoomIndex: outside the rooms');
+    }
     activeOrder = {
       order: parseOrder(a['order'], 'save.activeOrder.order'),
-      rooms: list(a['rooms'], 'save.activeOrder.rooms').map((r, i) =>
-        parseRoom(r, `save.activeOrder.rooms[${i}]`),
-      ),
+      rooms,
       premiumGrants: texts(a['premiumGrants'], 'save.activeOrder.premiumGrants', variantId),
+      activeRoomIndex,
     };
   }
   return {

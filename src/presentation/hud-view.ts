@@ -1,16 +1,18 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import { keyOf, type Translate } from '../application/i18n';
-import type { RoomView } from '../application/room-view';
+import type { RoomTabState, RoomView } from '../application/room-view';
 import type { Animator } from './animate';
 import { INK, SCREEN } from './layout';
+import { roomMark } from './room-mark';
 import { onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
 const DONE_PULSE = 0.06;
 
 export interface HudDeps {
   readonly rooms: readonly string[];
-  readonly current: number;
+  /** Per room of the order: closed, being played, to come. The tabs show it and do nothing else. */
+  readonly tabs: readonly RoomTabState[];
   readonly animator: Animator;
   readonly feel: FeelSettings;
   readonly onDone: () => void;
@@ -41,7 +43,8 @@ export class HudView {
     const tabs = SCREEN.roomTabs;
     let left = tabs.left;
     deps.rooms.forEach((roomTypeId, index) => {
-      const on = index === deps.current;
+      const state = deps.tabs[index] ?? 'next';
+      const on = state === 'active';
       const width = on ? tabs.widthOn : tabs.widthOff;
       const tab = kit.button({
         id: on ? 'tab-on' : 'tab-off',
@@ -53,9 +56,11 @@ export class HudView {
         shadow: on,
         ledge: on ? 0 : 3,
       });
-      // Other rooms of a multi-room order wait for their art and for Ф10.
-      if (!on) tab.container.setAlpha(0.5);
+      // A tab is an indicator, not a button: the rooms of an order are played in their order.
+      if (state === 'next') tab.container.setAlpha(0.5);
+      if (state === 'done') tab.container.setAlpha(0.8);
       this.root.add(tab.container);
+      this.root.add(roomMark(scene, state, left + 6, tabs.y - 9));
       left += width + tabs.gap;
     });
 

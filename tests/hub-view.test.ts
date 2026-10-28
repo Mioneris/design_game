@@ -97,7 +97,43 @@ describe('describeHub', () => {
     const view = describeHub(state({ order: both }));
     expect(view.windows.map((w) => w.state)).toEqual(['open', 'open']);
     expect(view.markSlot).toBe(0);
+    expect(view.queuedSlots).toEqual([1]);
     expect(view.card?.roomTypeIds).toEqual(['r1', 'r2']);
+    expect(view.card?.roomStates).toEqual(['active', 'next']);
+  });
+
+  it('a one-room order has no dimmed badge', () => {
+    expect(describeHub(state()).queuedSlots).toEqual([]);
+    expect(describeHub(state()).card?.roomStates).toEqual(['active']);
+  });
+
+  it('a room closed with "Done" shows its window before the order is over; the badge moves on', () => {
+    const both = order({
+      rooms: [
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+      ],
+    });
+    const view = describeHub(state({ order: both, resume: true, closed: { 'h1/r1': 'loft' } }));
+    expect(view.windows).toEqual([
+      { state: 'done', look: 'loft' },
+      { state: 'open', look: null },
+    ]);
+    expect(view.markSlot).toBe(1);
+    expect(view.queuedSlots).toEqual([]);
+    expect(view.card?.roomStates).toEqual(['done', 'active']);
+    expect(view.flowers).toBe(true);
+  });
+
+  it('a closed room without curtains is done with no look', () => {
+    const both = order({
+      rooms: [
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+      ],
+    });
+    const view = describeHub(state({ order: both, closed: { 'h1/r1': null } }));
+    expect(view.windows[0]).toEqual({ state: 'done', look: null });
   });
 
   it('can show the house the street has left behind, with all of its rooms done', () => {

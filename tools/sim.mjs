@@ -86,6 +86,8 @@ try {
           const variant = choose({ wish: order.wishStyleId, options, rng });
           game.selectVariant(room.slotId, variant.id);
         }
+        // A room that is not the last is closed with "Done" before the next one opens.
+        if (!session.isOnLastRoom) game.finishRoom();
       }
       // F8a: the hand-written orders of the slice come first, in the order of orders.manual.json.
       const manual = content.manualOrders[n - 1];

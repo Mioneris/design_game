@@ -35,6 +35,14 @@ export type DomainEvent =
       readonly kind: DirtKind;
     }
   | { readonly type: 'RoomCleaned'; readonly slotId: SlotId }
+  | {
+      /** "Done" was pressed in a room: it is locked for good and the next one (if any) opens. */
+      readonly type: 'RoomClosed';
+      readonly slotId: SlotId;
+      readonly nextSlotId: SlotId | null;
+      /** Palette of the curtains the room was closed with, if it has any (the hub window shows it). */
+      readonly look: PaletteId | null;
+    }
   | { readonly type: 'PremiumGranted'; readonly variantId: VariantId }
   | {
       readonly type: 'VariantSelected';

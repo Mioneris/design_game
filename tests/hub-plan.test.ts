@@ -142,6 +142,7 @@ const display = (over: Partial<HubDisplay> = {}): HubDisplay => ({
   windows: [{ state: 'open', look: null }],
   flowers: false,
   markSlot: 0,
+  queuedSlots: [],
   ...over,
 });
 
@@ -215,6 +216,21 @@ describe('planHub', () => {
   it('hangs the badge on the marked window, none without a mark', () => {
     expect(planHub(manifest, layout, display()).mark).toMatchObject({ x: 112, y: 183 });
     expect(planHub(manifest, layout, display({ markSlot: null })).mark).toBeNull();
+  });
+
+  it('hangs a dimmed badge on every window of a room that waits its turn', () => {
+    const two = display({
+      windows: [
+        { state: 'open', look: null },
+        { state: 'open', look: null },
+      ],
+      queuedSlots: [1],
+    });
+    const plan = planHub(manifest, layout, two);
+    expect(plan.mark).toMatchObject({ x: 112, y: 183 });
+    expect(plan.queuedMarks).toHaveLength(1);
+    expect(plan.queuedMarks[0]!.x).toBe(plan.windowCenters[1]!.x + layout.mark.dx);
+    expect(planHub(manifest, layout, display()).queuedMarks).toEqual([]);
   });
 
   it('builds the parts the shape names: the chimney of the roof side, the windows of the form', () => {

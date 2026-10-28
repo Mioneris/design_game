@@ -4,7 +4,8 @@ import { loadGameContent } from '../src/content';
 import { Catalog } from '../src/domain/catalog';
 import { clientId, orderId, roomTypeId, slotId } from '../src/domain/ids';
 import { OrderSession } from '../src/domain/order-session';
-import type { ArtManifest } from '../src/presentation/art-manifest';
+import type { TaskView } from '../src/application/room-view';
+import { compareDrawOrder, type ArtManifest } from '../src/presentation/art-manifest';
 import { pickAssets, planDirt } from '../src/presentation/dirt-plan';
 import { project } from '../src/presentation/iso';
 import { atlasKeysOf, planBefore, planRoom } from '../src/presentation/room-plan';
@@ -17,6 +18,22 @@ let manifest: ArtManifest;
 beforeAll(async () => {
   manifest = ((await buildArt()) as unknown as { manifest: ArtManifest }).manifest;
 }, 120_000);
+
+const task = (id: string, kind: TaskView['kind'], done = false, u = 2, v = 2): TaskView => ({
+  id,
+  kind,
+  u,
+  v,
+  done,
+  progress: done ? 1 : 0,
+  completeAt: 1,
+});
+
+/** A dirty living room with exactly these tasks, whatever the seed would have laid out. */
+const viewWith = (tasks: TaskView[]): RoomView => ({ ...dirtyView(), tasks });
+
+const spotTasks = (view: RoomView): TaskView[] =>
+  view.tasks.filter((t) => t.kind === 'trash' || t.kind === 'stain');
 
 function dirtyView(seed = 1, clean = 0): RoomView {
   const session = OrderSession.start(
@@ -67,8 +84,8 @@ describe('pickAssets', () => {
 describe('planDirt', () => {
   it('stands every task at its cell with a drag asset (trash) or a floor stain', () => {
     const view = dirtyView();
-    const items = planDirt(manifest, view.roomTypeId, view.tasks);
-    expect(items).toHaveLength(view.tasks.length);
+    const items = planDirt(manifest, view.roomTypeId, spotTasks(view));
+    expect(items).toHaveLength(spotTasks(view).length);
     for (const item of items) {
       const task = view.tasks.find((t) => t.id === item.taskId)!;
       const asset = manifest.rooms.living!.assets[item.assetId]!;
@@ -94,18 +111,81 @@ describe('planDirt', () => {
   });
 
   it('leaves out the tasks that are done, unless pristine', () => {
-    const view = dirtyView(1, 2);
-    const done = view.tasks.filter((t) => t.done).length;
-    expect(done).toBe(2);
-    expect(planDirt(manifest, 'living', view.tasks)).toHaveLength(view.tasks.length - done);
-    expect(planDirt(manifest, 'living', view.tasks, true)).toHaveLength(view.tasks.length);
+    const tasks = [
+      task('trash_1', 'trash', true),
+      task('trash_2', 'trash'),
+      task('stain_1', 'stain'),
+    ];
+    expect(planDirt(manifest, 'living', tasks)).toHaveLength(2);
+    expect(planDirt(manifest, 'living', tasks, true)).toHaveLength(3);
   });
 
   it('never stands two pieces on one cell', () => {
-    const cells = planDirt(manifest, 'living', dirtyView().tasks).map((i) =>
+    const cells = planDirt(manifest, 'living', spotTasks(dirtyView())).map((i) =>
       JSON.stringify(project(i.plan.place.u, i.plan.place.v)),
     );
     expect(new Set(cells).size).toBe(cells.length);
+  });
+});
+
+describe('planDirt: old furniture, wallpaper and the floor', () => {
+  const sofa = task('furniture:old-sofa', 'furniture', false, 1.3, 0.12);
+  const wallL = task('wallpaper:L', 'wallpaper');
+  const wallR = task('wallpaper:R', 'wallpaper');
+  const floor = task('floor:main', 'floor');
+
+  it('stands a piece of old furniture where its art stands, with the art to drag', () => {
+    const [item, ...rest] = planDirt(manifest, 'living', [sofa]);
+    expect(rest).toEqual([]);
+    expect(item).toMatchObject({
+      taskId: 'furniture:old-sofa',
+      assetId: 'old-sofa',
+      hit: null,
+      peel: null,
+    });
+    expect(item!.plan.place).toEqual({ u: 1.3, v: 0.12, z: 0 });
+    expect(item!.box.right - item!.box.left).toBeGreaterThan(100);
+  });
+
+  it('cuts a wall into strips from the top down, every strip holding the whole wall', () => {
+    const items = planDirt(manifest, 'living', [wallL], false, 4);
+    expect(items.map((i) => i.peel!.index)).toEqual([0, 1, 2, 3]);
+    expect(items.every((i) => i.peel!.count === 4 && i.hit === null)).toBe(true);
+    const rects = items.map((i) => i.peel!.rect);
+    for (let k = 1; k < rects.length; k++) expect(rects[k]!.top).toBe(rects[k - 1]!.bottom);
+    const frame = manifest.rooms.living!.assets['wall-left-old']!;
+    expect(rects[0]!.top).toBeLessThanOrEqual(-frame.anchor[1]);
+    expect(rects[3]!.bottom).toBeGreaterThanOrEqual(frame.size[1] - frame.anchor[1]);
+    for (const item of items) expect(item.peel!.hit.length).toBeGreaterThan(2);
+  });
+
+  it('draws the old wall first, then what lies on that wall and no other', () => {
+    const [first] = planDirt(manifest, 'living', [wallL]);
+    const frames = first!.peel!.layers.map((l) => l.frame);
+    expect(frames[0]).toBe('living/wall-left-old@' + manifest.defaultPalette);
+    expect(frames.some((f) => f.includes('/torn-l1@'))).toBe(true);
+    expect(frames.some((f) => f.includes('/stain-wall-c@'))).toBe(true);
+    expect(frames.some((f) => f.includes('/torn-r'))).toBe(false);
+    expect(frames.some((f) => f.includes('/stain-wall-a@'))).toBe(false);
+    expect(frames.some((f) => f.includes('/window@'))).toBe(false);
+    const [right] = planDirt(manifest, 'living', [wallR]);
+    expect(right!.peel!.layers[0]!.frame).toContain('/wall-right-old@');
+  });
+
+  it('cuts the floor the same way, from the far corner to the near one', () => {
+    const items = planDirt(manifest, 'living', [floor], false, 3);
+    expect(items).toHaveLength(3);
+    expect(items[0]!.peel!.layers.map((l) => l.frame)).toEqual([
+      'living/floor-old@' + manifest.defaultPalette,
+    ]);
+    expect(items[0]!.peel!.rect.bottom).toBeLessThan(items[2]!.peel!.rect.bottom);
+  });
+
+  it('lets a finished task go, and draws neither furniture nor surfaces in the pristine picture', () => {
+    expect(planDirt(manifest, 'living', [{ ...wallL, done: true }, floor], false, 2)).toHaveLength(
+      2,
+    );
+    expect(planDirt(manifest, 'living', [sofa, wallL, floor], true)).toEqual([]);
   });
 });
 
@@ -114,7 +194,7 @@ describe('planBefore', () => {
     planBefore(manifest, view, pristine).map((i) => i.plan.id);
 
   it('is the old room: old shell and furniture, damage and the dirt, but nothing of the new room', () => {
-    const all = names(dirtyView());
+    const all = names(viewWith([]));
     expect(all).toEqual(
       expect.arrayContaining(['slab', 'floor-old', 'wall-left-old', 'wall-right-old', 'window']),
     );
@@ -126,7 +206,9 @@ describe('planBefore', () => {
   });
 
   it('leaves the wall stains out: the dirt layout is a layout of floor cells', () => {
-    expect(names(dirtyView()).some((n) => n.startsWith('stain-wall'))).toBe(false);
+    expect(
+      names(viewWith([task('trash_1', 'trash')])).some((n) => n.startsWith('stain-wall')),
+    ).toBe(false);
   });
 
   it('is sorted like the room: layers bottom to top', () => {
@@ -139,18 +221,94 @@ describe('planBefore', () => {
   });
 
   it('marks the dirt, drops finished tasks, and draws from the startup atlas only', () => {
-    const view = dirtyView(1, 1);
+    const view = viewWith([
+      task('trash_1', 'trash', true),
+      task('trash_2', 'trash'),
+      task('stain_1', 'stain'),
+    ]);
     const dirt = planBefore(manifest, view).filter((i) => i.dirt);
-    expect(dirt).toHaveLength(view.tasks.length - 1);
-    expect(planBefore(manifest, view, true).filter((i) => i.dirt)).toHaveLength(view.tasks.length);
+    expect(dirt).toHaveLength(2);
+    expect(planBefore(manifest, view, true).filter((i) => i.dirt)).toHaveLength(3);
     const keys = atlasKeysOf(planBefore(manifest, view).map((i) => i.plan));
     expect([...keys]).toEqual(['living']);
   });
 
   it('shares nothing with the "after" room except the slab and the window', () => {
-    const view = dirtyView();
+    const view = viewWith([]);
     const after = new Set(planRoom(manifest, content, view).map((i) => i.plan.id));
     const shared = names(view).filter((n) => after.has(n));
     expect(shared.sort()).toEqual(['slab', 'window']);
+  });
+});
+
+describe('planBefore: what a task draws itself', () => {
+  const tasks = [
+    task('furniture:old-sofa', 'furniture', false, 1.3, 0.12),
+    task('wallpaper:L', 'wallpaper'),
+    task('floor:main', 'floor'),
+  ];
+  const view = viewWith(tasks);
+  const staticNames = () =>
+    planBefore(manifest, view)
+      .filter((i) => !i.dirt)
+      .map((i) => i.plan.id);
+
+  it('leaves the old sofa, the left wall with what lies on it, and the floor to their tasks', () => {
+    const all = staticNames();
+    for (const gone of [
+      'old-sofa',
+      'wall-left-old',
+      'torn-l1',
+      'torn-l2',
+      'crack-2',
+      'floor-old',
+    ]) {
+      expect(all, gone).not.toContain(gone);
+    }
+    for (const stays of ['old-cabinet', 'wall-right-old', 'torn-r1', 'crack-1', 'window', 'slab']) {
+      expect(all, stays).toContain(stays);
+    }
+  });
+
+  it('puts the clean wall and floor under the old ones, so peeling shows them', () => {
+    const plans = planBefore(manifest, view)
+      .filter((i) => !i.dirt)
+      .map((i) => i.plan);
+    const bareWall = plans.find((p) => p.id === 'bare:wall-left')!;
+    const bareFloor = plans.find((p) => p.id === 'bare:floor')!;
+    expect(bareWall).toBeDefined();
+    expect(bareFloor).toBeDefined();
+    expect(plans.some((p) => p.id === 'bare:wall-right')).toBe(false);
+    const strip = planBefore(manifest, view).find((i) => i.dirt?.kind === 'wallpaper')!;
+    expect(compareDrawOrder(bareWall, strip.plan)).toBeLessThan(0);
+    expect(
+      compareDrawOrder(
+        bareFloor,
+        planBefore(manifest, view).find((i) => i.dirt?.kind === 'floor')!.plan,
+      ),
+    ).toBeLessThan(0);
+  });
+
+  it('keeps the claimed pieces out of the statics even when the task is done, and keeps the bare surface', () => {
+    const done = viewWith(tasks.map((t) => ({ ...t, done: true })));
+    const items = planBefore(manifest, done);
+    expect(items.filter((i) => i.dirt)).toEqual([]);
+    const ids = items.map((i) => i.plan.id);
+    expect(ids).not.toContain('wall-left-old');
+    expect(ids).toContain('bare:wall-left');
+    expect(ids).toContain('bare:floor');
+  });
+
+  it('is the whole old room in the pristine picture: nothing is claimed, nothing is bare', () => {
+    const ids = planBefore(manifest, view, true).map((i) => i.plan.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(['old-sofa', 'wall-left-old', 'floor-old', 'torn-l1']),
+    );
+    expect(ids.some((id) => id.startsWith('bare:'))).toBe(false);
+  });
+
+  it('draws the strips from the startup atlas only', () => {
+    const keys = atlasKeysOf(planBefore(manifest, view).map((i) => i.plan));
+    expect([...keys]).toEqual(['living']);
   });
 });

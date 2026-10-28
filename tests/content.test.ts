@@ -77,6 +77,7 @@ describe('real content (src/content)', () => {
         for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
         for (const zone of room.roomType.zones)
           game.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_scandi`));
+        if (!session.isOnLastRoom) game.finishRoom();
       }
       expect(game.finishOrder().payout).toBeGreaterThan(0);
     }
@@ -137,6 +138,28 @@ describe('tools/validate-content catches broken content', () => {
       /loopSeconds is for a looping sound/,
     ],
     ['a bus that does not exist', 'sounds.json', (j: Json) => (j.sounds.tap.bus = 'voice'), /bus/],
+    [
+      'a dirt spot under old furniture',
+      'rooms.json',
+      (j: Json) => {
+        const kitchen = j.find((r: Json) => r.id === 'kitchen');
+        kitchen.dirtSpots[0].u = 3.2;
+        kitchen.dirtSpots[0].v = 3.0; // inside the footprint of old-table
+      },
+      /lies under old-table/,
+    ],
+    [
+      'furniture that is not an old-* asset of the room',
+      'rooms.json',
+      (j: Json) => (j[0].removals.furniture[0].id = 'sofa-frame'),
+      /is not an old-\* asset/,
+    ],
+    [
+      'more furniture tasks than pieces',
+      'rooms.json',
+      (j: Json) => (j[0].removals.furnitureCount.max = 9),
+      /up to 9 of/,
+    ],
     ['unknown key (strict)', 'styles.json', (j: Json) => (j[0].colour = 'red'), /colour/],
     [
       'unknown style in a variant',

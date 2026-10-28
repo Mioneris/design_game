@@ -34,6 +34,10 @@ const fixtureV3 = (): Record<string, unknown> =>
 const fixtureV4 = (): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL('./fixtures/save-v4.json', import.meta.url), 'utf8'));
 
+/** The same save as v5 wrote it (frozen too): the active order has no active room yet. */
+const fixtureV5 = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL('./fixtures/save-v5.json', import.meta.url), 'utf8'));
+
 /** The same save in the current format. */
 const fixture = (): Record<string, unknown> => migrate(fixtureV1(), CURRENT_SAVE_VERSION);
 
@@ -170,6 +174,44 @@ describe('v4 -> v5 (the settings of the player)', () => {
   });
 });
 
+describe('v5 -> v6 (an order goes room by room)', () => {
+  it('puts the order in its first room, the room it was played in, and changes nothing else', () => {
+    const v5 = fixtureV5();
+    const v6 = migrate(v5, 6) as Json;
+    expect(v6['version']).toBe(6);
+    expect(v6['activeOrder'].activeRoomIndex).toBe(0);
+    expect({
+      ...v6,
+      version: 5,
+      activeOrder: { ...v6['activeOrder'], activeRoomIndex: undefined },
+    }).toEqual({ ...v5, activeOrder: { ...Json1(v5).activeOrder, activeRoomIndex: undefined } });
+  });
+
+  it('passes a save without an active order and does not mutate its input', () => {
+    const v5 = fixtureV5();
+    migrate(v5, 6);
+    expect(v5).toEqual(fixtureV5());
+    expect(migrate({ ...v5, activeOrder: null }, 6)).toEqual({
+      ...v5,
+      activeOrder: null,
+      version: 6,
+    });
+  });
+
+  it('every older save reaches v6 through every step', () => {
+    const v6 = migrate(fixtureV5(), 6);
+    for (const old of [fixtureV1(), fixtureV2(), fixtureV3(), fixtureV4()]) {
+      expect(migrate(old, 6)).toEqual(v6);
+    }
+  });
+
+  it('is accepted by the parser and plays on in the first room', () => {
+    const parsed = parseSave(migrate(fixtureV5(), 6));
+    expect(parsed.version).toBe(6);
+    expect(parsed.activeOrder?.activeRoomIndex).toBe(0);
+  });
+});
+
 describe('parseSave', () => {
   it('accepts the migrated v1 fixture as is', () => {
     const parsed = parseSave(fixture());
@@ -219,6 +261,22 @@ describe('parseSave', () => {
     expect(task).toMatchObject({ u: 1.8, v: 2.3 });
   });
 
+  it('keeps the active room and every kind of cleaning task', () => {
+    const data = fixture() as Json;
+    const [first] = data['activeOrder'].rooms;
+    data['activeOrder'].rooms.push({ ...first, slotId: 'house_03/kitchen' });
+    data['activeOrder'].activeRoomIndex = 1;
+    for (const [i, kind] of ['furniture', 'wallpaper', 'floor'].entries()) {
+      data['activeOrder'].rooms[0].tasks[i % 2] = {
+        ...data['activeOrder'].rooms[0].tasks[0],
+        id: `${kind}:x`,
+        kind,
+      };
+      expect(parseSave(data).activeOrder?.rooms[0]?.tasks[i % 2]?.kind).toBe(kind);
+    }
+    expect(parseSave(data).activeOrder?.activeRoomIndex).toBe(1);
+  });
+
   it('accepts a save without an active order', () => {
     expect(parseSave({ ...fixture(), activeOrder: null }).activeOrder).toBeNull();
   });
@@ -244,6 +302,10 @@ describe('parseSave', () => {
     ['sound that is not a boolean', (d) => (d['settings'].sound = 'on')],
     ['language the game has not', (d) => (d['settings'].language = 'de')],
     ['language missing', (d) => delete d['settings'].language],
+    ['active room missing', (d) => delete d['activeOrder'].activeRoomIndex],
+    ['active room negative', (d) => (d['activeOrder'].activeRoomIndex = -1)],
+    ['active room fractional', (d) => (d['activeOrder'].activeRoomIndex = 0.5)],
+    ['active room outside the rooms', (d) => (d['activeOrder'].activeRoomIndex = 1)],
     ['order counter negative', (d) => (d['ordersCompleted'] = -3)],
   ];
   it.each(broken)('rejects %s', (_name, mutate) => {

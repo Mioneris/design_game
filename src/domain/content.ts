@@ -18,7 +18,14 @@ import type {
 
 /** Reference data (T4): loaded from src/content/*.json, never mutated by the game. */
 
-export type DirtKind = 'trash' | 'stain';
+/** Dirt that sits on a cell of the floor grid (`RoomType.dirtSpots`). */
+export type SpotKind = 'trash' | 'stain';
+
+/**
+ * What a cleaning task is. Two gestures serve all five: dragging (trash, old furniture) and wiping
+ * (stains, wallpaper, floor); the table of kinds to gestures is `application/dirt-mechanics.ts`.
+ */
+export type DirtKind = SpotKind | 'furniture' | 'wallpaper' | 'floor';
 
 /** One slot of a zone's item. The drawing order is the parts' `slotOrder` in the art manifest. */
 export interface PartSlot {
@@ -59,7 +66,26 @@ export interface Recipe {
 export interface DirtSpot {
   readonly u: number;
   readonly v: number;
-  readonly kinds: readonly DirtKind[];
+  readonly kinds: readonly SpotKind[];
+}
+
+/** The wall a wallpaper task belongs to: left (`L`) or right (`R`) as the room is drawn. */
+export type WallPlane = 'L' | 'R';
+
+/** A piece of old furniture that may become a task: `id` is the name of its art asset. */
+export interface FurnitureSpot {
+  readonly id: string;
+  readonly u: number;
+  readonly v: number;
+}
+
+/** Tasks that are not tied to a cell of the dirt grid: pieces of the room itself. */
+export interface RoomRemovals {
+  /** Old furniture of the room; `furnitureCount` of them are tasks, the rest stays as scenery. */
+  readonly furniture: readonly FurnitureSpot[];
+  readonly furnitureCount: Range;
+  readonly wallPlanes: readonly WallPlane[];
+  readonly wallpaperCount: Range;
 }
 
 export interface Range {
@@ -73,7 +99,8 @@ export interface RoomType {
   readonly zones: readonly Zone[];
   readonly grid: { readonly width: number; readonly height: number };
   readonly dirtSpots: readonly DirtSpot[];
-  readonly dirtCounts: Readonly<Record<DirtKind, Range>>;
+  readonly dirtCounts: Readonly<Record<SpotKind, Range>>;
+  readonly removals: RoomRemovals;
 }
 
 export interface Style {
@@ -220,6 +247,8 @@ export interface Economy {
   readonly cleaning: {
     /** Share of a stain that has to be wiped for the task to count as done. */
     readonly stainDoneThreshold: number;
+    /** Chance that the floor of a room is ruined and has to be torn up (a roll per room, by seed). */
+    readonly floorDamagedChance: number;
   };
   readonly generator: {
     readonly baseSeed: Seed;

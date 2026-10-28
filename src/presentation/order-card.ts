@@ -1,3 +1,4 @@
+import { roomMark } from './room-mark';
 import type Phaser from 'phaser';
 import { keyOf, wishText, type Translate } from '../application/i18n';
 import type { HubView } from '../application/hub-view';
@@ -74,7 +75,8 @@ export class OrderCard {
     );
 
     let left = at.chips.left;
-    for (const roomTypeId of card.roomTypeIds) {
+    for (const [index, roomTypeId] of card.roomTypeIds.entries()) {
+      const state = card.roomStates[index] ?? 'next';
       const chip = kit.button({
         id: 'tab-off',
         x: left + at.chips.roomW / 2,
@@ -85,7 +87,13 @@ export class OrderCard {
         fontSize: 11,
         ledge: 3,
       });
-      this.body.add(chip.container);
+      if (card.roomTypeIds.length > 1) {
+        if (state === 'next') chip.container.setAlpha(0.6);
+        this.body.add(chip.container);
+        this.body.add(roomMark(scene, state, left + 6, at.chips.y - 9));
+      } else {
+        this.body.add(chip.container);
+      }
       left += at.chips.roomW + at.chips.gap;
     }
     if (card.trial) {

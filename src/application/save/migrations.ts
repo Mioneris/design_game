@@ -31,6 +31,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   },
   // v4 -> v5: the settings of the player; sound on and the language left to the platform.
   4: (data) => ({ ...data, settings: { sound: true, language: null } }),
+  // v5 -> v6: an order goes room by room; the order saved so far was played in its first room.
+  5: (data) => {
+    const active = data['activeOrder'];
+    if (typeof active !== 'object' || active === null || Array.isArray(active)) return data;
+    return { ...data, activeOrder: { ...active, activeRoomIndex: 0 } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

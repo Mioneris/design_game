@@ -3,7 +3,7 @@ import { EraseGrid, insidePolygon, type Point } from '../domain/erase-grid';
 import type { ScreenPoint } from './iso';
 
 export const BRUSH_KEY = 'erase-brush';
-const BRUSH_PX = 64;
+export const BRUSH_PX = 64;
 
 /** Creates the round white brush texture used by `RenderTexture.erase`. */
 export function ensureBrushTexture(scene: Phaser.Scene): void {
@@ -13,6 +13,21 @@ export function ensureBrushTexture(scene: Phaser.Scene): void {
   g.fillCircle(BRUSH_PX / 2, BRUSH_PX / 2, BRUSH_PX / 2);
   g.generateTexture(BRUSH_KEY, BRUSH_PX, BRUSH_PX);
   g.destroy();
+}
+
+/**
+ * What the brush works on: a render texture it erases from and the grid that tells how much is
+ * gone. A stain and a strip of wallpaper or floor are both this, so the controller treats them alike.
+ */
+export interface Erasable {
+  readonly rt: Phaser.GameObjects.RenderTexture;
+  readonly grid: EraseGrid;
+  /** The area that counts towards the progress, against `origin`. */
+  readonly hitArea: readonly [number, number][];
+  /** Where the local (0, 0) of `hitArea` lies, in the coordinates of the container it lives in. */
+  readonly origin: ScreenPoint;
+  /** Drags the brush from `from` to `to` (container coordinates); whether this one was touched. */
+  eraseSegment(from: Point, to: Point, radius: number): boolean;
 }
 
 /** Everything an erasable stain needs from the art manifest and the dirt plan. */
@@ -37,7 +52,7 @@ export interface EraseStainSpec {
  * grid that tells how much is gone. T20: every change to the texture needs an explicit `render()`.
  * Coordinates of `eraseSegment` are those of `spec.at`.
  */
-export class EraseStain {
+export class EraseStain implements Erasable {
   readonly rt: Phaser.GameObjects.RenderTexture;
   readonly grid: EraseGrid;
   readonly id: string;
@@ -46,7 +61,7 @@ export class EraseStain {
   private readonly asset: { size: readonly [number, number]; anchor: readonly [number, number] };
   private readonly textureScale: number;
   /** Position of the anchor; `hit` is relative to it. */
-  private readonly origin: ScreenPoint;
+  readonly origin: ScreenPoint;
   private readonly bounds: { minX: number; minY: number; maxX: number; maxY: number };
   private baseline = 0;
 

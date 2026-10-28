@@ -78,6 +78,10 @@ export function loadFeelDefaults(): FeelValues {
     bounceMs: feel.bounceMs,
     brushRadius: feel.brushRadius,
     stainThreshold: feel.stainThreshold,
+    peelRadius: feel.peelRadius,
+    peelThreshold: feel.peelThreshold,
+    peelStrips: feel.peelStrips,
+    furniturePickScale: feel.furniturePickScale,
     sparkCount: feel.sparkCount,
     hubZoomScale: feel.hubZoomScale,
     hubZoomMs: feel.hubZoomMs,
@@ -87,6 +91,8 @@ export function loadFeelDefaults(): FeelValues {
     hubUiFadeMs: feel.hubUiFadeMs,
     hubPanMs: feel.hubPanMs,
     hubFinishedHoldMs: feel.hubFinishedHoldMs,
+    roomFlightHoldMs: feel.roomFlightHoldMs,
+    roomFlightRideMs: feel.roomFlightRideMs,
     hubCloudSpeed: feel.hubCloudSpeed,
     hubSmokeMs: feel.hubSmokeMs,
     hubMarkBounce: feel.hubMarkBounce,
@@ -97,6 +103,7 @@ export function loadFeelDefaults(): FeelValues {
     tutorialDelayMs: feel.tutorialDelayMs,
     tutorialIdleMs: feel.tutorialIdleMs,
     tutorialTapMs: feel.tutorialTapMs,
+    unloadClosedRoom: feel.unloadClosedRoom,
     snapshotPreview: feel.snapshotPreview,
   };
 }

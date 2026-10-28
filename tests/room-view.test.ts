@@ -207,6 +207,10 @@ describe('FeelSettings', () => {
     bounceMs: 220,
     brushRadius: 12,
     stainThreshold: 0.85,
+    peelRadius: 16,
+    peelThreshold: 0.85,
+    peelStrips: 4,
+    furniturePickScale: 0.8,
     sparkCount: 14,
     hubZoomScale: 3,
     hubZoomMs: 750,
@@ -216,6 +220,8 @@ describe('FeelSettings', () => {
     hubUiFadeMs: 250,
     hubPanMs: 1100,
     hubFinishedHoldMs: 900,
+    roomFlightHoldMs: 500,
+    roomFlightRideMs: 1000,
     hubCloudSpeed: 5,
     hubSmokeMs: 2800,
     hubMarkBounce: 3,
@@ -226,6 +232,7 @@ describe('FeelSettings', () => {
     tutorialDelayMs: 600,
     tutorialIdleMs: 2500,
     tutorialTapMs: 1400,
+    unloadClosedRoom: false,
     snapshotPreview: false,
   };
 

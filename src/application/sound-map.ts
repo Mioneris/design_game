@@ -1,4 +1,5 @@
 import type { Emotion } from '../domain/ids';
+import { mechanicOf } from './dirt-mechanics';
 import type { GameEvent } from './game-events';
 import type { SoundKey } from './sound-bank';
 
@@ -33,7 +34,7 @@ export function cuesFor(
 ): readonly SoundCue[] {
   switch (event.type) {
     case 'CleaningTaskCompleted':
-      return event.kind === 'trash'
+      return mechanicOf(event.kind) === 'drag'
         ? [{ key: 'fling' }, { key: 'trashDone' }]
         : [{ key: 'stainDone' }];
     case 'RoomCleaned':

@@ -4,6 +4,7 @@ import { clientOf } from '../domain/guest';
 import type { Coins, HouseId, OrderId, StyleId } from '../domain/ids';
 import { wishKeyOf, type Order } from '../domain/order';
 import type { Street } from '../domain/street';
+import type { RoomTabState } from './room-view';
 
 export type HubWindowState = 'closed' | 'open' | 'done';
 
@@ -25,6 +26,8 @@ export interface HubCard {
   /** The wished style is closed and this order may use it once for free. */
   readonly trial: boolean;
   readonly roomTypeIds: readonly string[];
+  /** Per room of the order, like `roomTypeIds`: ✓ closed, ● being played, ○ still to come. */
+  readonly roomStates: readonly RoomTabState[];
   readonly reward: Coins;
   /** The order is already in progress: the button says "Continue", not "Start". */
   readonly resume: boolean;
@@ -40,8 +43,10 @@ export interface HubView {
   readonly shape: HouseShape;
   readonly facadePalette: string;
   readonly windows: readonly HubWindowView[];
-  /** Window that carries the badge of the order: the first room of it still to do. */
+  /** Window that carries the badge of the order: the room being played, the first still to do. */
   readonly markSlot: number | null;
+  /** Windows of the rooms still to come after `markSlot`: they carry the dimmed badge "2". */
+  readonly queuedSlots: readonly number[];
   /** A room of the shown house is done: flowers at the porch. */
   readonly flowers: boolean;
   /** Null when the street is finished and no order is left. */
@@ -56,6 +61,11 @@ export interface HubState {
   readonly order: Order | null;
   readonly resume: boolean;
   readonly content: GameContent;
+  /**
+   * Rooms of the order in progress that were already closed with "Done", with the palette of the
+   * curtains each was closed with: their windows show it before the order is over.
+   */
+  readonly closed?: Readonly<Record<string, string | null>>;
 }
 
 /**
@@ -72,10 +82,13 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
 
   const windows = house.slots.map((slot): HubWindowView => {
     if (street.isSlotDone(slot.id)) return { state: 'done', look: street.lookOf(slot.id) };
+    const closed = state.closed?.[slot.id];
+    if (closed !== undefined) return { state: 'done', look: closed };
     const ordered = order?.rooms.some((r) => r.id === slot.id) ?? false;
     return { state: ordered ? 'open' : 'closed', look: null };
   });
-  const mark = windows.findIndex((w) => w.state === 'open');
+  const waiting = windows.flatMap((w, index) => (w.state === 'open' ? [index] : []));
+  const [mark = null, ...queued] = waiting;
 
   let card: HubCard | null = null;
   if (order) {
@@ -88,6 +101,12 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
       wishKey: wishKeyOf(order, content),
       trial: order.trialStyleId !== null,
       roomTypeIds: order.rooms.map((r) => r.roomTypeId),
+      roomStates: order.rooms.map((r): RoomTabState => {
+        if (state.closed?.[r.id] !== undefined || street.isSlotDone(r.id)) return 'done';
+        return r.id === order.rooms.find((o) => state.closed?.[o.id] === undefined)?.id
+          ? 'active'
+          : 'next';
+      }),
       reward: order.basePayout,
       resume: state.resume,
     };
@@ -101,7 +120,8 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
     shape: house.shape,
     facadePalette: house.facadePalette,
     windows,
-    markSlot: mark < 0 ? null : mark,
+    markSlot: mark,
+    queuedSlots: queued,
     flowers: windows.some((w) => w.state === 'done'),
     card,
     streetDone: street.currentHouse() === null,

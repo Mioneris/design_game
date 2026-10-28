@@ -168,6 +168,7 @@ export class GameSession {
         order: this.peekNextOrder(),
         resume: this.active !== null,
         content: this.content,
+        closed: this.closedRooms(),
       },
       focus,
     );
@@ -222,6 +223,18 @@ export class GameSession {
     this.commit(session);
   }
 
+  /**
+   * "Done" in a room that is not the last of the order: the room is closed for good, its window in
+   * the hub takes the look of its curtains, and the next room opens. The save is written here, so
+   * leaving after this lands in the next room.
+   */
+  finishRoom(): void {
+    const session = this.requireActive();
+    session.closeRoom();
+    this.commit(session);
+  }
+
+  /** "Done" in the last room (the only one of a single-room order): scores and pays the order. */
   finishOrder(): OrderResult {
     const session = this.requireActive();
     const result = settleOrder(session, this.wallet, this.catalogState, this.streetState);
@@ -302,6 +315,17 @@ export class GameSession {
 
   private issueContext() {
     return { content: this.content, catalog: this.catalogState, street: this.streetState };
+  }
+
+  /** Slot -> palette of the curtains, for the rooms of the order in progress that are closed. */
+  private closedRooms(): Record<string, string | null> {
+    const closed: Record<string, string | null> = {};
+    if (!this.active) return closed;
+    const looks = this.active.closedWindowLooks();
+    for (const room of this.active.rooms) {
+      if (this.active.isClosed(room.slotId)) closed[room.slotId] = looks[room.slotId] ?? null;
+    }
+    return closed;
   }
 
   private requireActive(): OrderSession {

@@ -5,6 +5,7 @@ export type DomainErrorCode =
   | 'ALREADY_UNLOCKED'
   | 'NOT_FOR_SALE'
   | 'ROOM_NOT_CLEANED'
+  | 'ROOM_LOCKED'
   | 'VARIANT_LOCKED'
   | 'VARIANT_MISPLACED'
   | 'ORDER_NOT_READY'

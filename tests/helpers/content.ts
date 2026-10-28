@@ -105,6 +105,15 @@ export function rawTestContent(): RawContent {
         grid: { width: 4, height: 4 },
         dirtSpots: spots,
         dirtCounts: { trash: { min: 2, max: 2 }, stain: { min: 1, max: 1 } },
+        removals: {
+          furniture: [
+            { id: 'old-a', u: 1, v: 1 },
+            { id: 'old-b', u: 2, v: 2 },
+          ],
+          furnitureCount: { min: 1, max: 1 },
+          wallPlanes: ['L', 'R'],
+          wallpaperCount: { min: 1, max: 1 },
+        },
       },
       {
         id: 'r2',
@@ -112,6 +121,12 @@ export function rawTestContent(): RawContent {
         grid: { width: 4, height: 4 },
         dirtSpots: spots,
         dirtCounts: { trash: { min: 0, max: 0 }, stain: { min: 0, max: 0 } },
+        removals: {
+          furniture: [],
+          furnitureCount: { min: 0, max: 0 },
+          wallPlanes: [],
+          wallpaperCount: { min: 0, max: 0 },
+        },
       },
     ],
     recipes: recipesFor(testVariants()),
@@ -208,7 +223,7 @@ export function rawTestContent(): RawContent {
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
       rewarded: { payoutMultiplier: 2 },
       ads: { interstitialEveryOrders: 2 },
-      cleaning: { stainDoneThreshold: 0.85 },
+      cleaning: { stainDoneThreshold: 0.85, floorDamagedChance: 0.5 },
       generator: {
         baseSeed: 42,
         closedStyleChance: 0.5,

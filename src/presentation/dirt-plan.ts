@@ -1,8 +1,11 @@
 import type { TaskView } from '../application/room-view';
-import type { DirtKind } from '../domain/content';
+import { furnitureAssetOf, wallPlaneOf } from '../domain/cleaning';
+import type { DirtKind, WallPlane } from '../domain/content';
 import type { Point } from '../domain/erase-grid';
 import type { ArtAsset, ArtManifest } from './art-manifest';
 import { itemOfAsset, type ItemPlan } from './item-plan';
+import { project, type ScreenPoint } from './iso';
+import { bandsOf, clipBand, floorPolygon, wallPolygon } from './peel-geometry';
 
 /** Box against the anchor of an item, base px. */
 export interface LocalBox {
@@ -25,6 +28,37 @@ export interface DirtItem {
   readonly plan: ItemPlan;
   readonly box: LocalBox;
   readonly hit: readonly Point[] | null;
+  /** One strip of wallpaper or floor (Ф10.2, 10.3); null for everything else. */
+  readonly peel: PeelStripPlan | null;
+}
+
+/** A picture on a peeled surface: the old wall itself, or a crack, a web, a torn patch lying on it. */
+export interface PeelLayerPlan {
+  /** Key of the atlas in the manifest, and the frame in it. */
+  readonly atlas: string;
+  readonly frame: string;
+  /** Top-left of the frame against the anchor of the surface, base px. */
+  readonly left: number;
+  readonly top: number;
+  readonly textureScale: number;
+}
+
+/**
+ * The surface cut into `count` strips that come off from the top down. Every strip draws the whole
+ * surface (all `layers`) into a band of its own, `rect`; `hit` is the part of the surface in it.
+ */
+export interface PeelStripPlan {
+  readonly index: number;
+  readonly count: number;
+  readonly anchorAt: ScreenPoint;
+  readonly rect: {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+  };
+  readonly hit: readonly Point[];
+  readonly layers: readonly PeelLayerPlan[];
 }
 
 const isTrash = (a: ArtAsset): boolean => a.state === 'before' && a.interaction?.type === 'drag';
@@ -62,15 +96,58 @@ export function pickAssets(
 const trashSortKey = (asset: ArtAsset, u: number, v: number): number =>
   u + v + asset.footprint.du + asset.footprint.dv;
 
+/** Strips a surface is cut into when nothing says otherwise (`peelStrips` in feel.json). */
+export const DEFAULT_STRIPS = 4;
+
+const isOldWall = (a: ArtAsset, plane: WallPlane): boolean =>
+  a.state === 'before' && a.layer === 'wall' && a.plane === plane;
+/** Everything that lies on a wall of the old room: cracks, webs, torn patches, wall stains. */
+const isWallDecor = (a: ArtAsset, plane: WallPlane): boolean =>
+  a.state === 'before' && a.layer === 'wall-decor' && a.plane === plane && a.kind === null;
+const isOldFloor = (a: ArtAsset): boolean => a.state === 'before' && a.layer === 'floor';
+
+/** The assets a surface task draws (the old surface first, then what lies on it), by id. */
+function surfaceAssets(
+  assets: Readonly<Record<string, ArtAsset>>,
+  task: Pick<TaskView, 'id' | 'kind'>,
+): string[] {
+  const ids = Object.keys(assets).sort();
+  if (task.kind === 'floor') return ids.filter((id) => isOldFloor(assets[id] as ArtAsset));
+  const plane = wallPlaneOf(task);
+  if (!plane) return [];
+  const wall = ids.filter((id) => isOldWall(assets[id] as ArtAsset, plane));
+  const decor = ids
+    .filter((id) => isWallDecor(assets[id] as ArtAsset, plane))
+    .sort((a, b) => (assets[a] as ArtAsset).order - (assets[b] as ArtAsset).order);
+  return [...wall, ...decor];
+}
+
+/** The ids of the assets that tasks draw themselves, so the static part of the room leaves them out. */
+function claimedAssets(
+  assets: Readonly<Record<string, ArtAsset>>,
+  tasks: readonly TaskView[],
+): Set<string> {
+  const claimed = new Set<string>();
+  for (const task of tasks) {
+    const piece = furnitureAssetOf(task);
+    if (piece) claimed.add(piece);
+    surfaceAssets(assets, task).forEach((id) => claimed.add(id));
+  }
+  return claimed;
+}
+
 /**
- * The dirt of the room: a drawable for every task that is not done yet (all of them when
- * `pristine`, the picture of the room before the first task, for the "before" snapshot).
+ * The dirt of the room: a drawable for every task that is not done yet. Trash and stains are
+ * placed by the task's cell, old furniture by the place of its art, wallpaper and the floor are
+ * cut into strips. With `pristine` (the picture of the room before the first task, for the "before"
+ * snapshot) only trash and stains are dirt: the rest is part of the static picture.
  */
 export function planDirt(
   manifest: ArtManifest,
   roomTypeId: string,
   tasks: readonly TaskView[],
   pristine = false,
+  strips = DEFAULT_STRIPS,
 ): DirtItem[] {
   const assets = manifest.rooms[roomTypeId]?.assets ?? {};
   const pool = (test: (a: ArtAsset) => boolean): string[] =>
@@ -89,7 +166,15 @@ export function planDirt(
   const items: DirtItem[] = [];
   for (const task of tasks) {
     if (task.done && !pristine) continue;
-    const assetId = (task.kind === 'trash' ? trash : stains).get(task.id);
+    if (task.kind === 'wallpaper' || task.kind === 'floor') {
+      if (!pristine) items.push(...peelItems(manifest, roomTypeId, assets, task, strips));
+      continue;
+    }
+    if (task.kind === 'furniture' && pristine) continue;
+    const assetId =
+      task.kind === 'furniture'
+        ? furnitureAssetOf(task)
+        : (task.kind === 'trash' ? trash : stains).get(task.id);
     const asset = assetId ? assets[assetId] : undefined;
     if (!assetId || !asset) continue;
     const base = itemOfAsset(manifest, roomTypeId, assetId, asset, manifest.defaultPalette);
@@ -108,15 +193,100 @@ export function planDirt(
       plan,
       box: { left: -ax, top: -ay, right: w - ax, bottom: h - ay },
       hit: asset.interaction?.type === 'erase' ? asset.interaction.hit : null,
+      peel: null,
     });
   }
   return items;
 }
 
-/** Everything of the "before" room that never moves: old shell and furniture, cracks, webs, debris. */
-export function planBeforeStatics(manifest: ArtManifest, roomTypeId: string): ItemPlan[] {
+/** The strips of one wallpaper or floor task, top first; empty when the art has no such surface. */
+function peelItems(
+  manifest: ArtManifest,
+  roomTypeId: string,
+  assets: Readonly<Record<string, ArtAsset>>,
+  task: TaskView,
+  count: number,
+): DirtItem[] {
+  const [baseId, ...rest] = surfaceAssets(assets, task);
+  const base = baseId ? assets[baseId] : undefined;
+  if (!baseId || !base) return [];
+  const plane = wallPlaneOf(task);
+  const polygon = plane ? wallPolygon(plane) : floorPolygon();
+  const anchorAt = project(base.place.u, base.place.v, base.place.z);
+  const [w, h] = base.size;
+  const [ax, ay] = base.anchor;
+  const layers = [baseId, ...rest].map((id): PeelLayerPlan => {
+    const asset = assets[id] as ArtAsset;
+    const sprite = itemOfAsset(manifest, roomTypeId, id, asset, manifest.defaultPalette).sprites[0];
+    if (!sprite) throw new Error(`peel layer ${id} has no picture`);
+    const at = project(asset.place.u, asset.place.v, asset.place.z);
+    return {
+      atlas: sprite.atlas,
+      frame: sprite.frame,
+      left: at.x - asset.anchor[0] - anchorAt.x,
+      top: at.y - asset.anchor[1] - anchorAt.y,
+      textureScale: sprite.textureScale,
+    };
+  });
+  const plan = itemOfAsset(manifest, roomTypeId, baseId, base, manifest.defaultPalette);
+  return bandsOf(polygon, count, -ay, h - ay).map((band, index) => ({
+    taskId: task.id,
+    kind: task.kind,
+    assetId: baseId,
+    plan,
+    box: { left: -ax, top: -ay, right: w - ax, bottom: h - ay },
+    hit: null,
+    peel: {
+      index,
+      count,
+      anchorAt,
+      rect: { left: -ax, top: band.top, right: w - ax, bottom: band.bottom },
+      hit: clipBand(polygon, band.top, band.bottom),
+      layers,
+    },
+  }));
+}
+
+/**
+ * What lies under a peeled surface: the clean wall or floor of the finished room in its plain
+ * palette, drawn below the old one (order -1), so that a peeled strip shows the bare surface.
+ */
+export function planBare(
+  manifest: ArtManifest,
+  roomTypeId: string,
+  tasks: readonly TaskView[],
+): ItemPlan[] {
   const assets = manifest.rooms[roomTypeId]?.assets ?? {};
+  const bare: ItemPlan[] = [];
+  for (const task of tasks) {
+    if (task.kind !== 'wallpaper' && task.kind !== 'floor') continue;
+    const plane = wallPlaneOf(task);
+    for (const [id, asset] of Object.entries(assets)) {
+      const matches =
+        task.kind === 'floor'
+          ? asset.state === 'after' && asset.layer === 'floor' && asset.kind === null
+          : asset.state === 'after' && asset.layer === 'wall' && asset.plane === plane;
+      if (!matches) continue;
+      const plan = itemOfAsset(manifest, roomTypeId, id, asset, manifest.defaultPalette);
+      bare.push({ ...plan, id: `bare:${id}`, order: -1 });
+    }
+  }
+  return bare;
+}
+
+/**
+ * Everything of the "before" room that never moves: old shell and furniture, cracks, webs, debris.
+ * What a task draws itself (`tasks`: a piece of furniture, a wall, the floor) is left out.
+ */
+export function planBeforeStatics(
+  manifest: ArtManifest,
+  roomTypeId: string,
+  tasks: readonly TaskView[] = [],
+): ItemPlan[] {
+  const assets = manifest.rooms[roomTypeId]?.assets ?? {};
+  const claimed = claimedAssets(assets, tasks);
   return Object.entries(assets)
+    .filter(([id]) => !claimed.has(id))
     .filter(([, a]) => (a.state === 'before' || a.state === 'both') && a.interaction === null)
     .filter(([, a]) => a.kind === null && a.layer !== 'fx')
     .map(([id, asset]) => itemOfAsset(manifest, roomTypeId, id, asset, manifest.defaultPalette));

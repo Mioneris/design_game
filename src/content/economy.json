@@ -28,7 +28,8 @@
   },
   "cleaning": {
     "todo": "TODO(gate)",
-    "stainDoneThreshold": 0.85
+    "stainDoneThreshold": 0.85,
+    "floorDamagedChance": 0.5
   },
   "generator": {
     "todo": "TODO(gate)",

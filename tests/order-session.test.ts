@@ -5,7 +5,8 @@ import { DomainError } from '../src/domain/errors';
 import { orderId, roomTypeId, type StyleId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 import { OrderSession } from '../src/domain/order-session';
-import { C, S, SL, Z, premiumId, testContent, V } from './helpers/content';
+import { buildContent } from '../src/application/content';
+import { C, S, SL, Z, premiumId, rawTestContent, testContent, V } from './helpers/content';
 
 const PREM = premiumId('r1', 'z1', 'a');
 
@@ -48,6 +49,21 @@ function furnish(
 }
 
 const catalog = () => Catalog.initial(content);
+
+const TWO_ROOMS = [
+  { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
+  { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+];
+
+/** Cleans and furnishes the active room only, the way the player does it. */
+function playActiveRoom(session: OrderSession, style: StyleId | ((zone: string) => StyleId)) {
+  const room = session.activeRoom;
+  for (const task of room.tasks) session.reportCleaning(room.slotId, task.id, 1);
+  for (const zone of room.roomType.zones) {
+    const s = typeof style === 'function' ? style(zone.id) : style;
+    session.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_${s}`), catalog());
+  }
+}
 const code = (fn: () => unknown) => {
   try {
     fn();
@@ -62,7 +78,11 @@ describe('OrderSession: cleaning', () => {
     const a = OrderSession.start(order(), content);
     const b = OrderSession.start(order(), content);
     expect(a.rooms[0]!.toSnapshot()).toEqual(b.rooms[0]!.toSnapshot());
-    expect(a.rooms[0]!.tasks).toHaveLength(3);
+    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'trash' || t.kind === 'stain')).toHaveLength(
+      3,
+    );
+    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'furniture')).toHaveLength(1);
+    expect(a.rooms[0]!.tasks.filter((t) => t.kind === 'wallpaper')).toHaveLength(1);
     expect(a.pullEvents()).toEqual([
       {
         type: 'OrderStarted',
@@ -77,15 +97,18 @@ describe('OrderSession: cleaning', () => {
   it('emits progress, task and room events, RoomCleaned once', () => {
     const session = OrderSession.start(order(), content);
     session.pullEvents();
-    const [first, second, third] = session.rooms[0]!.tasks;
+    const [first, ...rest] = session.rooms[0]!.tasks;
+    const last = rest.pop()!;
     session.reportCleaning(SL('h1/r1'), first!.id, 0.5);
     session.reportCleaning(SL('h1/r1'), first!.id, 1);
-    session.reportCleaning(SL('h1/r1'), second!.id, 1);
+    for (const task of rest) session.reportCleaning(SL('h1/r1'), task.id, 1);
     expect(session.isCleaned).toBe(false);
-    session.reportCleaning(SL('h1/r1'), third!.id, 1);
+    session.reportCleaning(SL('h1/r1'), last.id, 1);
     const types = session.pullEvents().map((e) => e.type);
     expect(types.filter((t) => t === 'RoomCleaned')).toHaveLength(1);
-    expect(types.filter((t) => t === 'CleaningTaskCompleted')).toHaveLength(3);
+    expect(types.filter((t) => t === 'CleaningTaskCompleted')).toHaveLength(
+      session.rooms[0]!.tasks.length,
+    );
     expect(types.at(-1)).toBe('RoomCleaned');
     expect(session.isCleaned).toBe(true);
   });
@@ -279,12 +302,10 @@ describe('OrderSession: finish', () => {
   });
 
   it('counts zones across all rooms of a multi-room order', () => {
-    const rooms = [
-      { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
-      { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
-    ];
-    const session = cleaned(OrderSession.start(order({ rooms, trialStyleId: S('b') }), content));
-    furnish(session, catalog(), (zone) => (zone === 'z3' ? S('b') : S('a')));
+    const session = OrderSession.start(order({ rooms: TWO_ROOMS, trialStyleId: S('b') }), content);
+    playActiveRoom(session, (zone) => (zone === 'z3' ? S('b') : S('a')));
+    session.closeRoom();
+    playActiveRoom(session, S('a'));
     // r1: z1, z2 match, z3 does not; r2: z1 matches -> 3 of 4.
     expect(session.finish()).toMatchObject({
       matched: 3,
@@ -336,5 +357,144 @@ describe('OrderSession: snapshot', () => {
     );
     orphan.rooms[0].slotId = 'ghost';
     expect(code(() => OrderSession.restore(orphan, content))).toBe('UNKNOWN_REF');
+  });
+});
+
+describe('OrderSession: two rooms, one after the other', () => {
+  const start = () =>
+    OrderSession.start(order({ rooms: TWO_ROOMS, basePayout: 250, trialStyleId: S('b') }), content);
+
+  it('opens with the first room and keeps the second one locked', () => {
+    const session = start();
+    expect(session.activeSlot).toBe('h1/r1');
+    expect(session.activeRoomIndex).toBe(0);
+    expect(session.isClosed(SL('h1/r1'))).toBe(false);
+    expect(session.isClosed(SL('h1/r2'))).toBe(false);
+    expect(code(() => session.reportCleaning(SL('h1/r2'), 'trash_1', 1))).toBe('ROOM_LOCKED');
+    expect(code(() => session.selectVariant(SL('h1/r2'), V('r2/z1_a'), catalog()))).toBe(
+      'ROOM_LOCKED',
+    );
+  });
+
+  it('"Done" of a room needs that room cleaned and furnished, not the whole order', () => {
+    const session = start();
+    expect(session.canFinishRoom(SL('h1/r1'))).toBe(false);
+    expect(code(() => session.closeRoom())).toBe('ORDER_NOT_READY');
+    playActiveRoom(session, S('a'));
+    expect(session.canFinishRoom(SL('h1/r1'))).toBe(true);
+    expect(session.canFinishRoom(SL('h1/r2'))).toBe(false);
+    // The first room is not the last: "Done" there only closes the room, the order goes on.
+    expect(session.canFinish).toBe(false);
+    expect(code(() => session.finish())).toBe('ORDER_NOT_READY');
+  });
+
+  it('closes the room for good and opens the next one', () => {
+    const session = start();
+    playActiveRoom(session, S('a'));
+    session.pullEvents();
+    session.closeRoom();
+    expect(session.pullEvents()).toEqual([
+      { type: 'RoomClosed', slotId: 'h1/r1', nextSlotId: 'h1/r2', look: null },
+    ]);
+    expect(session.activeSlot).toBe('h1/r2');
+    expect(session.isClosed(SL('h1/r1'))).toBe(true);
+    expect(session.isClosed(SL('h1/r2'))).toBe(false);
+    // No way back: the closed room takes no more choices or cleaning.
+    expect(code(() => session.selectVariant(SL('h1/r1'), V('r1/z1_b'), catalog()))).toBe(
+      'ROOM_LOCKED',
+    );
+    expect(code(() => session.reportCleaning(SL('h1/r1'), 'trash_1', 1))).toBe('ROOM_LOCKED');
+    expect(session.canFinishRoom(SL('h1/r1'))).toBe(false);
+  });
+
+  it('can finish only from the last room, and "Done" there closes it and ends the order', () => {
+    const session = start();
+    playActiveRoom(session, S('a'));
+    session.closeRoom();
+    expect(session.canFinish).toBe(false);
+    playActiveRoom(session, S('a'));
+    expect(session.canFinish).toBe(true);
+    expect(code(() => session.closeRoom())).toBe('ORDER_NOT_READY');
+    session.pullEvents();
+    session.finish();
+    expect(session.pullEvents().map((e) => e.type)).toEqual(['RoomClosed', 'OrderFinished']);
+    expect(session.isClosed(SL('h1/r2'))).toBe(true);
+  });
+
+  it('scores all zones of the order together: sum of points over every zone', () => {
+    const session = start();
+    playActiveRoom(session, (zone) => (zone === 'z3' ? S('b') : S('a')));
+    session.closeRoom();
+    playActiveRoom(session, S('a'));
+    // The second room opens neutral: only the second room's choices count for the client's face.
+    expect(session.moodOf(SL('h1/r2'))).toBe('happy');
+    expect(session.finish()).toMatchObject({ total: 4, matched: 3, score: 0.75, stars: 2 });
+  });
+
+  it('pays the base of the order (the generator already put the two-room bonus in it)', () => {
+    const session = start();
+    playActiveRoom(session, S('a'));
+    session.closeRoom();
+    playActiveRoom(session, S('a'));
+    expect(session.finish()).toMatchObject({ stars: 3, payout: 500 });
+  });
+
+  it('starts the second room with a neutral client', () => {
+    const session = start();
+    playActiveRoom(session, S('a'));
+    session.closeRoom();
+    expect(session.moodOf(SL('h1/r2'))).toBe('neutral');
+  });
+
+  it('shows the looks of the closed rooms only, while the order goes on', () => {
+    // The test rooms have no curtains zone: make z2 the one the hub shows.
+    const withCurtains = buildContent(
+      JSON.parse(JSON.stringify(rawTestContent()).replaceAll('z2', 'curtains')),
+    );
+    const session = OrderSession.start(
+      order({ rooms: TWO_ROOMS, trialStyleId: S('b') }),
+      withCurtains,
+    );
+    expect(session.closedWindowLooks()).toEqual({});
+    const room = session.activeRoom;
+    for (const task of room.tasks) session.reportCleaning(room.slotId, task.id, 1);
+    for (const zone of room.roomType.zones) {
+      session.selectVariant(room.slotId, V(`r1/${zone.id}_a`), Catalog.initial(withCurtains));
+    }
+    expect(session.closedWindowLooks()).toEqual({});
+    session.closeRoom();
+    expect(session.closedWindowLooks()).toEqual({ 'h1/r1': 'a' });
+    expect(session.windowLooks()).toEqual({ 'h1/r1': 'a' });
+  });
+
+  it('round-trips the active room through a snapshot', () => {
+    const session = start();
+    playActiveRoom(session, S('a'));
+    session.closeRoom();
+    const restored = OrderSession.restore(
+      JSON.parse(JSON.stringify(session.toSnapshot())),
+      content,
+    );
+    expect(restored.toSnapshot()).toEqual(session.toSnapshot());
+    expect(restored.activeSlot).toBe('h1/r2');
+    expect(restored.isClosed(SL('h1/r1'))).toBe(true);
+    expect(code(() => restored.reportCleaning(SL('h1/r1'), 'trash_1', 1))).toBe('ROOM_LOCKED');
+  });
+
+  it('refuses a snapshot whose active room is outside the order', () => {
+    for (const bad of [-1, 2, 0.5]) {
+      const snapshot = JSON.parse(JSON.stringify(start().toSnapshot()));
+      snapshot.activeRoomIndex = bad;
+      expect(code(() => OrderSession.restore(snapshot, content))).toBe('UNKNOWN_REF');
+    }
+  });
+
+  it('a one-room order is unchanged: "Done" finishes it', () => {
+    const session = OrderSession.start(order(), content);
+    expect(session.isOnLastRoom).toBe(true);
+    playActiveRoom(session, S('a'));
+    expect(session.canFinish).toBe(true);
+    expect(code(() => session.closeRoom())).toBe('ORDER_NOT_READY');
+    expect(session.finish().stars).toBe(3);
   });
 });

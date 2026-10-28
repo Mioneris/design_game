@@ -149,6 +149,13 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
   const highlightLabel = document.createElement('label');
   highlightLabel.append(highlightToggle, ' zone ring');
 
+  const unloadToggle = document.createElement('input');
+  unloadToggle.type = 'checkbox';
+  unloadToggle.checked = feel.get('unloadClosedRoom');
+  unloadToggle.addEventListener('change', () => feel.set('unloadClosedRoom', unloadToggle.checked));
+  const unloadLabel = document.createElement('label');
+  unloadLabel.append(unloadToggle, ' unload closed room');
+
   const snapshotToggle = document.createElement('input');
   snapshotToggle.type = 'checkbox';
   snapshotToggle.checked = feel.get('snapshotPreview');
@@ -162,10 +169,10 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
   const cleanActive = (): void => {
     const active = session.activeOrder;
     if (!active) return;
-    for (const room of active.rooms) {
-      for (const task of room.tasks) {
-        if (!task.done) session.reportCleaning(room.slotId, task.id, 1);
-      }
+    // Only the room being played: the others of a two-room order are locked.
+    const room = active.activeRoom;
+    for (const task of room.tasks) {
+      if (!task.done) session.reportCleaning(room.slotId, task.id, 1);
     }
   };
   const cleanToggle = document.createElement('input');
@@ -177,7 +184,9 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     // After the scene has subscribed to the events of the new order.
     setTimeout(() => cleanToggle.checked && cleanActive(), 0);
   };
-  session.subscribe((event) => event.type === 'OrderStarted' && cleanSoon());
+  session.subscribe(
+    (event) => (event.type === 'OrderStarted' || event.type === 'RoomClosed') && cleanSoon(),
+  );
   cleanSoon();
 
   body.append(
@@ -194,6 +203,7 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     ),
     row('ad result', resultSelect),
     row(advanceLabel, highlightLabel, snapshotLabel),
+    row(unloadLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
     soundSection(sounds, audio),

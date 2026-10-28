@@ -54,6 +54,14 @@ export interface FeelValues {
   /** Stains: radius of the brush (base px) and the share of a stain that counts as clean. */
   readonly brushRadius: number;
   readonly stainThreshold: number;
+  /** Wallpaper and floor: radius of the brush, base px */
+  readonly peelRadius: number;
+  /** Wallpaper and floor: share of a strip that counts as peeled */
+  readonly peelThreshold: number;
+  /** Wallpaper and floor: how many strips a surface is cut into (applies to the next room) */
+  readonly peelStrips: number;
+  /** Old furniture: scale of a piece held by the finger (it is big, so it shrinks a little) */
+  readonly furniturePickScale: number;
   /** Sparks of a delivered piece or a cleaned stain. */
   readonly sparkCount: number;
   /** Hub: the zoom into the window of the order and out of it. */
@@ -71,6 +79,10 @@ export interface FeelValues {
   readonly hubPanMs: number;
   /** Pause on the finished house (its new window) before the street moves on. */
   readonly hubFinishedHoldMs: number;
+  /** Between the rooms of an order: the pause at the house while the closed room's window changes */
+  readonly roomFlightHoldMs: number;
+  /** Between the rooms of an order: the camera riding from the house into the next room's window */
+  readonly roomFlightRideMs: number;
   /** Clouds drift, px/s. */
   readonly hubCloudSpeed: number;
   /** Life of a puff of chimney smoke. */
@@ -86,6 +98,8 @@ export interface FeelValues {
   readonly tutorialDelayMs: number;
   readonly tutorialIdleMs: number;
   readonly tutorialTapMs: number;
+  /** Between the rooms of an order: free the closed room's atlases during the flight (one room in memory). */
+  readonly unloadClosedRoom: boolean;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
 }
@@ -140,6 +154,10 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   bounceMs: { label: 'pick/put bounce, ms', min: 60, max: 600, step: 20 },
   brushRadius: { label: 'brush radius, px', min: 4, max: 30, step: 1 },
   stainThreshold: { label: 'stain clean threshold', min: 0.5, max: 1, step: 0.01 },
+  peelRadius: { label: 'peel brush radius, px', min: 6, max: 40, step: 1 },
+  peelThreshold: { label: 'peel strip threshold', min: 0.5, max: 1, step: 0.01 },
+  peelStrips: { label: 'peel strips', min: 2, max: 8, step: 1 },
+  furniturePickScale: { label: 'furniture held scale', min: 0.5, max: 1.3, step: 0.01 },
   sparkCount: { label: 'sparks per burst', min: 0, max: 40, step: 1 },
   hubZoomScale: { label: 'hub zoom to window, x', min: 1.5, max: 4, step: 0.1 },
   hubZoomMs: { label: 'hub zoom, ms', min: 200, max: 2500, step: 50 },
@@ -149,6 +167,13 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   hubUiFadeMs: { label: 'hub ui fade, ms', min: 0, max: 800, step: 50 },
   hubPanMs: { label: 'street pan, ms', min: 200, max: 3000, step: 100 },
   hubFinishedHoldMs: { label: 'finished house hold, ms', min: 0, max: 3000, step: 100 },
+  roomFlightHoldMs: { label: 'room flight: window change hold, ms', min: 0, max: 2000, step: 50 },
+  roomFlightRideMs: {
+    label: 'room flight: ride into next window, ms',
+    min: 300,
+    max: 2500,
+    step: 50,
+  },
   hubCloudSpeed: { label: 'cloud drift, px/s', min: 0, max: 30, step: 1 },
   hubSmokeMs: { label: 'chimney smoke life, ms', min: 800, max: 6000, step: 100 },
   hubMarkBounce: { label: 'order badge hop, px', min: 0, max: 8, step: 0.5 },

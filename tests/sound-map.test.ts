@@ -28,6 +28,13 @@ describe('cuesFor', () => {
     expect(keys({ ...base, kind: 'stain' })).toEqual(['stainDone']);
   });
 
+  it('old furniture goes out like trash, wallpaper and the floor sound like a wiped stain', () => {
+    const base = { type: 'CleaningTaskCompleted', slotId: SLOT, taskId: 't' } as const;
+    expect(keys({ ...base, kind: 'furniture' })).toEqual(['fling', 'trashDone']);
+    expect(keys({ ...base, kind: 'wallpaper' })).toEqual(['stainDone']);
+    expect(keys({ ...base, kind: 'floor' })).toEqual(['stainDone']);
+  });
+
   it('a clean room gets its fanfare', () => {
     expect(keys({ type: 'RoomCleaned', slotId: SLOT })).toEqual(['roomClean']);
   });

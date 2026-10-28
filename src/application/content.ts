@@ -1,7 +1,8 @@
 import type { Appearance, AppearanceConfig } from '../domain/appearance';
 import type {
   Client,
-  DirtKind,
+  SpotKind,
+  WallPlane,
   DirtSpot,
   Economy,
   GameContent,
@@ -44,7 +45,13 @@ export interface RawContent {
     }[];
     grid: { width: number; height: number };
     dirtSpots: readonly { u: number; v: number; kinds: readonly string[] }[];
-    dirtCounts: Record<DirtKind, Range>;
+    dirtCounts: Record<SpotKind, Range>;
+    removals: {
+      furniture: readonly { id: string; u: number; v: number }[];
+      furnitureCount: Range;
+      wallPlanes: readonly string[];
+      wallpaperCount: Range;
+    };
   }[];
   readonly recipes: readonly {
     id: string;
@@ -149,8 +156,9 @@ export function buildContent(raw: RawContent): GameContent {
           })),
         })),
         grid: r.grid,
-        dirtSpots: r.dirtSpots.map((s): DirtSpot => ({ ...s, kinds: s.kinds as DirtKind[] })),
+        dirtSpots: r.dirtSpots.map((s): DirtSpot => ({ ...s, kinds: s.kinds as SpotKind[] })),
         dirtCounts: r.dirtCounts,
+        removals: { ...r.removals, wallPlanes: r.removals.wallPlanes as WallPlane[] },
       })),
       'room type',
     ),

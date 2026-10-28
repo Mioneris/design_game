@@ -1,13 +1,14 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { RoomView } from '../application/room-view';
-import type { GameContent } from '../domain/content';
+import type { DirtKind, GameContent } from '../domain/content';
 import type { ZoneId } from '../domain/ids';
 import type { Animator } from './animate';
 import { buildItem } from './assemble';
 import { atlasTextureKey, compareDrawOrder, type ArtManifest } from './art-manifest';
 import type { LocalBox } from './dirt-plan';
-import { EraseStain } from './erase-stain';
+import { EraseStain, type Erasable } from './erase-stain';
+import { EraseStrip } from './erase-strip';
 import { project } from './iso';
 import { planBefore, planRoom, zoneBox, type RoomItem } from './room-plan';
 
@@ -26,7 +27,7 @@ interface Node {
   item: RoomItem;
   /** What the container shows: the item's container, or the render texture of a stain. */
   readonly display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
-  readonly stain: EraseStain | null;
+  readonly stain: Erasable | null;
   readonly stop: () => void;
 }
 
@@ -39,11 +40,14 @@ interface Owner {
 /** A piece of dirt as the controllers see it: the picture, where it can be grabbed, what it is. */
 export interface DirtHandle {
   readonly taskId: string;
-  readonly kind: 'trash' | 'stain';
+  readonly kind: DirtKind;
   readonly display: Phaser.GameObjects.Container | Phaser.GameObjects.RenderTexture;
-  readonly stain: EraseStain | null;
-  /** Box of the picture against `display`'s position (trash). */
+  /** What the brush erases from: a stain, or a strip of wallpaper or floor. */
+  readonly stain: Erasable | null;
+  /** Box of the picture against `display`'s position (trash, old furniture). */
   readonly box: LocalBox;
+  /** Which strip of the wall or floor this is, out of how many; null for any other dirt. */
+  readonly strip: { readonly index: number; readonly count: number } | null;
 }
 
 export interface RoomWorldDeps {
@@ -107,7 +111,7 @@ export class RoomWorld {
       { signature: string; layer: Owner['layer']; items: RoomItem[] }
     >();
     if (dirty) {
-      const plan = planBefore(manifest, view);
+      const plan = planBefore(manifest, view, false, this.deps.feel.get('peelStrips'));
       wanted.set(BEFORE_STATIC, {
         signature: 'static',
         layer: 'before',
@@ -115,12 +119,12 @@ export class RoomWorld {
       });
       for (const item of plan) {
         if (!item.dirt) continue;
-        // The signature holds no progress: a stain being erased must not be rebuilt.
-        wanted.set(dirtKey(item.dirt.taskId), {
-          signature: item.dirt.assetId,
-          layer: 'before',
-          items: [item],
-        });
+        // The signature holds no progress: a stain being erased must not be rebuilt. The strips of
+        // a wall are one owner; the strip count is read when the room is built, not after.
+        const key = dirtKey(item.dirt.taskId);
+        const owner = wanted.get(key);
+        if (owner) owner.items.push(item);
+        else wanted.set(key, { signature: item.dirt.assetId, layer: 'before', items: [item] });
       }
     } else {
       const plan = planRoom(manifest, content, view);
@@ -175,6 +179,7 @@ export class RoomWorld {
           display: node.display,
           stain: node.stain,
           box: dirt.box,
+          strip: dirt.peel ? { index: dirt.peel.index, count: dirt.peel.count } : null,
           plan: node.item.plan,
         });
       }
@@ -183,19 +188,22 @@ export class RoomWorld {
   }
 
   /**
-   * The middle of a piece of dirt in the stage's coordinates: the picture's box for trash, the hit
-   * polygon for a stain. Null once the piece is gone.
+   * The middle of a piece of dirt in the stage's coordinates: the picture's box for trash and
+   * furniture, the hit polygon for a stain. A wall or floor is its first strip left. Null once the
+   * piece is gone.
    */
   dirtCenter(taskId: string): { x: number; y: number } | null {
-    const handle = this.dirt().find((h) => h.taskId === taskId);
+    const handle = this.dirt()
+      .filter((h) => h.taskId === taskId)
+      .sort((a, b) => (a.strip?.index ?? 0) - (b.strip?.index ?? 0))[0];
     if (!handle) return null;
     const { display, stain, box } = handle;
     if (stain) {
       const xs = stain.hitArea.map((p) => p[0]);
       const ys = stain.hitArea.map((p) => p[1]);
       return {
-        x: display.x + (Math.min(...xs) + Math.max(...xs)) / 2,
-        y: display.y + (Math.min(...ys) + Math.max(...ys)) / 2,
+        x: stain.origin.x + (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: stain.origin.y + (Math.min(...ys) + Math.max(...ys)) / 2,
       };
     }
     return { x: display.x + (box.left + box.right) / 2, y: display.y + (box.top + box.bottom) / 2 };
@@ -206,12 +214,14 @@ export class RoomWorld {
    * is drawn over everything until the caller destroys it. Call it before reporting the task as
    * done, or the room drops the picture at once.
    */
-  release(taskId: string): DirtHandle | null {
+  release(taskId: string, strip: number | null = null): DirtHandle | null {
     const owner = this.owners.get(dirtKey(taskId));
-    const node = owner?.nodes[0];
+    const node = owner?.nodes.find((n) => (n.item.dirt?.peel?.index ?? null) === strip);
     const dirt = node?.item.dirt;
     if (!owner || !node || !dirt) return null;
-    this.owners.delete(dirtKey(taskId));
+    // The strips of a wall are one owner: it stays until the task is done, minus the strip let go.
+    owner.nodes = owner.nodes.filter((n) => n !== node);
+    if (owner.nodes.length === 0) this.owners.delete(dirtKey(taskId));
     node.stop();
     this.before.remove(node.display, false);
     this.leaving.add(node.display);
@@ -221,6 +231,7 @@ export class RoomWorld {
       display: node.display,
       stain: node.stain,
       box: dirt.box,
+      strip: dirt.peel ? { index: dirt.peel.index, count: dirt.peel.count } : null,
     };
   }
 
@@ -264,6 +275,7 @@ export class RoomWorld {
 
   private make(item: RoomItem, appear: boolean): Node {
     const dirt = item.dirt;
+    if (dirt?.peel) return this.makeStrip(item, dirt.peel, dirt.taskId);
     if (dirt?.hit) return this.makeStain(item, dirt.hit, dirt.taskId);
     const built = buildItem(this.scene, item.plan);
     const stop = this.deps.animator.attach(built, item.plan.id);
@@ -290,6 +302,29 @@ export class RoomWorld {
       textureScale: sprite.textureScale,
     });
     return { item, display: stain.rt, stain, stop: () => undefined };
+  }
+
+  /** A strip of wallpaper or floor is a render texture of its band, erased like a stain. */
+  private makeStrip(
+    item: RoomItem,
+    peel: NonNullable<NonNullable<RoomItem['dirt']>['peel']>,
+    taskId: string,
+  ): Node {
+    const scale = peel.layers[0]?.textureScale ?? 1;
+    const strip = new EraseStrip(this.scene, {
+      id: `${taskId}#${peel.index}`,
+      anchorAt: peel.anchorAt,
+      rect: peel.rect,
+      hit: peel.hit,
+      layers: peel.layers.map((l) => ({
+        atlasKey: atlasTextureKey(l.atlas),
+        frame: l.frame,
+        left: l.left,
+        top: l.top,
+      })),
+      textureScale: scale,
+    });
+    return { item, display: strip.rt, stain: strip, stop: () => undefined };
   }
 
   /** A new item drops in from a little above while it fades in. */

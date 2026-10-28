@@ -1,4 +1,4 @@
-import type { HouseId } from '../domain/ids';
+import type { HouseId, SlotId } from '../domain/ids';
 
 /**
  * How the hub scene is entered:
@@ -7,14 +7,19 @@ import type { HouseId } from '../domain/ids';
  * - `room`: back from the room: the camera comes out of the window of the order;
  * - `result`: after the result screen: the house just finished shows its new window, then the
  *   street moves on to the next house if there is one;
- * - `panned`: the street has just moved on: the same as `cold`, with the UI fading in.
+ * - `panned`: the street has just moved on: the same as `cold`, with the UI fading in;
+ * - `between`: "Done" in a room that is not the last of the order: the camera comes out of the window
+ *   of the closed room, the window changes its look, and the camera rides on into the window of
+ *   the next room (Ф10.4).
  */
-export type HubArrival = 'cold' | 'intro' | 'room' | 'result' | 'panned';
+export type HubArrival = 'cold' | 'intro' | 'room' | 'result' | 'panned' | 'between';
 
 export interface HubSceneData {
   readonly arrival: HubArrival;
   /** For `result`: the house the player has just worked in (the street may already have left it). */
   readonly finishedHouse?: HouseId;
+  /** For `between`: the room just closed (its window changes its look in the flight). */
+  readonly closedSlot?: SlotId;
   /** The settings panel is open (the language was changed on it and the hub started over). */
   readonly settingsOpen?: boolean;
   /** Entered from the loading screen: the scene fades in out of its colour. */

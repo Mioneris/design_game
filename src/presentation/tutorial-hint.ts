@@ -1,3 +1,4 @@
+import { mechanicOf, type Mechanic } from '../application/dirt-mechanics';
 import Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { Translate } from '../application/i18n';
@@ -165,7 +166,7 @@ export class TutorialHint {
       case 'done':
         return { kind: 'tap', at: { x: SCREEN.done.x, y: SCREEN.done.y - TAP_LIFT_Y } };
       case 'drag': {
-        const from = this.dirtOnScreen('trash');
+        const from = this.dirtOnScreen('drag');
         if (!from) return null;
         const plate = ROOM_OUTLINE.map((p) => this.toScreen(p));
         const to = deliveryTarget(
@@ -177,15 +178,21 @@ export class TutorialHint {
         return to ? { kind: 'drag', from, to } : { kind: 'tap', at: from };
       }
       case 'erase': {
-        const at = this.dirtOnScreen('stain');
+        const at = this.dirtOnScreen('erase');
         return at ? { kind: 'rub', at } : null;
       }
     }
   }
 
-  /** The first piece of dirt of a kind that is still there. */
-  private dirtOnScreen(kind: 'trash' | 'stain'): Point | null {
-    const task = this.target?.view.tasks.find((t) => t.kind === kind && !t.done);
+  /**
+   * The first piece of dirt for a gesture that is still there. The plain kinds come first (the
+   * hint teaches with trash and a stain, not with a sofa), then the big ones.
+   */
+  private dirtOnScreen(gesture: Mechanic): Point | null {
+    const open = (this.target?.view.tasks ?? []).filter(
+      (t) => !t.done && mechanicOf(t.kind) === gesture,
+    );
+    const task = open.find((t) => t.kind === 'trash' || t.kind === 'stain') ?? open[0];
     const center = task ? this.deps.world.dirtCenter(task.id) : null;
     return center ? this.toScreen(center) : null;
   }

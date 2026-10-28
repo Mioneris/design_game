@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import type { HubView } from '../../application/hub-view';
+import type { SlotId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { atlasFor, atlasTextureKey } from '../art-manifest';
-import { queueAtlas } from '../asset-loader';
+import { AssetLoader, queueAtlas } from '../asset-loader';
 import { Effects } from '../effects';
 import type { GameContext } from '../game-context';
 import { HubBar } from '../hub-bar';
@@ -10,6 +11,7 @@ import { BACKGROUND_TILE_WIDTH, HUB_ROOM, hubDisplayOf, planHub } from '../hub-p
 import { HubBackdrop, HubHouse } from '../hub-world';
 import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
 import { OrderCard } from '../order-card';
+import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
 import { SceneKey } from '../scene-keys';
 import { SettingsPanel } from '../settings-panel';
 import type { HubArrival, HubSceneData, RoomSceneData } from '../scene-data';
@@ -37,6 +39,7 @@ const hex = (css: string): number => Phaser.Display.Color.HexStringToColor(css).
 export class HubScene extends Phaser.Scene {
   private arrival: HubArrival = 'cold';
   private finishedHouse: HubSceneData['finishedHouse'];
+  private closedSlot: SlotId | undefined;
   private busy = false;
 
   private animator!: Animator;
@@ -61,6 +64,7 @@ export class HubScene extends Phaser.Scene {
   init(data?: Partial<HubSceneData>): void {
     this.arrival = data?.arrival ?? 'cold';
     this.finishedHouse = data?.finishedHouse;
+    this.closedSlot = data?.closedSlot;
     this.reopenSettings = data?.settingsOpen ?? false;
     this.fromLoading = data?.fromLoading ?? false;
     this.settingsPanel = null;
@@ -186,6 +190,11 @@ export class HubScene extends Phaser.Scene {
         this.busy = true;
         this.zoomOut();
         return;
+      case 'between':
+        this.busy = true;
+        this.setUiAlpha(0);
+        void this.flyBetween();
+        return;
       case 'result':
         this.busy = true;
         this.setUiAlpha(0);
@@ -228,9 +237,8 @@ export class HubScene extends Phaser.Scene {
 
   // --- the window of the order ---
 
-  /** Where the camera ends up when the window of the order fills the middle of the screen. */
-  private windowTransform(): Transform {
-    const slot = this.view.markSlot ?? 0;
+  /** Where the camera ends up when the window of a room fills the middle of the screen (default: the room being played). */
+  private windowTransform(slot = this.view.markSlot ?? 0): Transform {
     const center = this.current.windowCenters[slot] ?? {
       x: BASE_WIDTH / 2,
       y: BASE_HEIGHT / 2,
@@ -263,6 +271,99 @@ export class HubScene extends Phaser.Scene {
     ).then(() => {
       this.busy = false;
     });
+  }
+
+  // --- between the rooms of an order (Ф10.4) ---
+
+  /**
+   * "Done" in the first room of two: the camera comes out of its window to the house, the window
+   * takes the look of the finished room in plain view, then the camera rides into the window of the
+   * next room. The atlases of that room load meanwhile (and, when the dev switch says so, those of
+   * the closed room are freed: one room in memory).
+   */
+  private async flyBetween(): Promise<void> {
+    const { feel, audio, session, manifest, hubLayout } = this.context;
+    const house = this.houses[0] as HubHouse;
+    const closed =
+      session.street.currentHouse()?.slots.findIndex((s) => s.id === this.closedSlot) ?? -1;
+    const next = this.view.markSlot ?? 0;
+    const loading = this.prepareNextRoom();
+
+    // The house is drawn with the finished window; until the cue the window still looks as it did.
+    const finishedSprite = planHub(manifest, hubLayout, hubDisplayOf(this.view)).windows[closed];
+    const waiting = planHub(manifest, hubLayout, {
+      ...hubDisplayOf(this.view),
+      windows: this.view.windows.map((w, i) => (i === closed ? { state: 'open', look: null } : w)),
+    }).windows[closed];
+    if (waiting) house.setWindow(closed, waiting);
+
+    const from = this.windowTransform(closed);
+    this.applyZoom(from, 1, false);
+    audio.play('zoom');
+    await this.tween(1, 0, feel.get('hubZoomMs'), 'Sine.easeInOut', (p) =>
+      this.applyZoom(from, p, false),
+    );
+
+    if (finishedSprite) house.setWindow(closed, finishedSprite);
+    const at = house.windowCenters[closed];
+    if (at) this.effects.burst(at.x, at.y);
+    house.popWindow(closed);
+    audio.play('coin');
+    this.freeClosedRoom();
+    await this.wait(feel.get('roomFlightHoldMs'));
+
+    const target = this.windowTransform(next);
+    audio.play('zoom');
+    await this.tween(0, 1, feel.get('roomFlightRideMs'), 'Sine.easeInOut', (p) =>
+      this.applyZoom(target, p, false),
+    );
+    await loading;
+    const data: RoomSceneData = { from: 'hub' };
+    this.scene.start(SceneKey.Room, data);
+  }
+
+  /** Loads the atlases of the room to come; a failure is left to the room scene, which asks again. */
+  private async prepareNextRoom(): Promise<void> {
+    const { session, manifest, content, root } = this.context;
+    const active = session.activeOrder;
+    if (!active) return;
+    try {
+      const view = session.roomView(active.activeSlot);
+      await new AssetLoader(this, manifest, root).ensure(
+        atlasKeysOf([
+          ...planRoom(manifest, content, view).map((i) => i.plan),
+          ...planBefore(manifest, view, true).map((i) => i.plan),
+        ]),
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  /**
+   * One room in memory: the atlases the closed room drew from go, except those the next room uses
+   * too. Off by default (a dev switch): nobody has measured the phone yet.
+   */
+  private freeClosedRoom(): void {
+    const { feel, session, manifest, content } = this.context;
+    const active = session.activeOrder;
+    if (!feel.get('unloadClosedRoom') || !active || !this.closedSlot) return;
+    const keysOf = (slot: SlotId): Set<string> => {
+      const view = session.roomView(slot);
+      return atlasKeysOf([
+        ...planRoom(manifest, content, view).map((i) => i.plan),
+        ...planBefore(manifest, view, true).map((i) => i.plan),
+      ]);
+    };
+    const keep = keysOf(active.activeSlot);
+    for (const key of keysOf(this.closedSlot)) {
+      const texture = atlasTextureKey(key);
+      if (!keep.has(key) && this.textures.exists(texture)) this.textures.remove(texture);
+    }
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => this.time.delayedCall(Math.max(1, ms), resolve));
   }
 
   private applyZoom(target: Transform, progress: number, withUi: boolean): void {

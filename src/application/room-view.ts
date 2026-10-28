@@ -84,9 +84,19 @@ export interface RoomView {
   /** Zones with a variant, and all zones: the "N of M" counter. */
   readonly chosen: number;
   readonly total: number;
-  /** The "Done" button is enabled. */
+  /**
+   * The "Done" button is enabled: this room is cleaned and every zone has a variant. It only needs
+   * its own room, not the whole order.
+   */
   readonly canFinish: boolean;
+  /** One mark per room of the order for the tabs on top: done, the one being played, to come. */
+  readonly roomTabs: readonly RoomTabState[];
+  /** "Done" here ends the order; otherwise it closes the room and the player flies to the next. */
+  readonly isLastRoom: boolean;
 }
+
+/** State of a room tab: ✓ closed, ● being played, ○ still to come (an indicator, not a button). */
+export type RoomTabState = 'done' | 'active' | 'next';
 
 function optionOf(
   variant: StandardVariant,
@@ -179,7 +189,12 @@ export function describeRoom(
     zones,
     chosen: zones.filter((z) => z.selectedVariantId !== null).length,
     total: zones.length,
-    canFinish: session.canFinish,
+    canFinish: session.canFinishRoom(slot),
+    roomTabs: session.rooms.map((r): RoomTabState => {
+      if (session.isClosed(r.slotId)) return 'done';
+      return r.slotId === session.activeSlot ? 'active' : 'next';
+    }),
+    isLastRoom: session.rooms[session.rooms.length - 1]?.slotId === slot,
   };
 }
 

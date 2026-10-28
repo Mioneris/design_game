@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+import { mechanicOf } from '../application/dirt-mechanics';
 import type { FeelSettings } from '../application/feel';
 import type { GameSession } from '../application/game-session';
 import { DomainError } from '../domain/errors';
 import { insidePolygon } from '../domain/erase-grid';
+import { StripPeel } from '../domain/strip-peel';
 import type { SlotId } from '../domain/ids';
 import { BrushGesture } from './brush-gesture';
 import type { Point } from './camera-math';
@@ -25,6 +27,8 @@ const MAGNET_MS = 110;
 const FRAME_MS = 16;
 const DISSOLVE_MS = 280;
 const SPIN_DEGREES = 200;
+/** Added to the distance of a piece of furniture: trash within reach of the finger wins over it. */
+const FURNITURE_PENALTY = 1000;
 const BASE_FRAME = { left: 0, top: 0, right: BASE_WIDTH, bottom: BASE_HEIGHT };
 
 export interface DirtControllerDeps {
@@ -50,11 +54,12 @@ interface Held {
 }
 
 /**
- * The player's hands in a dirty room: a finger on a piece of trash drags it (and delivers it by
- * letting go in the lit area behind the room, or by a flick); a finger anywhere else is the brush
- * that erases every stain it crosses. It decides nothing about the game: it reports progress and
- * completion to the session (`reportCleaning`) and draws the effects. The two gestures are
- * `DragGesture` and `BrushGesture`; they are reused by the old furniture and wallpaper in Ф10.
+ * The player's hands in a dirty room: a finger on a piece of trash or old furniture drags it (and
+ * delivers it by letting go in the lit area behind the room, or by a flick); a finger anywhere else
+ * is the brush that erases every stain, wall and floor it crosses. These are the only two gestures
+ * (`DragGesture`, `BrushGesture`); which one a task takes is `dirt-mechanics`. It decides nothing
+ * about the game: it reports progress and completion to the session (`reportCleaning`) and draws
+ * the effects. Wallpaper and floor come off in strips, in the order of the domain's `StripPeel`.
  */
 export class DirtController {
   private readonly matrix = new Phaser.GameObjects.Components.TransformMatrix();
@@ -64,6 +69,8 @@ export class DirtController {
   private readonly reported = new Map<string, number>();
   private readonly touched = new Set<string>();
   private completeAt = new Map<string, number>();
+  /** Which strip of a wall or floor may be wiped now: one per task, made when the brush first meets it. */
+  private readonly peels = new Map<string, StripPeel>();
   private lastStrokeAt: number | null = null;
 
   constructor(private readonly deps: DirtControllerDeps) {
@@ -103,9 +110,9 @@ export class DirtController {
     this.completeAt = new Map(view.tasks.map((t) => [t.id, t.completeAt]));
     const local = this.toLocal({ x: pointer.worldX, y: pointer.worldY });
     const handles = this.deps.world.dirt();
-    const trash = this.nearestTrash(handles, local);
-    if (trash) {
-      this.grab(trash, pointer, local);
+    const piece = this.nearestDraggable(handles, local);
+    if (piece) {
+      this.grab(piece, pointer, local);
     } else if (handles.some((h) => h.stain)) {
       this.brush.begin(pointer.id, local);
     }
@@ -143,7 +150,7 @@ export class DirtController {
     const { display } = handle;
     world.lift(display);
     zone.show(this.plateOnScreen());
-    this.scaleTo(display, feel.get('pickScale'), feel.get('bounceMs'), 'Back.easeOut');
+    this.scaleTo(display, this.heldScale(handle), feel.get('bounceMs'), 'Back.easeOut');
     audio.play('pick');
     this.drag.begin(
       { handle, offset: { x: local.x - display.x, y: local.y - display.y }, over: false },
@@ -161,7 +168,7 @@ export class DirtController {
     this.deps.zone.setHot(over);
     if (over) this.deps.audio.play('magnet');
     const { feel } = this.deps;
-    const scale = feel.get('pickScale') * (over ? feel.get('magnetScale') : 1);
+    const scale = this.heldScale(held.handle) * (over ? feel.get('magnetScale') : 1);
     this.scaleTo(display, scale, MAGNET_MS, 'Sine.easeOut');
   }
 
@@ -226,13 +233,17 @@ export class DirtController {
   // --- stains ---
 
   private stroke(from: Point, to: Point): void {
-    const radius = this.deps.feel.get('brushRadius');
+    const { feel, audio } = this.deps;
     const speed = this.strokeSpeed(from, to);
     for (const handle of this.deps.world.dirt()) {
-      const { stain } = handle;
-      if (!stain || !stain.eraseSegment([from.x, from.y], [to.x, to.y], radius)) continue;
+      const { stain, strip } = handle;
+      if (!stain) continue;
+      // Of a wall or floor only the strip that is next in order takes the brush.
+      if (strip && !this.peelOf(handle).canWipe(strip.index)) continue;
+      const radius = feel.get(strip ? 'peelRadius' : 'brushRadius');
+      if (!stain.eraseSegment([from.x, from.y], [to.x, to.y], radius)) continue;
       this.touched.add(handle.taskId);
-      this.deps.audio.scrub(speed);
+      audio.scrub(speed);
       this.afterErase(handle);
     }
   }
@@ -246,6 +257,10 @@ export class DirtController {
   }
 
   private afterErase(handle: DirtHandle): void {
+    if (handle.strip) {
+      this.afterPeel(handle, handle.strip.index);
+      return;
+    }
     const grid = handle.stain?.grid.progress ?? 0;
     if (grid >= this.deps.feel.get('stainThreshold')) {
       this.finishStain(handle);
@@ -258,7 +273,7 @@ export class DirtController {
   private endStroke(): void {
     for (const handle of this.deps.world.dirt()) {
       if (!this.touched.has(handle.taskId) || !handle.stain) continue;
-      const grid = handle.stain.grid.progress;
+      const grid = handle.strip ? this.peelOf(handle).progress : handle.stain.grid.progress;
       if (grid > (this.reported.get(handle.taskId) ?? 0)) this.reportProgress(handle.taskId, grid);
     }
     this.touched.clear();
@@ -274,6 +289,51 @@ export class DirtController {
     this.report(taskId, progress);
   }
 
+  // --- wallpaper and floor ---
+
+  /** The order of the strips of a task, made when the brush first meets it. */
+  private peelOf(handle: DirtHandle): StripPeel {
+    let peel = this.peels.get(handle.taskId);
+    if (!peel) {
+      peel = new StripPeel(handle.strip?.count ?? 1, this.deps.feel.get('peelThreshold'));
+      this.peels.set(handle.taskId, peel);
+    }
+    return peel;
+  }
+
+  /** A strip was wiped a bit more: report it to the domain's order, and finish it once it is peeled. */
+  private afterPeel(handle: DirtHandle, index: number): void {
+    const peel = this.peelOf(handle);
+    peel.report(index, Math.min(1, handle.stain?.grid.progress ?? 0));
+    if (peel.isDone(index)) {
+      this.finishStrip(handle, index, peel);
+    } else if (peel.progress - (this.reported.get(handle.taskId) ?? 0) >= REPORT_STEP) {
+      this.reportProgress(handle.taskId, peel.progress);
+    }
+  }
+
+  /** The rest of the strip vanishes with sparks; the task is done with its last strip. */
+  private finishStrip(handle: DirtHandle, index: number, peel: StripPeel): void {
+    const { world, effects, scene } = this.deps;
+    const released = world.release(handle.taskId, index);
+    if (!released) return;
+    const { display, stain } = released;
+    effects.scatter(this.sparkPoints(stain, display, stain?.hitArea ?? []));
+    if (peel.done) {
+      this.touched.delete(handle.taskId);
+      this.report(handle.taskId, 1);
+    } else {
+      this.reportProgress(handle.taskId, peel.progress);
+    }
+    scene.tweens.add({
+      targets: display,
+      alpha: 0,
+      duration: DISSOLVE_MS,
+      ease: 'Sine.easeIn',
+      onComplete: () => display.destroy(),
+    });
+  }
+
   /** The rest of the stain vanishes with sparks, and the task is reported done. */
   private finishStain(handle: DirtHandle): void {
     const { world, effects, scene } = this.deps;
@@ -281,7 +341,7 @@ export class DirtController {
     if (!released) return;
     const { display, stain } = released;
     this.touched.delete(handle.taskId);
-    effects.scatter(this.sparkPoints(display, stain?.hitArea ?? []));
+    effects.scatter(this.sparkPoints(stain, display, stain?.hitArea ?? []));
     this.report(handle.taskId, 1);
     scene.tweens.add({
       targets: display,
@@ -293,8 +353,12 @@ export class DirtController {
   }
 
   /** Spots on the stain, in scene coordinates, for the sparks to rise from. */
-  private sparkPoints(display: DirtHandle['display'], hit: readonly [number, number][]): Point[] {
-    if (hit.length === 0) return [this.toScreen({ x: display.x, y: display.y })];
+  private sparkPoints(
+    stain: DirtHandle['stain'],
+    display: DirtHandle['display'],
+    hit: readonly [number, number][],
+  ): Point[] {
+    if (hit.length === 0 || !stain) return [this.toScreen({ x: display.x, y: display.y })];
     const xs = hit.map((p) => p[0]);
     const ys = hit.map((p) => p[1]);
     const points: Point[] = [];
@@ -302,7 +366,7 @@ export class DirtController {
       const x = Phaser.Math.FloatBetween(Math.min(...xs), Math.max(...xs));
       const y = Phaser.Math.FloatBetween(Math.min(...ys), Math.max(...ys));
       if (insidePolygon(hit as [number, number][], x, y)) {
-        points.push(this.toScreen({ x: display.x + x, y: display.y + y }));
+        points.push(this.toScreen({ x: stain.origin.x + x, y: stain.origin.y + y }));
       }
     }
     return points;
@@ -329,20 +393,28 @@ export class DirtController {
     this.deps.scene.tweens.add({ targets: display, scale, duration, ease });
   }
 
+  /** How big a piece is while the finger holds it: trash pops up, a big old piece shrinks. */
+  private heldScale(handle: DirtHandle): number {
+    const { feel } = this.deps;
+    return feel.get(handle.kind === 'furniture' ? 'furniturePickScale' : 'pickScale');
+  }
+
   /**
-   * The piece of trash under the finger. Boxes of neighbours overlap (a frame is bigger than the
-   * thing in it), so of those that hold the point the one whose middle is nearest wins.
+   * The piece under the finger that a drag takes. Boxes of neighbours overlap (a frame is bigger
+   * than the thing in it), so of those that hold the point the one whose middle is nearest wins;
+   * trash lies on top of furniture, so a piece of trash on a sofa is picked before the sofa.
    */
-  private nearestTrash(handles: readonly DirtHandle[], local: Point): DirtHandle | undefined {
+  private nearestDraggable(handles: readonly DirtHandle[], local: Point): DirtHandle | undefined {
     let best: DirtHandle | undefined;
     let bestDistance = Infinity;
     for (const handle of handles) {
-      if (handle.kind !== 'trash' || !this.inBox(handle, local)) continue;
+      if (mechanicOf(handle.kind) !== 'drag' || !this.inBox(handle, local)) continue;
       const { display, box } = handle;
-      const d = Math.hypot(
-        local.x - (display.x + (box.left + box.right) / 2),
-        local.y - (display.y + (box.top + box.bottom) / 2),
-      );
+      const d =
+        Math.hypot(
+          local.x - (display.x + (box.left + box.right) / 2),
+          local.y - (display.y + (box.top + box.bottom) / 2),
+        ) + (handle.kind === 'trash' ? 0 : FURNITURE_PENALTY);
       if (d < bestDistance) {
         best = handle;
         bestDistance = d;

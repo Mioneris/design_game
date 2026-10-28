@@ -1,3 +1,4 @@
+import { mechanicOf } from './dirt-mechanics';
 import type { RoomView } from './room-view';
 
 /** What the tutorial asks the player to do now, in the order the first order goes. */
@@ -16,8 +17,9 @@ export interface TutorialSnapshot {
 export function tutorialStep(view: RoomView): TutorialStep | null {
   if (!view.isCleaned) {
     const open = view.tasks.filter((t) => !t.done);
-    if (open.some((t) => t.kind === 'trash')) return 'drag';
-    if (open.some((t) => t.kind === 'stain')) return 'erase';
+    // The hint follows the gesture, not the kind of dirt: old furniture is dragged like trash.
+    if (open.some((t) => mechanicOf(t.kind) === 'drag')) return 'drag';
+    if (open.some((t) => mechanicOf(t.kind) === 'erase')) return 'erase';
     return null;
   }
   if (view.canFinish) return 'done';

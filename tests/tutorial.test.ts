@@ -35,6 +35,16 @@ describe('tutorialStep', () => {
     expect(tutorialStep(view({ tasks }))).toBe('erase');
   });
 
+  it('follows the gesture: old furniture is dragged, wallpaper and the floor are wiped', () => {
+    expect(tutorialStep(view({ tasks: [task('f1', 'furniture'), task('s1', 'stain')] }))).toBe(
+      'drag',
+    );
+    expect(tutorialStep(view({ tasks: [task('w1', 'wallpaper')] }))).toBe('erase');
+    expect(
+      tutorialStep(view({ tasks: [task('fl', 'floor'), task('f1', 'furniture', true)] })),
+    ).toBe('erase');
+  });
+
   it('skips a step the room has nothing for', () => {
     expect(tutorialStep(view({ tasks: [task('s1', 'stain')] }))).toBe('erase');
     expect(tutorialStep(view({ tasks: [task('t1', 'trash')] }))).toBe('drag');

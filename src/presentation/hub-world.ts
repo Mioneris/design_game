@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { Animator } from './animate';
 import { imageOf, type BuiltItem } from './assemble';
+import { atlasTextureKey } from './art-manifest';
+import { FONT_FAMILY, RENDER_ZOOM } from './layout';
 import {
   BACKGROUND_TILE_WIDTH,
   type HubBehind,
@@ -18,6 +20,7 @@ const MARK_HIT_PAD = 14;
 const PUFFS_PER_LIFE = 4;
 const PUFF_RISE = 30;
 const PUFF_DRIFT = 10;
+const QUEUED_ALPHA = 0.55;
 const CLOUD_MARGIN = 90;
 
 /**
@@ -106,6 +109,8 @@ export class HubHouse {
   readonly windows: Phaser.GameObjects.Image[] = [];
   /** The badge of the order, hopping; null when no window is marked. */
   readonly mark: Phaser.GameObjects.Image | null;
+  /** The dimmed badges of the rooms that wait: still, with their number on them. */
+  readonly queued: Phaser.GameObjects.Image[] = [];
   readonly windowCenters: readonly Point[];
   private readonly butterflies: Butterfly[] = [];
   private readonly stops: (() => void)[] = [];
@@ -170,6 +175,31 @@ export class HubHouse {
       this.mark = null;
     }
 
+    // The rooms that wait their turn: the same badge, dimmed, with the number of the room on it.
+    plan.queuedMarks.forEach((sprite, index) => {
+      const badge = imageOf(scene, sprite)
+        .setPosition(offsetX + sprite.x, sprite.y)
+        .setAlpha(QUEUED_ALPHA);
+      const [w, h] = sprite.size;
+      const label = scene.add
+        .text(
+          offsetX + sprite.x + (0.5 - sprite.origin.x) * w,
+          sprite.y + (0.5 - sprite.origin.y) * h,
+          String(index + 2),
+          {
+            fontFamily: FONT_FAMILY,
+            fontSize: '12px',
+            fontStyle: 'bold',
+            color: '#ffffff',
+            resolution: RENDER_ZOOM,
+          },
+        )
+        .setOrigin(0.5)
+        .setAlpha(QUEUED_ALPHA + 0.2);
+      this.container.add([badge, label]);
+      this.queued.push(badge);
+    });
+
     // The swaying plants (not in the container's own list: the animator drives the images).
     const item: BuiltItem = { container: this.container, moving, glow: [] };
     this.stops.push(animator.attach(item, `hub:${offsetX}`));
@@ -194,6 +224,12 @@ export class HubHouse {
       b.image.setScale(b.unit * (0.45 + 0.55 * Math.abs(Math.sin(t * 14))), b.unit);
       b.image.setAngle(12 * Math.cos(t * 0.9));
     }
+  }
+
+  /** The window of a room takes the look of another sprite (the room was just closed). */
+  setWindow(slot: number, sprite: HubSprite): void {
+    const image = this.windows[slot];
+    image?.setTexture(atlasTextureKey(sprite.atlas), sprite.frame);
   }
 
   /** A short hop of one window (a room has just been finished). */

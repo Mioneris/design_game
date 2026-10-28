@@ -24,6 +24,8 @@ export interface HubDisplay {
   readonly flowers: boolean;
   /** The window that carries the badge of the order (slot index), or none. */
   readonly markSlot: number | null;
+  /** Windows of the rooms still to come after `markSlot`: a dimmed badge with their number. */
+  readonly queuedSlots: readonly number[];
 }
 
 /** What the hub screen model says to draw. */
@@ -34,6 +36,7 @@ export function hubDisplayOf(view: HubView): HubDisplay {
     windows: view.windows,
     flowers: view.flowers,
     markSlot: view.markSlot,
+    queuedSlots: view.queuedSlots,
   };
 }
 
@@ -65,6 +68,8 @@ export interface HubPlan {
   readonly smokeFrom: Point;
   readonly butterflies: readonly HubSprite[];
   readonly mark: HubSprite | null;
+  /** The dimmed badges of the rooms that wait their turn; the first is room "2". */
+  readonly queuedMarks: readonly HubSprite[];
   /** Centre of each window (where the camera rides to), by slot. */
   readonly windowCenters: readonly Point[];
 }
@@ -181,5 +186,27 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
       })
     : null;
 
-  return { behind, world, windows, smoke, smokeFrom, butterflies, mark, windowCenters };
+  const queuedMarks = display.queuedSlots.flatMap((slot) => {
+    const center = windowCenters[slot];
+    return center
+      ? [
+          sprite(layout.mark.asset, {
+            x: center.x + layout.mark.dx,
+            y: center.y + layout.mark.dy,
+          }),
+        ]
+      : [];
+  });
+
+  return {
+    behind,
+    world,
+    windows,
+    smoke,
+    smokeFrom,
+    butterflies,
+    mark,
+    queuedMarks,
+    windowCenters,
+  };
 }

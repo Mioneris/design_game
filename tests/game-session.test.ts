@@ -5,7 +5,8 @@ import type { GameEvent } from '../src/application/game-events';
 import { loadGameContent } from '../src/content';
 import { DomainError } from '../src/domain/errors';
 import { houseId as HOUSE } from '../src/domain/ids';
-import { MemorySaveStore, S, SL, testContent, V } from './helpers/content';
+import { buildContent } from '../src/application/content';
+import { MemorySaveStore, rawTestContent, S, SL, testContent, V } from './helpers/content';
 
 async function start(store = new MemorySaveStore(), content = testContent()) {
   const game = await GameSession.create({ content, store });
@@ -340,6 +341,89 @@ describe('GameSession: settings', () => {
     const { game, events } = await start();
     game.updateSettings({ sound: true });
     expect(events).toEqual([]);
+  });
+});
+
+describe('GameSession: an order of two rooms', () => {
+  /** A game whose next generated order always asks for two rooms. */
+  async function twoRoomGame(store = new MemorySaveStore()) {
+    const raw = JSON.parse(JSON.stringify(rawTestContent()));
+    raw.economy.generator.twoRoomChance = 1;
+    raw.manualOrders = []; // every order is generated, and the first house still has both rooms
+    const content = buildContent(raw);
+    const game = await GameSession.create({ content, store });
+    const events: GameEvent[] = [];
+    game.subscribe((e) => events.push(e));
+    return { game, store, events, content };
+  }
+
+  function playActive(game: GameSession, style: string) {
+    const room = game.activeOrder!.activeRoom;
+    for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+    for (const zone of room.roomType.zones) {
+      game.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_${style}`));
+    }
+  }
+
+  it('goes room by room: "Done" closes the first, the second opens, the last ends the order', async () => {
+    const { game, events } = await twoRoomGame();
+    const order = game.startOrder()!;
+    expect(order.rooms).toHaveLength(2);
+    const first = order.rooms[0]!.id;
+    const second = order.rooms[1]!.id;
+    expect(game.roomView(first).roomTabs).toEqual(['active', 'next']);
+    expect(game.roomView(first).isLastRoom).toBe(false);
+    playActive(game, 'a');
+    expect(game.roomView(first).canFinish).toBe(true);
+    events.length = 0;
+    game.finishRoom();
+    expect(events.map((e) => e.type)).toEqual(['RoomClosed']);
+    expect(game.roomView(second).roomTabs).toEqual(['done', 'active']);
+    expect(game.roomView(second).isLastRoom).toBe(true);
+    expect(game.roomView(second).mood).toBe('neutral');
+    expect(game.roomView(second).canFinish).toBe(false);
+    expect(game.ordersCompleted).toBe(0);
+    playActive(game, 'a');
+    const result = game.finishOrder();
+    expect(result.total).toBe(4);
+    expect(game.ordersCompleted).toBe(1);
+  });
+
+  it('the hub shows the closed room as done and the badge on the next one', async () => {
+    const { game } = await twoRoomGame();
+    game.startOrder();
+    const before = game.hubView();
+    expect(before.windows.filter((w) => w.state === 'open')).toHaveLength(2);
+    expect(before.queuedSlots).toHaveLength(1);
+    playActive(game, 'a');
+    game.finishRoom();
+    const view = game.hubView();
+    expect(view.windows.filter((w) => w.state === 'done')).toHaveLength(1);
+    expect(view.queuedSlots).toEqual([]);
+    expect(view.card?.roomStates).toEqual(['done', 'active']);
+  });
+
+  it('keeps the closed room and the active one across a restart', async () => {
+    const { game, store } = await twoRoomGame();
+    const order = game.startOrder()!;
+    playActive(game, 'a');
+    game.finishRoom();
+    await game.flush();
+    const again = await GameSession.create({ content: game['content'], store });
+    expect(again.activeOrder?.activeSlot).toBe(order.rooms[1]!.id);
+    expect(again.activeOrder?.isClosed(order.rooms[0]!.id)).toBe(true);
+    expect(again.roomView(order.rooms[1]!.id).roomTabs).toEqual(['done', 'active']);
+    expect(again.hubView().card?.roomStates).toEqual(['done', 'active']);
+  });
+
+  it('refuses to close the last room or a room that is not ready', async () => {
+    const { game } = await twoRoomGame();
+    game.startOrder();
+    expect(() => game.finishRoom()).toThrow(DomainError);
+    playActive(game, 'a');
+    game.finishRoom();
+    playActive(game, 'a');
+    expect(() => game.finishRoom()).toThrow(DomainError);
   });
 });
 

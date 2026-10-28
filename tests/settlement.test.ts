@@ -96,6 +96,7 @@ describe('settleOrder', () => {
   it('trial: spent at the end of the order, then the style is offered for sale', () => {
     const { events, catalog } = play({ trialStyleId: S('b') }, 'b');
     expect(events.map((e) => e.type)).toEqual([
+      'RoomClosed',
       'OrderFinished',
       'WalletCredited',
       'TrialConsumed',

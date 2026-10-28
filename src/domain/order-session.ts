@@ -58,11 +58,14 @@ export interface OrderSessionSnapshot {
   readonly order: Order;
   readonly rooms: readonly RoomStateSnapshot[];
   readonly premiumGrants: readonly VariantId[];
+  /** Index in `order.rooms` of the room being played; the rooms before it are closed. */
+  readonly activeRoomIndex: number;
 }
 
 /**
  * The order being played. Rules: clean a room first, then choose freely (any zone, any number
- * of times) until "Done"; only the final state is scored.
+ * of times) until "Done"; only the final state is scored. A two-room order goes room by room (TZ,
+ * «Заказ на две комнаты»): "Done" closes the room for good, only then the next one opens.
  */
 export class OrderSession extends EventSource {
   private finished = false;
@@ -73,6 +76,7 @@ export class OrderSession extends EventSource {
     readonly rooms: readonly RoomState[],
     private readonly content: GameContent,
     private readonly premiumGrants: Set<VariantId>,
+    private activeIndex = 0,
   ) {
     super();
   }
@@ -81,11 +85,7 @@ export class OrderSession extends EventSource {
     const rooms = order.rooms.map((slot, index) => {
       const roomType = content.roomTypes.get(slot.roomTypeId);
       if (!roomType) throw new DomainError('UNKNOWN_REF', `Room type ${slot.roomTypeId}`);
-      const tasks = layoutDirt(
-        roomType,
-        deriveSeed(order.seed, index),
-        content.economy.cleaning.stainDoneThreshold,
-      );
+      const tasks = layoutDirt(roomType, deriveSeed(order.seed, index), content.economy.cleaning);
       return new RoomState(slot.id, roomType, tasks);
     });
     const session = new OrderSession(order, rooms, content, new Set());
@@ -115,7 +115,21 @@ export class OrderSession extends EventSource {
       return room;
     });
     clientOf(snapshot.order, content); // throws when the named client is gone
-    return new OrderSession(snapshot.order, rooms, content, new Set(snapshot.premiumGrants));
+    const { activeRoomIndex } = snapshot;
+    if (
+      !Number.isInteger(activeRoomIndex) ||
+      activeRoomIndex < 0 ||
+      activeRoomIndex >= rooms.length
+    ) {
+      throw new DomainError('UNKNOWN_REF', `Active room ${activeRoomIndex}`);
+    }
+    return new OrderSession(
+      snapshot.order,
+      rooms,
+      content,
+      new Set(snapshot.premiumGrants),
+      activeRoomIndex,
+    );
   }
 
   get isFinished(): boolean {
@@ -126,9 +140,37 @@ export class OrderSession extends EventSource {
     return this.rooms.every((r) => r.isCleaned);
   }
 
-  /** Hypothesis from the plan: "Done" is enabled once every zone of every room has a variant. */
+  /** The room being played: the first one not closed. */
+  get activeRoom(): RoomState {
+    return this.rooms[this.activeIndex] as RoomState;
+  }
+
+  get activeSlot(): SlotId {
+    return this.activeRoom.slotId;
+  }
+
+  get activeRoomIndex(): number {
+    return this.activeIndex;
+  }
+
+  get isOnLastRoom(): boolean {
+    return this.activeIndex === this.rooms.length - 1;
+  }
+
+  /** Rooms before the active one are closed; the rest are still locked, the active one is open. */
+  isClosed(slot: SlotId): boolean {
+    return this.rooms.findIndex((r) => r.slotId === slot) < this.activeIndex || this.finished;
+  }
+
+  /** Hypothesis from the plan: "Done" is enabled once every zone of the room has a variant. */
+  canFinishRoom(slot: SlotId): boolean {
+    const room = this.room(slot);
+    return !this.finished && slot === this.activeSlot && room.isCleaned && room.isFullyFurnished;
+  }
+
+  /** "Done" of the last room ends the order; of any other room, only closes it (`closeRoom`). */
   get canFinish(): boolean {
-    return !this.finished && this.rooms.every((r) => r.isCleaned && r.isFullyFurnished);
+    return this.isOnLastRoom && this.canFinishRoom(this.activeSlot);
   }
 
   /** How the client looks right now, from the variants chosen in the room (neutral before the first). */
@@ -147,7 +189,7 @@ export class OrderSession extends EventSource {
   }
 
   reportCleaning(slot: SlotId, taskId: string, progress: number): void {
-    this.assertActive();
+    this.assertOpen(slot);
     const room = this.room(slot);
     const task = room.task(taskId);
     if (!task) throw new DomainError('UNKNOWN_REF', `Cleaning task ${taskId}`);
@@ -210,7 +252,7 @@ export class OrderSession extends EventSource {
   }
 
   selectVariant(slot: SlotId, id: VariantId, access: VariantAccess): void {
-    this.assertActive();
+    this.assertOpen(slot);
     const room = this.room(slot);
     const variant = this.variant(id);
     if (variant.roomTypeId !== room.roomType.id || !room.hasZone(variant.zoneId)) {
@@ -232,6 +274,31 @@ export class OrderSession extends EventSource {
       previousVariantId: previous,
       fit,
       emotion: emotionFor(fit),
+    });
+  }
+
+  /**
+   * "Done" in a room that is not the last: the room is locked for good (no way back) and the next one
+   * opens. The last room is closed by `finish`.
+   */
+  closeRoom(): void {
+    this.assertActive();
+    if (this.isOnLastRoom) {
+      throw new DomainError(
+        'ORDER_NOT_READY',
+        `Room ${this.activeSlot} is the last: finish the order`,
+      );
+    }
+    const room = this.activeRoom;
+    if (!this.canFinishRoom(room.slotId)) {
+      throw new DomainError('ORDER_NOT_READY', `Room ${room.slotId}`);
+    }
+    this.activeIndex++;
+    this.record({
+      type: 'RoomClosed',
+      slotId: room.slotId,
+      nextSlotId: this.activeSlot,
+      look: this.lookOf(room),
     });
   }
 
@@ -259,6 +326,12 @@ export class OrderSession extends EventSource {
     const score = scoreOf(points, total);
     const stars = starsFor(score, thresholds);
     const payout = payoutFor(this.order.basePayout, stars, multipliers);
+    this.record({
+      type: 'RoomClosed',
+      slotId: this.activeSlot,
+      nextSlotId: null,
+      look: this.lookOf(this.activeRoom),
+    });
     this.finished = true;
     const result: OrderResult = {
       orderId: this.order.id,
@@ -280,10 +353,19 @@ export class OrderSession extends EventSource {
   windowLooks(): Record<string, PaletteId> {
     const looks: Record<string, PaletteId> = {};
     for (const room of this.rooms) {
-      const chosen = room.selection(WINDOW_ZONE);
-      if (!chosen) continue;
-      const variant = this.variant(chosen);
-      looks[room.slotId] = variant.tier === 'premium' ? PREMIUM_PALETTE : variant.palette;
+      const look = this.lookOf(room);
+      if (look) looks[room.slotId] = look;
+    }
+    return looks;
+  }
+
+  /** The looks of the rooms already closed: the hub shows them while the order goes on. */
+  closedWindowLooks(): Record<string, PaletteId> {
+    const looks: Record<string, PaletteId> = {};
+    for (const room of this.rooms) {
+      if (!this.isClosed(room.slotId)) continue;
+      const look = this.lookOf(room);
+      if (look) looks[room.slotId] = look;
     }
     return looks;
   }
@@ -293,7 +375,15 @@ export class OrderSession extends EventSource {
       order: this.order,
       rooms: this.rooms.map((r) => r.toSnapshot()),
       premiumGrants: [...this.premiumGrants],
+      activeRoomIndex: this.activeIndex,
     };
+  }
+
+  private lookOf(room: RoomState): PaletteId | null {
+    const chosen = room.selection(WINDOW_ZONE);
+    if (!chosen) return null;
+    const variant = this.variant(chosen);
+    return variant.tier === 'premium' ? PREMIUM_PALETTE : variant.palette;
   }
 
   private fitOf(variant: Variant): StyleFit {
@@ -314,5 +404,14 @@ export class OrderSession extends EventSource {
 
   private assertActive(): void {
     if (this.finished) throw new DomainError('ORDER_FINISHED', `Order ${this.order.id}`);
+  }
+
+  /** A room takes commands only while it is the active one: closed rooms are locked, later ones not open yet. */
+  private assertOpen(slot: SlotId): void {
+    this.assertActive();
+    this.room(slot);
+    if (slot !== this.activeSlot) {
+      throw new DomainError('ROOM_LOCKED', `Room ${slot} is not the active room`);
+    }
   }
 }

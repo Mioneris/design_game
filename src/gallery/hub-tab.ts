@@ -63,6 +63,7 @@ export function displayOf(view: HubGalleryView): HubDisplay {
     windows: view.hubWindows.map(windowOf),
     flowers: view.hubFlowers,
     markSlot: view.hubMark ? view.hubWindows.findIndex((w) => w === 'open') : null,
+    queuedSlots: [],
   };
 }
 

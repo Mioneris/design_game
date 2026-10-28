@@ -38,6 +38,7 @@ export class Curtain {
       .setDepth(BEFORE_DEPTH);
     this.shape = this.scene.make.graphics({}, false);
     this.stage.enableFilters();
+    (this.stage as unknown as { renderFilters: boolean }).renderFilters = true;
     this.stage.filters?.internal.addMask(this.shape);
     this.setProgress(0);
     return true;
@@ -62,6 +63,9 @@ export class Curtain {
 
   /** The wipe is over: no filter on the room, no picture of "before". */
   end(): void {
+    // The mask and its texture are freed with the filter list (Phaser keeps them otherwise), so a
+    // second wipe on the same container, or on the next room, starts clean.
+    this.stage.filters?.internal.clear();
     (this.stage as unknown as { renderFilters: boolean }).renderFilters = false;
     this.before?.destroy();
     this.shape?.destroy();

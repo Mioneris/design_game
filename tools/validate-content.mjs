@@ -23,6 +23,9 @@ const PART_NAME = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, 'kebab-case 
 const PART_ID = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, 'kebab-case asset id');
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
+/** How far from an old piece of furniture a dirt spot has to stay, in cells (it must not hide behind it). */
+const DIRT_MARGIN = 0.3;
+
 const range = z.strictObject({ min: z.number().int().min(0), max: z.number().int().min(0) });
 
 /** The parts of a house that have forms (STYLE §14.3): the keys of a house shape. */
@@ -62,6 +65,14 @@ const schemas = {
         }),
       ),
       dirtCounts: z.strictObject({ trash: range, stain: range }),
+      removals: z.strictObject({
+        furniture: z.array(
+          z.strictObject({ id: z.string().min(1), u: z.number().min(0), v: z.number().min(0) }),
+        ),
+        furnitureCount: range,
+        wallPlanes: z.array(z.enum(['L', 'R'])),
+        wallpaperCount: range,
+      }),
     }),
   ),
   recipes: z.array(
@@ -207,7 +218,11 @@ const schemas = {
     }),
     rewarded: z.strictObject({ todo: TODO, payoutMultiplier: z.number().min(1) }),
     ads: z.strictObject({ todo: TODO, interstitialEveryOrders: z.number().int().min(0) }),
-    cleaning: z.strictObject({ todo: TODO, stainDoneThreshold: z.number().gt(0).max(1) }),
+    cleaning: z.strictObject({
+      todo: TODO,
+      stainDoneThreshold: z.number().gt(0).max(1),
+      floorDamagedChance: z.number().min(0).max(1),
+    }),
     generator: z.strictObject({
       todo: TODO,
       baseSeed: UINT32,
@@ -253,6 +268,10 @@ const schemas = {
     bounceMs: z.number().min(60).max(600),
     brushRadius: z.number().min(4).max(30),
     stainThreshold: z.number().min(0.5).max(1),
+    peelRadius: z.number().min(6).max(40),
+    peelThreshold: z.number().min(0.5).max(1),
+    peelStrips: z.number().int().min(2).max(8),
+    furniturePickScale: z.number().min(0.5).max(1.3),
     sparkCount: z.number().min(0).max(40),
     hubZoomScale: z.number().min(1.5).max(4),
     hubZoomMs: z.number().min(200).max(2500),
@@ -262,6 +281,8 @@ const schemas = {
     hubUiFadeMs: z.number().min(0).max(800),
     hubPanMs: z.number().min(200).max(3000),
     hubFinishedHoldMs: z.number().min(0).max(3000),
+    roomFlightHoldMs: z.number().min(0).max(2000),
+    roomFlightRideMs: z.number().min(300).max(2500),
     hubCloudSpeed: z.number().min(0).max(30),
     hubSmokeMs: z.number().min(800).max(6000),
     hubMarkBounce: z.number().min(0).max(8),
@@ -272,6 +293,7 @@ const schemas = {
     tutorialDelayMs: z.number().min(0).max(5000),
     tutorialIdleMs: z.number().min(500).max(8000),
     tutorialTapMs: z.number().min(600).max(3000),
+    unloadClosedRoom: z.boolean(),
     snapshotPreview: z.boolean(),
   }),
   sounds: z.strictObject({
@@ -457,6 +479,43 @@ function crossChecks(c, artDir) {
     for (const s of room.dirtSpots) {
       if (s.u >= room.grid.width || s.v >= room.grid.height)
         err(`rooms.json: ${room.id}: spot ${s.u},${s.v} is outside the grid`);
+    }
+
+    // Removals (Ф10): old furniture and walls that can become tasks; dirt must not hide behind them.
+    const { removals } = room;
+    for (const [name, count, size] of [
+      ['furnitureCount', removals.furnitureCount, removals.furniture.length],
+      ['wallpaperCount', removals.wallpaperCount, removals.wallPlanes.length],
+    ]) {
+      if (count.min > count.max) err(`rooms.json: ${room.id}.removals.${name}: min > max`);
+      if (count.max > size)
+        err(`rooms.json: ${room.id}.removals.${name}: up to ${count.max} of ${size} candidates`);
+    }
+    uniq(
+      'rooms.json',
+      `furniture of ${room.id}`,
+      removals.furniture.map((f) => f.id),
+    );
+    uniq('rooms.json', `wall plane of ${room.id}`, removals.wallPlanes);
+    const metas = readMetas(artDir, room.id);
+    for (const piece of removals.furniture) {
+      const meta = metas.get(piece.id);
+      if (!meta || meta.state !== 'before' || !piece.id.startsWith('old-'))
+        err(`rooms.json: ${room.id}: furniture "${piece.id}" is not an old-* asset of the room`);
+    }
+    for (const meta of metas.values()) {
+      if (!meta.id.startsWith('old-') || !meta.place || !meta.footprint) continue;
+      const { u, v } = meta.place;
+      const { du, dv } = meta.footprint;
+      const hidden = room.dirtSpots.find(
+        (s) =>
+          s.u >= u - DIRT_MARGIN &&
+          s.u <= u + du + DIRT_MARGIN &&
+          s.v >= v - DIRT_MARGIN &&
+          s.v <= v + dv + DIRT_MARGIN,
+      );
+      if (hidden)
+        err(`rooms.json: ${room.id}: dirt spot ${hidden.u},${hidden.v} lies under ${meta.id}`);
     }
   }
 
