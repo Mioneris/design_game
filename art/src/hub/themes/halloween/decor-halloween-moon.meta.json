@@ -1,0 +1,36 @@
+{
+  "id": "decor-halloween-moon",
+  "file": "decor-halloween-moon.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "halloween",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    87,
+    87
+  ],
+  "anchor": [
+    43,
+    43
+  ],
+  "tokens": [
+    "dec3.base",
+    "dec3.line",
+    "dec3.right"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "gift-box-closed",
+  "file": "gift-box-closed.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.1,
+    "dv": 1.1
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    51,
+    49
+  ],
+  "anchor": [
+    25,
+    36
+  ],
+  "tokens": [
+    "giftbox.base",
+    "giftbox.line",
+    "giftbox.right",
+    "giftbox.top"
+  ]
+}

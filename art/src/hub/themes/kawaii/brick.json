@@ -1,0 +1,346 @@
+{
+  "id": "kawaii-brick",
+  "name": "Кавайи · Кирпич",
+  "ad": false,
+  "base": {
+    "wallh": "#d98e86",
+    "trimh": "#ffede9",
+    "roofh": "#c697bc",
+    "doorh": "#83a2ae",
+    "chim": "#be7a76",
+    "ink": "#2f1f4d",
+    "skyh": "#ffd6ea",
+    "cloud": "#ffffff",
+    "hill2": "#d8f0e6",
+    "hill": "#b8e8d4",
+    "hedge": "#9cd8c0",
+    "field": "#bdf0c9",
+    "grass": "#c8f5d2",
+    "grass2": "#b8ecc6",
+    "lotside": "#e8c4a8",
+    "path": "#fff0d8",
+    "kerb": "#f0d8f0",
+    "road": "#b4aee0",
+    "roadline": "#fff7c2",
+    "stoneh": "#d8c8f0",
+    "framew": "#ffffff",
+    "glassoff": "#c6c0f0",
+    "glasslit": "#fff2a8",
+    "glassday": "#e8f4ff",
+    "knob": "#ffe08a",
+    "fencew": "#ffffff",
+    "trunk": "#d8a890",
+    "leafh": "#8fe0b0",
+    "leafh2": "#7fd6c0",
+    "flowa": "#ff8fc8",
+    "flowb": "#fff08a",
+    "planter": "#f0b0c8",
+    "smoke": "#fff0fa",
+    "wing1": "#ffd27a",
+    "wing2": "#9fd8ff",
+    "markbg": "#ff5c8a",
+    "iconwall": "#fbf1dc",
+    "iconroof": "#d95f5a",
+    "curS": "#f7dcc0",
+    "curL": "#5b616b",
+    "curB": "#f3b8a0",
+    "curP": "#8a3d4f",
+    "giftbox": "#ff8fc8",
+    "ribbon": "#b8a0ff",
+    "dec1": "#ff8fc8",
+    "dec2": "#c8a8ff",
+    "dec3": "#fff08a",
+    "dec4": "#9fd8ff"
+  },
+  "materials": {
+    "wallh": {
+      "base": "#d98e86",
+      "top": "#dfa09a",
+      "right": "#b2756e",
+      "line": "#975b80"
+    },
+    "trimh": {
+      "base": "#ffede9",
+      "top": "#fff0ed",
+      "right": "#d1c2bf",
+      "line": "#a57fa5"
+    },
+    "roofh": {
+      "base": "#c697bc",
+      "top": "#cfa8c7",
+      "right": "#a37c9b",
+      "line": "#905f94"
+    },
+    "doorh": {
+      "base": "#83a2ae",
+      "top": "#97b1bb",
+      "right": "#6c858f",
+      "line": "#76638f"
+    },
+    "chim": {
+      "base": "#be7a76",
+      "top": "#c88f8c",
+      "right": "#9c6461",
+      "line": "#8d547a"
+    },
+    "ink": {
+      "base": "#2f1f4d",
+      "top": "#504369",
+      "right": "#27193f",
+      "line": "#2f1f4e"
+    },
+    "skyh": {
+      "base": "#ffd6ea",
+      "top": "#ffdced",
+      "right": "#d2b0c0",
+      "line": "#b689b3"
+    },
+    "cloud": {
+      "base": "#ffffff",
+      "top": "#ffffff",
+      "right": "#d1d1d1",
+      "line": "#d4c5d8"
+    },
+    "hill2": {
+      "base": "#d8f0e6",
+      "top": "#def2ea",
+      "right": "#b1c5bd",
+      "line": "#b3b1c1"
+    },
+    "hill": {
+      "base": "#b8e8d4",
+      "top": "#c4ecdb",
+      "right": "#97beae",
+      "line": "#999faf"
+    },
+    "hedge": {
+      "base": "#9cd8c0",
+      "top": "#acdeca",
+      "right": "#80b19d",
+      "line": "#858b9f"
+    },
+    "field": {
+      "base": "#bdf0c9",
+      "top": "#c8f2d2",
+      "right": "#9bc5a5",
+      "line": "#9696a3"
+    },
+    "grass": {
+      "base": "#c8f5d2",
+      "top": "#d1f7d9",
+      "right": "#a4c9ad",
+      "line": "#90829d"
+    },
+    "grass2": {
+      "base": "#b8ecc6",
+      "top": "#c4efcf",
+      "right": "#97c1a2",
+      "line": "#8a7f98"
+    },
+    "lotside": {
+      "base": "#e8c4a8",
+      "top": "#eccdb6",
+      "right": "#bea08a",
+      "line": "#9c708d"
+    },
+    "path": {
+      "base": "#fff0d8",
+      "top": "#fff3df",
+      "right": "#d1c5b1",
+      "line": "#a5819f"
+    },
+    "kerb": {
+      "base": "#f0d8f0",
+      "top": "#f2def2",
+      "right": "#c5b1c5",
+      "line": "#a077a8"
+    },
+    "road": {
+      "base": "#b4aee0",
+      "top": "#c0bbe5",
+      "right": "#948fb8",
+      "line": "#8867a2"
+    },
+    "roadline": {
+      "base": "#fff7c2",
+      "top": "#fff8cb",
+      "right": "#d1cb9f",
+      "line": "#a58397"
+    },
+    "stoneh": {
+      "base": "#d8c8f0",
+      "top": "#ded1f2",
+      "right": "#b1a4c5",
+      "line": "#9671a8"
+    },
+    "framew": {
+      "base": "#ffffff",
+      "top": "#ffffff",
+      "right": "#d1d1d1",
+      "line": "#a586ae"
+    },
+    "glassoff": {
+      "base": "#c6c0f0",
+      "top": "#cfcaf2",
+      "right": "#a29dc5",
+      "line": "#8f6ea8"
+    },
+    "glasslit": {
+      "base": "#fff2a8",
+      "top": "#fff4b7",
+      "right": "#d1c68a",
+      "line": "#a5818d"
+    },
+    "glassday": {
+      "base": "#e8f4ff",
+      "top": "#ecf6ff",
+      "right": "#bec8d1",
+      "line": "#9c82ae"
+    },
+    "knob": {
+      "base": "#ffe08a",
+      "top": "#ffe59d",
+      "right": "#d1b871",
+      "line": "#a47a81"
+    },
+    "fencew": {
+      "base": "#ffffff",
+      "top": "#ffffff",
+      "right": "#d1d1d1",
+      "line": "#a586ae"
+    },
+    "trunk": {
+      "base": "#d8a890",
+      "top": "#deb6a2",
+      "right": "#b28a77",
+      "line": "#966584"
+    },
+    "leafh": {
+      "base": "#8fe0b0",
+      "top": "#a1e5bc",
+      "right": "#75b890",
+      "line": "#7b7a90"
+    },
+    "leafh2": {
+      "base": "#7fd6c0",
+      "top": "#93dcca",
+      "right": "#68af9d",
+      "line": "#747595"
+    },
+    "flowa": {
+      "base": "#ff8fc8",
+      "top": "#ffa1d1",
+      "right": "#d175a4",
+      "line": "#a55c99"
+    },
+    "flowb": {
+      "base": "#fff08a",
+      "top": "#fff29d",
+      "right": "#d1c571",
+      "line": "#a58081"
+    },
+    "planter": {
+      "base": "#f0b0c8",
+      "top": "#f2bdd1",
+      "right": "#c490a4",
+      "line": "#a06899"
+    },
+    "smoke": {
+      "base": "#fff0fa",
+      "top": "#fff0fa",
+      "right": "#d1c5cd",
+      "line": "#a580ac"
+    },
+    "wing1": {
+      "base": "#ffd27a",
+      "top": "#ffd990",
+      "right": "#d1ac64",
+      "line": "#a5757b"
+    },
+    "wing2": {
+      "base": "#9fd8ff",
+      "top": "#afdeff",
+      "right": "#82b1d1",
+      "line": "#8177ae"
+    },
+    "markbg": {
+      "base": "#ff5c8a",
+      "top": "#ff769d",
+      "right": "#d14b71",
+      "line": "#7e3664"
+    },
+    "iconwall": {
+      "base": "#fbf1dc",
+      "top": "#fcf3e2",
+      "right": "#cec6b4",
+      "line": "#7d6f83"
+    },
+    "iconroof": {
+      "base": "#d95f5a",
+      "top": "#df7974",
+      "right": "#b24e4a",
+      "line": "#703752"
+    },
+    "curS": {
+      "base": "#f7dcc0",
+      "top": "#f8e2ca",
+      "right": "#cbb49d",
+      "line": "#7b6779"
+    },
+    "curL": {
+      "base": "#5b616b",
+      "top": "#757a83",
+      "right": "#4b5058",
+      "line": "#403858"
+    },
+    "curB": {
+      "base": "#f3b8a0",
+      "top": "#f5c3af",
+      "right": "#c79783",
+      "line": "#79596d"
+    },
+    "curP": {
+      "base": "#8a3d4f",
+      "top": "#9d5c6b",
+      "right": "#713241",
+      "line": "#522a4e"
+    },
+    "giftbox": {
+      "base": "#ff8fc8",
+      "top": "#ffa1d1",
+      "right": "#d175a4",
+      "line": "#a55c99"
+    },
+    "ribbon": {
+      "base": "#b8a0ff",
+      "top": "#c3afff",
+      "right": "#9783d1",
+      "line": "#8a62ae"
+    },
+    "dec1": {
+      "base": "#ff8fc8",
+      "top": "#ffa1d1",
+      "right": "#d175a4",
+      "line": "#a55c99"
+    },
+    "dec2": {
+      "base": "#c8a8ff",
+      "top": "#d1b6ff",
+      "right": "#a48ad1",
+      "line": "#9065ae"
+    },
+    "dec3": {
+      "base": "#fff08a",
+      "top": "#fff29d",
+      "right": "#d1c571",
+      "line": "#a58081"
+    },
+    "dec4": {
+      "base": "#9fd8ff",
+      "top": "#aedeff",
+      "right": "#82b1d1",
+      "line": "#8177ae"
+    }
+  },
+  "theme": "kawaii"
+}

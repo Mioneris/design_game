@@ -1,0 +1,37 @@
+{
+  "id": "decor-kawaii-bunny",
+  "file": "decor-kawaii-bunny.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "kawaii",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    33,
+    55
+  ],
+  "anchor": [
+    16,
+    46
+  ],
+  "tokens": [
+    "cloud.base",
+    "cloud.line",
+    "dec1.base",
+    "ink.base"
+  ]
+}

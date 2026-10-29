@@ -1,0 +1,35 @@
+{
+  "id": "gift-tail",
+  "file": "gift-tail.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.1,
+    "dv": 1.1
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    32,
+    31
+  ],
+  "anchor": [
+    15,
+    2
+  ],
+  "tokens": [
+    "ribbon.base",
+    "ribbon.line",
+    "ribbon.right"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "decor-kawaii-sakura",
+  "file": "decor-kawaii-sakura.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "kawaii",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    63,
+    74
+  ],
+  "anchor": [
+    32,
+    63
+  ],
+  "tokens": [
+    "dec1.base",
+    "dec1.line",
+    "ink.base",
+    "trunk.base",
+    "trunk.line"
+  ]
+}

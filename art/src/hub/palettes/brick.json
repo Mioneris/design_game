@@ -44,7 +44,13 @@
     "curS": "#f7dcc0",
     "curL": "#5b616b",
     "curB": "#f3b8a0",
-    "curP": "#8a3d4f"
+    "curP": "#8a3d4f",
+    "giftbox": "#ff6fa8",
+    "ribbon": "#ffe27a",
+    "dec1": "#cfc6e6",
+    "dec2": "#b8aedd",
+    "dec3": "#efe9ff",
+    "dec4": "#a89fc8"
   },
   "materials": {
     "wallh": {
@@ -298,6 +304,42 @@
       "top": "#9d5c6b",
       "right": "#713241",
       "line": "#522a4e"
+    },
+    "giftbox": {
+      "base": "#ff6fa8",
+      "top": "#ff86b6",
+      "right": "#d15b8a",
+      "line": "#7e3d70"
+    },
+    "ribbon": {
+      "base": "#ffe27a",
+      "top": "#ffe78f",
+      "right": "#d1b964",
+      "line": "#7e695e"
+    },
+    "dec1": {
+      "base": "#cfc6e6",
+      "top": "#d7cfea",
+      "right": "#aaa2bd",
+      "line": "#6c5e87"
+    },
+    "dec2": {
+      "base": "#b8aedd",
+      "top": "#c3bbe2",
+      "right": "#978fb5",
+      "line": "#635584"
+    },
+    "dec3": {
+      "base": "#efe9ff",
+      "top": "#f2edff",
+      "right": "#c4bfd1",
+      "line": "#786c91"
+    },
+    "dec4": {
+      "base": "#a89fc8",
+      "top": "#b6aed1",
+      "right": "#8a82a4",
+      "line": "#5d507c"
     }
   }
 }

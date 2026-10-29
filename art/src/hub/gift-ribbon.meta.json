@@ -1,0 +1,36 @@
+{
+  "id": "gift-ribbon",
+  "file": "gift-ribbon.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.1,
+    "dv": 1.1
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    33,
+    41
+  ],
+  "anchor": [
+    16,
+    32
+  ],
+  "tokens": [
+    "ribbon.base",
+    "ribbon.line",
+    "ribbon.right",
+    "ribbon.top"
+  ]
+}

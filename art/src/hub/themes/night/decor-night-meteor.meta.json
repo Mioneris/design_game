@@ -1,0 +1,35 @@
+{
+  "id": "decor-night-meteor",
+  "file": "decor-night-meteor.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "night",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    64,
+    42
+  ],
+  "anchor": [
+    10,
+    31
+  ],
+  "tokens": [
+    "dec3.base",
+    "dec3.line"
+  ]
+}

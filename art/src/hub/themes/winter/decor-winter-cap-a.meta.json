@@ -1,0 +1,35 @@
+{
+  "id": "decor-winter-cap-a",
+  "file": "decor-winter-cap-a.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "winter",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    42,
+    28
+  ],
+  "anchor": [
+    20,
+    16
+  ],
+  "tokens": [
+    "dec1.base",
+    "dec1.line"
+  ]
+}

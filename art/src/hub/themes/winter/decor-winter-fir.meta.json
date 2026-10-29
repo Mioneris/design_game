@@ -1,0 +1,40 @@
+{
+  "id": "decor-winter-fir",
+  "file": "decor-winter-fir.svg",
+  "room": "hub",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "theme": "winter",
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.6,
+    "dv": 0.6
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "size": [
+    45,
+    73
+  ],
+  "anchor": [
+    22,
+    63
+  ],
+  "tokens": [
+    "dec1.base",
+    "dec1.line",
+    "dec4.base",
+    "dec4.line",
+    "ink.base",
+    "trunk.base",
+    "trunk.line"
+  ]
+}
