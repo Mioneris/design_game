@@ -1,0 +1,429 @@
+{
+  "todo": "TODO(gate): decor of the world themes (STYLE §17.4, motion §17.5); positions as in prototypes/world-themes.html, tuned by eye",
+  "free": "day",
+  "paid": ["sunset", "night", "winter", "halloween", "kawaii"],
+  "front": {
+    "u": 4.3,
+    "v": 3.8
+  },
+  "decor": {
+    "sunset": {
+      "far": [
+        {
+          "asset": "sun",
+          "x": 92,
+          "y": 206,
+          "scale": 1,
+          "move": "pulse"
+        }
+      ],
+      "sky": [
+        {
+          "asset": "sparkle",
+          "x": 40,
+          "y": 120,
+          "scale": 0.9,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 150,
+          "y": 170,
+          "scale": 0.7,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 240,
+          "y": 60,
+          "scale": 1,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 320,
+          "y": 170,
+          "scale": 0.8,
+          "move": "twinkle"
+        }
+      ]
+    },
+    "night": {
+      "far": [
+        {
+          "asset": "moon",
+          "x": 288,
+          "y": 78,
+          "scale": 1
+        }
+      ],
+      "sky": [
+        {
+          "asset": "meteor",
+          "x": 340,
+          "y": 20,
+          "scale": 1.6,
+          "move": "meteor",
+          "k": 0.77
+        },
+        {
+          "asset": "meteor",
+          "x": 270,
+          "y": 70,
+          "scale": 1.4,
+          "move": "meteor",
+          "k": 0.97
+        },
+        {
+          "asset": "meteor",
+          "x": 200,
+          "y": 14,
+          "scale": 1.5,
+          "move": "meteor",
+          "k": 1.07
+        },
+        {
+          "asset": "meteor",
+          "x": 350,
+          "y": 120,
+          "scale": 1.3,
+          "move": "meteor",
+          "k": 1.22
+        },
+        {
+          "asset": "meteor",
+          "x": 150,
+          "y": 50,
+          "scale": 1.2,
+          "move": "meteor",
+          "k": 1.37
+        },
+        {
+          "asset": "sparkle",
+          "x": 50,
+          "y": 50,
+          "scale": 1,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 120,
+          "y": 112,
+          "scale": 0.8,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 205,
+          "y": 40,
+          "scale": 1.1,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 335,
+          "y": 150,
+          "scale": 0.8,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 35,
+          "y": 165,
+          "scale": 0.7,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 235,
+          "y": 128,
+          "scale": 0.9,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 160,
+          "y": 70,
+          "scale": 0.7,
+          "move": "twinkle"
+        }
+      ]
+    },
+    "halloween": {
+      "far": [
+        {
+          "asset": "moon",
+          "x": 300,
+          "y": 48,
+          "scale": 1
+        }
+      ],
+      "sky": [
+        {
+          "asset": "ghost",
+          "x": 312,
+          "y": 232,
+          "scale": 1.25,
+          "move": "ghost"
+        },
+        {
+          "asset": "bat",
+          "x": 62,
+          "y": 72,
+          "scale": 1,
+          "move": "bat"
+        },
+        {
+          "asset": "bat",
+          "x": 128,
+          "y": 122,
+          "scale": 0.8,
+          "move": "bat",
+          "k": 1.1
+        },
+        {
+          "asset": "bat",
+          "x": 212,
+          "y": 58,
+          "scale": 0.75,
+          "move": "bat",
+          "k": 0.9
+        },
+        {
+          "asset": "bat",
+          "x": 330,
+          "y": 160,
+          "scale": 0.7,
+          "move": "bat",
+          "k": 1.2
+        }
+      ],
+      "lot": [
+        {
+          "asset": "pumpkin",
+          "u": 5.5,
+          "v": 5.0,
+          "scale": 1.3
+        },
+        {
+          "asset": "pumpkin-s",
+          "u": 4.5,
+          "v": 5.3,
+          "scale": 1.1,
+          "move": "bob"
+        },
+        {
+          "asset": "pumpkin-s",
+          "u": 5.9,
+          "v": 4.1,
+          "scale": 1,
+          "move": "bob"
+        },
+        {
+          "asset": "pumpkin-s",
+          "u": 0.2,
+          "v": 3.1,
+          "scale": 1.2,
+          "move": "bob"
+        },
+        {
+          "asset": "tomb",
+          "u": 5.8,
+          "v": 0.5,
+          "scale": 1.25
+        },
+        {
+          "asset": "tomb",
+          "u": 5.9,
+          "v": 1.4,
+          "scale": 1
+        }
+      ]
+    },
+    "winter": {
+      "front": {
+        "asset": "flake",
+        "count": 36,
+        "seed": 7,
+        "minScale": 0.8,
+        "maxScale": 1.6,
+        "move": "flake"
+      },
+      "lot": [
+        {
+          "asset": "snowman",
+          "u": 5.5,
+          "v": 4.9,
+          "scale": 1.15
+        },
+        {
+          "asset": "fir",
+          "u": 5.9,
+          "v": 0.7,
+          "scale": 1
+        },
+        {
+          "asset": "pile-a",
+          "u": 1.6,
+          "v": 5.4,
+          "scale": 1
+        },
+        {
+          "asset": "pile-b",
+          "u": 4.4,
+          "v": 5.0,
+          "scale": 1
+        },
+        {
+          "asset": "pile-b",
+          "u": 0.1,
+          "v": 3.4,
+          "scale": 1
+        },
+        {
+          "asset": "cap-a",
+          "u": 0.45,
+          "v": 4.1,
+          "scale": 1,
+          "z": 70
+        },
+        {
+          "asset": "cap-b",
+          "u": 5.5,
+          "v": 1.2,
+          "scale": 1,
+          "z": 66
+        }
+      ]
+    },
+    "kawaii": {
+      "noClouds": true,
+      "far": [
+        {
+          "asset": "rainbow",
+          "x": 205,
+          "y": 222,
+          "scale": 1
+        }
+      ],
+      "sky": [
+        {
+          "asset": "cloud-a",
+          "x": 72,
+          "y": 70,
+          "scale": 1,
+          "move": "drift"
+        },
+        {
+          "asset": "cloud-a",
+          "x": 285,
+          "y": 118,
+          "scale": -0.8,
+          "move": "drift",
+          "k": 1.15
+        },
+        {
+          "asset": "sparkle",
+          "x": 30,
+          "y": 40,
+          "scale": 1,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 150,
+          "y": 36,
+          "scale": 0.8,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 325,
+          "y": 52,
+          "scale": 1,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 240,
+          "y": 176,
+          "scale": 0.8,
+          "move": "twinkle"
+        },
+        {
+          "asset": "sparkle",
+          "x": 122,
+          "y": 166,
+          "scale": 0.7,
+          "move": "twinkle"
+        },
+        {
+          "asset": "heart",
+          "x": 160,
+          "y": 104,
+          "scale": 0.9,
+          "move": "float"
+        },
+        {
+          "asset": "heart",
+          "x": 252,
+          "y": 62,
+          "scale": 0.7,
+          "move": "float",
+          "k": 1.2
+        },
+        {
+          "asset": "heart",
+          "x": 36,
+          "y": 150,
+          "scale": 0.6,
+          "move": "float",
+          "k": 0.8
+        }
+      ],
+      "front": {
+        "asset": "petal",
+        "count": 16,
+        "seed": 11,
+        "minScale": 0.8,
+        "maxScale": 1.4,
+        "move": "petal"
+      },
+      "lot": [
+        {
+          "asset": "sakura",
+          "u": 5.9,
+          "v": 1.5,
+          "scale": 1.1
+        },
+        {
+          "asset": "bunny",
+          "u": 5.5,
+          "v": 5.0,
+          "scale": 1.15,
+          "move": "hop"
+        },
+        {
+          "asset": "cat",
+          "u": 4.6,
+          "v": 5.3,
+          "scale": 1.1,
+          "move": "hop"
+        },
+        {
+          "asset": "lolli",
+          "u": 5.9,
+          "v": 3.9,
+          "scale": 1.1,
+          "move": "sway"
+        },
+        {
+          "asset": "cupcake",
+          "u": 5.9,
+          "v": 4.8,
+          "scale": 1
+        }
+      ]
+    }
+  }
+}

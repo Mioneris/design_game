@@ -85,6 +85,20 @@ export interface ArtAsset {
   attach: string | null;
   /** Curtain style a finished window shows (`window-done-<look>`). */
   look: string | null;
+  /** The hub piece is recoloured by a world theme (STYLE §17); a theme's decor piece is too. */
+  themed?: boolean;
+  /** Theme a decor piece belongs to; null for the rest. */
+  theme?: string | null;
+}
+
+/** A world theme of a room (STYLE §17): a palette per facade, and its decor pieces. */
+export interface ArtTheme {
+  /** Palette ids `<theme>-<facade>`; each is an atlas `<room>-<id>`. */
+  palettes: string[];
+  decor: string[];
+  /** Colour of the ground behind the scene (`field`) and of the veil (the lit window, `glasslit`). */
+  field: string;
+  veil: string;
 }
 
 export interface ArtRoom {
@@ -94,6 +108,8 @@ export interface ArtRoom {
   /** Rooms with palettes of their own (the hub: house palettes) list them; the others use the manifest's. */
   palettes?: string[];
   defaultPalette?: string;
+  /** World themes by id (the hub); day is not among them, it is the room's own palettes. */
+  themes?: Record<string, ArtTheme>;
   assets: Record<string, ArtAsset>;
 }
 

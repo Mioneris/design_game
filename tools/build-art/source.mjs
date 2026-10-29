@@ -9,6 +9,7 @@ import {
   LITERAL_COLORS,
   PALETTES_DIR,
   ROOM_PALETTES_DIR,
+  THEMES_DIR,
   TOKENS_FILE,
 } from './config.mjs';
 
@@ -35,7 +36,9 @@ export function loadTokens(file = TOKENS_FILE) {
 /** Palettes from art/palettes/*.json (everything except tokens.json), in a stable order. */
 export function loadPalettes(dir = PALETTES_DIR) {
   return readdirSync(dir)
-    .filter((name) => name.endsWith('.json') && name !== 'tokens.json')
+    .filter(
+      (name) => name.endsWith('.json') && name !== 'tokens.json' && !name.endsWith('.meta.json'),
+    )
     .sort()
     .map((name) => readJson(join(dir, name)));
 }
@@ -54,7 +57,28 @@ export function loadRoomPalettes(room, root = ART_SRC_DIR) {
   const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
   const palettes = loadPalettes(dir).sort((a, b) => rank(a.id) - rank(b.id));
   const defaultPalette = tokens.registry.defaultPalette ?? palettes[0]?.id;
-  return { tokens, palettes, defaultPalette };
+  return { tokens, palettes, defaultPalette, themes: loadThemes(room, root, order) };
+}
+
+const facadeRank = (order, theme, id) => {
+  const rank = order.indexOf(id.slice(theme.length + 1));
+  return rank < 0 ? order.length : rank;
+};
+
+/** World themes of a room (`<room>/themes/<theme>/`): one palette per facade, in the room's display order. */
+function loadThemes(room, root, order) {
+  const dir = join(root, room, THEMES_DIR);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((theme) => ({
+      theme,
+      palettes: loadPalettes(join(dir, theme)).sort(
+        (a, b) => facadeRank(order, theme, a.id) - facadeRank(order, theme, b.id),
+      ),
+    }));
 }
 
 /** Palette that must cover every token of the registry, otherwise a face would stay a placeholder. */
@@ -110,8 +134,8 @@ const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]
  * errors stop the build (the file cannot become a frame); warnings are deviations from STYLE.md
  * that go to the report as questions for the headquarters.
  */
-export function loadRoom(room, tokens, root = ART_SRC_DIR) {
-  const dir = join(root, room);
+export function loadRoom(room, tokens, root = ART_SRC_DIR, sub = '') {
+  const dir = join(root, room, sub);
   const assets = [];
   const errors = [];
   const warnings = [];

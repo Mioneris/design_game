@@ -2,7 +2,7 @@ import { buildContent, type RawContent } from '../application/content';
 import type { SoundsConfig } from '../application/sound-bank';
 import type { FeelValues } from '../application/feel';
 import type { ParcelsConfig } from '../application/parcel-kind';
-import type { HubLayout } from '../application/hub-layout';
+import type { HubLayout, WorldThemes } from '../application/hub-layout';
 import type { GameContent } from '../domain/content';
 import appearance from './appearance.json';
 import clients from './clients.json';
@@ -12,6 +12,7 @@ import houseGenerator from './house-generator.json';
 import houses from './houses.json';
 import sounds from './sounds.json';
 import hub from './hub.json';
+import worldThemes from './world-themes.json';
 import parcels from './parcels.json';
 import manualOrders from './orders.manual.json';
 import orderTemplates from './order-templates.json';
@@ -50,7 +51,7 @@ export function loadParcels(): ParcelsConfig {
 
 /** Where the hub scene puts its art (content/hub.json, checked by tools/validate-content). */
 export function loadHubLayout(): HubLayout {
-  return hub;
+  return { ...hub, themes: worldThemes as unknown as WorldThemes };
 }
 
 /** Starting values of the feel sliders (content/feel.json, TODO(gate)). */
@@ -145,6 +146,27 @@ export function loadFeelDefaults(): FeelValues {
     giftSparkBursts: feel.giftSparkBursts,
     adNoticeMs: feel.adNoticeMs,
     houseBannerMs: feel.houseBannerMs,
+    themeDriftMs: feel.themeDriftMs,
+    themeDriftPx: feel.themeDriftPx,
+    themeTwinkleMs: feel.themeTwinkleMs,
+    themePulseMs: feel.themePulseMs,
+    themePulseShare: feel.themePulseShare,
+    themeBatMs: feel.themeBatMs,
+    themeBatPx: feel.themeBatPx,
+    themeGhostMs: feel.themeGhostMs,
+    themeHopMs: feel.themeHopMs,
+    themeHopPx: feel.themeHopPx,
+    themeSwayMs: feel.themeSwayMs,
+    themeSwayDeg: feel.themeSwayDeg,
+    themeFloatMs: feel.themeFloatMs,
+    themeFloatPx: feel.themeFloatPx,
+    themeMeteorMs: feel.themeMeteorMs,
+    themeFlakeMs: feel.themeFlakeMs,
+    themePetalMs: feel.themePetalMs,
+    themeLidFlyMs: feel.themeLidFlyMs,
+    themeWaveMs: feel.themeWaveMs,
+    themeSwitchMs: feel.themeSwitchMs,
+    themeSparkBursts: feel.themeSparkBursts,
     unloadClosedRoom: feel.unloadClosedRoom,
     snapshotPreview: feel.snapshotPreview,
   };

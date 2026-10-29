@@ -162,6 +162,48 @@ export interface FeelValues {
   readonly adNoticeMs: number;
   /** A finished house: how long its banner stays before the street moves on, ms. */
   readonly houseBannerMs: number;
+  /** theme decor: cloud drift period, ms. */
+  readonly themeDriftMs: number;
+  /** theme decor: cloud drift range, px. */
+  readonly themeDriftPx: number;
+  /** theme decor: star twinkle period, ms. */
+  readonly themeTwinkleMs: number;
+  /** theme decor: sun pulse period, ms. */
+  readonly themePulseMs: number;
+  /** theme decor: sun pulse, share. */
+  readonly themePulseShare: number;
+  /** theme decor: bat flight period, ms. */
+  readonly themeBatMs: number;
+  /** theme decor: bat flight range, px. */
+  readonly themeBatPx: number;
+  /** theme decor: ghost float period, ms. */
+  readonly themeGhostMs: number;
+  /** theme decor: hop period, ms. */
+  readonly themeHopMs: number;
+  /** theme decor: hop height, px. */
+  readonly themeHopPx: number;
+  /** theme decor: lollipop sway period, ms. */
+  readonly themeSwayMs: number;
+  /** theme decor: lollipop sway angle, deg. */
+  readonly themeSwayDeg: number;
+  /** theme decor: heart float period, ms. */
+  readonly themeFloatMs: number;
+  /** theme decor: heart float height, px. */
+  readonly themeFloatPx: number;
+  /** theme decor: meteor period, ms. */
+  readonly themeMeteorMs: number;
+  /** theme decor: snowflake fall, ms. */
+  readonly themeFlakeMs: number;
+  /** theme decor: petal fall, ms. */
+  readonly themePetalMs: number;
+  /** theme gift: lid flight, ms. */
+  readonly themeLidFlyMs: number;
+  /** theme gift: light ring spreads, ms. */
+  readonly themeWaveMs: number;
+  /** theme switch: light ring, ms. */
+  readonly themeSwitchMs: number;
+  /** theme gift: spark bursts. */
+  readonly themeSparkBursts: number;
   readonly unloadClosedRoom: boolean;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
@@ -281,6 +323,27 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   giftSparkBursts: { label: 'gift: spark bursts on opening', min: 1, max: 6, step: 1 },
   adNoticeMs: { label: 'ad note stays, ms', min: 500, max: 5000, step: 100 },
   houseBannerMs: { label: 'house done: banner stays, ms', min: 400, max: 4000, step: 100 },
+  themeDriftMs: { label: 'theme decor: cloud drift period, ms', min: 4000, max: 40000, step: 500 },
+  themeDriftPx: { label: 'theme decor: cloud drift range, px', min: 0, max: 40, step: 1 },
+  themeTwinkleMs: { label: 'theme decor: star twinkle period, ms', min: 500, max: 8000, step: 100 },
+  themePulseMs: { label: 'theme decor: sun pulse period, ms', min: 1000, max: 10000, step: 100 },
+  themePulseShare: { label: 'theme decor: sun pulse, share', min: 0, max: 0.2, step: 0.01 },
+  themeBatMs: { label: 'theme decor: bat flight period, ms', min: 2000, max: 20000, step: 500 },
+  themeBatPx: { label: 'theme decor: bat flight range, px', min: 0, max: 150, step: 100 },
+  themeGhostMs: { label: 'theme decor: ghost float period, ms', min: 1000, max: 10000, step: 100 },
+  themeHopMs: { label: 'theme decor: hop period, ms', min: 800, max: 8000, step: 100 },
+  themeHopPx: { label: 'theme decor: hop height, px', min: 0, max: 20, step: 1 },
+  themeSwayMs: { label: 'theme decor: lollipop sway period, ms', min: 1000, max: 10000, step: 100 },
+  themeSwayDeg: { label: 'theme decor: lollipop sway angle, deg', min: 0, max: 15, step: 1 },
+  themeFloatMs: { label: 'theme decor: heart float period, ms', min: 1000, max: 10000, step: 100 },
+  themeFloatPx: { label: 'theme decor: heart float height, px', min: 0, max: 40, step: 1 },
+  themeMeteorMs: { label: 'theme decor: meteor period, ms', min: 2000, max: 20000, step: 500 },
+  themeFlakeMs: { label: 'theme decor: snowflake fall, ms', min: 3000, max: 30000, step: 500 },
+  themePetalMs: { label: 'theme decor: petal fall, ms', min: 3000, max: 30000, step: 500 },
+  themeLidFlyMs: { label: 'theme gift: lid flight, ms', min: 100, max: 1500, step: 100 },
+  themeWaveMs: { label: 'theme gift: light ring spreads, ms', min: 300, max: 3000, step: 100 },
+  themeSwitchMs: { label: 'theme switch: light ring, ms', min: 300, max: 2000, step: 100 },
+  themeSparkBursts: { label: 'theme gift: spark bursts', min: 0, max: 10, step: 1 },
   tutorialDelayMs: { label: 'tutorial: finger shows after, ms', min: 0, max: 5000, step: 100 },
   tutorialIdleMs: {
     label: 'tutorial: finger returns after idle, ms',

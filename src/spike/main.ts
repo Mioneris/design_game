@@ -3,6 +3,7 @@ import { fetchManifest } from '../presentation/art-manifest';
 import { BASE_HEIGHT, BASE_WIDTH } from '../presentation/layout';
 import { PeelSpikeScene, type PeelMode } from './peel-spike-scene';
 import { SpikeScene } from './spike-scene';
+import { ThemeSpikeScene } from './theme-spike-scene';
 
 /** /spike/ lives one level below the site root. */
 const ROOT = new URL('../', location.href);
@@ -142,8 +143,90 @@ async function peelSpike(): Promise<void> {
   }, 250);
 }
 
+/** `?theme=night`: the spike of Ф11d (two worlds at once and the ring of light between them). */
+async function themeSpike(): Promise<void> {
+  const query = new URLSearchParams(location.search);
+  const zoom = query.get('canvas') === '360' ? 1 : 2;
+  const manifest = await fetchManifest(ROOT);
+  const first = query.get('theme') ?? 'night';
+  const scene = new ThemeSpikeScene({
+    manifest,
+    root: ROOT,
+    zoom,
+    theme: first === 'day' ? 'night' : first,
+  });
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent: 'game',
+    width: BASE_WIDTH * zoom,
+    height: BASE_HEIGHT * zoom,
+    backgroundColor: '#6fa86a',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene,
+  });
+  (window as unknown as { __spike: unknown }).__spike = { game, scene };
+  const names: Record<string, string> = {
+    day: 'День',
+    sunset: 'Закат',
+    night: 'Ночь',
+    winter: 'Зима',
+    halloween: 'Хеллоуин',
+    kawaii: 'Кавайи',
+  };
+  const stats = el('pre', { id: 'stats' });
+  const status = el('span', {}, '');
+  const choose = async (id: string, pressed: HTMLButtonElement[]): Promise<void> => {
+    status.textContent = `грузим ${id}…`;
+    await scene.choose(id);
+    status.textContent = `выбрана: ${names[id] ?? id}`;
+    for (const b of pressed) b.setAttribute('aria-pressed', String(b.dataset['theme'] === id));
+  };
+  const buttons: HTMLButtonElement[] = [];
+  for (const id of ['day', ...scene.themes]) {
+    const b = button(names[id] ?? id, () => void choose(id, buttons), id === scene.current);
+    b.dataset['theme'] = id;
+    buttons.push(b);
+  }
+  bar.append(
+    row('Тема', ...buttons),
+    row(
+      'Волна',
+      button('▶ запустить', () => void scene.play()),
+      slider(300, 3000, scene.feelValues.get('themeWaveMs'), 100, (v) =>
+        scene.feelValues.set('themeWaveMs', v),
+      ),
+      status,
+    ),
+    row(
+      'Память',
+      button('оставлять оба мира', () => scene.setKeepBoth(true)),
+      button('только новый', () => scene.setKeepBoth(false)),
+    ),
+    row(
+      'Канвас',
+      button('360×640', () => (location.search = `?theme=${scene.current}&canvas=360`), zoom === 1),
+      button(
+        '720×1280',
+        () => (location.search = `?theme=${scene.current}&canvas=720`),
+        zoom === 2,
+      ),
+    ),
+    stats,
+  );
+  setInterval(() => {
+    const s = scene.stats();
+    const canvas = game.canvas;
+    stats.textContent = [
+      `FPS ${s.fps.toFixed(0)} · миров ${s.worlds}${s.waving ? ' · волна' : ''} · буфер ${canvas.width}×${canvas.height} · DPR ${window.devicePixelRatio}`,
+      `видеопамять атласов: ${s.megabytes.toFixed(1)} МБ`,
+      ...s.atlases.map((a) => `  ${a.key}: ${a.megabytes.toFixed(1)} МБ`),
+    ].join('\n');
+  }, 250);
+}
+
 async function main(): Promise<void> {
   if (new URLSearchParams(location.search).has('peel')) return peelSpike();
+  if (new URLSearchParams(location.search).has('theme')) return themeSpike();
   const mode: CanvasMode = new URLSearchParams(location.search).get('canvas') === '720' ? 720 : 360;
   const zoom = mode === 720 ? 2 : 1;
   const manifest = await fetchManifest(ROOT);

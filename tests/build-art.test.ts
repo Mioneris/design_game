@@ -109,6 +109,24 @@ describe('build-art: palettes of a room', () => {
     expect(own.tokens.byHex.get('#101010')).toBe('wall.base');
     expect(loadRoomPalettes('plain', root)).toBeNull();
   });
+
+  it('reads the world themes of a room in facade order and skips meta files', () => {
+    const root = mkdtempSync(join(tmpdir(), 'art-'));
+    write(root, 'h/palettes/tokens.json', {
+      defaultPalette: 'a',
+      order: ['a', 'b'],
+      materials: { wall: { placeholders: { base: '#101010' } } },
+    });
+    write(root, 'h/palettes/a.json', { id: 'a', materials: { wall: { base: '#aaaaaa' } } });
+    write(root, 'h/themes/dusk/b.json', { id: 'dusk-b', materials: { wall: { base: '#222222' } } });
+    write(root, 'h/themes/dusk/a.json', { id: 'dusk-a', materials: { wall: { base: '#111111' } } });
+    write(root, 'h/themes/dusk/decor-dusk-moon.meta.json', { id: 'decor-dusk-moon' });
+
+    const own = loadRoomPalettes('h', root)!;
+    expect(own.themes).toHaveLength(1);
+    expect(own.themes[0]!.theme).toBe('dusk');
+    expect(own.themes[0]!.palettes.map((p: { id: string }) => p.id)).toEqual(['dusk-a', 'dusk-b']);
+  });
 });
 
 describe('build-art: atlas plan', () => {
@@ -130,6 +148,30 @@ describe('build-art: atlas plan', () => {
   type Pair = { asset: { id: string }; palette: string };
   const names = (plan: { frames: Pair[] }) =>
     plan.frames.map((f) => frameName('living', f.asset.id, f.palette)).sort();
+
+  it('plans one lazy atlas per theme palette: the whole scene and the theme decor, not the icons', () => {
+    const hub = (id: string, zone: string | null, extra: object = {}) => ({
+      id,
+      room: 'hub',
+      svg: '',
+      meta: { id, zone, state: 'both', ...extra },
+    });
+    const scene = [hub('sky', null), hub('house-roof', 'facade'), hub('icon-house', null)];
+    const decor = [
+      hub('decor-dusk-moon', null, { theme: 'dusk' }),
+      hub('decor-other-sun', null, { theme: 'other' }),
+    ];
+    const plan = planAtlases('hub', scene, [{ id: 'brick', ad: false }], 'brick', {
+      themes: [{ theme: 'dusk', palettes: [{ id: 'dusk-brick' }], decor }],
+    });
+    const atlas = plan.find((a: { key: string }) => a.key === 'hub-dusk-brick');
+    expect(atlas).toMatchObject({ lazy: true, kind: 'game' });
+    expect(atlas!.frames.map((f: Pair) => frameName('hub', f.asset.id, f.palette)).sort()).toEqual([
+      'hub/decor-dusk-moon@dusk-brick',
+      'hub/house-roof@dusk-brick',
+      'hub/sky@dusk-brick',
+    ]);
+  });
 
   it('splits zone palettes and fixed items', () => {
     const plan = planAtlases('living', assets, palettes, 'scandi');
@@ -382,6 +424,30 @@ describe('build-art: living room', () => {
     expect(hubFrames.has('hub/lot@brick')).toBe(true);
     expect(hubFrames.has('hub/lot@sky')).toBe(false);
     expect(framesByAtlas.has('gallery-hub')).toBe(true);
+
+    // World themes (STYLE §17): 5 themes x 6 facades, each an atlas with the whole scene and the decor.
+    expect(Object.keys(hub.themes!).sort()).toEqual([
+      'halloween',
+      'kawaii',
+      'night',
+      'sunset',
+      'winter',
+    ]);
+    for (const [theme, { palettes: ids, decor }] of Object.entries(hub.themes!)) {
+      expect(ids).toEqual(hub.palettes!.map((facade) => `${theme}-${facade}`));
+      expect(decor.length).toBeGreaterThan(0);
+      for (const id of ids) {
+        const frames = framesByAtlas.get(`hub-${id}`)!;
+        expect(frames.has(`hub/sky@${id}`), id).toBe(true);
+        expect(frames.has(`hub/house-roof@${id}`), id).toBe(true);
+        expect(frames.has(`hub/gift-box-closed@${id}`), id).toBe(true);
+        expect(frames.has(`hub/${decor[0]}@${id}`), id).toBe(true);
+        expect(frames.has(`hub/icon-house@${id}`), id).toBe(false);
+      }
+    }
+    expect(hub.assets['sky']?.themed).toBe(true);
+    expect(hub.assets['icon-house']?.themed).toBe(false);
+    expect(hub.assets['decor-night-moon']).toMatchObject({ themed: true, theme: 'night' });
 
     const again = await buildArt({ gallery: true, cache: new Cache() });
     expect(again.stats.cacheMisses).toBe(0);

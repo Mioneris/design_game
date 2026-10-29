@@ -111,6 +111,7 @@ const layout: HubLayout = {
   origin: { x: 100, y: 200 },
   fieldColor: '#86c97f',
   veilColor: '#ffe8a3',
+  themes: { free: 'day', paid: [], front: { u: 4.3, v: 3.8 }, decor: {} },
   background: ['sky'],
   clouds: [{ asset: 'cloud', x: 30, y: 40 }],
   lot: 'lot',

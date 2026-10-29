@@ -71,6 +71,16 @@ export const PALETTE_ORDER = [
  */
 export const PALETTE_ATLAS_ROOMS = ['hub'];
 
+/**
+ * World themes (STYLE §17): `art/src/<room>/themes/<theme>/<facade>.json` plus `decor-*.svg`. A
+ * theme palette is built as an atlas of its own, `<room>-<theme>-<facade>` (lazy): the whole scene
+ * in that palette, the decor of the theme and the gift included.
+ */
+export const THEMES_DIR = 'themes';
+
+/** Hub pieces a theme does not recolour (STYLE §17.1: interface icons): they stay in the startup atlas. */
+export const THEME_UNTHEMED = ['icon-house', 'order-mark'];
+
 /** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
 export const STARTUP_ROOMS = ['ui', 'living', 'portraits', 'hub'];
 

@@ -11,6 +11,7 @@ import {
   type HubSprite,
   type Point,
 } from './hub-plan';
+import { DecorMotion } from './decor-motion';
 import { pivotOf } from './item-plan';
 import { wrapDrift } from './transition';
 
@@ -46,12 +47,40 @@ function placed(
   return image;
 }
 
+/** A decor piece's image at its place, in its own scale (negative: mirrored), and moving if it moves. */
+function decorImage(
+  scene: Phaser.Scene,
+  sprite: HubSprite,
+  motion: DecorMotion,
+  offsetX: number,
+): Phaser.GameObjects.Image {
+  const image = imageOf(scene, sprite);
+  const scale = sprite.scale ?? 1;
+  image.setScale(image.scaleX * scale, image.scaleY * Math.abs(scale));
+  image.setPosition(offsetX + sprite.x, sprite.y);
+  const { decor } = sprite;
+  if (decor?.move) {
+    motion.add({
+      image,
+      move: decor.move,
+      x: offsetX + sprite.x,
+      y: sprite.y,
+      scaleX: image.scaleX,
+      scaleY: image.scaleY,
+      k: decor.k,
+      u: decor.phase,
+    });
+  }
+  return image;
+}
+
 /** Sky, drifting clouds and hills: tiles repeated sideways so that the camera can slide along the street. */
 export class HubBackdrop {
   readonly container: Phaser.GameObjects.Container;
   private readonly clouds: { image: Phaser.GameObjects.Image; factor: number }[] = [];
   private readonly left = -CLOUD_MARGIN;
   private readonly right: number;
+  private readonly motion: DecorMotion;
 
   /** `tiles`: horizontal tile indices to lay (0 is the screen, 1 the next house to the right). */
   constructor(
@@ -61,10 +90,16 @@ export class HubBackdrop {
     private readonly feel: FeelSettings,
   ) {
     this.container = scene.add.container(0, 0);
+    this.motion = new DecorMotion(feel);
     const last = Math.max(...tiles);
     this.right = (last + 1) * BACKGROUND_TILE_WIDTH + CLOUD_MARGIN;
     for (const sprite of behind) {
-      if (sprite.tiled) {
+      if (sprite.decor) {
+        // A piece of the theme stays where it is on every tile of the street.
+        for (const tile of tiles) {
+          this.container.add(decorImage(scene, sprite, this.motion, tile * BACKGROUND_TILE_WIDTH));
+        }
+      } else if (sprite.tiled) {
         for (const tile of tiles) {
           this.container.add(
             imageOf(scene, sprite).setPosition(sprite.x + tile * BACKGROUND_TILE_WIDTH, sprite.y),
@@ -80,6 +115,7 @@ export class HubBackdrop {
   }
 
   update(deltaMs: number): void {
+    this.motion.update(deltaMs);
     const speed = this.feel.get('hubCloudSpeed');
     for (const { image, factor } of this.clouds) {
       image.x = wrapDrift(image.x + (speed * factor * deltaMs) / 1000, this.left, this.right);
@@ -87,6 +123,7 @@ export class HubBackdrop {
   }
 
   destroy(): void {
+    this.motion.clear();
     this.container.destroy();
   }
 }
@@ -115,6 +152,7 @@ export class HubHouse {
   private readonly butterflies: Butterfly[] = [];
   private readonly stops: (() => void)[] = [];
   private readonly smokeTimer: Phaser.Time.TimerEvent;
+  private readonly motion: DecorMotion;
   private elapsed = 0;
 
   constructor(
@@ -125,10 +163,13 @@ export class HubHouse {
     private readonly feel: FeelSettings,
   ) {
     this.container = scene.add.container(0, 0);
+    this.motion = new DecorMotion(feel);
     const moving: BuiltItem['moving'][number][] = [];
     const bySprite = new Map<HubSprite, Phaser.GameObjects.Image>();
     for (const sprite of plan.world) {
-      const image = placed(scene, sprite, moving, offsetX);
+      const image = sprite.decor
+        ? decorImage(scene, sprite, this.motion, offsetX)
+        : placed(scene, sprite, moving, offsetX);
       bySprite.set(sprite, image);
       this.container.add(image);
     }
@@ -200,6 +241,11 @@ export class HubHouse {
       this.queued.push(badge);
     });
 
+    // Snow and petals fall over the whole house.
+    for (const sprite of plan.front) {
+      this.container.add(decorImage(scene, sprite, this.motion, offsetX));
+    }
+
     // The swaying plants (not in the container's own list: the animator drives the images).
     const item: BuiltItem = { container: this.container, moving, glow: [] };
     this.stops.push(animator.attach(item, `hub:${offsetX}`));
@@ -214,6 +260,7 @@ export class HubHouse {
 
   /** Per-frame motion that is not a tween: the butterflies. */
   update(deltaMs: number): void {
+    this.motion.update(deltaMs);
     this.elapsed += deltaMs / 1000;
     for (const b of this.butterflies) {
       const t = this.elapsed + b.phase;
@@ -273,6 +320,7 @@ export class HubHouse {
     this.smokeTimer.remove();
     for (const stop of this.stops) stop();
     this.stops.length = 0;
+    this.motion.clear();
     this.container.destroy();
   }
 }

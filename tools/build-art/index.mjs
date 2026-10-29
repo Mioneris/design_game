@@ -11,9 +11,12 @@ import {
   PREMIUM_PALETTES_DIR,
   STARTUP_ROOMS,
   textureScaleOf,
+  THEME_UNTHEMED,
+  THEMES_DIR,
   WEBP_OPTIONS,
 } from './config.mjs';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { packAtlas } from './atlas.mjs';
 import { Cache, sha1 } from './cache.mjs';
 import { applyPalette } from './palette.mjs';
@@ -74,8 +77,16 @@ const short = (data) => sha1(data).slice(0, 8);
  * premium item in one palette and one zone, so it loads that zone's frames, not the room's four
  * palettes. A companion of a zone (hob, sink) is built in every palette it can be drawn in and
  * goes with its zone.
+ *
+ * @param {{ gallery?: boolean, themes?: { theme: string, palettes: { id: string }[], decor: any[] }[] }} [options]
  */
-export function planAtlases(room, assets, palettes, defaultPalette, { gallery = false } = {}) {
+export function planAtlases(
+  room,
+  assets,
+  palettes,
+  defaultPalette,
+  { gallery = false, themes = /** @type {any[]} */ ([]) } = {},
+) {
   const game = palettes.filter((p) => !p.ad).map((p) => p.id);
   const hasRecipes = assets.some((a) => isPremiumPart(a.meta));
   const recipePalettes = palettes.filter((p) => p.ad && p.recipe).map((p) => p.id);
@@ -123,6 +134,19 @@ export function planAtlases(room, assets, palettes, defaultPalette, { gallery = 
         const own = pairs.filter((p) => p.asset.meta.zone === zone);
         plan.push(atlas(`${room}-premium-${name}-${zone}`, true, 'game', own, zone));
       }
+    }
+  }
+
+  // A world theme (STYLE §17): per facade palette one lazy atlas of the whole scene in that palette,
+  // the decor of the theme with it. Interface icons stay where they are.
+  for (const { theme, palettes: own, decor } of themes) {
+    const scene = assets.filter((a) => !THEME_UNTHEMED.includes(a.id));
+    for (const palette of own) {
+      const pairs = [...scene, ...decor.filter((a) => a.meta.theme === theme)].map((asset) => ({
+        asset,
+        palette: palette.id,
+      }));
+      plan.push(atlas(`${room}-${palette.id}`, true, 'game', pairs));
     }
   }
 
@@ -184,7 +208,23 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
       const chosen = own.palettes.find((p) => p.id === own.defaultPalette);
       if (!chosen)
         errors.push(`${room}: default palette "${own.defaultPalette}" is not in its palettes/`);
-      set = { tokens: own.tokens, palettes: own.palettes, defaultPalette: chosen, local: true };
+      set = {
+        tokens: own.tokens,
+        palettes: own.palettes,
+        defaultPalette: chosen,
+        local: true,
+        themes: [],
+      };
+      // World themes (STYLE §17): their palettes and decor are checked like the room's own.
+      for (const { theme, palettes: themed } of own.themes) {
+        for (const palette of themed) {
+          errors.push(...checkPalette(palette, own.tokens).map((e) => `${room}/${theme}/${e}`));
+        }
+        const decor = loadRoom(room, own.tokens, undefined, join(THEMES_DIR, theme));
+        errors.push(...decor.errors.map((e) => `${theme}: ${e}`));
+        warnings.push(...decor.warnings);
+        set.themes.push({ theme, palettes: themed, decor: decor.assets });
+      }
     }
     setOf.set(room, set);
     const loaded = loadRoom(room, set.tokens);
@@ -208,7 +248,8 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   const paletteById = (set, id) =>
     HAIR_COLORS.includes(id)
       ? hairPalette(set.defaultPalette, id)
-      : set.palettes.find((p) => p.id === id);
+      : (set.palettes.find((p) => p.id === id) ??
+        set.themes?.flatMap((t) => t.palettes).find((p) => p.id === id));
   const rasterKeys = new Map();
   const getRaster = async ({ asset, palette }) => {
     const set = setOf.get(asset.room);
@@ -235,6 +276,7 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
     const set = setOf.get(room);
     for (const plan of planAtlases(room, assets, set.palettes, set.defaultPalette.id, {
       gallery,
+      themes: set.themes ?? [],
     })) {
       const frames = [];
       for (const pair of plan.frames) {
@@ -321,7 +363,30 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
                 defaultPalette: setOf.get(room).defaultPalette.id,
               }
             : {}),
-          assets: Object.fromEntries(assets.map((a) => [a.id, manifestAsset(a.meta)])),
+          ...(setOf.get(room).themes?.length
+            ? {
+                themes: Object.fromEntries(
+                  setOf
+                    .get(room)
+                    .themes.map(({ theme, palettes: own, decor }) => [
+                      theme,
+                      {
+                      palettes: own.map((p) => p.id),
+                      decor: decor.map((a) => a.id),
+                      // The ground behind the scene and the lit window of the theme (STYLE §17.1).
+                      field: own[0].base.field,
+                      veil: own[0].base.glasslit,
+                    },
+                    ]),
+                ),
+              }
+            : {}),
+          assets: Object.fromEntries([
+            ...assets.map((a) => [a.id, manifestAsset(a.meta, themedIn(setOf.get(room), a))]),
+            ...(setOf.get(room).themes ?? []).flatMap(({ decor }) =>
+              decor.map((a) => [a.id, manifestAsset(a.meta, true)]),
+            ),
+          ]),
         },
       ]),
     ),
@@ -339,13 +404,20 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
   };
 }
 
+/** A piece of a room with world themes that the themes recolour (all but the interface icons). */
+const themedIn = (set, asset) =>
+  (set.themes?.length ?? 0) > 0 && !THEME_UNTHEMED.includes(asset.id);
+
 // `kind` only routes an atlas into the game or gallery list of the manifest.
 const stripKind = (atlas) =>
   Object.fromEntries(Object.entries(atlas).filter(([key]) => key !== 'kind'));
 
 /** What the runtime needs from a *.meta.json to build the scene; tokens and file names stay behind. */
-function manifestAsset(meta) {
+function manifestAsset(meta, themed = false) {
   return {
+    // A world theme recolours the piece (STYLE §17); `theme` names the theme a decor piece belongs to.
+    themed,
+    theme: meta.theme ?? null,
     state: meta.state,
     layer: meta.layer,
     zone: meta.zone,
