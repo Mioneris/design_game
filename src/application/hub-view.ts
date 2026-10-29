@@ -43,6 +43,9 @@ export interface HubView {
   readonly shape: HouseShape;
   readonly facadePalette: string;
   readonly windows: readonly HubWindowView[];
+  /** Rooms of the shown house that are done, of all its rooms: the progress of the house in the bar. */
+  readonly roomsDone: number;
+  readonly roomsTotal: number;
   /** Window that carries the badge of the order: the room being played, the first still to do. */
   readonly markSlot: number | null;
   /** Windows of the rooms still to come after `markSlot`: they carry the dimmed badge "2". */
@@ -120,6 +123,8 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
     shape: house.shape,
     facadePalette: house.facadePalette,
     windows,
+    roomsDone: windows.filter((w) => w.state === 'done').length,
+    roomsTotal: windows.length,
     markSlot: mark,
     queuedSlots: queued,
     flowers: windows.some((w) => w.state === 'done'),

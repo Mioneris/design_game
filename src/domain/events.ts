@@ -43,6 +43,13 @@ export type DomainEvent =
       /** Palette of the curtains the room was closed with, if it has any (the hub window shows it). */
       readonly look: PaletteId | null;
     }
+  | {
+      /** A rewarded ad was watched in a zone: its premium card is now a gift with these looks inside. */
+      readonly type: 'PremiumGiftOpened';
+      readonly slotId: SlotId;
+      readonly zoneId: ZoneId;
+      readonly options: readonly VariantId[];
+    }
   | { readonly type: 'PremiumGranted'; readonly variantId: VariantId }
   | {
       readonly type: 'VariantSelected';

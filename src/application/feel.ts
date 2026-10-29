@@ -152,6 +152,16 @@ export interface FeelValues {
   readonly parcelBubbleShare: number;
   /** Catalog: the unpacked item riding into its row, ms. */
   readonly parcelStowMs: number;
+  /** A premium gift arrives as a golden parcel that is opened by a gesture (off: it opens by itself like any parcel). */
+  readonly premiumGiftGesture: boolean;
+  /** The choice of three over the room: how long it takes to come up, ms. */
+  readonly giftSheetMs: number;
+  /** Bursts of sparks when the golden parcel opens. */
+  readonly giftSparkBursts: number;
+  /** The note about an ad that was closed, failed or was not there stays this long, ms. */
+  readonly adNoticeMs: number;
+  /** A finished house: how long its banner stays before the street moves on, ms. */
+  readonly houseBannerMs: number;
   readonly unloadClosedRoom: boolean;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
@@ -267,6 +277,10 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   parcelWrapThreshold: { label: 'wrap: rubbed threshold', min: 0.5, max: 1, step: 0.01 },
   parcelBubbleShare: { label: 'bubbles: popped share', min: 0.3, max: 1, step: 0.05 },
   parcelStowMs: { label: 'parcel into catalog, ms', min: 100, max: 1200, step: 20 },
+  giftSheetMs: { label: 'gift: choice comes up, ms', min: 0, max: 800, step: 20 },
+  giftSparkBursts: { label: 'gift: spark bursts on opening', min: 1, max: 6, step: 1 },
+  adNoticeMs: { label: 'ad note stays, ms', min: 500, max: 5000, step: 100 },
+  houseBannerMs: { label: 'house done: banner stays, ms', min: 400, max: 4000, step: 100 },
   tutorialDelayMs: { label: 'tutorial: finger shows after, ms', min: 0, max: 5000, step: 100 },
   tutorialIdleMs: {
     label: 'tutorial: finger returns after idle, ms',

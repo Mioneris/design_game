@@ -37,6 +37,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof active !== 'object' || active === null || Array.isArray(active)) return data;
     return { ...data, activeOrder: { ...active, activeRoomIndex: 0 } };
   },
+  // v6 -> v7: gifts of the rewarded ad. No gift is open and no premium look was shown lately.
+  6: (data) => {
+    const active = data['activeOrder'];
+    const next = { ...data, premiumRecent: [] };
+    if (typeof active !== 'object' || active === null || Array.isArray(active)) return next;
+    return { ...next, activeOrder: { ...active, giftOffers: [] } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

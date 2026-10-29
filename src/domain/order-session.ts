@@ -22,7 +22,7 @@ import {
   type ZoneId,
 } from './ids';
 import type { Order } from './order';
-import { pickPremium } from './premium';
+import { offerGift, type GiftOffer } from './premium';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
 import {
@@ -42,6 +42,8 @@ import {
  */
 export const WINDOW_ZONE = zoneId('curtains');
 
+const giftKey = (slot: SlotId, zone: ZoneId): string => `${slot}|${zone}`;
+
 export interface OrderResult {
   readonly orderId: Order['id'];
   /** Zones where the client got the favorite style. */
@@ -58,6 +60,8 @@ export interface OrderSessionSnapshot {
   readonly order: Order;
   readonly rooms: readonly RoomStateSnapshot[];
   readonly premiumGrants: readonly VariantId[];
+  /** Gifts a watched ad opened and the player has not chosen from yet (v7). */
+  readonly giftOffers: readonly GiftOffer[];
   /** Index in `order.rooms` of the room being played; the rooms before it are closed. */
   readonly activeRoomIndex: number;
 }
@@ -76,6 +80,7 @@ export class OrderSession extends EventSource {
     readonly rooms: readonly RoomState[],
     private readonly content: GameContent,
     private readonly premiumGrants: Set<VariantId>,
+    private readonly gifts: Map<string, GiftOffer>,
     private activeIndex = 0,
   ) {
     super();
@@ -91,7 +96,7 @@ export class OrderSession extends EventSource {
       });
       return new RoomState(slot.id, roomType, tasks);
     });
-    const session = new OrderSession(order, rooms, content, new Set());
+    const session = new OrderSession(order, rooms, content, new Set(), new Map());
     session.record({
       type: 'OrderStarted',
       orderId: order.id,
@@ -131,6 +136,7 @@ export class OrderSession extends EventSource {
       rooms,
       content,
       new Set(snapshot.premiumGrants),
+      new Map(snapshot.giftOffers.map((g) => [giftKey(g.slotId, g.zoneId), g])),
       activeRoomIndex,
     );
   }
@@ -207,13 +213,49 @@ export class OrderSession extends EventSource {
     }
   }
 
-  /** The premium look a rewarded ad would unlock in a zone of a room: the same on every call. */
-  premiumFor(slot: SlotId, zone: ZoneId): PremiumVariant {
+  /**
+   * A rewarded ad was watched in a zone: its premium card becomes a gift with the looks to choose
+   * from (`recent` are the looks shown lately, kept out while others remain). Opening it again
+   * returns the same gift; a zone that already has its premium look takes no second gift.
+   */
+  openGift(slot: SlotId, zone: ZoneId, recent: readonly VariantId[]): GiftOffer {
+    this.assertOpen(slot);
     const room = this.room(slot);
     if (!room.hasZone(zone)) {
       throw new DomainError('VARIANT_MISPLACED', `Zone ${zone} is not in ${slot}`);
     }
-    return pickPremium(this.order, slot, room.roomType.id, zone, this.content);
+    const open = this.gifts.get(giftKey(slot, zone));
+    if (open) return open;
+    if (this.premiumGrantOf(room.roomType.id, zone)) {
+      throw new DomainError('REWARD_UNAVAILABLE', `Zone ${zone} already has its premium look`);
+    }
+    const options = offerGift(this.order, slot, room.roomType.id, zone, this.content, recent);
+    const gift: GiftOffer = { slotId: slot, zoneId: zone, options: options.map((v) => v.id) };
+    this.gifts.set(giftKey(slot, zone), gift);
+    this.record({
+      type: 'PremiumGiftOpened',
+      slotId: slot,
+      zoneId: zone,
+      options: gift.options,
+    });
+    return gift;
+  }
+
+  /** The gift waiting in a zone of a room, if an ad was watched there and nothing was chosen yet. */
+  giftOf(slot: SlotId, zone: ZoneId): GiftOffer | null {
+    return this.gifts.get(giftKey(slot, zone)) ?? null;
+  }
+
+  /** The player chose one of the looks of a gift: it is theirs for this order, the others are gone. */
+  chooseGift(slot: SlotId, zone: ZoneId, id: VariantId): void {
+    this.assertOpen(slot);
+    const gift = this.gifts.get(giftKey(slot, zone));
+    if (!gift) throw new DomainError('REWARD_UNAVAILABLE', `No gift in ${zone}`);
+    if (!gift.options.includes(id)) {
+      throw new DomainError('VARIANT_MISPLACED', `Variant ${id} is not in the gift`);
+    }
+    this.grantPremium(id);
+    this.gifts.delete(giftKey(slot, zone));
   }
 
   /** The premium look already unlocked in a zone of a room type, if any. */
@@ -378,6 +420,7 @@ export class OrderSession extends EventSource {
       order: this.order,
       rooms: this.rooms.map((r) => r.toSnapshot()),
       premiumGrants: [...this.premiumGrants],
+      giftOffers: [...this.gifts.values()],
       activeRoomIndex: this.activeIndex,
     };
   }

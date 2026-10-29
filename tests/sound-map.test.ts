@@ -75,8 +75,17 @@ describe('cuesFor', () => {
     }
   });
 
-  it('a premium variant and a doubled payout sparkle, finishing the order confirms', () => {
-    expect(keys({ type: 'PremiumGranted', variantId: 'v' as never })).toEqual(['bonus']);
+  it('a gift of an ad and a doubled payout sparkle, finishing the order confirms', () => {
+    expect(
+      keys({
+        type: 'PremiumGiftOpened',
+        slotId: SLOT,
+        zoneId: 'sofa' as never,
+        options: ['v' as never],
+      }),
+    ).toEqual(['bonus']);
+    // The choice itself is heard from the sheet (confirm) and the golden parcel (giftOpen).
+    expect(keys({ type: 'PremiumGranted', variantId: 'v' as never })).toEqual([]);
     expect(keys({ type: 'PayoutDoubled', orderId: 'o' as never, bonus: 10 as never })).toEqual([
       'bonus',
     ]);
@@ -123,7 +132,7 @@ describe('the bank has a player for every sound', () => {
     { type: 'CleaningTaskCompleted', slotId: SLOT, taskId: 't', kind: 'trash' },
     { type: 'CleaningTaskCompleted', slotId: SLOT, taskId: 't', kind: 'stain' },
     { type: 'RoomCleaned', slotId: SLOT },
-    { type: 'PremiumGranted', variantId: 'v' as never },
+    { type: 'PremiumGiftOpened', slotId: SLOT, zoneId: 'sofa' as never, options: [] },
     { type: 'StylePurchased', styleId: 's' as never, price: 1 as never },
     { type: 'VariantPurchased', variantId: 'v' as never, price: 1 as never },
     { type: 'PayoutDoubled', orderId: 'o' as never, bonus: 1 as never },

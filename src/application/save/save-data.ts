@@ -23,17 +23,19 @@ import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
 import type { Settings } from '../settings';
 import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 6;
+export const CURRENT_SAVE_VERSION = 7;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
  * carries `guestSeed` (generated clients, Ф5.0c). v3: the street remembers the look of each
  * finished room, the curtains its window shows in the hub (Ф7). v4: the tutorial remembers it was
  * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b). v6: the active order
- * remembers which of its rooms is being played; the rooms before it are closed (Ф10.4).
+ * remembers which of its rooms is being played; the rooms before it are closed (Ф10.4). v7: the active
+ * order keeps the gifts a rewarded ad opened and not yet chosen from, and the save the premium looks
+ * shown lately (Ф11c).
  */
 export interface SaveData {
-  readonly version: 6;
+  readonly version: 7;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -42,6 +44,8 @@ export interface SaveData {
   readonly activeOrder: OrderSessionSnapshot | null;
   readonly tutorial: TutorialSnapshot;
   readonly settings: Settings;
+  /** Premium looks offered lately, oldest first: the next gifts leave them out while others remain. */
+  readonly premiumRecent: readonly VariantId[];
 }
 
 export class SaveFormatError extends Error {
@@ -203,6 +207,15 @@ export function parseSave(value: unknown): SaveData {
       order: parseOrder(a['order'], 'save.activeOrder.order'),
       rooms,
       premiumGrants: texts(a['premiumGrants'], 'save.activeOrder.premiumGrants', variantId),
+      giftOffers: list(a['giftOffers'], 'save.activeOrder.giftOffers').map((g, i) => {
+        const path = `save.activeOrder.giftOffers[${i}]`;
+        const gift = record(g, path);
+        return {
+          slotId: slotId(text(gift['slotId'], `${path}.slotId`)),
+          zoneId: zoneId(text(gift['zoneId'], `${path}.zoneId`)),
+          options: texts(gift['options'], `${path}.options`, variantId),
+        };
+      }),
       activeRoomIndex,
     };
   }
@@ -223,5 +236,6 @@ export function parseSave(value: unknown): SaveData {
     activeOrder,
     tutorial: parseTutorial(record(data['tutorial'], 'save.tutorial')),
     settings: parseSettings(record(data['settings'], 'save.settings')),
+    premiumRecent: texts(data['premiumRecent'], 'save.premiumRecent', variantId),
   };
 }

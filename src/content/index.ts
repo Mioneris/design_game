@@ -140,6 +140,11 @@ export function loadFeelDefaults(): FeelValues {
     parcelWrapThreshold: feel.parcelWrapThreshold,
     parcelBubbleShare: feel.parcelBubbleShare,
     parcelStowMs: feel.parcelStowMs,
+    premiumGiftGesture: feel.premiumGiftGesture,
+    giftSheetMs: feel.giftSheetMs,
+    giftSparkBursts: feel.giftSparkBursts,
+    adNoticeMs: feel.adNoticeMs,
+    houseBannerMs: feel.houseBannerMs,
     unloadClosedRoom: feel.unloadClosedRoom,
     snapshotPreview: feel.snapshotPreview,
   };

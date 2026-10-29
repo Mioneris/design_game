@@ -34,6 +34,9 @@ const TAPE_BACK_MS = 160;
 const TAPE_HEARD_AT = 0.12;
 const ROLL_HEARD_AT = 0.06;
 const WRAP_RUB_STEP = 6;
+/** The gold of a gift's parcel: the packaging is tinted, so no art of its own is needed. */
+const GOLD_TINT = 0xffd35a;
+const SPARK_STEP_MS = 100;
 
 export interface ParcelSpec {
   readonly kind: ParcelKind;
@@ -49,6 +52,11 @@ export interface ParcelSpec {
   readonly core?: string;
   /** Where the bubbles of a bubble wrap sit, against the anchor, art px. */
   readonly bubbles: readonly (readonly [number, number])[];
+  /**
+   * The golden parcel of an ad's gift (TZ, «Награда за ролик»): gilded, and when it opens it
+   * sparkles: `bursts` puffs, each shown by `burst` at a point of the scene (base px).
+   */
+  readonly gold?: { readonly bursts: number; readonly burst: (x: number, y: number) => void };
 }
 
 export interface ParcelPlay {
@@ -136,22 +144,28 @@ export class Parcel {
     return this.phase !== 'gone';
   }
 
+  /** A gift's packaging wears the gold; anything else is left as it is drawn. */
+  private gild<T extends Phaser.GameObjects.Image | Phaser.GameObjects.RenderTexture>(item: T): T {
+    if (this.spec.gold) item.setTint(GOLD_TINT);
+    return item;
+  }
+
   private build(): void {
     const { kind, core } = this.spec;
     if (core) this.body.add(this.art.image(core));
     switch (kind) {
       case 'box': {
-        this.closed = this.art.image('box-closed');
-        this.tape = this.art.image('box-tape').setInteractive();
+        this.closed = this.gild(this.art.image('box-closed'));
+        this.tape = this.gild(this.art.image('box-tape').setInteractive());
         this.tapeHome = { x: this.tape.x, y: this.tape.y };
         this.tape.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => this.press(p));
         this.body.add([this.closed, this.tape]);
         break;
       }
       case 'roll': {
-        this.rollOpen = this.art.image('roll-open').setAlpha(0);
-        this.closed = this.art.image('roll-closed').setInteractive();
-        this.tape = this.art.image('roll-strap');
+        this.rollOpen = this.gild(this.art.image('roll-open').setAlpha(0));
+        this.closed = this.gild(this.art.image('roll-closed').setInteractive());
+        this.tape = this.gild(this.art.image('roll-strap'));
         this.closed.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) =>
           this.press(p),
         );
@@ -160,7 +174,7 @@ export class Parcel {
       }
       case 'wrap': {
         this.stain = new EraseStain(this.scene, this.art.stain('wrap-closed'));
-        this.stain.rt.setInteractive();
+        this.gild(this.stain.rt).setInteractive();
         this.stain.rt.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) =>
           this.press(p),
         );
@@ -168,10 +182,10 @@ export class Parcel {
         break;
       }
       case 'bubble': {
-        this.film = this.art.image('bubble-closed');
+        this.film = this.gild(this.art.image('bubble-closed'));
         this.body.add(this.film);
         this.spec.bubbles.forEach(([x, y], i) => {
-          const bubble = this.art.image('bubble-pop');
+          const bubble = this.gild(this.art.image('bubble-pop'));
           const unit = bubble.scaleX * BUBBLE_GROW;
           bubble.setPosition(x, y).setScale(unit);
           // A round hit area: the square of a bubble reaches into its neighbours.
@@ -461,7 +475,7 @@ export class Parcel {
         this.audio.play('rollOut');
         break;
       case 'wrap': {
-        const pile = this.art.image('wrap-open').setAlpha(0);
+        const pile = this.gild(this.art.image('wrap-open').setAlpha(0));
         this.body.add(pile);
         tweenTo(this.stain?.rt, { alpha: 0 });
         tweenTo(pile, { alpha: 1 });
@@ -469,7 +483,7 @@ export class Parcel {
         break;
       }
       case 'bubble': {
-        const pile = this.art.image('bubble-open').setAlpha(0);
+        const pile = this.gild(this.art.image('bubble-open').setAlpha(0));
         this.body.addAt(pile, 0);
         // What is not popped yet pops in a quick run, then the film goes.
         let step = 0;
@@ -484,6 +498,7 @@ export class Parcel {
       }
     }
 
+    this.sparkle(fast);
     const { onOpened, stowTo, onStowed } = this.play;
     onOpened();
     if (stowTo) {
@@ -499,6 +514,22 @@ export class Parcel {
       duration: fade,
       onComplete: () => this.destroy(),
     });
+  }
+
+  /** The gold of a gift opens in a run of sparks and a chime; a skipped parcel sparkles once. */
+  private sparkle(fast: boolean): void {
+    const { gold } = this.spec;
+    if (!gold) return;
+    this.audio.play('giftOpen');
+    const bursts = fast ? 1 : gold.bursts;
+    for (let i = 0; i < bursts; i++) {
+      this.scene.time.delayedCall(i * SPARK_STEP_MS, () => {
+        if (this.phase === 'gone') return;
+        const at = this.root.getWorldTransformMatrix();
+        // A little above the anchor, over the middle of the packaging; spread a touch by burst.
+        gold.burst(at.tx + (i - (bursts - 1) / 2) * 14, at.ty - 26 * this.spec.scale);
+      });
+    }
   }
 
   private stow(to: Point, done: (() => void) | undefined): void {

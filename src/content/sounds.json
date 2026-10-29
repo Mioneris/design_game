@@ -580,6 +580,17 @@
       "duckMs": 0,
       "loop": false
     },
+    "giftOpen": {
+      "bus": "sfx",
+      "variants": [["audio/generated/gift-open.ogg", "audio/generated/gift-open.m4a"]],
+      "volume": 0.4,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.05,
+      "minGapMs": 300,
+      "duckMs": 0,
+      "loop": false
+    },
     "boxOpen": {
       "bus": "sfx",
       "variants": [["audio/generated/box-open.ogg", "audio/generated/box-open.m4a"]],

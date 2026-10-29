@@ -221,7 +221,7 @@ export function rawTestContent(): RawContent {
       stars: { thresholds: [0.3, 0.6, 0.9], multipliers: [0.5, 1, 1.5, 2] },
       scoring: { premium: 1.25, primary: 1, secondary: 0.5, other: 0 },
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
-      rewarded: { payoutMultiplier: 2 },
+      rewarded: { payoutMultiplier: 2, gift: { options: 3, minRecipes: 2, recentMemory: 6 } },
       ads: { interstitialEveryOrders: 2 },
       cleaning: {
         stainDoneThreshold: 0.85,

@@ -355,6 +355,26 @@ const RECIPES = {
     return fadeEdges(out, 5);
   },
 
+  // A golden parcel of an ad's gift opens (Ф11c): a rising run of bright bells over a sparkle.
+  'gift-open': () => {
+    const random = rng(101);
+    const out = samples(1.1);
+    [1047, 1319, 1568, 2093, 2637].forEach((hz, i) => {
+      const bell = shape(
+        sine(0.7, () => hz, [
+          [1, 1],
+          [2.76, 0.22],
+        ]),
+        pluck(0.003, 0.14),
+      );
+      const start = Math.round(i * 0.075 * SAMPLE_RATE);
+      bell.forEach((v, j) => (out[start + j] += v * (0.6 + 0.08 * i)));
+    });
+    const dust = shape(highpass(white(out.length, random), 5200), (p) => 0.22 * hump(0.2)(p));
+    dust.forEach((v, i) => (out[i] += v));
+    return fadeEdges(out, 6);
+  },
+
   // "Done" became active: a soft two-partial ping.
   ping: () =>
     fadeEdges(

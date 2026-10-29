@@ -10,12 +10,19 @@ import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 /** The catalog button hangs under the coin counter. */
 const CATALOG_DY = 38;
+/** The rooms of the house, one dot each, hang under the street counter. */
+const PIPS_DY = 25;
+const PIP_RADIUS = 5;
+const PIP_GAP = 6;
+const PIP_DONE = 0xffc93c;
+const PIP_OPEN = 0xffffff;
 
 /** The top bar of the hub: the coins, how far along the street the player is, and the gear of the settings. */
 export class HubBar {
   readonly root: Phaser.GameObjects.Container;
   private readonly coins: Phaser.GameObjects.Text;
   private readonly street: Phaser.GameObjects.Text;
+  private readonly pips: Phaser.GameObjects.Graphics;
 
   constructor(
     scene: Phaser.Scene,
@@ -59,6 +66,8 @@ export class HubBar {
     catalog.setEnabled(true);
     onTap(catalog.background, onCatalog, sinkOnPress(catalog.container));
 
+    this.pips = scene.add.graphics();
+
     this.root = scene.add.container(0, 0, [
       catalog.container,
       pill(coins.x, coins.y, coins.w).container,
@@ -67,12 +76,31 @@ export class HubBar {
       pill(street.x, street.y, street.w).container,
       iconImage,
       this.street,
+      this.pips,
       kit.image('gear', settings.x, settings.y),
       hit,
     ]);
   }
 
+  /** One dot per room of the shown house, gold for the rooms that are done. */
+  private drawPips(done: number, total: number): void {
+    const { street } = HUB_SCREEN;
+    const width = total * 2 * PIP_RADIUS + (total - 1) * PIP_GAP;
+    const left = street.x - width / 2 + PIP_RADIUS;
+    this.pips.clear();
+    for (let i = 0; i < total; i++) {
+      const x = left + i * (2 * PIP_RADIUS + PIP_GAP);
+      const y = street.y + PIPS_DY;
+      this.pips
+        .fillStyle(i < done ? PIP_DONE : PIP_OPEN, 1)
+        .fillCircle(x, y, PIP_RADIUS)
+        .lineStyle(2, 0x3a2f55, 1)
+        .strokeCircle(x, y, PIP_RADIUS);
+    }
+  }
+
   update(view: HubView, t: Translate): void {
+    this.drawPips(view.roomsDone, view.roomsTotal);
     this.coins.setText(String(view.coins));
     // A street with no end counts houses; a finite one shows how far along it the player is.
     this.street.setText(

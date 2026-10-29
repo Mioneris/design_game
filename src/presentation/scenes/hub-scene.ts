@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { HubView } from '../../application/hub-view';
+import { keyOf } from '../../application/i18n';
 import type { SlotId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { atlasFor, atlasTextureKey } from '../art-manifest';
@@ -10,6 +11,7 @@ import { HubBar } from '../hub-bar';
 import { BACKGROUND_TILE_WIDTH, HUB_ROOM, hubDisplayOf, planHub } from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
 import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
+import { Note } from '../note';
 import { OrderCard } from '../order-card';
 import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
 import { SceneKey } from '../scene-keys';
@@ -59,6 +61,7 @@ export class HubScene extends Phaser.Scene {
   private reopenSettings = false;
   private fromLoading = false;
   private veil!: Phaser.GameObjects.Rectangle;
+  private note!: Note;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Hub);
@@ -150,6 +153,7 @@ export class HubScene extends Phaser.Scene {
     this.card.render(this.view, t);
     this.bindMark();
 
+    this.note = new Note(this, kit, BASE_WIDTH / 2, 96);
     this.veil = this.add
       .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hex(hubLayout.veilColor))
       .setOrigin(0, 0)
@@ -234,7 +238,17 @@ export class HubScene extends Phaser.Scene {
         house.popWindow(slot);
       }),
     );
-    this.time.delayedCall(feel.get('hubFinishedHoldMs'), () => {
+    // A finished house says so before the street moves on to the next one (TZ, «Мир и уровни»).
+    const houseDone = shown.windows.every((w) => w.state === 'done');
+    let hold = feel.get('hubFinishedHoldMs');
+    if (houseDone) {
+      const t = this.context.translate();
+      const lines = [t(keyOf('hub.houseDone'), { n: shown.houseNumber })];
+      if (panning) lines.push(t(keyOf('hub.houseNext'), { next: shown.houseNumber + 1 }));
+      this.note.show(lines, feel.get('houseBannerMs'));
+      hold = Math.max(hold, feel.get('houseBannerMs'));
+    }
+    this.time.delayedCall(hold, () => {
       if (panning) this.pan();
       else this.fadeUiIn();
     });

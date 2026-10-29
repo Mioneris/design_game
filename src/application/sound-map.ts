@@ -50,7 +50,7 @@ export function cuesFor(
     case 'StylePurchased':
     case 'VariantPurchased':
       return [{ key: 'buy' }];
-    case 'PremiumGranted':
+    case 'PremiumGiftOpened':
     case 'PayoutDoubled':
       return [{ key: 'bonus' }];
     case 'OrderFinished':
@@ -84,6 +84,7 @@ export const SCENE_CUES = {
   parcelThud: 'the parcel hits the floor',
   tapeRip: 'the tape of a box is being pulled off',
   boxOpen: 'a box opens',
+  giftOpen: 'the golden parcel of an ad gift opens',
   rollOut: 'a roll is swiped out',
   wrapRub: 'film rubbed with the finger; a wrap coming off',
   bubblePop: 'a bubble pops',

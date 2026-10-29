@@ -97,9 +97,9 @@ try {
               session.isSelectable(v, game.catalog),
           );
           if (WITH_PREMIUM.has(name) && zoneIndex < PREMIUM_ZONES) {
-            const premium = game.premiumPick(room.slotId, zone.id);
-            game.grantPremiumVariant(premium);
-            game.selectVariant(room.slotId, premium);
+            // One ad, one gift of three looks: the bot takes the first, every look scores the same 1.25.
+            const gift = game.openGift(room.slotId, zone.id);
+            game.chooseGift(room.slotId, zone.id, gift.options[0]);
             continue;
           }
           const variant = choose({ wish: order.wishStyleId, options, rng });

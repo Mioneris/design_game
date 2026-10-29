@@ -18,7 +18,12 @@
     "doubtfulFrom": 0.25
   },
   "rewarded": {
-    "payoutMultiplier": 2
+    "payoutMultiplier": 2,
+    "gift": {
+      "options": 3,
+      "minRecipes": 2,
+      "recentMemory": 6
+    }
   },
   "ads": {
     "interstitialEveryOrders": 2

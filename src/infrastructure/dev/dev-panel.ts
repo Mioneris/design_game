@@ -7,7 +7,7 @@ import type { DevAds } from './dev-ads';
 import { soundSection } from './dev-sound-panel';
 import type { DevPlatform } from './dev-platform';
 
-const AD_RESULTS: readonly AdResult[] = ['watched', 'closed', 'error'];
+const AD_RESULTS: readonly AdResult[] = ['watched', 'closed', 'error', 'unavailable'];
 const LOG_LINES = 6;
 const FPS_WINDOW_MS = 500;
 
@@ -103,6 +103,15 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     ads.nextResult = resultSelect.value as AdResult;
   });
 
+  const delayInput = document.createElement('input');
+  delayInput.type = 'number';
+  delayInput.min = '0';
+  delayInput.step = '200';
+  delayInput.value = String(ads.delayMs);
+  delayInput.addEventListener('change', () => {
+    ads.delayMs = Math.max(0, Number(delayInput.value) || 0);
+  });
+
   const runAd = (kind: 'interstitial' | 'rewarded'): void => {
     writeLog(`ad ${kind}...`);
     const shown = kind === 'interstitial' ? ads.showInterstitial() : ads.showRewarded();
@@ -155,6 +164,16 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
   };
   const parcelOrderLabel = parcelToggle('parcelsInOrder', ' parcels in order');
   const parcelCatalogLabel = parcelToggle('parcelsInCatalog', ' parcels in catalog');
+
+  // The gift's golden parcel is opened with a gesture; off, it opens by itself like any parcel (Ф11c).
+  const giftGestureToggle = document.createElement('input');
+  giftGestureToggle.type = 'checkbox';
+  giftGestureToggle.checked = feel.get('premiumGiftGesture');
+  giftGestureToggle.addEventListener('change', () =>
+    feel.set('premiumGiftGesture', giftGestureToggle.checked),
+  );
+  const giftGestureLabel = document.createElement('label');
+  giftGestureLabel.append(giftGestureToggle, ' gift parcel gesture');
 
   const highlightToggle = document.createElement('input');
   highlightToggle.type = 'checkbox';
@@ -218,8 +237,10 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
       button('rewarded', () => runAd('rewarded')),
     ),
     row('ad result', resultSelect),
+    row('ad ms', delayInput),
     row(advanceLabel, highlightLabel, snapshotLabel),
     row(parcelOrderLabel, parcelCatalogLabel),
+    row(giftGestureLabel),
     row(unloadLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
@@ -228,6 +249,13 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
       // The hub draws the coins once, so the page reloads after the grant (the save is written first).
       button('+500 coins', () => {
         session.grantCoins(500);
+        session.flush().then(() => location.reload());
+      }),
+    ),
+    row(
+      // Every room of the open house done at once: the street shows the next house after a reload.
+      button('finish house', () => {
+        session.devFinishHouse();
         session.flush().then(() => location.reload());
       }),
     ),

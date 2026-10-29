@@ -1,4 +1,5 @@
-import { keyOf } from '../../application/i18n';
+import { showAd, verdictOf } from '../../application/ad-outcome';
+import { keyOf, type TranslationKey } from '../../application/i18n';
 import Phaser from 'phaser';
 import { ClientFace } from '../../application/client-face';
 import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
@@ -7,7 +8,7 @@ import { DomainError } from '../../domain/errors';
 import { resultEmotion } from '../../domain/rules';
 import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
-import type { SlotId, StyleId, ZoneId } from '../../domain/ids';
+import type { SlotId, StyleId, VariantId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { atlasFor } from '../art-manifest';
 import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
@@ -17,6 +18,8 @@ import { DeliveryZone } from '../delivery-zone';
 import { DirtController } from '../dirt-controller';
 import { CleanFx, FX_ATLAS_ROOMS } from '../clean-fx';
 import { Effects } from '../effects';
+import { GiftSheet } from '../gift-sheet';
+import { Note } from '../note';
 import { parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
 import { Parcel } from '../parcel';
 import { catalogParcels, ParcelArt } from '../parcel-art';
@@ -95,6 +98,12 @@ export class RoomScene extends Phaser.Scene {
   private stage!: Phaser.GameObjects.Container;
   private result: ResultView | null = null;
   private catalogSheet: CatalogSheet | null = null;
+  /** The choice of a gift (an ad was watched); null while none is open. */
+  private giftSheet: GiftSheet | null = null;
+  /** Looks just chosen from a gift: their first arrival in the zone comes as a golden parcel. */
+  private readonly giftArrivals = new Set<VariantId>();
+  /** The note about an ad that did not pay out. */
+  private note!: Note;
   /** The finger of the first order; null once the tutorial has been passed. */
   private hint: TutorialHint | null = null;
   /** What `refresh` saw last, to tell a change from the first look (null/undefined: not seen yet). */
@@ -120,6 +129,8 @@ export class RoomScene extends Phaser.Scene {
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
     this.catalogSheet = null;
+    this.giftSheet = null;
+    this.giftArrivals.clear();
     this.hint = null;
     this.lastCanFinish = null;
     this.lastStep = null;
@@ -209,6 +220,7 @@ export class RoomScene extends Phaser.Scene {
       t,
     );
 
+    this.note = new Note(this, kit, BASE_WIDTH / 2, SCREEN.tray.top - 34);
     this.zoom = new ZoomButtons(this, kit, {
       onZoomIn: () => {
         this.context.audio.play('zoomClick');
@@ -239,6 +251,8 @@ export class RoomScene extends Phaser.Scene {
       unsubscribeRuntime();
       unsubscribeCamera();
       this.catalogSheet?.destroy();
+      this.giftSheet?.destroy();
+      this.note.destroy();
       this.advance?.remove();
       this.faceTimer?.remove();
       this.dirt.destroy();
@@ -341,12 +355,14 @@ export class RoomScene extends Phaser.Scene {
         {
           // The choice and its score are the domain's and are done; a parcel only delays the picture.
           const first = event.previousVariantId === null;
-          const kind = first ? this.parcelKindFor(event.zoneId) : null;
+          // A look chosen from a gift comes in a golden parcel, wherever in the zone it is put.
+          const gift = this.giftArrivals.delete(event.variantId);
+          const kind = first || gift ? this.parcelKindFor(event.zoneId, gift) : null;
           if (kind)
             this.world.hold(event.zoneId, kind === 'wrap' || kind === 'bubble' ? 'show' : 'hide');
           this.face.react(event.emotion, this.time.now);
           this.refresh(true);
-          if (kind) this.deliver(event.zoneId, kind);
+          if (kind) this.deliver(event.zoneId, kind, gift);
           else if (first) this.scheduleAdvance(event.zoneId);
         }
         return;
@@ -363,6 +379,7 @@ export class RoomScene extends Phaser.Scene {
         }
         this.refresh(false);
         return;
+      case 'PremiumGiftOpened':
       case 'PremiumGranted':
         this.refresh(false);
         return;
@@ -371,15 +388,19 @@ export class RoomScene extends Phaser.Scene {
   }
 
   /** The packaging of the first item of a zone; null when it stands at once (a surface, or the switch is off). */
-  private parcelKindFor(zone: ZoneId): ParcelKind | null {
+  private parcelKindFor(zone: ZoneId, premium: boolean): ParcelKind | null {
     const { feel, parcels } = this.context;
     const atlas = this.parcelArt.atlasKey;
     if (!feel.get('parcelsInOrder') || !atlas || !this.assets.has(atlas)) return null;
-    return parcelKindOf(parcels, zone);
+    return parcelKindOf(parcels, zone, premium);
   }
 
-  /** The item of `zone` is held back and comes in a parcel; once it is open the item shows. */
-  private deliver(zone: ZoneId, kind: ParcelKind): void {
+  /**
+   * The item of `zone` is held back and comes in a parcel; once it is open the item shows. A gift
+   * (`gold`) comes in a golden parcel that the player opens with the gesture of its kind (or, with
+   * `premiumGiftGesture` off in the dev panel, by itself like any other).
+   */
+  private deliver(zone: ZoneId, kind: ParcelKind, gold: boolean): void {
     const { manifest, content, session, parcels, feel, audio } = this.context;
     const box = zoneBox(manifest, content, session.roomView(this.slot), zone);
     if (!box) {
@@ -394,10 +415,19 @@ export class RoomScene extends Phaser.Scene {
       scale,
       carried: kind === 'wrap' || kind === 'bubble' ? this.world.displays(zone) : [],
       bubbles: parcels.bubbles,
+      ...(gold
+        ? {
+            gold: {
+              bursts: feel.get('giftSparkBursts'),
+              burst: (x: number, y: number) => this.effects.burst(x, y),
+            },
+          }
+        : {}),
     });
     this.parcels.add(parcel);
+    const byGesture = gold && feel.get('premiumGiftGesture');
     parcel.start({
-      autoOpenMs: feel.get('parcelAutoOpenMs'),
+      ...(byGesture ? {} : { autoOpenMs: feel.get('parcelAutoOpenMs') }),
       onOpened: () => {
         this.parcels.delete(parcel);
         this.world.unhold(zone);
@@ -566,7 +596,11 @@ export class RoomScene extends Phaser.Scene {
       return;
     }
     if (option.kind === 'premium-ad') {
-      void this.watchAndUnlock(option);
+      void this.watchForGift();
+      return;
+    }
+    if (option.kind === 'premium-gift') {
+      void this.openGiftSheet();
       return;
     }
     this.time.delayedCall(0, () => this.select(option));
@@ -583,29 +617,82 @@ export class RoomScene extends Phaser.Scene {
   }
 
   /**
-   * Premium card: a rewarded ad, then its atlas, then the unlock and the pick. Closed or failed
-   * ads change nothing and the card stays closed.
+   * Premium card: a rewarded ad. Watched to the end, the card turns into a gift (the player opens
+   * it with a tap); closed, failed or missing, the card stays as it was and a note says why.
    */
-  private async watchAndUnlock(option: OptionView): Promise<void> {
+  private async watchForGift(): Promise<void> {
     if (this.adBusy) return;
     this.adBusy = true;
     try {
-      const result = await this.context.ads.showRewarded();
-      if (result !== 'watched' || this.finished || !this.scene.isActive()) return;
-      const { manifest, content, session } = this.context;
-      // The ad decides the look: the same one every time for this order, room and zone.
-      const view = session.roomView(this.slot);
-      if (this.activeZone === null) return;
-      const look = session.premiumPick(this.slot, this.activeZone);
-      const plan = planVariant(manifest, content, look, lookKeyOf(view));
-      await this.assets.ensure(atlasKeysOf([plan.item, ...plan.companions]));
-      session.grantPremiumVariant(look);
-      this.select({ ...option, variantId: look, kind: 'premium-ready' });
+      const { session, ads, feel } = this.context;
+      const zone = this.activeZone;
+      const result = await showAd(() => ads.showRewarded());
+      if (this.finished || !this.scene.isActive()) return;
+      const verdict = verdictOf(result);
+      if (!verdict.rewarded || zone === null) {
+        if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));
+        return;
+      }
+      session.openGift(this.slot, zone);
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      console.warn(`[room] gift refused: ${error.code} ${error.message}`);
+    } finally {
+      this.adBusy = false;
+    }
+  }
+
+  private notice(key: TranslationKey, ms: number): void {
+    this.note.show([this.context.translate()(key)], ms);
+  }
+
+  /** The gift card was tapped: the premium looks of the zone, to choose one of. */
+  private async openGiftSheet(): Promise<void> {
+    if (this.giftSheet || this.adBusy) return;
+    const { manifest, content, session, feel, audio } = this.context;
+    const zone = this.activeZone;
+    const gift = zone === null ? null : session.giftOf(this.slot, zone);
+    if (zone === null || !gift) return;
+    this.adBusy = true;
+    try {
+      const look = lookKeyOf(session.roomView(this.slot));
+      const plans = gift.options.map((id) => planVariant(manifest, content, id, look));
+      await this.assets.ensure(atlasKeysOf(plans.flatMap((p) => [p.item, ...p.companions])));
+      if (this.finished || !this.scene.isActive()) return;
+      this.skipParcels();
+      this.giftSheet = new GiftSheet({
+        scene: this,
+        kit: new UiKit(this, manifest),
+        t: this.context.translate(),
+        audio,
+        manifest,
+        content,
+        look,
+        options: gift.options,
+        appearMs: feel.get('giftSheetMs'),
+        onPick: (variant) => {
+          this.closeGiftSheet();
+          this.giftArrivals.add(variant);
+          try {
+            session.chooseGift(this.slot, zone, variant);
+          } catch (error) {
+            this.giftArrivals.delete(variant);
+            if (!(error instanceof DomainError)) throw error;
+            console.warn(`[room] gift choice refused: ${error.code} ${error.message}`);
+          }
+        },
+        onClose: () => this.closeGiftSheet(),
+      });
     } catch (error) {
       console.error(error);
     } finally {
       this.adBusy = false;
     }
+  }
+
+  private closeGiftSheet(): void {
+    this.giftSheet?.destroy();
+    this.giftSheet = null;
   }
 
   /**
@@ -722,18 +809,24 @@ export class RoomScene extends Phaser.Scene {
         : null,
       onOffer: () => this.openCatalog(session.styleOffer?.styleId),
       onDouble: async () => {
-        const shown = await ads.showRewarded();
-        if (shown !== 'watched' || !alive()) return null;
-        return session.doubleLastPayout();
+        const shown = await showAd(() => ads.showRewarded());
+        if (!alive()) return null;
+        const verdict = verdictOf(shown);
+        if (!verdict.rewarded) {
+          if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));
+          return null;
+        }
+        try {
+          return session.doubleLastPayout();
+        } catch (error) {
+          if (!(error instanceof DomainError)) throw error;
+          console.warn(`[room] double refused: ${error.code} ${error.message}`);
+          return null;
+        }
       },
       onNext: async () => {
-        if (session.interstitialDue) {
-          try {
-            await ads.showInterstitial();
-          } catch (error) {
-            console.error(error);
-          }
-        }
+        // Whatever becomes of the interstitial, the order is paid and saved: it only delays the hub.
+        if (session.interstitialDue) await showAd(() => ads.showInterstitial());
         if (alive()) this.leaveToResultHub(houseId);
       },
     });

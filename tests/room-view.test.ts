@@ -5,7 +5,7 @@ import { Catalog } from '../src/domain/catalog';
 import { orderId, roomTypeId, type ZoneId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 import { OrderSession } from '../src/domain/order-session';
-import { C, S, SL, premiumId, testContent, V } from './helpers/content';
+import { C, S, SL, Z, premiumId, testContent, V } from './helpers/content';
 
 const content = testContent();
 const slot = SL('h1/r1');
@@ -78,6 +78,21 @@ describe('describeRoom', () => {
     expect(granted.zones[0]?.options[3]?.variantId).toBe(premiumId('r1', 'z1', 'a'));
     // The grant is per zone: the premium card of another zone stays behind the ad.
     expect(granted.zones[1]?.options[3]?.kind).toBe('premium-ad');
+  });
+
+  it('turns the premium card into a gift once an ad was watched, until a look is chosen', () => {
+    const catalog = Catalog.initial(content);
+    const session = cleanSession();
+    const gift = session.openGift(slot, Z('z1'), []);
+    const card = view(session, catalog).zones[0]?.options[3];
+    expect(card).toMatchObject({ kind: 'premium-gift', variantId: null, selected: false });
+    // The gift belongs to its zone: the next zone's card still waits for its ad.
+    expect(view(session, catalog).zones[1]?.options[3]?.kind).toBe('premium-ad');
+    session.chooseGift(slot, Z('z1'), gift.options[0]!);
+    expect(view(session, catalog).zones[0]?.options[3]).toMatchObject({
+      kind: 'premium-ready',
+      variantId: gift.options[0],
+    });
   });
 
   it('keeps an unlocked premium open for the rest of the order, also after a pick elsewhere', () => {
@@ -248,6 +263,11 @@ describe('FeelSettings', () => {
     tutorialDelayMs: 600,
     tutorialIdleMs: 2500,
     tutorialTapMs: 1400,
+    premiumGiftGesture: true,
+    giftSheetMs: 260,
+    giftSparkBursts: 3,
+    adNoticeMs: 2400,
+    houseBannerMs: 1600,
     unloadClosedRoom: false,
     parcelsInOrder: true,
     parcelsInCatalog: true,

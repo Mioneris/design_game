@@ -93,5 +93,14 @@
   "catalog.buyVariant": "{price}",
   "catalog.bought": "Bought",
   "catalog.close": "Close",
-  "result.buyStyle": "{style} · {price}"
+  "result.buyStyle": "{style} · {price}",
+  "variant.gift": "Gift",
+  "gift.title": "Pick your gift",
+  "gift.recipeHint": "One of three, the rest go away",
+  "gift.close": "Later",
+  "ad.closed": "The ad was closed — no reward",
+  "ad.error": "The ad did not play — try again",
+  "ad.unavailable": "No ads right now — try later",
+  "hub.houseDone": "House {n} is done!",
+  "hub.houseNext": "House {next} is open"
 }

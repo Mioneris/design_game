@@ -73,9 +73,9 @@ describe('settleOrder: what a room shows from outside', () => {
 
   it('a premium curtain shows as the premium look', () => {
     const { session, street, catalog } = finishWith(null);
-    const look = session.premiumFor(SL('h1/r1'), Z('curtains'));
-    session.grantPremium(look.id);
-    session.selectVariant(SL('h1/r1'), look.id, catalog);
+    const [look] = session.openGift(SL('h1/r1'), Z('curtains'), []).options;
+    session.chooseGift(SL('h1/r1'), Z('curtains'), look!);
+    session.selectVariant(SL('h1/r1'), look!, catalog);
     settleOrder(session, new Wallet(), catalog, street);
     expect(street.lookOf(SL('h1/r1'))).toBe('premium');
   });

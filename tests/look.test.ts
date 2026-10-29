@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/domain/look';
-import { pickPremium, premiumLooks } from '../src/domain/premium';
+import { offerGift, premiumLooks } from '../src/domain/premium';
 import { S, SL, Z, premiumId, testContent } from './helpers/content';
-import { roomTypeId } from '../src/domain/ids';
+import { roomTypeId, type VariantId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 
 /** Every recipe of the zone z1 has a second form of its slot "main". */
@@ -65,27 +65,64 @@ describe('lookOf: recipe A or B and the form of a slot, from the order', () => {
   });
 });
 
-describe('pickPremium: the look an ad unlocks', () => {
+describe('offerGift: the looks a watched ad offers', () => {
   const order = (seed: number, style = 'a'): Pick<Order, 'seed' | 'wishStyleId'> => ({
     seed,
     wishStyleId: S(style),
   });
-  const pick = (seed: number, style = 'a', zone = 'z1') =>
-    pickPremium(order(seed, style), SL('h1/r1'), roomTypeId('r1'), Z(zone), content);
+  const offer = (seed: number, style = 'a', zone = 'z1', recent: VariantId[] = []) =>
+    offerGift(order(seed, style), SL('h1/r1'), roomTypeId('r1'), Z(zone), content, recent);
 
   it('is of the style of the client, whether that style is open or not', () => {
-    for (const style of ['a', 'b', 'c']) expect(pick(7, style).styleId).toBe(S(style));
+    for (const style of ['a', 'b', 'c']) {
+      for (const look of offer(7, style)) expect(look.styleId).toBe(S(style));
+    }
   });
 
-  it('is the same for the same order and zone, and reaches every recipe and palette', () => {
-    expect(pick(7).id).toBe(pick(7).id);
-    const seen = [...Array(80).keys()].map((seed) => pick(seed));
-    expect(new Set(seen.map((v) => v.recipeId)).size).toBe(2);
-    expect(new Set(seen.map((v) => v.palette)).size).toBe(2);
-    expect(premiumLooks(content, roomTypeId('r1'), Z('z1'), S('a'))).toHaveLength(4);
+  it('is the same for the same order and zone and reaches every look', () => {
+    expect(offer(7).map((v) => v.id)).toEqual(offer(7).map((v) => v.id));
+    const seen = new Set([...Array(80).keys()].flatMap((seed) => offer(seed).map((v) => v.id)));
+    expect(seen.size).toBe(premiumLooks(content, roomTypeId('r1'), Z('z1'), S('a')).length);
+  });
+
+  it('offers three different looks with at least two recipes among them', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const looks = offer(seed);
+      expect(looks).toHaveLength(3);
+      expect(new Set(looks.map((v) => v.id)).size).toBe(3);
+      expect(new Set(looks.map((v) => v.recipeId)).size).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('keeps the looks shown lately out while enough others remain', () => {
+    const first = offer(3).map((v) => v.id);
+    const second = offer(3, 'a', 'z1', first).map((v) => v.id);
+    // Four looks in the test content: one is new, the other two have to come back.
+    expect(second.filter((id) => !first.includes(id))).toHaveLength(1);
+    const wide = offer(3, 'a', 'z1', [first[0]!]).map((v) => v.id);
+    expect(wide).not.toContain(first[0]);
+  });
+
+  it('offers what there is when the zone has fewer looks than asked for', () => {
+    const small = testContent((raw) => {
+      raw.economy.rewarded.gift.options = 5;
+    });
+    expect(offerGift(order(1), SL('h1/r1'), roomTypeId('r1'), Z('z1'), small, [])).toHaveLength(4);
+  });
+
+  it('follows economy.json for the size and the variety of the offer', () => {
+    const custom = testContent((raw) => {
+      raw.economy.rewarded.gift.options = 2;
+      raw.economy.rewarded.gift.minRecipes = 1;
+    });
+    for (let seed = 0; seed < 20; seed++) {
+      expect(
+        offerGift(order(seed), SL('h1/r1'), roomTypeId('r1'), Z('z1'), custom, []),
+      ).toHaveLength(2);
+    }
   });
 
   it('fails loudly when the style has no premium look in the zone', () => {
-    expect(() => pick(1, 'nope')).toThrowError(/No premium look/);
+    expect(() => offer(1, 'nope')).toThrowError(/No premium look/);
   });
 });

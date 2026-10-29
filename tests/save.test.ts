@@ -206,9 +206,60 @@ describe('v5 -> v6 (an order goes room by room)', () => {
   });
 
   it('is accepted by the parser and plays on in the first room', () => {
-    const parsed = parseSave(migrate(fixtureV5(), 6));
-    expect(parsed.version).toBe(6);
+    const parsed = parseSave(migrate(fixtureV5(), CURRENT_SAVE_VERSION));
     expect(parsed.activeOrder?.activeRoomIndex).toBe(0);
+  });
+});
+
+const fixtureV6 = (): Json => migrate(fixtureV5(), 6);
+
+describe('v6 -> v7 (the gifts of the rewarded ad)', () => {
+  it('opens no gift and remembers no premium look, and changes nothing else', () => {
+    const v6 = fixtureV6();
+    const v7 = migrate(v6, 7) as Json;
+    expect(v7['version']).toBe(7);
+    expect(v7['premiumRecent']).toEqual([]);
+    expect(v7['activeOrder'].giftOffers).toEqual([]);
+    expect({
+      ...v7,
+      version: 6,
+      premiumRecent: undefined,
+      activeOrder: { ...v7['activeOrder'], giftOffers: undefined },
+    }).toEqual({
+      ...v6,
+      premiumRecent: undefined,
+      activeOrder: { ...v6['activeOrder'], giftOffers: undefined },
+    });
+  });
+
+  it('passes a save without an active order and does not mutate its input', () => {
+    const v6 = fixtureV6();
+    migrate(v6, 7);
+    expect(v6).toEqual(fixtureV6());
+    const idle = migrate({ ...v6, activeOrder: null }, 7) as Json;
+    expect(idle['activeOrder']).toBeNull();
+    expect(idle['premiumRecent']).toEqual([]);
+  });
+
+  it('every older save reaches v7 through every step and the parser accepts it', () => {
+    const v7 = migrate(fixtureV6(), 7);
+    for (const old of [fixtureV1(), fixtureV2(), fixtureV3(), fixtureV4(), fixtureV5()]) {
+      expect(migrate(old, 7)).toEqual(v7);
+    }
+    expect(parseSave(v7).activeOrder?.giftOffers).toEqual([]);
+  });
+
+  it('keeps a gift that waits for its choice and the looks shown lately', () => {
+    const data = fixture() as Json;
+    data['activeOrder'].giftOffers = [
+      { slotId: 'house_01/living', zoneId: 'sofa', options: ['x', 'y'] },
+    ];
+    data['premiumRecent'] = ['x', 'y'];
+    const parsed = parseSave(data);
+    expect(parsed.activeOrder?.giftOffers).toEqual([
+      { slotId: 'house_01/living', zoneId: 'sofa', options: ['x', 'y'] },
+    ]);
+    expect(parsed.premiumRecent).toEqual(['x', 'y']);
   });
 });
 
@@ -297,6 +348,9 @@ describe('parseSave', () => {
     ['order without guestSeed', (d) => delete d['activeOrder'].order.guestSeed],
     ['negative guestSeed', (d) => (d['activeOrder'].order.guestSeed = -1)],
     ['missing tutorial', (d) => delete d['tutorial']],
+    ['missing gifts', (d) => delete d['activeOrder'].giftOffers],
+    ['gift without looks', (d) => (d['activeOrder'].giftOffers = [{ slotId: 'a', zoneId: 'b' }])],
+    ['missing recent looks', (d) => delete d['premiumRecent']],
     ['tutorial flag that is not a boolean', (d) => (d['tutorial'].done = 1)],
     ['missing settings', (d) => delete d['settings']],
     ['sound that is not a boolean', (d) => (d['settings'].sound = 'on')],

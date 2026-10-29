@@ -1,5 +1,8 @@
-/** Ad result: watched to the end, closed by the player, or failed to show. */
-export type AdResult = 'watched' | 'closed' | 'error';
+/**
+ * How an ad ended: watched to the end, closed by the player, failed to show, or there was none to
+ * show (no fill, ads off). Only `watched` earns a reward; the rest cost the player nothing.
+ */
+export type AdResult = 'watched' | 'closed' | 'error' | 'unavailable';
 
 export interface Ads {
   showInterstitial(): Promise<AdResult>;

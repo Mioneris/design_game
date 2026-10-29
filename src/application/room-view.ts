@@ -18,12 +18,14 @@ import type { OrderSession } from '../domain/order-session';
 
 /**
  * What a tray card is (UI kit): free to pick, free for this order only (trial), closed, a premium
- * variant behind a rewarded ad, or a premium variant already unlocked in this order.
+ * variant behind a rewarded ad, a gift (the ad was watched, the look is yet to be chosen), or a
+ * premium variant already unlocked in this order.
  */
-export type OptionKind = 'open' | 'trial' | 'locked' | 'premium-ad' | 'premium-ready';
+export type OptionKind =
+  'open' | 'trial' | 'locked' | 'premium-ad' | 'premium-gift' | 'premium-ready';
 
 export interface OptionView {
-  /** Null on the premium card before its ad: the look is only picked once the ad was watched. */
+  /** Null on the premium card before it is chosen: the look is picked from a gift once the ad was watched. */
   readonly variantId: VariantId | null;
   /** Null on the closed premium card for the same reason. */
   readonly palette: PaletteId | null;
@@ -119,11 +121,12 @@ function optionOf(
 }
 
 /**
- * The premium card of a zone: the look that was unlocked, or a closed card when the style of the
- * order has premium looks in this zone and no ad was watched yet; none when it has no looks.
+ * The premium card of a zone: the look that was unlocked, the gift of a watched ad, or a closed card
+ * when the style of the order has premium looks in this zone and no ad was watched yet; none when it has no looks.
  */
 function premiumOptionOf(
   session: OrderSession,
+  slot: SlotId,
   content: GameContent,
   roomTypeId: RoomTypeId,
   zone: ZoneId,
@@ -140,6 +143,9 @@ function premiumOptionOf(
     };
   }
   if (premiumLooks(content, roomTypeId, zone, session.order.wishStyleId).length === 0) return null;
+  if (session.giftOf(slot, zone)) {
+    return { variantId: null, palette: null, styleId: null, kind: 'premium-gift', selected: false };
+  }
   return { variantId: null, palette: null, styleId: null, kind: 'premium-ad', selected: false };
 }
 
@@ -157,7 +163,7 @@ export function describeRoom(
   const zones = room.roomType.zones.map((zone): ZoneView => {
     const selected = room.selection(zone.id);
     const standard = variants.filter((v) => v.zoneId === zone.id);
-    const premium = premiumOptionOf(session, content, room.roomType.id, zone.id, selected);
+    const premium = premiumOptionOf(session, slot, content, room.roomType.id, zone.id, selected);
     return {
       zoneId: zone.id,
       selectedVariantId: selected,

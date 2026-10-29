@@ -164,3 +164,27 @@ describe('describeHub', () => {
     expect(view.windows).toEqual([{ state: 'done', look: null }]);
   });
 });
+
+describe('describeHub: the progress of the house', () => {
+  it('counts the rooms of the shown house that are done, of all of them', () => {
+    const street = Street.initial(content);
+    expect(describeHub(state({ street }))).toMatchObject({ roomsDone: 0, roomsTotal: 2 });
+    street.completeSlots([SL('h1/r1')]);
+    expect(describeHub(state({ street }))).toMatchObject({ roomsDone: 1, roomsTotal: 2 });
+  });
+
+  it('a room closed in the order in progress counts too, and a finished house stays full on show', () => {
+    const closed = { [SL('h1/r1')]: null };
+    expect(describeHub(state({ closed }))).toMatchObject({ roomsDone: 1, roomsTotal: 2 });
+    const street = Street.initial(content);
+    street.completeSlots([SL('h1/r1'), SL('h1/r2')]);
+    const finished = describeHub(state({ street }), houseId('h1'));
+    expect(finished).toMatchObject({ houseNumber: 1, roomsDone: 2, roomsTotal: 2 });
+    // The street itself has moved on and starts the next house empty.
+    expect(describeHub(state({ street }))).toMatchObject({
+      houseNumber: 2,
+      roomsDone: 0,
+      roomsTotal: 1,
+    });
+  });
+});

@@ -2,9 +2,14 @@ import type { AdResult, Ads } from '../../ports';
 
 const SIMULATED_AD_MS = 800;
 
-/** Ads stand-in: resolves after a short delay with the result picked in the dev panel. */
+/**
+ * Ads stand-in: resolves after a short delay with the result picked in the dev panel (watched,
+ * closed, error, unavailable).
+ */
 export class DevAds implements Ads {
   nextResult: AdResult = 'watched';
+  /** How long the simulated ad runs: a longer one shows the game waiting behind it. */
+  delayMs = SIMULATED_AD_MS;
 
   showInterstitial(): Promise<AdResult> {
     return this.simulate('interstitial');
@@ -17,6 +22,6 @@ export class DevAds implements Ads {
   private simulate(kind: string): Promise<AdResult> {
     const result = this.nextResult;
     console.info(`[DevAds] ${kind} -> ${result}`);
-    return new Promise((resolve) => setTimeout(() => resolve(result), SIMULATED_AD_MS));
+    return new Promise((resolve) => setTimeout(() => resolve(result), this.delayMs));
   }
 }

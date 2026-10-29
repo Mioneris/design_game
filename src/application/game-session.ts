@@ -3,6 +3,7 @@ import type { GameContent } from '../domain/content';
 import { DomainError } from '../domain/errors';
 import { drainEvents, type EventSource } from '../domain/events';
 import type { Coins, HouseId, SlotId, StyleId, VariantId, ZoneId } from '../domain/ids';
+import type { GiftOffer } from '../domain/premium';
 import type { Order } from '../domain/order';
 import { issueOrder } from '../domain/order-issuer';
 import { OrderSession, type OrderResult } from '../domain/order-session';
@@ -36,6 +37,9 @@ export interface StyleOffer {
   readonly price: Coins;
 }
 
+/** Looks kept in the save as "shown lately" (the memory of a gift never asks for more). */
+const RECENT_KEPT = 64;
+
 export interface GameSessionDeps {
   readonly content: GameContent;
   readonly store: SaveStore;
@@ -63,6 +67,8 @@ export class GameSession {
     private active: OrderSession | null,
     private tutorial: TutorialSnapshot,
     private prefs: Settings,
+    /** Premium looks offered lately, oldest first (saved): the next gifts leave them out. */
+    private recent: VariantId[],
     /** Problems found while loading the save (discarded save, dropped order). */
     readonly startupNotices: readonly GameEvent[],
   ) {}
@@ -96,6 +102,7 @@ export class GameSession {
       active,
       data.tutorial,
       data.settings,
+      [...data.premiumRecent],
       notices,
     );
   }
@@ -115,6 +122,7 @@ export class GameSession {
       null,
       { done: false },
       DEFAULT_SETTINGS,
+      [],
       notices,
     );
   }
@@ -237,15 +245,28 @@ export class GameSession {
     this.commit(session);
   }
 
-  /** The premium look the rewarded ad of a zone unlocks (STYLE: the same on every call). */
-  premiumPick(slot: SlotId, zone: ZoneId): VariantId {
-    return this.requireActive().premiumFor(slot, zone).id;
+  /**
+   * Call after the rewarded ad of a premium card was watched (the Ads port is driven by the
+   * presentation): the card becomes a gift with the looks to choose from. Opening it again returns
+   * the same gift.
+   */
+  openGift(slot: SlotId, zone: ZoneId): GiftOffer {
+    const session = this.requireActive();
+    const gift = session.openGift(slot, zone, this.recent);
+    this.commit(session);
+    return gift;
   }
 
-  /** Call after the rewarded ad finished; the Ads port itself is driven by the presentation. */
-  grantPremiumVariant(variant: VariantId): void {
+  /** The gift waiting in a zone (watched ad, nothing chosen yet), if any. */
+  giftOf(slot: SlotId, zone: ZoneId): GiftOffer | null {
+    return this.requireActive().giftOf(slot, zone);
+  }
+
+  /** The player chose one look of the gift: it is theirs for this order and is put in the zone. */
+  chooseGift(slot: SlotId, zone: ZoneId, variant: VariantId): void {
     const session = this.requireActive();
-    session.grantPremium(variant);
+    session.chooseGift(slot, zone, variant);
+    session.selectVariant(slot, variant, this.catalogState);
     this.commit(session);
   }
 
@@ -318,6 +339,22 @@ export class GameSession {
     this.commit(this.wallet);
   }
 
+  /**
+   * Dev panel "finish house": every room of the open house counts as done and the street moves on to
+   * the next house, so that a house can be seen finished without playing all its orders. An order
+   * in progress is dropped; the tutorial counts as passed.
+   */
+  devFinishHouse(): void {
+    const open = this.streetState.openSlots();
+    if (open.length === 0) return;
+    this.active = null;
+    this.settlement = null;
+    this.completed++;
+    this.tutorial = { done: true };
+    this.streetState.completeSlots(open.map((s) => s.id));
+    this.commit(this.streetState);
+  }
+
   /** Dev panel "reset save": waits for pending writes, wipes the store, starts from scratch. */
   async reset(): Promise<void> {
     await this.flush();
@@ -331,6 +368,7 @@ export class GameSession {
     this.learned.clear();
     this.settlement = null;
     this.offer = null;
+    this.recent = [];
   }
 
   /** Resolves when every save queued so far has been written (or has failed and been reported). */
@@ -348,6 +386,7 @@ export class GameSession {
       activeOrder: this.active?.toSnapshot() ?? null,
       tutorial: this.tutorial,
       settings: this.prefs,
+      premiumRecent: [...this.recent],
     };
   }
 
@@ -380,9 +419,16 @@ export class GameSession {
       if (event.type === 'StylePurchaseOffered') {
         this.offer = { styleId: event.styleId, price: event.price };
       }
+      if (event.type === 'PremiumGiftOpened') this.remember(event.options);
+
       this.publish(event);
     }
     if (events.some((e) => e.type !== 'CleaningProgressed')) this.persist();
+  }
+
+  /** Keeps the looks of the gifts opened lately, as many as the longest memory asks for. */
+  private remember(options: readonly VariantId[]): void {
+    this.recent = [...this.recent, ...options].slice(-RECENT_KEPT);
   }
 
   private persist(): void {

@@ -137,7 +137,7 @@ export interface StandardVariant extends VariantBase {
 /**
  * One premium look: a premium recipe of the style in one of the four premium palettes (TZ, «Премиум
  * в стиле клиента»). Unlocked per order by a rewarded ad, never sold in the catalog; the look an ad
- * shows is picked by `pickPremium`. It counts as the client's main style, with a bonus.
+ * shows is offered by `offerGift`. It counts as the client's main style, with a bonus.
  */
 export interface PremiumVariant extends VariantBase {
   readonly tier: 'premium';
@@ -240,6 +240,15 @@ export interface Economy {
   readonly rewarded: {
     /** The payout of the order is paid this many times in all: 2 doubles it (one extra payout). */
     readonly payoutMultiplier: number;
+    /** The gift a watched ad turns the premium card into (TZ, «Награда за ролик: подарок и выбор из трёх»). */
+    readonly gift: {
+      /** Premium looks offered to choose from (3; fewer when the zone has fewer). */
+      readonly options: number;
+      /** At least this many different recipes among them: the looks differ in form, not only in colour. */
+      readonly minRecipes: number;
+      /** How many of the latest offered looks are kept out of the next offer (when enough remain). */
+      readonly recentMemory: number;
+    };
   };
   readonly ads: {
     /** An interstitial follows every N-th finished order; 0 turns it off. */

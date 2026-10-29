@@ -215,7 +215,14 @@ const schemas = {
       happyFrom: z.number().gt(0).max(1),
       doubtfulFrom: z.number().gt(0).max(1),
     }),
-    rewarded: z.strictObject({ payoutMultiplier: z.number().min(1) }),
+    rewarded: z.strictObject({
+      payoutMultiplier: z.number().min(1),
+      gift: z.strictObject({
+        options: z.number().int().min(1),
+        minRecipes: z.number().int().min(1),
+        recentMemory: z.number().int().min(0),
+      }),
+    }),
     ads: z.strictObject({ interstitialEveryOrders: z.number().int().min(0) }),
     cleaning: z.strictObject({
       todo: TODO,
@@ -327,6 +334,11 @@ const schemas = {
     parcelWrapThreshold: z.number().min(0.5).max(1),
     parcelBubbleShare: z.number().min(0.3).max(1),
     parcelStowMs: z.number().min(100).max(1200),
+    premiumGiftGesture: z.boolean(),
+    giftSheetMs: z.number().min(0).max(800),
+    giftSparkBursts: z.number().int().min(1).max(6),
+    adNoticeMs: z.number().min(500).max(5000),
+    houseBannerMs: z.number().min(400).max(4000),
     unloadClosedRoom: z.boolean(),
     snapshotPreview: z.boolean(),
   }),
@@ -335,6 +347,7 @@ const schemas = {
     atlas: ID,
     styleKind: z.enum(['box', 'roll', 'wrap', 'bubble']),
     kindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
+    premiumKindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
     scale: z.strictObject({ min: z.number().min(0.3).max(1), max: z.number().min(1).max(4) }),
     bubbles: z.array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)])).min(4),
   }),
@@ -824,6 +837,9 @@ function crossChecks(c, artDir) {
 function checkParcels(c, artDir) {
   const errors = [];
   const zones = new Set(c.rooms.flatMap((r) => r.zones.map((z) => z.id)));
+  for (const zone of Object.keys(c.parcels.premiumKindByZone)) {
+    if (!zones.has(zone)) errors.push(`parcels.json: premiumKindByZone: unknown zone "${zone}"`);
+  }
   for (const zone of Object.keys(c.parcels.kindByZone)) {
     if (!zones.has(zone)) errors.push(`parcels.json: kindByZone: unknown zone "${zone}"`);
   }
@@ -833,7 +849,11 @@ function checkParcels(c, artDir) {
     wrap: ['wrap-closed', 'wrap-open'],
     bubble: ['bubble-closed', 'bubble-open', 'bubble-pop', 'bubble-popped'],
   };
-  const kinds = new Set([c.parcels.styleKind, ...Object.values(c.parcels.kindByZone)]);
+  const kinds = new Set([
+    c.parcels.styleKind,
+    ...Object.values(c.parcels.kindByZone),
+    ...Object.values(c.parcels.premiumKindByZone),
+  ]);
   for (const kind of kinds) {
     for (const id of [...needed[kind], 'parcel-shadow']) {
       if (!existsSync(join(artDir, 'src', c.parcels.atlas, `${id}.svg`))) {

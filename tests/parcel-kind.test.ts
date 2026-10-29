@@ -22,7 +22,20 @@ describe('parcels.json', () => {
     expect(parcelKindOf(config, zone('walls'))).toBeNull();
   });
 
+  it('a premium look of a floor or a wall comes in a roll, any other zone as the standard one', () => {
+    expect(parcelKindOf(config, zone('floor'), true)).toBe('roll');
+    expect(parcelKindOf(config, zone('walls'), true)).toBe('roll');
+    expect(parcelKindOf(config, zone('sofa'), true)).toBe('box');
+    expect(parcelKindOf(config, zone('light'), true)).toBe('bubble');
+  });
+
   it('only names zones that exist', () => {
+    for (const id of Object.keys(config.premiumKindByZone)) {
+      expect(
+        [...content.roomTypes.values()].some((r) => r.zones.some((z) => z.id === zone(id))),
+        id,
+      ).toBe(true);
+    }
     const zones = new Set([...content.roomTypes.values()].flatMap((r) => r.zones.map((z) => z.id)));
     for (const id of Object.keys(config.kindByZone)) expect(zones.has(zone(id)), id).toBe(true);
   });

@@ -14,11 +14,13 @@ const CARD_PIECE: Record<OptionKind, string> = {
   trial: 'card-trial',
   locked: 'card-lock',
   'premium-ad': 'card-premium',
+  'premium-gift': 'card-premium',
   'premium-ready': 'card-normal',
 };
 /** Cards that show a miniature of the variant: the closed and the unpaid ones do not give it away. */
 const SHOWS_MINIATURE: ReadonlySet<OptionKind> = new Set(['open', 'trial', 'premium-ready']);
 const CARD_PRESS_SCALE = 0.95;
+const GIFT_BREATH_MS = 700;
 const LABEL_FONT_PX = 9;
 /** Label centre against the card centre: the reference puts its bottom edge 30 px below it. */
 const LABEL_Y = 25;
@@ -96,6 +98,18 @@ export class TrayView {
       }),
     );
     if (option.selected) holder.add(this.kit.image('card-ring', 0, 0));
+    // The gift waits to be opened: it breathes, so that it is not taken for the closed ad card.
+    if (option.kind === 'premium-gift') {
+      const breath = this.scene.tweens.add({
+        targets: holder,
+        scale: 1.06,
+        duration: GIFT_BREATH_MS,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      holder.once('destroy', () => breath.remove());
+    }
 
     // A closed card takes taps too: the room answers it with the "not for you" sound.
     face.setInteractive({ useHandCursor: true });
@@ -127,6 +141,7 @@ export class TrayView {
   private label(option: OptionView, t: Translate): string {
     if (option.kind === 'trial') return t('variant.trial');
     if (option.kind === 'premium-ad') return t('variant.ad');
+    if (option.kind === 'premium-gift') return t('variant.gift');
     if (option.kind === 'premium-ready') return t('variant.premium');
     return option.styleId ? t(keyOf(`style.${option.styleId}`)) : '';
   }

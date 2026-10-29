@@ -93,5 +93,14 @@
   "catalog.buyVariant": "{price}",
   "catalog.bought": "Куплено",
   "catalog.close": "Закрыть",
-  "result.buyStyle": "{style} · {price}"
+  "result.buyStyle": "{style} · {price}",
+  "variant.gift": "Подарок",
+  "gift.title": "Выбери подарок",
+  "gift.recipeHint": "Один из трёх, остальные уйдут",
+  "gift.close": "Позже",
+  "ad.closed": "Ролик закрыт — награды нет",
+  "ad.error": "Ролик не показался — попробуй ещё раз",
+  "ad.unavailable": "Сейчас нет рекламы — попробуй позже",
+  "hub.houseDone": "Дом {n} готов!",
+  "hub.houseNext": "Открыт дом {next}"
 }

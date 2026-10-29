@@ -271,9 +271,10 @@ describe('OrderSession: finish', () => {
       );
       for (const room of session.rooms) {
         for (const zone of room.roomType.zones) {
-          const look = session.premiumFor(room.slotId, zone.id);
+          const gift = session.openGift(room.slotId, zone.id, []);
+          const look = content.variants.get(gift.options[0]!)!;
           expect(look.styleId, client).toBe(style);
-          session.grantPremium(look.id);
+          session.chooseGift(room.slotId, zone.id, look.id);
           session.selectVariant(room.slotId, look.id, catalog());
         }
       }
@@ -286,21 +287,44 @@ describe('OrderSession: finish', () => {
     }
   });
 
-  it('picks the same premium look for the same order, room and zone, and another one elsewhere', () => {
+  it('opens a gift with the same looks for the same order, room and zone, and others elsewhere', () => {
     const session = cleaned(OrderSession.start(order(), content));
-    const first = session.premiumFor(SL('h1/r1'), Z('z1'));
-    expect(session.premiumFor(SL('h1/r1'), Z('z1')).id).toBe(first.id);
+    const gift = session.openGift(SL('h1/r1'), Z('z1'), []);
+    expect(session.openGift(SL('h1/r1'), Z('z1'), [premiumId('r1', 'z1', 'a')])).toBe(gift);
+    expect(session.giftOf(SL('h1/r1'), Z('z1'))).toEqual(gift);
     const seen = new Set(
-      [1, 2, 3, 4, 5, 6, 7, 8].map(
-        (seed) =>
-          cleaned(OrderSession.start(order({ seed }), content)).premiumFor(SL('h1/r1'), Z('z1')).id,
+      [1, 2, 3, 4, 5, 6, 7, 8].map((seed) =>
+        cleaned(OrderSession.start(order({ seed }), content))
+          .openGift(SL('h1/r1'), Z('z1'), [])
+          .options.join(),
       ),
     );
-    // Two recipes x two palettes: eight orders reach more than one look.
     expect(seen.size).toBeGreaterThan(1);
     expect(session.premiumGrantOf(roomTypeId('r1'), Z('z1'))).toBeNull();
-    session.grantPremium(first.id);
-    expect(session.premiumGrantOf(roomTypeId('r1'), Z('z1'))?.id).toBe(first.id);
+    session.chooseGift(SL('h1/r1'), Z('z1'), gift.options[1]!);
+    expect(session.premiumGrantOf(roomTypeId('r1'), Z('z1'))?.id).toBe(gift.options[1]);
+  });
+
+  it('a gift is chosen from once: the others vanish and a second gift in the zone is refused', () => {
+    const session = cleaned(OrderSession.start(order(), content));
+    const gift = session.openGift(SL('h1/r1'), Z('z1'), []);
+    expect(code(() => session.chooseGift(SL('h1/r1'), Z('z1'), premiumId('r1', 'z1', 'b')))).toBe(
+      'VARIANT_MISPLACED',
+    );
+    expect(code(() => session.chooseGift(SL('h1/r1'), Z('z2'), gift.options[0]!))).toBe(
+      'REWARD_UNAVAILABLE',
+    );
+    session.chooseGift(SL('h1/r1'), Z('z1'), gift.options[0]!);
+    expect(session.giftOf(SL('h1/r1'), Z('z1'))).toBeNull();
+    expect(code(() => session.openGift(SL('h1/r1'), Z('z1'), []))).toBe('REWARD_UNAVAILABLE');
+    expect(session.isSelectable(content.variants.get(gift.options[2]!)!, catalog())).toBe(false);
+  });
+
+  it('a gift waits through a snapshot and offers the same looks after it', () => {
+    const session = cleaned(OrderSession.start(order(), content));
+    const gift = session.openGift(SL('h1/r1'), Z('z1'), []);
+    const restored = OrderSession.restore(session.toSnapshot(), content);
+    expect(restored.giftOf(SL('h1/r1'), Z('z1'))).toEqual(gift);
   });
 
   it('counts zones across all rooms of a multi-room order', () => {

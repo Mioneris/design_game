@@ -84,6 +84,11 @@
   "parcelWrapThreshold": 0.8,
   "parcelBubbleShare": 0.75,
   "parcelStowMs": 480,
+  "premiumGiftGesture": true,
+  "giftSheetMs": 260,
+  "giftSparkBursts": 3,
+  "adNoticeMs": 2400,
+  "houseBannerMs": 1600,
   "unloadClosedRoom": false,
   "snapshotPreview": false
 }

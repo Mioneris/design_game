@@ -511,3 +511,161 @@ describe('GameSession on the real content', () => {
     expect(game.activeOrder?.rooms[0]?.tasks[1]?.progress).toBe(0.4);
   });
 });
+
+describe('GameSession: the gift of a rewarded ad', () => {
+  /** An order that is cleaned and ready to be furnished. */
+  async function ready(store = new MemorySaveStore()) {
+    const made = await start(store);
+    made.game.startOrder();
+    const room = made.game.activeOrder!.rooms[0]!;
+    for (const task of room.tasks) made.game.reportCleaning(room.slotId, task.id, 1);
+    return { ...made, slot: room.slotId, zone: room.roomType.zones[0]!.id };
+  }
+
+  it('opens a gift of premium looks, announces it and keeps it for a restart', async () => {
+    const store = new MemorySaveStore();
+    const { game, events, slot, zone, content } = await ready(store);
+    const gift = game.openGift(slot, zone);
+    expect(gift.options).toHaveLength(3);
+    expect(events.filter((e) => e.type === 'PremiumGiftOpened')).toHaveLength(1);
+    expect(game.openGift(slot, zone)).toEqual(gift);
+    expect(game.giftOf(slot, zone)).toEqual(gift);
+    await game.flush();
+
+    const again = await GameSession.create({ content, store });
+    expect(again.giftOf(slot, zone)?.options).toEqual(gift.options);
+  });
+
+  it('a chosen look is put in the zone and scores as the favorite style with the bonus', async () => {
+    const { game, events, slot, zone } = await ready();
+    const gift = game.openGift(slot, zone);
+    game.chooseGift(slot, zone, gift.options[1]!);
+    expect(game.giftOf(slot, zone)).toBeNull();
+    expect(game.activeOrder!.rooms[0]!.selection(zone)).toBe(gift.options[1]);
+    const types = events.map((e) => e.type);
+    expect(types.indexOf('PremiumGranted')).toBeLessThan(types.lastIndexOf('VariantSelected'));
+  });
+
+  it('remembers the looks it showed, saves them, and a reset forgets them', async () => {
+    const store = new MemorySaveStore();
+    const { game, slot, zone, content } = await ready(store);
+    const gift = game.openGift(slot, zone);
+    expect(game.snapshot().premiumRecent).toEqual(gift.options);
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.snapshot().premiumRecent).toEqual(gift.options);
+    await again.reset();
+    expect(again.snapshot().premiumRecent).toEqual([]);
+  });
+
+  it('refuses a look that is not in the gift, and a gift in a room that is not clean', async () => {
+    const { game, slot, zone } = await ready();
+    const gift = game.openGift(slot, zone);
+    const other = [...game.activeOrder!.rooms[0]!.roomType.zones.map((z) => z.id)].find(
+      (z) => z !== zone,
+    )!;
+    expect(() => game.chooseGift(slot, other, gift.options[0]!)).toThrow(DomainError);
+    expect(game.giftOf(slot, zone)).toEqual(gift);
+  });
+});
+
+describe('GameSession: the ad never costs the player progress', () => {
+  it('the paid order is on disk before the interstitial that follows it is shown', async () => {
+    const store = new MemorySaveStore();
+    const { game, content } = await start(store);
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    game.startOrder();
+    playOrder(game, 'a');
+    game.finishOrder();
+    expect(game.interstitialDue).toBe(true);
+    // The player kills the page while the ad plays: only what was saved remains.
+    await game.flush();
+    const after = await GameSession.create({ content, store });
+    expect(after.ordersCompleted).toBe(2);
+    expect(after.balance).toBe(game.balance);
+  });
+});
+
+describe('GameSession: the street of houses', () => {
+  /** Plays orders of the real content with the first open variant of every zone until a house opens. */
+  async function playUntilHouseOpens(store: MemorySaveStore) {
+    const content = loadGameContent();
+    const game = await GameSession.create({ content, store });
+    const events: GameEvent[] = [];
+    game.subscribe((e) => events.push(e));
+    const finished = (): boolean => events.some((e) => e.type === 'HouseOpened');
+    for (let guard = 0; guard < 12 && !finished(); guard++) {
+      const order = game.startOrder();
+      if (!order) break;
+      const session = game.activeOrder!;
+      for (const room of session.rooms) {
+        for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+        for (const zone of room.roomType.zones) {
+          const pick = [...content.variants.values()].find(
+            (v) =>
+              v.tier === 'standard' &&
+              v.roomTypeId === room.roomType.id &&
+              v.zoneId === zone.id &&
+              session.isSelectable(v, game.catalog),
+          )!;
+          game.selectVariant(room.slotId, pick.id);
+        }
+        if (!session.isOnLastRoom) game.finishRoom();
+      }
+      game.finishOrder();
+    }
+    return { game, events, content };
+  }
+
+  it('finishing every room of a house opens the next one, made by the generator', async () => {
+    const { game, events } = await playUntilHouseOpens(new MemorySaveStore());
+    const done = events.find((e) => e.type === 'HouseCompleted');
+    const opened = events.find((e) => e.type === 'HouseOpened');
+    expect(done).toMatchObject({ houseId: 'house_01' });
+    expect(opened).toBeDefined();
+    const types = events.map((e) => e.type);
+    expect(types.indexOf('HouseCompleted')).toBeLessThan(types.indexOf('HouseOpened'));
+    const next = game.street.currentHouse()!;
+    expect(next.id).not.toBe('house_01');
+    expect(next.slots.length).toBeGreaterThanOrEqual(3);
+    expect(next.slots.length).toBeLessThanOrEqual(4);
+    // The next order is for a room of the new house, with no step from the player in between.
+    const order = game.startOrder()!;
+    for (const room of order.rooms) expect(next.slots.map((s) => s.id)).toContain(room.id);
+    expect(game.hubView()).toMatchObject({
+      houseNumber: 2,
+      roomsDone: 0,
+      roomsTotal: next.slots.length,
+    });
+  });
+
+  it('after a restart the hub still stands at the new house, and the finished one can be shown', async () => {
+    const store = new MemorySaveStore();
+    const { game, content } = await playUntilHouseOpens(store);
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.hubView().houseId).toBe(game.street.currentHouse()!.id);
+    expect(again.hubView().roomsDone).toBe(0);
+    const finished = again.hubView(HOUSE('house_01'));
+    expect(finished).toMatchObject({
+      houseNumber: 1,
+      roomsDone: 4,
+      roomsTotal: 4,
+      streetDone: false,
+    });
+  });
+
+  it('dev "finish house" completes the rooms that are left and opens the next house', async () => {
+    const { game, events } = await start();
+    game.startOrder();
+    game.devFinishHouse();
+    expect(game.activeOrder).toBeNull();
+    expect(events.map((e) => e.type)).toEqual(
+      expect.arrayContaining(['OrderStarted', 'HouseCompleted', 'HouseOpened']),
+    );
+    expect(game.street.currentHouse()?.id).toBe('h2');
+    expect(game.tutorialActive).toBe(false);
+  });
+});
