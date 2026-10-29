@@ -276,6 +276,8 @@ design_game/
 
 **Штаб проверяет:** QA-чеклист, вес, FPS.
 
+**Правка Ф11c выполнена и принята по отчёту 29.10.2026 (`6599d05`); три бага воспроизведены и исправлены, нужна повторная проверка на телефоне Ильясом.**
+
 Промт «Правка Ф11c» (Claude Code, баги с телефона Ильяса 29.10.2026, выполнить до «Правки Ф12»):
 ```text
 Правка Ф11c «Подарок за ролик: баги с телефона». Прочитай CLAUDE.md, docs/TZ.md («Премиум в стиле клиента», решение 29.10.2026 о награде за ролик), reports/F11b.md, reports/F11c.md и код: src/presentation/scenes/room-scene.ts (watchForGift, deliver, onEvent VariantSelected, skipParcels), src/presentation/parcel.ts (press, onMove, swipeRoll), src/presentation/room-world.ts (hold / unhold).
