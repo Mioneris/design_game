@@ -34,6 +34,9 @@ export interface FeelValues {
   readonly cameraTravelMs: number;
   /** The tray sliding up from below once the room is clean (it is hidden while it is being cleaned). */
   readonly trayRevealMs: number;
+  /** The page around the frame: how often the frame's edges are read, and how long the page takes to move to a new colour. */
+  readonly backdropSampleMs: number;
+  readonly backdropFadeMs: number;
   /** Deceleration of the dragged room after the finger lets go: speed falls by e^-k per second. */
   readonly cameraFrictionPerSec: number;
   /** Pinch sensitivity: the scale follows the spread of the fingers to this power (1 = one to one). */
@@ -262,6 +265,13 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   cameraFocusY: { label: 'camera focus y', min: 200, max: 380, step: 1 },
   cameraTravelMs: { label: 'camera travel, ms', min: 0, max: 1500, step: 50 },
   trayRevealMs: { label: 'tray slides up when clean, ms', min: 0, max: 800, step: 10 },
+  backdropSampleMs: {
+    label: 'page colour: read the frame every, ms',
+    min: 100,
+    max: 1000,
+    step: 50,
+  },
+  backdropFadeMs: { label: 'page colour: fade, ms', min: 0, max: 800, step: 10 },
   cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
   cameraPinchGain: { label: 'camera pinch gain', min: 0.5, max: 2, step: 0.05 },
   dirtFadeMs: { label: 'dirty layer step fade, ms', min: 0, max: 1500, step: 50 },

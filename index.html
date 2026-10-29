@@ -21,7 +21,10 @@
       canvas {
         touch-action: none;
       }
+      /* The canvas lies over the colour blocks that the game paints around its frame. */
       #game {
+        position: relative;
+        z-index: 1;
         width: 100%;
         height: 100%;
       }

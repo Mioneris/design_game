@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { GameContext } from './game-context';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './layout';
+import { PageBackdrop } from './page-backdrop';
 import { bindPageLifecycle } from './page-lifecycle';
 import { bindRuntimeToGame } from './runtime-binding';
 import { BootScene } from './scenes/boot-scene';
@@ -44,5 +45,7 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
   game.events.once(Phaser.Core.Events.POST_RENDER, () => context.platform.firstFrameReady());
   bindRuntimeToGame(game, context.runtime);
   bindPageLifecycle(context.session);
+  // Beside the 360 x 640 frame the page continues the scene's colours (Ф12 «Фон за кадром»).
+  new PageBackdrop(game, context.feel);
   return game;
 }
