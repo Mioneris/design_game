@@ -69,11 +69,15 @@ describe('Catalog', () => {
       unlockedStyles: [S('a'), S('gone')],
       unlockedVariants: [V('r1/z1_b'), V('gone/x')],
       usedTrials: [S('c'), S('gone')],
+      unlockedThemes: [],
+      theme: 'day',
     });
     expect(catalog.toSnapshot()).toEqual({
       unlockedStyles: ['a'],
       unlockedVariants: ['r1/z1_b'],
       usedTrials: ['c'],
+      unlockedThemes: [],
+      theme: 'day',
     });
   });
 });

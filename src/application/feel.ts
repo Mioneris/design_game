@@ -154,6 +154,8 @@ export interface FeelValues {
   readonly parcelStowMs: number;
   /** A premium gift arrives as a golden parcel that is opened by a gesture (off: it opens by itself like any parcel). */
   readonly premiumGiftGesture: boolean;
+  /** The gift of a new world theme is opened by pulling its ribbon (off: it opens by itself). */
+  readonly themeGiftGesture: boolean;
   /** The choice of three over the room: how long it takes to come up, ms. */
   readonly giftSheetMs: number;
   /** Bursts of sparks when the golden parcel opens. */

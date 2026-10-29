@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BASE_HEIGHT, BASE_WIDTH } from './layout';
+import { fullRadius, type WavePoint } from './light-wave-math';
 
 /** Widths of the three circles of the ring (STYLE §17.1), outer to inner, and the opacity of each. */
 const RING = [
@@ -7,24 +7,6 @@ const RING = [
   { width: 9, alpha: 0.5 },
   { width: 2.4, alpha: 1 },
 ] as const;
-/** The ring runs this far past the farthest corner of the screen, base px. */
-const OVERSHOOT = 30;
-
-export interface WavePoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Radius at which a ring from `center` has left the whole 360 x 640 screen. */
-export function fullRadius(center: WavePoint): number {
-  const far = Math.max(
-    Math.hypot(center.x, center.y),
-    Math.hypot(BASE_WIDTH - center.x, center.y),
-    Math.hypot(center.x, BASE_HEIGHT - center.y),
-    Math.hypot(BASE_WIDTH - center.x, BASE_HEIGHT - center.y),
-  );
-  return far + OVERSHOOT;
-}
 
 /**
  * The ring of light (TZ, «Тема мира»): from a point a circle spreads over the screen; inside it the

@@ -85,6 +85,7 @@
   "parcelBubbleShare": 0.75,
   "parcelStowMs": 480,
   "premiumGiftGesture": true,
+  "themeGiftGesture": true,
   "giftSheetMs": 260,
   "giftSparkBursts": 3,
   "adNoticeMs": 2400,

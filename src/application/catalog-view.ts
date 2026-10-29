@@ -1,6 +1,6 @@
-import type { Catalog } from '../domain/catalog';
+import { FREE_THEME, type Catalog } from '../domain/catalog';
 import type { GameContent } from '../domain/content';
-import type { Coins, RoomTypeId, StyleId, VariantId, ZoneId } from '../domain/ids';
+import type { Coins, RoomTypeId, StyleId, ThemeId, VariantId, ZoneId } from '../domain/ids';
 
 /** What a style is to the player: theirs, free for one order (trial), or still to buy. */
 export type CatalogStyleState = 'owned' | 'trial' | 'closed';
@@ -28,6 +28,17 @@ export interface CatalogRoomView {
   readonly variants: readonly CatalogVariantView[];
 }
 
+/** A world theme in the «Мир» tab: the free day first, then the ones sold. */
+export interface CatalogThemeView {
+  readonly themeId: ThemeId;
+  /** 0 for the day. */
+  readonly price: Coins;
+  readonly owned: boolean;
+  /** The hub is shown in it now. */
+  readonly selected: boolean;
+  readonly affordable: boolean;
+}
+
 /** Everything the catalog sheet draws (TZ, «Каталог»); the sheet keeps no game state. */
 export interface CatalogView {
   readonly coins: Coins;
@@ -36,6 +47,8 @@ export interface CatalogView {
   readonly selected: CatalogStyleView;
   /** Standard variants of the selected style, per room type. Empty for an owned style. */
   readonly rooms: readonly CatalogRoomView[];
+  /** The «Мир» tab. */
+  readonly themes: readonly CatalogThemeView[];
 }
 
 /** Premium looks are not sold, so they never appear here. */
@@ -88,5 +101,18 @@ export function describeCatalog(
       if (variants.length > 0) rooms.push({ roomTypeId: roomType.id, variants });
     }
   }
-  return { coins: balance, styles, selected, rooms };
+  const themes = [FREE_THEME, ...Object.keys(content.economy.themes.prices)].map(
+    (themeId): CatalogThemeView => {
+      const owned = catalog.isThemeUnlocked(themeId);
+      const price = themeId === FREE_THEME ? 0 : catalog.themePrice(themeId);
+      return {
+        themeId,
+        price,
+        owned,
+        selected: catalog.theme === themeId,
+        affordable: !owned && balance >= price,
+      };
+    },
+  );
+  return { coins: balance, styles, selected, rooms, themes };
 }

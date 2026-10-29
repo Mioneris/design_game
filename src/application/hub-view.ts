@@ -1,7 +1,7 @@
 import type { Appearance } from '../domain/appearance';
 import type { GameContent, House, HouseShape } from '../domain/content';
 import { clientOf } from '../domain/guest';
-import type { Coins, HouseId, OrderId, StyleId } from '../domain/ids';
+import type { Coins, HouseId, OrderId, StyleId, ThemeId } from '../domain/ids';
 import { wishKeyOf, type Order } from '../domain/order';
 import type { Street } from '../domain/street';
 import type { RoomTabState } from './room-view';
@@ -42,6 +42,8 @@ export interface HubView {
   readonly houseCount: number | null;
   readonly shape: HouseShape;
   readonly facadePalette: string;
+  /** The world theme the hub is drawn in (TZ, «Тема мира»). */
+  readonly theme: ThemeId;
   readonly windows: readonly HubWindowView[];
   /** Rooms of the shown house that are done, of all its rooms: the progress of the house in the bar. */
   readonly roomsDone: number;
@@ -69,6 +71,8 @@ export interface HubState {
    * curtains each was closed with: their windows show it before the order is over.
    */
   readonly closed?: Readonly<Record<string, string | null>>;
+  /** The world theme the hub is shown in. */
+  readonly theme: ThemeId;
 }
 
 /**
@@ -122,6 +126,7 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
     houseCount: content.houseGenerator ? null : content.houses.length,
     shape: house.shape,
     facadePalette: house.facadePalette,
+    theme: state.theme,
     windows,
     roomsDone: windows.filter((w) => w.state === 'done').length,
     roomsTotal: windows.length,

@@ -44,6 +44,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof active !== 'object' || active === null || Array.isArray(active)) return next;
     return { ...next, activeOrder: { ...active, giftOffers: [] } };
   },
+  // v7 -> v8: world themes. Nothing is bought and the hub is shown in the free day theme.
+  7: (data) => {
+    const catalog = data['catalog'];
+    if (typeof catalog !== 'object' || catalog === null || Array.isArray(catalog)) return data;
+    return { ...data, catalog: { ...catalog, unlockedThemes: [], theme: 'day' } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

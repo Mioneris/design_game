@@ -25,6 +25,7 @@ const state = (over: Partial<HubState> = {}): HubState => ({
   order: order(),
   resume: false,
   content,
+  theme: 'day',
   ...over,
 });
 

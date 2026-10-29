@@ -264,6 +264,7 @@ describe('FeelSettings', () => {
     tutorialIdleMs: 2500,
     tutorialTapMs: 1400,
     premiumGiftGesture: true,
+    themeGiftGesture: true,
     giftSheetMs: 260,
     giftSparkBursts: 3,
     adNoticeMs: 2400,

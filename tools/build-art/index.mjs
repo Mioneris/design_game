@@ -366,18 +366,16 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
           ...(setOf.get(room).themes?.length
             ? {
                 themes: Object.fromEntries(
-                  setOf
-                    .get(room)
-                    .themes.map(({ theme, palettes: own, decor }) => [
-                      theme,
-                      {
+                  setOf.get(room).themes.map(({ theme, palettes: own, decor }) => [
+                    theme,
+                    {
                       palettes: own.map((p) => p.id),
                       decor: decor.map((a) => a.id),
                       // The ground behind the scene and the lit window of the theme (STYLE §17.1).
                       field: own[0].base.field,
                       veil: own[0].base.glasslit,
                     },
-                    ]),
+                  ]),
                 ),
               }
             : {}),

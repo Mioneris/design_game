@@ -246,7 +246,7 @@ describe('v6 -> v7 (the gifts of the rewarded ad)', () => {
     for (const old of [fixtureV1(), fixtureV2(), fixtureV3(), fixtureV4(), fixtureV5()]) {
       expect(migrate(old, 7)).toEqual(v7);
     }
-    expect(parseSave(v7).activeOrder?.giftOffers).toEqual([]);
+    expect(parseSave(migrate(v7, CURRENT_SAVE_VERSION)).activeOrder?.giftOffers).toEqual([]);
   });
 
   it('keeps a gift that waits for its choice and the looks shown lately', () => {
@@ -405,5 +405,58 @@ describe('SaveService over the SaveStore port', () => {
     const store = new MemorySaveStore('{}');
     await new SaveService(store).clear();
     expect(store.raw).toBeNull();
+  });
+});
+
+describe('v7 -> v8 (world themes)', () => {
+  const fixtureV7 = (): Json => migrate(fixtureV6(), 7);
+
+  it('buys nothing and shows the day, and changes nothing else', () => {
+    const v7 = fixtureV7();
+    const v8 = migrate(v7, 8) as Json;
+    expect(v8['version']).toBe(8);
+    expect(v8['catalog'].unlockedThemes).toEqual([]);
+    expect(v8['catalog'].theme).toBe('day');
+    expect({
+      ...v8,
+      version: 7,
+      catalog: { ...v8['catalog'], unlockedThemes: undefined, theme: undefined },
+    }).toEqual({
+      ...v7,
+      catalog: { ...v7['catalog'], unlockedThemes: undefined, theme: undefined },
+    });
+  });
+
+  it('does not mutate its input and passes a save without a catalog', () => {
+    const v7 = fixtureV7();
+    migrate(v7, 8);
+    expect(v7).toEqual(fixtureV7());
+    expect(migrate({ version: 7 }, 8)).toEqual({ version: 8 });
+  });
+
+  it('every older save reaches v8 through every step and the parser accepts it', () => {
+    const v8 = migrate(fixtureV7(), 8);
+    for (const old of [
+      fixtureV1(),
+      fixtureV2(),
+      fixtureV3(),
+      fixtureV4(),
+      fixtureV5(),
+      fixtureV6(),
+    ]) {
+      expect(migrate(old, 8)).toEqual(v8);
+    }
+    const parsed = parseSave(v8);
+    expect(parsed.catalog.unlockedThemes).toEqual([]);
+    expect(parsed.catalog.theme).toBe('day');
+  });
+
+  it('keeps bought themes and the chosen one', () => {
+    const data = fixture() as Json;
+    data['catalog'].unlockedThemes = ['night'];
+    data['catalog'].theme = 'night';
+    const parsed = parseSave(data);
+    expect(parsed.catalog.unlockedThemes).toEqual(['night']);
+    expect(parsed.catalog.theme).toBe('night');
   });
 });

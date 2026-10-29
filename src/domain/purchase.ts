@@ -1,7 +1,7 @@
 import type { Catalog } from './catalog';
 import type { GameContent } from './content';
 import { DomainError } from './errors';
-import type { StyleId, VariantId } from './ids';
+import type { StyleId, ThemeId, VariantId } from './ids';
 import type { Wallet } from './wallet';
 
 /** Checks first, mutates second: a failed purchase leaves wallet and catalog untouched. */
@@ -25,4 +25,12 @@ export function purchaseVariant(
   if (catalog.isOwned(variant)) throw new DomainError('ALREADY_UNLOCKED', `Variant ${id}`);
   wallet.debit(price);
   catalog.unlockVariant(variant, price);
+}
+
+/** A theme is bought and put on at once; the hub shows it in the gift's ceremony (Ф11d). */
+export function purchaseTheme(catalog: Catalog, wallet: Wallet, id: ThemeId): void {
+  if (catalog.isThemeUnlocked(id)) throw new DomainError('ALREADY_UNLOCKED', `Theme ${id}`);
+  const price = catalog.themePrice(id);
+  wallet.debit(price);
+  catalog.unlockTheme(id, price);
 }

@@ -35,6 +35,7 @@ export interface HubDisplay {
 export function hubDisplayOf(view: HubView): HubDisplay {
   return {
     facadePalette: view.facadePalette,
+    theme: view.theme,
     shape: view.shape,
     windows: view.windows,
     flowers: view.flowers,
@@ -324,4 +325,27 @@ export function planHub(manifest: ArtManifest, layout: HubLayout, display: HubDi
     queuedMarks,
     windowCenters,
   };
+}
+
+/** The palette the scene's facade parts are built in: the theme's, or the house's own in the day. */
+export function scenePaletteOf(
+  manifest: ArtManifest,
+  layout: HubLayout,
+  theme: string | undefined,
+  facade: string,
+): string {
+  return theme !== undefined &&
+    theme !== layout.themes.free &&
+    manifest.rooms[HUB_ROOM]?.themes?.[theme]
+    ? themePaletteOf(manifest, theme, facade)
+    : facade;
+}
+
+/** The gift of a new theme stands here on the lot (STYLE §17.1), a cell of the lot's grid. */
+export const GIFT_CELL = { u: 5.0, v: 3.3 } as const;
+
+/** Screen point (base px) of the gift's place; the ring of light starts from it. */
+export function giftPoint(layout: HubLayout): Point {
+  const offset = projectOffset(GIFT_CELL.u, GIFT_CELL.v);
+  return { x: layout.origin.x + offset.x, y: layout.origin.y + offset.y };
 }

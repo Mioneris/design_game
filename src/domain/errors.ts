@@ -7,6 +7,7 @@ export type DomainErrorCode =
   | 'ROOM_NOT_CLEANED'
   | 'ROOM_LOCKED'
   | 'VARIANT_LOCKED'
+  | 'THEME_LOCKED'
   | 'VARIANT_MISPLACED'
   | 'ORDER_NOT_READY'
   | 'ORDER_FINISHED'

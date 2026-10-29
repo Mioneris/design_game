@@ -2,12 +2,12 @@ import { Catalog } from '../domain/catalog';
 import type { GameContent } from '../domain/content';
 import { DomainError } from '../domain/errors';
 import { drainEvents, type EventSource } from '../domain/events';
-import type { Coins, HouseId, SlotId, StyleId, VariantId, ZoneId } from '../domain/ids';
+import type { Coins, HouseId, SlotId, StyleId, ThemeId, VariantId, ZoneId } from '../domain/ids';
 import type { GiftOffer } from '../domain/premium';
 import type { Order } from '../domain/order';
 import { issueOrder } from '../domain/order-issuer';
 import { OrderSession, type OrderResult } from '../domain/order-session';
-import { purchaseStyle, purchaseVariant } from '../domain/purchase';
+import { purchaseStyle, purchaseTheme, purchaseVariant } from '../domain/purchase';
 import { rewardBonus } from '../domain/rules';
 import { settleOrder } from '../domain/settlement';
 import { Street } from '../domain/street';
@@ -16,6 +16,7 @@ import type { SaveStore, Unsubscribe } from '../ports';
 import { shouldShowInterstitial } from './ads-policy';
 import type { GameEvent, GameEventListener } from './game-events';
 import { describeCatalog, type CatalogView } from './catalog-view';
+import { describeGoal, type GoalView } from './goal';
 import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
@@ -198,6 +199,7 @@ export class GameSession {
         resume: this.active !== null,
         content: this.content,
         closed: this.closedRooms(),
+        theme: this.catalogState.theme,
       },
       focus,
     );
@@ -206,6 +208,11 @@ export class GameSession {
   /** The catalog screen model; `focus` is the style shown first (the one a lock or an offer names). */
   catalogView(focus?: StyleId): CatalogView {
     return describeCatalog(this.catalogState, this.content, this.wallet.balance, focus);
+  }
+
+  /** The goal bar of the hub: how far the coins are from the nearest purchase they do not yet cover. */
+  goalView(): GoalView | null {
+    return describeGoal(this.catalogState, this.content, this.wallet.balance);
   }
 
   /** Invitation to buy a tried style, until it is bought or the next order starts; null otherwise. */
@@ -328,6 +335,23 @@ export class GameSession {
     this.commit(this.wallet, this.catalogState);
   }
 
+  /** Buys a world theme and puts it on (the hub plays the gift); throws when the wallet cannot pay. */
+  purchaseTheme(id: ThemeId): void {
+    purchaseTheme(this.catalogState, this.wallet, id);
+    this.commit(this.wallet, this.catalogState);
+  }
+
+  /** Puts on a theme the player has: free. */
+  selectTheme(id: ThemeId): void {
+    this.catalogState.selectTheme(id);
+    this.commit(this.catalogState);
+  }
+
+  /** The world theme the hub is shown in. */
+  get theme(): ThemeId {
+    return this.catalogState.theme;
+  }
+
   purchaseVariant(id: VariantId): void {
     purchaseVariant(this.catalogState, this.wallet, this.content, id);
     this.commit(this.wallet, this.catalogState);
@@ -353,6 +377,13 @@ export class GameSession {
     this.tutorial = { done: true };
     this.streetState.completeSlots(open.map((s) => s.id));
     this.commit(this.streetState);
+  }
+
+  /** Dev panel: puts on a theme without paying for it (the hub shows it after a reload, without the gift). */
+  devSetTheme(id: ThemeId): void {
+    if (!this.catalogState.isThemeUnlocked(id)) this.catalogState.unlockTheme(id, 0);
+    else this.catalogState.selectTheme(id);
+    this.commit(this.catalogState);
   }
 
   /** Dev panel "reset save": waits for pending writes, wipes the store, starts from scratch. */

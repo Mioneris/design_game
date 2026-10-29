@@ -1,5 +1,5 @@
 {
-  "todo": "TODO(gate): stars, emotion, cleaning and generator are placeholders; catalog, scoring, rewarded and ads were fixed at the slice gate 26.10.2026 (T16). World-theme prices come with F11d",
+  "todo": "TODO(gate): stars, emotion, cleaning and generator are placeholders; catalog, scoring, rewarded and ads were fixed at the slice gate 26.10.2026 (T16).",
   "startingCoins": 0,
   "stars": {
     "todo": "TODO(gate)",
@@ -62,5 +62,19 @@
       "boho": 1200
     },
     "variantPrice": 60
+  },
+  "themes": {
+    "todo": "TODO(gate): theme prices are a hypothesis (F11d): a ladder after the styles 600 / 1200; tuned with npm run sim",
+    "prices": {
+      "sunset": 900,
+      "night": 1500,
+      "winter": 2200,
+      "halloween": 3000,
+      "kawaii": 4000
+    }
+  },
+  "goal": {
+    "todo": "TODO(gate): the goal bar counts styles and themes; a 60-coin variant of a closed style would pin it to 60 for ever",
+    "includeVariants": false
   }
 }

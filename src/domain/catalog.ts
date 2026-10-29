@@ -1,12 +1,18 @@
 import type { GameContent, Variant } from './content';
 import { DomainError } from './errors';
 import { EventSource } from './events';
-import type { StyleId, VariantId } from './ids';
+import type { StyleId, ThemeId, VariantId } from './ids';
+
+/** The theme everyone has: the day palettes (TZ, «Тема мира»). */
+export const FREE_THEME: ThemeId = 'day';
 
 export interface CatalogSnapshot {
   readonly unlockedStyles: readonly StyleId[];
   readonly unlockedVariants: readonly VariantId[];
   readonly usedTrials: readonly StyleId[];
+  /** Bought world themes (not the free day) and the one the hub is shown in. */
+  readonly unlockedThemes: readonly ThemeId[];
+  readonly theme: ThemeId;
 }
 
 /** What the order needs from the catalog to decide whether a variant may be picked. */
@@ -21,22 +27,29 @@ export class Catalog extends EventSource implements VariantAccess {
     private readonly unlockedStyles: Set<StyleId>,
     private readonly unlockedVariants: Set<VariantId>,
     private readonly usedTrials: Set<StyleId>,
+    private readonly unlockedThemes: Set<ThemeId>,
+    private selected: ThemeId,
   ) {
     super();
   }
 
   static initial(content: GameContent): Catalog {
     const open = [...content.styles.values()].filter((s) => s.defaultUnlocked).map((s) => s.id);
-    return new Catalog(content, new Set(open), new Set(), new Set());
+    return new Catalog(content, new Set(open), new Set(), new Set(), new Set(), FREE_THEME);
   }
 
   /** Ids the content no longer knows are dropped: content may shrink between releases. */
   static restore(content: GameContent, snapshot: CatalogSnapshot): Catalog {
+    const themes = new Set(
+      snapshot.unlockedThemes.filter((id) => content.economy.themes.prices[id] !== undefined),
+    );
     return new Catalog(
       content,
       new Set(snapshot.unlockedStyles.filter((id) => content.styles.has(id))),
       new Set(snapshot.unlockedVariants.filter((id) => content.variants.has(id))),
       new Set(snapshot.usedTrials.filter((id) => content.styles.has(id))),
+      themes,
+      themes.has(snapshot.theme) ? snapshot.theme : FREE_THEME,
     );
   }
 
@@ -78,6 +91,38 @@ export class Catalog extends EventSource implements VariantAccess {
     this.record({ type: 'VariantPurchased', variantId: variant.id, price });
   }
 
+  /** The theme the hub is shown in. */
+  get theme(): ThemeId {
+    return this.selected;
+  }
+
+  isThemeUnlocked(id: ThemeId): boolean {
+    return id === FREE_THEME || this.unlockedThemes.has(id);
+  }
+
+  themePrice(id: ThemeId): number {
+    const price = this.content.economy.themes.prices[id];
+    if (price === undefined) throw new DomainError('NOT_FOR_SALE', `Theme ${id} has no price`);
+    return price;
+  }
+
+  /** Unlocks after payment and puts the theme on; the wallet is charged by `purchaseTheme`. */
+  unlockTheme(id: ThemeId, price: number): void {
+    if (this.isThemeUnlocked(id)) throw new DomainError('ALREADY_UNLOCKED', `Theme ${id}`);
+    this.unlockedThemes.add(id);
+    this.record({ type: 'ThemePurchased', themeId: id, price });
+    this.selectTheme(id);
+  }
+
+  /** Switching between the themes the player has is free. */
+  selectTheme(id: ThemeId): void {
+    if (!this.isThemeUnlocked(id))
+      throw new DomainError('THEME_LOCKED', `Theme ${id} is not bought`);
+    if (this.selected === id) return;
+    this.selected = id;
+    this.record({ type: 'ThemeSelected', themeId: id });
+  }
+
   /** Spends the trial after an order and invites the player to buy the style. */
   consumeTrial(id: StyleId): void {
     if (!this.isTrialAvailable(id)) return;
@@ -91,6 +136,8 @@ export class Catalog extends EventSource implements VariantAccess {
       unlockedStyles: [...this.unlockedStyles],
       unlockedVariants: [...this.unlockedVariants],
       usedTrials: [...this.usedTrials],
+      unlockedThemes: [...this.unlockedThemes],
+      theme: this.selected,
     };
   }
 }

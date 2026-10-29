@@ -23,7 +23,7 @@ import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
 import type { Settings } from '../settings';
 import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 7;
+export const CURRENT_SAVE_VERSION = 8;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
@@ -32,10 +32,10 @@ export const CURRENT_SAVE_VERSION = 7;
  * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b). v6: the active order
  * remembers which of its rooms is being played; the rooms before it are closed (Ф10.4). v7: the active
  * order keeps the gifts a rewarded ad opened and not yet chosen from, and the save the premium looks
- * shown lately (Ф11c).
+ * shown lately (Ф11c). v8: the catalog keeps the world themes bought and the one shown (Ф11d).
  */
 export interface SaveData {
-  readonly version: 7;
+  readonly version: 8;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -230,6 +230,8 @@ export function parseSave(value: unknown): SaveData {
         variantId,
       ),
       usedTrials: texts(catalog['usedTrials'], 'save.catalog.usedTrials', styleId),
+      unlockedThemes: texts(catalog['unlockedThemes'], 'save.catalog.unlockedThemes', (raw) => raw),
+      theme: text(catalog['theme'], 'save.catalog.theme'),
     },
     street: parseStreet(record(data['street'], 'save.street')),
     ordersCompleted: count(data['ordersCompleted'], 'save.ordersCompleted'),

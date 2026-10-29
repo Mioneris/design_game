@@ -36,6 +36,7 @@ import { planResultWipes, type ResultWipe } from '../result-sequence';
 import { atlasKeysOf, lookKeyOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
+import { themeColors } from '../hub-plan';
 import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { TrayView } from '../tray-view';
@@ -137,7 +138,13 @@ export class RoomScene extends Phaser.Scene {
 
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
-    camera.setBackgroundColor(YARD_COLOR);
+    // Beside the room the yard shows: the world theme's ground (the day keeps the loading green).
+    const { hubLayout } = this.context;
+    camera.setBackgroundColor(
+      session.theme === hubLayout.themes.free
+        ? YARD_COLOR
+        : hexOf(themeColors(manifest, hubLayout, session.theme).field),
+    );
     if (this.from === 'hub') this.covered(1);
     if (this.fromLoading) camera.fadeIn(LOADING.fadeMs, ...LOADING.rgb);
 
@@ -303,10 +310,16 @@ export class RoomScene extends Phaser.Scene {
     this.uncover();
   }
 
+  /** The colour of the lit window of the world theme the hub is in (hub.json for the day). */
+  private veilColor(): string {
+    const { session, manifest, hubLayout } = this.context;
+    return themeColors(manifest, hubLayout, session.theme).veil;
+  }
+
   /** The veil over the whole screen, in the colour of the lit window (hub.json). */
   private covered(alpha: number): Phaser.GameObjects.Rectangle {
     this.veil ??= this.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.context.hubLayout.veilColor))
+      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.veilColor()))
       .setOrigin(0, 0)
       .setDepth(VEIL_DEPTH)
       .setInteractive();
@@ -873,7 +886,7 @@ export class RoomScene extends Phaser.Scene {
       // The finished room is seen for a moment before the veil takes it away.
       await wait(WIPE_LEAD_MS);
       veil = this.add
-        .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.context.hubLayout.veilColor))
+        .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.veilColor()))
         .setOrigin(0, 0)
         .setDepth(VEIL_DEPTH - 1)
         .setAlpha(0);

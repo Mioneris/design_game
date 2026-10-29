@@ -6,6 +6,7 @@ import { FeelSettings } from '../application/feel';
 import type { HubLayout } from '../application/hub-layout';
 import { loadFeelDefaults, loadGameContent, loadHubLayout } from '../content';
 import {
+  giftPoint,
   HUB_ROOM,
   planHub,
   themeColors,
@@ -15,11 +16,8 @@ import {
 import { HubBackdrop, HubHouse } from '../presentation/hub-world';
 import { BASE_HEIGHT, BASE_WIDTH } from '../presentation/layout';
 import { LightWave } from '../presentation/light-wave';
-import { projectOffset } from '../presentation/iso';
 
 const FACADE = 'brick';
-/** The gift stands here on the lot (STYLE §17.1): the ring starts from it. */
-const GIFT_CELL = { u: 5.0, v: 3.3 };
 
 export interface ThemeSpikeParams {
   manifest: ArtManifest;
@@ -185,8 +183,7 @@ export class ThemeSpikeScene extends Phaser.Scene {
     const next = this.build(target);
     this.worlds.push(next);
     this.children.bringToTop(this.overlay);
-    const at = projectOffset(GIFT_CELL.u, GIFT_CELL.v);
-    const center = { x: this.layout.origin.x + at.x, y: this.layout.origin.y + at.y };
+    const center = giftPoint(this.layout);
     const { veil } = themeColors(this.params.manifest, this.layout, target);
     const wave = new LightWave(this, next.root, this.overlay, center, hex(veil));
     this.wave = wave;

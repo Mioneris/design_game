@@ -224,7 +224,7 @@ describe('GameSession: catalog', () => {
     expect(() => game.purchaseVariant(V('r1/z1_b'))).toThrow(DomainError);
   });
 
-  it('purchases survive a restart (the save needs no new field)', async () => {
+  it('purchases survive a restart', async () => {
     const { game, store, content } = await start();
     game.startOrder();
     playOrder(game, 'b');
@@ -237,6 +237,44 @@ describe('GameSession: catalog', () => {
     expect(again.balance).toBe(game.balance);
     expect(again.catalog.isStyleUnlocked(S('b'))).toBe(true);
     expect(again.catalog.isOwned(content.variants.get(V('r1/z1_c'))!)).toBe(true);
+  });
+
+  it('a bought world theme is put on, shows in the hub and survives a restart (Ф11d)', async () => {
+    const { game, store, content, events } = await start();
+    expect(game.theme).toBe('day');
+    game.grantCoins(120);
+    game.purchaseTheme('dusk');
+    expect(game.balance).toBe(70);
+    expect(game.theme).toBe('dusk');
+    expect(game.hubView().theme).toBe('dusk');
+    expect(events.map((e) => e.type)).toEqual(
+      expect.arrayContaining(['ThemePurchased', 'ThemeSelected']),
+    );
+    game.selectTheme('day');
+    expect(game.hubView().theme).toBe('day');
+    game.selectTheme('dusk');
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.theme).toBe('dusk');
+    expect(again.catalog.isThemeUnlocked('dusk')).toBe(true);
+    expect(again.snapshot()).toEqual(game.snapshot());
+  });
+
+  it('refuses a theme the wallet cannot pay', async () => {
+    const { game } = await start();
+    expect(() => game.purchaseTheme('dawn')).toThrow(DomainError);
+    expect(game.theme).toBe('day');
+  });
+
+  it('the goal bar follows the coins and the purchases (Ф11d)', async () => {
+    const { game } = await start();
+    expect(game.goalView()).toMatchObject({ kind: 'theme', id: 'dusk', remaining: 50 });
+    game.grantCoins(30);
+    expect(game.goalView()).toMatchObject({ id: 'dusk', remaining: 20 });
+    game.grantCoins(100);
+    game.purchaseTheme('dusk');
+    // 80 left: dawn (80) is covered, the style b (100) is the nearest the coins do not reach.
+    expect(game.goalView()).toMatchObject({ kind: 'style', id: 'b', remaining: 20 });
   });
 
   it('refuses when the wallet is short and leaves everything as it was', async () => {

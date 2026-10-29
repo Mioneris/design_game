@@ -142,6 +142,7 @@ export function loadFeelDefaults(): FeelValues {
     parcelBubbleShare: feel.parcelBubbleShare,
     parcelStowMs: feel.parcelStowMs,
     premiumGiftGesture: feel.premiumGiftGesture,
+    themeGiftGesture: feel.themeGiftGesture,
     giftSheetMs: feel.giftSheetMs,
     giftSparkBursts: feel.giftSparkBursts,
     adNoticeMs: feel.adNoticeMs,

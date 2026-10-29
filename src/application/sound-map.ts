@@ -49,6 +49,7 @@ export function cuesFor(
     }
     case 'StylePurchased':
     case 'VariantPurchased':
+    case 'ThemePurchased':
       return [{ key: 'buy' }];
     case 'PremiumGiftOpened':
     case 'PayoutDoubled':

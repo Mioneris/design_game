@@ -102,5 +102,21 @@
   "ad.error": "Ролик не показался — попробуй ещё раз",
   "ad.unavailable": "Сейчас нет рекламы — попробуй позже",
   "hub.houseDone": "Дом {n} готов!",
-  "hub.houseNext": "Открыт дом {next}"
+  "hub.houseNext": "Открыт дом {next}",
+  "theme.day": "День",
+  "theme.sunset": "Закат",
+  "theme.night": "Ночь",
+  "theme.winter": "Зима",
+  "theme.halloween": "Хеллоуин",
+  "theme.kawaii": "Кавайи",
+  "catalog.tabStyles": "Стили",
+  "catalog.tabWorld": "Мир",
+  "catalog.select": "Выбрать",
+  "catalog.selected": "Включена",
+  "catalog.buyTheme": "Купить · {price}",
+  "hub.goal": "До следующей покупки: {n}",
+  "hub.goalReady": "можно купить: {name}",
+  "goal.style": "{name}",
+  "goal.theme": "Тема «{name}»",
+  "goal.variant": "{name}"
 }

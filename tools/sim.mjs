@@ -22,6 +22,7 @@ try {
   const { loadGameContent } = await server.ssrLoadModule('/src/content/index.ts');
   const { GameSession } = await server.ssrLoadModule('/src/application/game-session.ts');
   const { Rng } = await server.ssrLoadModule('/src/domain/rng.ts');
+  const { positionsToBuy } = await server.ssrLoadModule('/src/application/goal.ts');
   const content = loadGameContent();
 
   const memoryStore = () => {
@@ -47,6 +48,8 @@ try {
   /** The bots that take the premium look instead of a tray card (TZ, «Премиум в стиле клиента»). */
   const WITH_PREMIUM = new Set(['premium']);
   const PREMIUM_ZONES = 2;
+  /** Coins must have a goal (something left in the catalog) up to this order (F11d). */
+  const IDLE_FROM = 15;
   /** Pace rule (TZ «Баланс»), counted in rooms: the first style after 3-5 rooms, the second after 8-13. */
   const PACE = [
     [3, 5],
@@ -69,6 +72,8 @@ try {
       stars: [0, 0, 0, 0],
       payout: 0,
       bought: [],
+      themes: [],
+      exhaustedAt: null,
       paceRooms: [],
       rooms: 0,
       trials: 0,
@@ -135,6 +140,23 @@ try {
           stats.paceRooms.push(stats.rooms);
         }
       }
+      // F11d: once every style is bought the coins go to the world themes, the cheapest first. Styles
+      // keep their place: a theme must not delay the style (the pace rule above is about styles).
+      const stylesLeft = [...content.styles.keys()].some((id) => !game.catalog.isStyleUnlocked(id));
+      if (!stylesLeft) {
+        for (;;) {
+          const [theme] = positionsToBuy(game.catalog, content)
+            .filter((p) => p.kind === 'theme')
+            .sort((a, b) => a.price - b.price);
+          if (!theme || theme.price > game.balance) break;
+          game.purchaseTheme(theme.id);
+          stats.themes.push(`${theme.id}@#${n}`);
+        }
+      }
+      // The catalog is exhausted when nothing is left to buy: from then on the coins have no goal.
+      if (stats.exhaustedAt === null && positionsToBuy(game.catalog, content).length === 0) {
+        stats.exhaustedAt = n;
+      }
       stats.rows.push(
         `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 10)}${pad(order.wishStyleId, 8)}` +
           `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}${pad(result.partial, 5)}` +
@@ -150,8 +172,15 @@ try {
     out(
       `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
-        ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}`,
+        ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}` +
+        ` | themes: ${stats.themes.join(', ') || 'none'} | catalog exhausted: ${stats.exhaustedAt === null ? 'no' : `order ${stats.exhaustedAt}`}`,
     );
+    // F11d: coins must not lie without a goal before order 15 (TZ, «Тема мира и полоска цели»).
+    if (stats.exhaustedAt !== null && stats.exhaustedAt < IDLE_FROM) {
+      warnings.push(
+        `bot "${name}": the catalog is bought out at order ${stats.exhaustedAt}, coins have no goal before order ${IDLE_FROM}`,
+      );
+    }
     // Outside the pace range is a question for the HQ, not a failure: prices are not tuned here.
     PACE.forEach(([min, max], i) => {
       const at = stats.paceRooms[i];
@@ -169,7 +198,7 @@ try {
   }
   console.log(lines.join('\n'));
   if (warnings.length > 0) {
-    console.log(`PACE (rooms):\n${warnings.map((w) => `  - ${w}`).join('\n')}`);
+    console.log(`PACE / GOAL:\n${warnings.map((w) => `  - ${w}`).join('\n')}`);
   }
   if (problems.length > 0) {
     console.error(`sim FAILED:\n${problems.map((p) => `  - ${p}`).join('\n')}`);

@@ -21,6 +21,30 @@ const SLASH_ID = z
 const PART_NAME = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, 'kebab-case part name');
 /** Asset id in art/src/hub: kebab-case file name, one word allowed (`lot`, `sky`). */
 const PART_ID = z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, 'kebab-case asset id');
+
+const DECOR_MOVE = z.enum([
+  'drift',
+  'twinkle',
+  'pulse',
+  'bat',
+  'ghost',
+  'float',
+  'hop',
+  'bob',
+  'sway',
+  'meteor',
+  'flake',
+  'petal',
+]);
+const DECOR_SPOT = z.strictObject({
+  asset: PART_ID,
+  x: z.number(),
+  y: z.number(),
+  scale: z.number(),
+  move: DECOR_MOVE.optional(),
+  k: z.number().min(0.1).optional(),
+});
+
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
 /** How far from an old piece of furniture a dirt spot has to stay, in cells (it must not hide behind it). */
@@ -195,6 +219,42 @@ const schemas = {
     }),
     mark: z.strictObject({ asset: PART_ID, dx: z.number(), dy: z.number() }),
   }),
+  worldThemes: z.strictObject({
+    todo: TODO,
+    free: ID,
+    paid: z.array(ID).min(1),
+    front: z.strictObject({ u: z.number(), v: z.number() }),
+    decor: z.record(
+      ID,
+      z.strictObject({
+        noClouds: z.boolean().optional(),
+        far: z.array(DECOR_SPOT).optional(),
+        sky: z.array(DECOR_SPOT).optional(),
+        lot: z
+          .array(
+            z.strictObject({
+              asset: PART_ID,
+              u: z.number(),
+              v: z.number(),
+              scale: z.number(),
+              z: z.number().optional(),
+              move: DECOR_MOVE.optional(),
+            }),
+          )
+          .optional(),
+        front: z
+          .strictObject({
+            asset: PART_ID,
+            count: z.number().int().min(1).max(80),
+            seed: z.number().int(),
+            minScale: z.number().min(0.1),
+            maxScale: z.number().min(0.1),
+            move: z.enum(['flake', 'petal']),
+          })
+          .optional(),
+      }),
+    ),
+  }),
   economy: z.strictObject({
     todo: TODO,
     startingCoins: z.number().int().min(0),
@@ -246,6 +306,14 @@ const schemas = {
       todo: TODO,
       stylePrices: z.record(z.string(), z.number().int().min(1)),
       variantPrice: z.number().int().min(1),
+    }),
+    themes: z.strictObject({
+      todo: TODO,
+      prices: z.record(z.string(), z.number().int().min(1)),
+    }),
+    goal: z.strictObject({
+      todo: TODO,
+      includeVariants: z.boolean(),
     }),
   }),
   feel: z.strictObject({
@@ -335,6 +403,7 @@ const schemas = {
     parcelBubbleShare: z.number().min(0.3).max(1),
     parcelStowMs: z.number().min(100).max(1200),
     premiumGiftGesture: z.boolean(),
+    themeGiftGesture: z.boolean(),
     giftSheetMs: z.number().min(0).max(800),
     giftSparkBursts: z.number().int().min(1).max(6),
     adNoticeMs: z.number().min(500).max(5000),
@@ -425,6 +494,7 @@ const FILES = {
   economy: 'economy.json',
   feel: 'feel.json',
   parcels: 'parcels.json',
+  worldThemes: 'world-themes.json',
   sounds: 'sounds.json',
   'i18n.en': 'i18n/en.json',
   'i18n.ru': 'i18n/ru.json',
@@ -851,6 +921,53 @@ function crossChecks(c, artDir) {
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   errors.push(...checkSounds(c));
   errors.push(...checkParcels(c, artDir));
+  errors.push(...checkWorldThemes(c, artDir));
+  return errors;
+}
+
+/**
+ * The world themes (STYLE §17): the themes sold are the ones with a price, each has its palettes
+ * (one per facade palette of the generator) and every decor piece the layout names.
+ */
+function checkWorldThemes(c, artDir) {
+  const errors = [];
+  const err = (message) => errors.push(message);
+  const themes = c.worldThemes;
+  const priced = Object.keys(c.economy.themes.prices);
+  if (priced.join() !== themes.paid.join())
+    err(
+      'world-themes.json: paid themes differ from economy.json themes.prices (same ids, same order)',
+    );
+  for (const id of priced) {
+    if (c['i18n.en'][`theme.${id}`] === undefined) err(`i18n/en.json: missing key "theme.${id}"`);
+  }
+  if (c['i18n.en'][`theme.${themes.free}`] === undefined)
+    err(`i18n/en.json: missing key "theme.${themes.free}"`);
+  const facades = c.houseGenerator.palettes;
+  for (const theme of themes.paid) {
+    const dir = join(artDir, 'src', HUB_ROOM, 'themes', theme);
+    for (const facade of facades) {
+      if (!existsSync(join(dir, `${facade}.json`)))
+        err(
+          `world-themes.json: theme "${theme}" has no palette art/src/${HUB_ROOM}/themes/${theme}/${facade}.json`,
+        );
+    }
+    const decor = themes.decor[theme];
+    if (!decor) continue;
+    const named = [
+      ...(decor.far ?? []),
+      ...(decor.sky ?? []),
+      ...(decor.lot ?? []),
+      ...(decor.front ? [decor.front] : []),
+    ];
+    for (const piece of named) {
+      if (!existsSync(join(dir, `decor-${theme}-${piece.asset}.svg`)))
+        err(`world-themes.json: ${theme}: no art decor-${theme}-${piece.asset}.svg`);
+    }
+  }
+  for (const theme of Object.keys(themes.decor)) {
+    if (!themes.paid.includes(theme)) err(`world-themes.json: decor of unknown theme "${theme}"`);
+  }
   return errors;
 }
 

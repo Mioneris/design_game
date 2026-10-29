@@ -2,6 +2,8 @@ declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
 
 export type StyleId = Brand<string, 'StyleId'>;
+/** A world theme (TZ, «Тема мира»): `day` is free, the others are bought. */
+export type ThemeId = string;
 export type ZoneId = Brand<string, 'ZoneId'>;
 export type VariantId = Brand<string, 'VariantId'>;
 export type PaletteId = Brand<string, 'PaletteId'>;

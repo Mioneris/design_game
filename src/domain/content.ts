@@ -281,6 +281,13 @@ export interface Economy {
     readonly stylePrices: Readonly<Record<string, Coins>>;
     readonly variantPrice: Coins;
   };
+  /** World themes (TZ, «Тема мира»): the ones sold, by id; the free day theme has no price. */
+  readonly themes: { readonly prices: Readonly<Record<string, Coins>> };
+  /** The goal bar of the hub (TZ, «Полоска цели»). */
+  readonly goal: {
+    /** Variants of closed styles count as goals too (off: they would pin the bar to their price). */
+    readonly includeVariants: boolean;
+  };
 }
 
 export interface GameContent {

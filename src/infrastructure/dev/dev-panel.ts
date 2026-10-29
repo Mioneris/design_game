@@ -175,6 +175,15 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
   const giftGestureLabel = document.createElement('label');
   giftGestureLabel.append(giftGestureToggle, ' gift parcel gesture');
 
+  const themeGestureToggle = document.createElement('input');
+  themeGestureToggle.type = 'checkbox';
+  themeGestureToggle.checked = feel.get('themeGiftGesture');
+  themeGestureToggle.addEventListener('change', () =>
+    feel.set('themeGiftGesture', themeGestureToggle.checked),
+  );
+  const themeGestureLabel = document.createElement('label');
+  themeGestureLabel.append(themeGestureToggle, ' theme gift ribbon gesture');
+
   const highlightToggle = document.createElement('input');
   highlightToggle.type = 'checkbox';
   highlightToggle.checked = feel.get('zoneHighlight');
@@ -240,7 +249,7 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     row('ad ms', delayInput),
     row(advanceLabel, highlightLabel, snapshotLabel),
     row(parcelOrderLabel, parcelCatalogLabel),
-    row(giftGestureLabel),
+    row(giftGestureLabel, themeGestureLabel),
     row(unloadLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,
@@ -251,6 +260,21 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
         session.grantCoins(500);
         session.flush().then(() => location.reload());
       }),
+    ),
+    row(
+      button('+5000 coins', () => {
+        session.grantCoins(5000);
+        session.flush().then(() => location.reload());
+      }),
+    ),
+    row(
+      // A world theme without the purchase: for looking at its decor; the gift comes with a real purchase.
+      ...session.catalogView().themes.map((theme) =>
+        button(`theme ${theme.themeId}`, () => {
+          session.devSetTheme(theme.themeId);
+          session.flush().then(() => location.reload());
+        }),
+      ),
     ),
     row(
       // Every room of the open house done at once: the street shows the next house after a reload.

@@ -238,6 +238,8 @@ export function rawTestContent(): RawContent {
         twoRoomBonus: 1.25,
       },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },
+      themes: { prices: { dusk: 50, dawn: 80 } },
+      goal: { includeVariants: false },
     },
   } as unknown as RawContent;
 }

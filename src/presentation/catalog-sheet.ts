@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { parcelKindOf, type ParcelKind } from '../application/parcel-kind';
 import { keyOf, type Translate } from '../application/i18n';
 import type { CatalogView } from '../application/catalog-view';
-import type { StyleId, VariantId } from '../domain/ids';
+import type { StyleId, ThemeId, VariantId } from '../domain/ids';
 import type { AudioService } from './audio';
 import type { Point } from './camera-math';
 import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
@@ -14,6 +14,9 @@ const DEPTH = 1000;
 const PANEL = { x: BASE_WIDTH / 2, y: 330, w: 336, h: 548 };
 const ROWS = { title: 82, styles: 124, status: 164, rooms: 204, list: 244, close: 578 };
 const LIST_STEP = 38;
+/** With the «Мир» tab the sections row takes this much room and the rows below it move down. */
+const SECTION_ROW = { y: 112, shift: 34 };
+const THEME_ROWS = { top: 176, step: 56 };
 const DIM_ALPHA = 0.55;
 const FADE_MS = 150;
 /** A parcel in the sheet: where it lands, how big, and how much the panel is dimmed while it is open. */
@@ -34,6 +37,17 @@ export interface CatalogSheetDeps {
   /** Something was bought: the caller refreshes what shows coins, locks or the offer. */
   readonly onChange: () => void;
   readonly onClose: () => void;
+  /**
+   * The «Мир» tab (Ф11d, only where the world can change: the hub): buy and put on a theme. The
+   * sheet closes itself after either and then says which theme came and how, so the hub can play it.
+   */
+  readonly world?: {
+    readonly onBuy: (id: ThemeId) => void;
+    readonly onSelect: (id: ThemeId) => void;
+    readonly onChosen: (id: ThemeId, how: 'bought' | 'switched') => void;
+    /** The colour shown on the theme's row: its ground. */
+    readonly swatch: (id: ThemeId) => number;
+  };
 }
 
 /**
@@ -47,6 +61,7 @@ export class CatalogSheet {
   private readonly rows: Phaser.GameObjects.Container;
   private focus: StyleId | undefined;
   private roomIndex = 0;
+  private section: 'styles' | 'world' = 'styles';
   private closing = false;
   /** A purchase is being unpacked: nothing else can be touched until the thing is in its row. */
   private busy = false;
@@ -90,7 +105,7 @@ export class CatalogSheet {
     this.root.destroy();
   }
 
-  private close(): void {
+  private close(after?: () => void): void {
     if (this.closing || this.busy) return;
     this.closing = true;
     this.deps.audio.play('tap');
@@ -98,8 +113,32 @@ export class CatalogSheet {
       targets: this.root,
       alpha: 0,
       duration: FADE_MS,
-      onComplete: () => this.deps.onClose(),
+      onComplete: () => {
+        this.deps.onClose();
+        after?.();
+      },
     });
+  }
+
+  /** Pays for a theme; the sheet closes and the hub plays the gift. */
+  private buyTheme(id: ThemeId): void {
+    const { world, audio } = this.deps;
+    if (!world || this.busy) return;
+    try {
+      world.onBuy(id);
+    } catch {
+      audio.play('nope');
+      return;
+    }
+    this.deps.onChange();
+    this.close(() => world.onChosen(id, 'bought'));
+  }
+
+  private selectTheme(id: ThemeId): void {
+    const { world } = this.deps;
+    if (!world || this.busy) return;
+    world.onSelect(id);
+    this.close(() => world.onChosen(id, 'switched'));
   }
 
   /** Rebuilt outside of the tap that caused it: the button that was tapped goes away. */
@@ -192,8 +231,10 @@ export class CatalogSheet {
   }
 
   private render(): void {
-    const { kit, t, view: describe, audio } = this.deps;
+    const { scene, kit, t, view: describe, audio, world } = this.deps;
     const view = describe(this.focus);
+    const dy = world ? SECTION_ROW.shift : 0;
+    const row = (y: number): number => y + dy;
     const { selected } = view;
     this.focus = selected.styleId;
     this.rows.removeAll(true);
@@ -209,13 +250,94 @@ export class CatalogSheet {
         .setOrigin(0, 0.5),
     );
 
+    if (world) {
+      (['styles', 'world'] as const).forEach((section, i) => {
+        const on = this.section === section;
+        const tab = kit.button({
+          id: on ? 'tab-on' : 'tab-off',
+          x: PANEL.x + (i - 0.5) * 108,
+          y: SECTION_ROW.y,
+          width: 102,
+          label: t(keyOf(section === 'styles' ? 'catalog.tabStyles' : 'catalog.tabWorld')),
+          fontSize: 13,
+          color: on ? '#ffffff' : INK,
+        });
+        tab.setEnabled(true);
+        onTap(tab.background, () => {
+          if (on) return;
+          audio.play('tap');
+          this.section = section;
+          this.refresh();
+        });
+        items.push(tab.container);
+      });
+    }
+
+    if (world && this.section === 'world') {
+      view.themes.forEach((theme, i) => {
+        const y = THEME_ROWS.top + i * THEME_ROWS.step;
+        items.push(
+          scene.add
+            .circle(PANEL.x - 128, y, 13, world.swatch(theme.themeId))
+            .setStrokeStyle(2, 0x3a2f55),
+          kit
+            .text(PANEL.x - 104, y, t(keyOf(`theme.${theme.themeId}`)), {
+              fontSize: '15px',
+              fontStyle: 'bold',
+            })
+            .setOrigin(0, 0.5),
+        );
+        if (theme.selected) {
+          items.push(
+            kit
+              .text(PANEL.x + 100, y, t(keyOf('catalog.selected')), { fontSize: '12px' })
+              .setOrigin(0.5),
+          );
+        } else if (theme.owned) {
+          items.push(
+            this.button(
+              PANEL.x + 100,
+              y,
+              104,
+              t(keyOf('catalog.select')),
+              { primary: false, enabled: true },
+              () => this.selectTheme(theme.themeId),
+            ),
+          );
+        } else {
+          items.push(
+            this.button(
+              PANEL.x + 100,
+              y,
+              104,
+              t(keyOf('catalog.buyTheme'), { price: theme.price }),
+              { primary: true, enabled: theme.affordable },
+              () => this.buyTheme(theme.themeId),
+            ),
+          );
+        }
+      });
+      items.push(
+        this.button(
+          PANEL.x,
+          ROWS.close,
+          120,
+          t(keyOf('catalog.close')),
+          { primary: true, enabled: true, fontSize: 14 },
+          () => this.close(),
+        ),
+      );
+      this.rows.add(items);
+      return;
+    }
+
     const tabW = 96;
     view.styles.forEach((style, i) => {
       const on = style.styleId === selected.styleId;
       const tab = kit.button({
         id: on ? 'tab-on' : 'tab-off',
         x: PANEL.x + (i - (view.styles.length - 1) / 2) * (tabW + 6),
-        y: ROWS.styles,
+        y: row(ROWS.styles),
         width: tabW,
         label: t(keyOf(`style.${style.styleId}`)),
         fontSize: 13,
@@ -234,7 +356,7 @@ export class CatalogSheet {
 
     if (!selected.canBuy) {
       items.push(
-        kit.text(PANEL.x, ROWS.status, t(keyOf('catalog.owned')), {
+        kit.text(PANEL.x, row(ROWS.status), t(keyOf('catalog.owned')), {
           fontSize: '14px',
           fontStyle: 'bold',
         }),
@@ -243,11 +365,11 @@ export class CatalogSheet {
       const hint = selected.state === 'trial' ? 'catalog.trial' : 'catalog.closed';
       items.push(
         kit
-          .text(PANEL.x - 150, ROWS.status, t(keyOf(hint)), { fontSize: '11px' })
+          .text(PANEL.x - 150, row(ROWS.status), t(keyOf(hint)), { fontSize: '11px' })
           .setOrigin(0, 0.5),
         this.button(
           PANEL.x + 80,
-          ROWS.status,
+          row(ROWS.status),
           140,
           t(keyOf('catalog.buyStyle'), { price: selected.price }),
           { primary: true, enabled: selected.affordable },
@@ -255,7 +377,7 @@ export class CatalogSheet {
             this.buy(
               () => this.deps.onBuyStyle(selected.styleId),
               this.deps.parcels.config.styleKind,
-              { x: PANEL.x + 80, y: ROWS.status },
+              { x: PANEL.x + 80, y: row(ROWS.status) },
             ),
         ),
       );
@@ -269,7 +391,7 @@ export class CatalogSheet {
         const tab = kit.button({
           id: on ? 'tab-on' : 'tab-off',
           x: PANEL.x + (i - (view.rooms.length - 1) / 2) * (roomW + 4),
-          y: ROWS.rooms,
+          y: row(ROWS.rooms),
           width: roomW,
           label: t(keyOf(`room.${entry.roomTypeId}`)),
           fontSize: 11,
@@ -285,7 +407,7 @@ export class CatalogSheet {
         items.push(tab.container);
       });
       room.variants.forEach((variant, i) => {
-        const y = ROWS.list + i * LIST_STEP;
+        const y = row(ROWS.list) + i * LIST_STEP;
         items.push(
           kit
             .text(PANEL.x - 140, y, t(keyOf(`zone.${variant.zoneId}`)), {

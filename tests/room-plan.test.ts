@@ -60,6 +60,8 @@ function viewWith(picks: string[], premium: string[] = []): RoomView {
     unlockedStyles: [...content.styles.keys()],
     unlockedVariants: [],
     usedTrials: [],
+    unlockedThemes: [],
+    theme: 'day',
   });
   for (const id of premium) session.grantPremium(variantId(id));
   for (const id of picks) session.selectVariant(slot, variantId(id), catalog);

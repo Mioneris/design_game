@@ -102,5 +102,21 @@
   "ad.error": "The ad did not play — try again",
   "ad.unavailable": "No ads right now — try later",
   "hub.houseDone": "House {n} is done!",
-  "hub.houseNext": "House {next} is open"
+  "hub.houseNext": "House {next} is open",
+  "theme.day": "Day",
+  "theme.sunset": "Sunset",
+  "theme.night": "Night",
+  "theme.winter": "Winter",
+  "theme.halloween": "Halloween",
+  "theme.kawaii": "Kawaii",
+  "catalog.tabStyles": "Styles",
+  "catalog.tabWorld": "World",
+  "catalog.select": "Choose",
+  "catalog.selected": "On",
+  "catalog.buyTheme": "Buy · {price}",
+  "hub.goal": "Until the next purchase: {n}",
+  "hub.goalReady": "you can buy: {name}",
+  "goal.style": "{name}",
+  "goal.theme": "{name} theme",
+  "goal.variant": "{name}"
 }

@@ -6,10 +6,21 @@ import { Animator } from '../animate';
 import { atlasFor, atlasTextureKey } from '../art-manifest';
 import { AssetLoader, queueAtlas } from '../asset-loader';
 import { Effects } from '../effects';
+import { LightWave } from '../light-wave';
+import { ThemeGift } from '../theme-gift';
 import type { GameContext } from '../game-context';
 import { HubBar } from '../hub-bar';
-import { BACKGROUND_TILE_WIDTH, HUB_ROOM, hubDisplayOf, planHub } from '../hub-plan';
+import {
+  BACKGROUND_TILE_WIDTH,
+  giftPoint,
+  HUB_ROOM,
+  hubDisplayOf,
+  planHub,
+  scenePaletteOf,
+  themeColors,
+} from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
+import type { ThemeId } from '../../domain/ids';
 import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
 import { Note } from '../note';
 import { OrderCard } from '../order-card';
@@ -35,6 +46,14 @@ const VEIL_DEPTH = 1000;
 
 const hex = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 
+/** The scene of the hub in one theme: the ground, the backdrop and the house (or two, while the street pans). */
+interface HubWorld {
+  readonly theme: ThemeId;
+  readonly root: Phaser.GameObjects.Container;
+  readonly backdrop: HubBackdrop;
+  readonly houses: HubHouse[];
+}
+
 /**
  * The hub: the house of the order seen from the street (TZ, «Мир и уровни»). It draws what the
  * session says (`hubView`) and sends one command, "start the order"; the camera then rides into the
@@ -49,8 +68,11 @@ export class HubScene extends Phaser.Scene {
   private animator!: Animator;
   private effects!: Effects;
   private stage!: Phaser.GameObjects.Container;
-  private backdrop!: HubBackdrop;
-  private houses: HubHouse[] = [];
+  private world!: HubWorld;
+  private overlay!: Phaser.GameObjects.Container;
+  /** A theme is arriving (gift, ring of light): the hub takes no taps meanwhile. */
+  private themeBusy = false;
+  private gift: ThemeGift | null = null;
   /** The house the order card is about: the one whose window the zoom rides into. */
   private current!: HubHouse;
   private view!: HubView;
@@ -76,7 +98,8 @@ export class HubScene extends Phaser.Scene {
     this.settingsPanel = null;
     this.catalogSheet = null;
     this.busy = false;
-    this.houses = [];
+    this.themeBusy = false;
+    this.gift = null;
   }
 
   /**
@@ -84,12 +107,14 @@ export class HubScene extends Phaser.Scene {
    * is a lazy atlas (STYLE §14.7): the hub loads those of the houses it is about to show.
    */
   preload(): void {
-    const { session, manifest, root } = this.context;
+    const { session, manifest, root, hubLayout } = this.context;
     const palettes = new Set([session.hubView().facadePalette]);
     if (this.arrival === 'result' && this.finishedHouse) {
       palettes.add(session.hubView(this.finishedHouse).facadePalette);
     }
-    for (const palette of palettes) {
+    // In a world theme the whole scene is the theme's atlas of that facade palette (STYLE §17).
+    for (const facade of palettes) {
+      const palette = scenePaletteOf(manifest, hubLayout, session.theme, facade);
       const atlas = atlasFor(manifest, HUB_ROOM, palette, 'facade');
       if (atlas && !this.textures.exists(atlasTextureKey(atlas.key))) {
         queueAtlas(this.load, atlas, root);
@@ -101,7 +126,8 @@ export class HubScene extends Phaser.Scene {
     const { session, manifest, feel, runtime, hubLayout, platform } = this.context;
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
-    camera.setBackgroundColor(hubLayout.fieldColor);
+    const colors = themeColors(manifest, hubLayout, session.theme);
+    camera.setBackgroundColor(colors.field);
     // From the result the hub comes up out of a fade to white (the room's last picture was faded out).
     if (this.arrival === 'result') camera.fadeIn(300, 255, 255, 255);
     if (this.fromLoading) camera.fadeIn(LOADING.fadeMs, ...LOADING.rgb);
@@ -120,25 +146,12 @@ export class HubScene extends Phaser.Scene {
     const panning = this.arrival === 'result' && shown.houseId !== this.view.houseId;
 
     this.stage = this.add.container(0, 0);
-    const planShown = planHub(manifest, hubLayout, hubDisplayOf(shown));
-    this.backdrop = new HubBackdrop(
-      this,
-      planShown.behind,
-      panning ? [-1, 0, 1, 2] : [-1, 0, 1],
-      feel,
-    );
-    this.stage.add(this.backdrop.container);
-    const first = new HubHouse(this, planShown, 0, this.animator, feel);
-    this.stage.add(first.container);
-    this.houses.push(first);
-    let next: HubHouse | null = null;
-    if (panning) {
-      const plan = planHub(manifest, hubLayout, hubDisplayOf(this.view));
-      next = new HubHouse(this, plan, PAN_DX, this.animator, feel);
-      this.stage.add(next.container);
-      this.houses.push(next);
-    }
-    this.current = next ?? first;
+    this.world = this.buildWorld(shown, panning ? this.view : null, session.theme);
+    this.stage.add(this.world.root);
+    this.overlay = this.add.container(0, 0);
+    this.stage.add(this.overlay);
+    const next = panning ? (this.world.houses[1] ?? null) : null;
+    this.current = next ?? (this.world.houses[0] as HubHouse);
 
     this.bar = new HubBar(
       this,
@@ -148,14 +161,14 @@ export class HubScene extends Phaser.Scene {
       () => this.openCatalog(),
       t,
     );
-    this.bar.update(this.view, t);
+    this.bar.update(this.view, t, session.goalView());
     this.card = new OrderCard(this, kit, manifest, () => this.start());
     this.card.render(this.view, t);
     this.bindMark();
 
     this.note = new Note(this, kit, BASE_WIDTH / 2, 96);
     this.veil = this.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hex(hubLayout.veilColor))
+      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hex(colors.veil))
       .setOrigin(0, 0)
       .setAlpha(0)
       .setDepth(VEIL_DEPTH);
@@ -173,9 +186,8 @@ export class HubScene extends Phaser.Scene {
       this.catalogSheet?.destroy();
       this.animator.destroy();
       this.effects.destroy();
-      this.backdrop.destroy();
-      for (const house of this.houses) house.destroy();
-      this.houses = [];
+      this.gift?.destroy();
+      this.destroyWorld(this.world);
     });
 
     this.enter(shown, next !== null);
@@ -188,8 +200,169 @@ export class HubScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    this.backdrop?.update(delta);
-    for (const house of this.houses) house.update(delta);
+    if (!this.world) return;
+    this.world.backdrop.update(delta);
+    for (const house of this.world.houses) house.update(delta);
+  }
+
+  // --- the world in a theme ---
+
+  /**
+   * The ground, the sky with its decor and the house (and, while the street pans, the next house
+   * beside it) drawn in `theme`. A world is one container, so the ring of light can lay a second
+   * one over it and show it through a mask.
+   */
+  private buildWorld(shown: HubView, next: HubView | null, theme: ThemeId): HubWorld {
+    const { manifest, feel, hubLayout } = this.context;
+    const display = (view: HubView) => ({ ...hubDisplayOf(view), theme });
+    const planShown = planHub(manifest, hubLayout, display(shown));
+    const backdrop = new HubBackdrop(
+      this,
+      planShown.behind,
+      next ? [-1, 0, 1, 2] : [-1, 0, 1],
+      feel,
+    );
+    const ground = this.add
+      .rectangle(
+        -BASE_WIDTH,
+        0,
+        BASE_WIDTH * 4,
+        BASE_HEIGHT,
+        hex(themeColors(manifest, hubLayout, theme).field),
+      )
+      .setOrigin(0, 0);
+    const houses = [new HubHouse(this, planShown, 0, this.animator, feel)];
+    if (next) {
+      houses.push(
+        new HubHouse(
+          this,
+          planHub(manifest, hubLayout, display(next)),
+          PAN_DX,
+          this.animator,
+          feel,
+        ),
+      );
+    }
+    const root = this.add.container(0, 0, [
+      ground,
+      backdrop.container,
+      ...houses.map((h) => h.container),
+    ]);
+    return { theme, root, backdrop, houses };
+  }
+
+  private destroyWorld(world: HubWorld): void {
+    world.backdrop.destroy();
+    for (const house of world.houses) house.destroy();
+    world.root.destroy();
+  }
+
+  // --- a theme arrives (Ф11d) ---
+
+  /** The atlas the scene of a theme is drawn from, and the effects it borrows from the cleaning. */
+  private async loadTheme(theme: ThemeId): Promise<void> {
+    const { manifest, hubLayout, root } = this.context;
+    const palette = scenePaletteOf(manifest, hubLayout, theme, this.view.facadePalette);
+    const atlas = atlasFor(manifest, HUB_ROOM, palette, 'facade');
+    const loader = new AssetLoader(this, manifest, root);
+    if (atlas) await loader.ensure([atlas.key]);
+    // The «пуф» of the gift comes from the cleaning's atlas; the gift goes on without it.
+    await loader.ensure(['clean']).catch(() => undefined);
+  }
+
+  /** The atlas of a theme the hub has left is freed (the day's own atlases stay: they are the start). */
+  private releaseTheme(theme: ThemeId): void {
+    const { manifest, hubLayout } = this.context;
+    if (!manifest.rooms[HUB_ROOM]?.themes?.[theme]) return;
+    const palette = scenePaletteOf(manifest, hubLayout, theme, this.view.facadePalette);
+    const atlas = atlasFor(manifest, HUB_ROOM, palette, 'facade');
+    const key = atlas && atlasTextureKey(atlas.key);
+    if (key && this.textures.exists(key)) this.textures.remove(key);
+  }
+
+  /**
+   * The catalog is closed on a theme: a bought one comes as a gift (falls, is unpacked, the ring of
+   * light turns the world), one the player already has only gets the ring.
+   */
+  private async receiveTheme(theme: ThemeId, how: 'bought' | 'switched'): Promise<void> {
+    if (this.themeBusy || theme === this.world.theme) return;
+    this.themeBusy = true;
+    this.busy = true;
+    const { feel } = this.context;
+    try {
+      await this.loadTheme(theme);
+      if (how === 'switched') {
+        await this.lightWave(theme, feel.get('themeSwitchMs'));
+      } else {
+        await this.unwrapGift(theme);
+      }
+    } catch (error) {
+      // The theme's atlas did not come: the scene starts again and asks for it itself.
+      console.error(error);
+      this.scene.restart({ arrival: 'cold' });
+      return;
+    }
+    this.themeBusy = false;
+    this.busy = false;
+  }
+
+  private unwrapGift(theme: ThemeId): Promise<void> {
+    const { manifest, hubLayout, feel, audio } = this.context;
+    const palette = scenePaletteOf(manifest, hubLayout, theme, this.view.facadePalette);
+    return new Promise((resolve) => {
+      const gift = new ThemeGift(this, this.overlay, {
+        manifest,
+        palette,
+        feel,
+        audio,
+        at: giftPoint(hubLayout),
+        burst: (x, y) => this.effects.burst(x, y),
+      });
+      this.gift = gift;
+      gift.start({
+        onOpened: () => {
+          void this.lightWave(theme, feel.get('themeWaveMs')).then(() =>
+            gift.vanish(() => {
+              this.gift = null;
+              resolve();
+            }),
+          );
+        },
+      });
+    });
+  }
+
+  /**
+   * The ring of light: from the gift's place a circle spreads over the screen; inside it the world
+   * is in the new theme, outside in the old (a mask on the new world, T20). Then the old world and
+   * its atlas go.
+   */
+  private async lightWave(theme: ThemeId, ms: number): Promise<void> {
+    const { manifest, hubLayout, audio } = this.context;
+    const next = this.buildWorld(this.view, null, theme);
+    this.stage.add(next.root);
+    this.stage.bringToTop(this.overlay);
+    const colors = themeColors(manifest, hubLayout, theme);
+    const wave = new LightWave(
+      this,
+      next.root,
+      this.overlay,
+      giftPoint(hubLayout),
+      hex(colors.veil),
+    );
+    wave.begin();
+    audio.play('houseDone');
+    await this.tween(0, 1, ms, 'Sine.easeInOut', (p) => wave.setProgress(p));
+    wave.end();
+
+    const old = this.world;
+    this.world = next;
+    this.current = next.houses[0] as HubHouse;
+    this.destroyWorld(old);
+    this.releaseTheme(old.theme);
+    this.cameras.main.setBackgroundColor(colors.field);
+    this.veil.setFillStyle(hex(colors.veil));
+    this.bindMark();
   }
 
   // --- how the scene is entered ---
@@ -228,7 +401,7 @@ export class HubScene extends Phaser.Scene {
   /** The finished house shows its new window; if the street moves on, the camera follows it. */
   private celebrate(shown: HubView, panning: boolean): void {
     const { feel } = this.context;
-    const house = this.houses[0] as HubHouse;
+    const house = this.world.houses[0] as HubHouse;
     const done = shown.windows.flatMap((w, slot) => (w.state === 'done' ? [slot] : []));
     this.context.audio.play(shown.windows.every((w) => w.state === 'done') ? 'houseDone' : 'coin');
     done.forEach((slot, index) =>
@@ -309,7 +482,7 @@ export class HubScene extends Phaser.Scene {
    */
   private async flyBetween(): Promise<void> {
     const { feel, audio, session, manifest, hubLayout } = this.context;
-    const house = this.houses[0] as HubHouse;
+    const house = this.world.houses[0] as HubHouse;
     const closed =
       session.street.currentHouse()?.slots.findIndex((s) => s.id === this.closedSlot) ?? -1;
     const next = this.view.markSlot ?? 0;
@@ -440,6 +613,12 @@ export class HubScene extends Phaser.Scene {
       view: (focus) => session.catalogView(focus),
       onBuyStyle: (id) => session.purchaseStyle(id),
       onBuyVariant: (id) => session.purchaseVariant(id),
+      world: {
+        onBuy: (id) => session.purchaseTheme(id),
+        onSelect: (id) => session.selectTheme(id),
+        onChosen: (id, how) => void this.receiveTheme(id, how),
+        swatch: (id) => hex(themeColors(this.context.manifest, this.context.hubLayout, id).field),
+      },
       onChange: () => this.refreshAfterPurchase(),
       onClose: () => {
         this.catalogSheet?.destroy();
@@ -452,7 +631,7 @@ export class HubScene extends Phaser.Scene {
   private refreshAfterPurchase(): void {
     const t = this.context.translate();
     this.view = this.context.session.hubView();
-    this.bar.update(this.view, t);
+    this.bar.update(this.view, t, this.context.session.goalView());
     this.card.render(this.view, t);
   }
 

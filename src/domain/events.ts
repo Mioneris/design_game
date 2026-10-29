@@ -7,6 +7,7 @@ import type {
   SlotId,
   Stars,
   StyleId,
+  ThemeId,
   VariantId,
   ZoneId,
 } from './ids';
@@ -76,6 +77,8 @@ export type DomainEvent =
   | { readonly type: 'StylePurchaseOffered'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'StylePurchased'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'VariantPurchased'; readonly variantId: VariantId; readonly price: Coins }
+  | { readonly type: 'ThemePurchased'; readonly themeId: ThemeId; readonly price: Coins }
+  | { readonly type: 'ThemeSelected'; readonly themeId: ThemeId }
   | {
       readonly type: 'RoomSlotCompleted';
       readonly houseId: HouseId;
