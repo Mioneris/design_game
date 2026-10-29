@@ -6,16 +6,16 @@ import type { Point } from './camera-math';
 import { EraseStain } from './erase-stain';
 import type { ParcelArt } from './parcel-art';
 import {
-  alongAxis,
   bubblesDone,
   fallDurationMs,
   fallPose,
   pullProgress,
+  swipeProgress,
   travelled,
   type FallSpec,
 } from './parcel-math';
 
-/** The roll is swiped along the floor's x axis on screen (iso 2:1). */
+/** The roll lies along the floor's x axis on screen (iso 2:1): the strap rides off that way. */
 const ROLL_AXIS: Point = { x: 0.894, y: 0.447 };
 /** How far the strap rides off the roll while it is swiped, base px (before the parcel's scale). */
 const STRAP_TRAVEL = 26;
@@ -372,11 +372,11 @@ export class Parcel {
     if (progress >= 1) this.open(false);
   }
 
-  /** Roll: each step along its axis unrolls it a little (the strap rides off, the open roll shows). */
+  /** Roll: each step of the finger, any way, unrolls it a little (the strap rides off, the open roll shows). */
   private swipeRoll(held: Held, screen: Point): void {
     const need = this.feel.get('parcelRollSwipe');
     const before = this.rollProgress;
-    this.rollProgress = pullProgress(before * need + alongAxis(held.last, screen, ROLL_AXIS), need);
+    this.rollProgress = swipeProgress(before, held.last, screen, need);
     const p = this.rollProgress;
     if (before < ROLL_HEARD_AT && p >= ROLL_HEARD_AT) this.audio.play('rollOut');
     this.closed?.setAlpha(1 - p);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alongAxis,
   bubblesDone,
   fallDurationMs,
   fallPose,
@@ -8,6 +7,7 @@ import {
   parcelAnchor,
   parcelScale,
   pullProgress,
+  swipeProgress,
   travelled,
 } from '../src/presentation/parcel-math';
 
@@ -67,12 +67,38 @@ describe('gesture progress', () => {
     expect(pullProgress(0, 0)).toBe(1);
   });
 
-  it('a swipe counts along the roll, either way, and not across it', () => {
-    const axis = { x: 1, y: 0 };
-    expect(alongAxis({ x: 0, y: 0 }, { x: 30, y: 40 }, axis)).toBe(30);
-    expect(alongAxis({ x: 30, y: 0 }, { x: 0, y: 0 }, axis)).toBe(30);
-    expect(alongAxis({ x: 0, y: 0 }, { x: 0, y: 50 }, axis)).toBe(0);
+  it('a roll swipe is the length of the way, whichever way it leads', () => {
+    const need = 70;
+    expect(swipeProgress(0, { x: 0, y: 0 }, { x: 30, y: 40 }, need)).toBeCloseTo(50 / 70);
+    // Back and forth counts too; so does a step across the roll's axis (iso 2:1).
+    expect(swipeProgress(0.6, { x: 30, y: 0 }, { x: 0, y: 0 }, need)).toBe(1);
+    expect(swipeProgress(0, { x: 0, y: 0 }, { x: -0.447 * 40, y: 0.894 * 40 }, need)).toBeCloseTo(
+      40 / 70,
+    );
+    expect(swipeProgress(0.3, { x: 5, y: 5 }, { x: 5, y: 5 }, need)).toBeCloseTo(0.3);
     expect(travelled({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
+  });
+
+  it('a short stroke of the finger on a 360 px screen opens the roll, from any direction', () => {
+    const need = 70;
+    const directions = [
+      [1, 0],
+      [0, 1],
+      [0.894, 0.447],
+      [-0.447, 0.894],
+      [0.894, -0.447],
+    ] as const;
+    for (const [dx, dy] of directions) {
+      // A stroke of 14 events, 6 px each: 84 px, a quarter of the screen's width.
+      let progress = 0;
+      let at = { x: 100, y: 300 };
+      for (let i = 0; i < 14; i++) {
+        const next = { x: at.x + dx * 6, y: at.y + dy * 6 };
+        progress = swipeProgress(progress, at, next, need);
+        at = next;
+      }
+      expect(progress, `${dx},${dy}`).toBe(1);
+    }
   });
 
   it('the wrap falls once enough bubbles are popped', () => {

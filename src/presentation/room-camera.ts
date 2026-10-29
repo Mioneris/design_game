@@ -71,12 +71,15 @@ export class RoomCamera {
     this.goal = this.frame.scale;
     this.apply(this.frame);
 
-    // Created after the world and before the UI, so the UI's own buttons take their taps first.
+    // Created before the UI, so the UI's own buttons take their taps first.
     const { left, top, right, bottom } = SCREEN.roomWindow;
     this.hit = scene.add
       .zone(left, top, right - left, bottom - top)
       .setOrigin(0)
       .setInteractive();
+    // Under the world: the parcels in it take their gestures first (the topmost interactive object
+    // gets a press), and only what no object takes drags the camera.
+    scene.children.sendToBack(this.hit);
     this.hit.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) =>
       this.grab(pointer),
     );

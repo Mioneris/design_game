@@ -17,6 +17,11 @@ export interface ParcelsConfig {
    * of a gift is a roll of pattern (Ф11c). Premium takes these before `kindByZone`.
    */
   readonly premiumKindByZone: Readonly<Record<string, ParcelKind>>;
+  /**
+   * Zones that are a surface (floor, walls): their pattern is not a thing that can stand hidden
+   * behind a parcel, so the old one stays until the parcel opens and the new one fades in (`swap`).
+   */
+  readonly surfaceZones: readonly string[];
   /** A parcel is scaled to the item's footprint; this keeps it between the two. */
   readonly scale: { readonly min: number; readonly max: number };
   /** Where the bubbles of a wrap sit, against the packaging's anchor, base px. */

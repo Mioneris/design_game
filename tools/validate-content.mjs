@@ -406,6 +406,11 @@ const schemas = {
     themeGiftGesture: z.boolean(),
     giftSheetMs: z.number().min(0).max(800),
     giftSparkBursts: z.number().int().min(1).max(6),
+    giftRevealMs: z.number().min(100).max(1500),
+    giftHopHeight: z.number().min(0).max(40),
+    giftGlowMs: z.number().min(200).max(2000),
+    giftRevealBursts: z.number().int().min(0).max(6),
+    surfaceSwapMs: z.number().min(0).max(1200),
     adNoticeMs: z.number().min(500).max(5000),
     houseBannerMs: z.number().min(400).max(4000),
     themeDriftMs: z.number().min(4000).max(40000),
@@ -438,6 +443,7 @@ const schemas = {
     styleKind: z.enum(['box', 'roll', 'wrap', 'bubble']),
     kindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
     premiumKindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
+    surfaceZones: z.array(ID),
     scale: z.strictObject({ min: z.number().min(0.3).max(1), max: z.number().min(1).max(4) }),
     bubbles: z.array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)])).min(4),
   }),
@@ -977,6 +983,9 @@ function checkParcels(c, artDir) {
   const zones = new Set(c.rooms.flatMap((r) => r.zones.map((z) => z.id)));
   for (const zone of Object.keys(c.parcels.premiumKindByZone)) {
     if (!zones.has(zone)) errors.push(`parcels.json: premiumKindByZone: unknown zone "${zone}"`);
+  }
+  for (const zone of c.parcels.surfaceZones) {
+    if (!zones.has(zone)) errors.push(`parcels.json: surfaceZones: unknown zone "${zone}"`);
   }
   for (const zone of Object.keys(c.parcels.kindByZone)) {
     if (!zones.has(zone)) errors.push(`parcels.json: kindByZone: unknown zone "${zone}"`);

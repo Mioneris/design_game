@@ -1,4 +1,5 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
+import type { FeelSettings } from '../application/feel';
 import { keyOf, type Translate } from '../application/i18n';
 import type { OptionKind, OptionView, RoomView, ZoneView } from '../application/room-view';
 import type { GameContent } from '../domain/content';
@@ -22,6 +23,13 @@ const SHOWS_MINIATURE: ReadonlySet<OptionKind> = new Set(['open', 'trial', 'prem
 const CARD_PRESS_SCALE = 0.95;
 const GIFT_BREATH_MS = 700;
 const LABEL_FONT_PX = 9;
+/** The gift card pops out of the ad card from this size. */
+const GIFT_POP_FROM = 0.5;
+const GIFT_POP_TO = 1.2;
+const GIFT_GLOW = 0xfff0a0;
+const GIFT_GLOW_PULSE = { from: 0.12, to: 0.4, scale: 1.08 };
+const GIFT_FLASH = { alpha: 0.9, scale: 1.6 };
+const SPARK_STEP_MS = 110;
 /** Label centre against the card centre: the reference puts its bottom edge 30 px below it. */
 const LABEL_Y = 25;
 
@@ -29,6 +37,9 @@ export interface TrayDeps {
   readonly manifest: ArtManifest;
   readonly content: GameContent;
   readonly onPick: (option: OptionView) => void;
+  readonly feel: FeelSettings;
+  /** Sparks over the cards at a point (base px). */
+  readonly sparkle: (x: number, y: number) => void;
 }
 
 /**
@@ -52,7 +63,12 @@ export class TrayView {
     this.root = scene.add.container(0, 0, [background, this.cards]);
   }
 
-  render(view: RoomView, zone: ZoneView | undefined, t: Translate): void {
+  /**
+   * `revealGift`: a card that is a gift turns into one in front of the player (the ad was just
+   * watched) instead of simply standing there.
+   */
+  render(view: RoomView, zone: ZoneView | undefined, t: Translate, revealGift = false): void {
+    this.reveal = revealGift;
     this.look = lookKeyOf(view);
     this.cards.removeAll(true);
     if (!view.isCleaned) {
@@ -78,6 +94,7 @@ export class TrayView {
   }
 
   private look: LookKey | null = null;
+  private reveal = false;
 
   private card(option: OptionView, left: number, t: Translate): Phaser.GameObjects.Container {
     const { cards } = SCREEN;
@@ -99,17 +116,7 @@ export class TrayView {
     );
     if (option.selected) holder.add(this.kit.image('card-ring', 0, 0));
     // The gift waits to be opened: it breathes, so that it is not taken for the closed ad card.
-    if (option.kind === 'premium-gift') {
-      const breath = this.scene.tweens.add({
-        targets: holder,
-        scale: 1.06,
-        duration: GIFT_BREATH_MS,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-      holder.once('destroy', () => breath.remove());
-    }
+    if (option.kind === 'premium-gift') this.animateGift(holder, cx, cy, asset.size);
 
     // A closed card takes taps too: the room answers it with the "not for you" sound.
     face.setInteractive({ useHandCursor: true });
@@ -119,6 +126,109 @@ export class TrayView {
       (down) => holder.setScale(down ? CARD_PRESS_SCALE : 1),
     );
     return holder;
+  }
+
+  /**
+   * A gift card glows and breathes. Just revealed it first pops out (squash to a bigger size and
+   * back), hops, flashes its glow and throws sparks; then it settles into the breathing.
+   */
+  private animateGift(
+    holder: Phaser.GameObjects.Container,
+    cx: number,
+    cy: number,
+    size: readonly [number, number],
+  ): void {
+    const { scene } = this;
+    const { feel } = this.deps;
+    const tweens: Phaser.Tweens.Tween[] = [];
+    const timers: Phaser.Time.TimerEvent[] = [];
+    const [w, h] = size;
+    const glow = scene.add
+      .ellipse(0, 0, w + 14, h + 14, GIFT_GLOW, 0)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    holder.addAt(glow, 0);
+    holder.once('destroy', () => {
+      tweens.forEach((tween) => tween.remove());
+      timers.forEach((timer) => timer.remove());
+    });
+    const settle = (): void => {
+      if (!holder.active) return;
+      glow.setScale(1);
+      tweens.push(
+        scene.tweens.add({
+          targets: holder,
+          scale: 1.06,
+          duration: GIFT_BREATH_MS,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        }),
+        scene.tweens.add({
+          targets: glow,
+          alpha: { from: GIFT_GLOW_PULSE.from, to: GIFT_GLOW_PULSE.to },
+          scale: GIFT_GLOW_PULSE.scale,
+          duration: GIFT_BREATH_MS,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        }),
+      );
+    };
+    if (!this.reveal) {
+      glow.setAlpha(GIFT_GLOW_PULSE.from);
+      settle();
+      return;
+    }
+
+    const ms = feel.get('giftRevealMs');
+    const hop = feel.get('giftHopHeight');
+    holder.setScale(GIFT_POP_FROM);
+    tweens.push(
+      scene.tweens.add({
+        targets: holder,
+        scale: GIFT_POP_TO,
+        duration: ms * 0.4,
+        ease: 'Back.easeOut',
+        onComplete: () => {
+          if (!holder.active) return;
+          tweens.push(
+            scene.tweens.add({
+              targets: holder,
+              scale: 1,
+              duration: ms * 0.2,
+              ease: 'Sine.easeInOut',
+            }),
+          );
+        },
+      }),
+      // Two hops: up and down, twice.
+      scene.tweens.add({
+        targets: holder,
+        y: cy - hop,
+        duration: ms / 8,
+        yoyo: true,
+        repeat: 1,
+        ease: 'Quad.easeOut',
+        onComplete: () => holder.setY(cy),
+      }),
+      scene.tweens.add({
+        targets: glow,
+        alpha: GIFT_FLASH.alpha,
+        scale: GIFT_FLASH.scale,
+        duration: feel.get('giftGlowMs') / 2,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+        onComplete: settle,
+      }),
+    );
+    const bursts = feel.get('giftRevealBursts');
+    for (let i = 0; i < bursts; i++) {
+      timers.push(
+        scene.time.delayedCall(i * SPARK_STEP_MS, () => {
+          if (holder.active) this.deps.sparkle(cx + (i - (bursts - 1) / 2) * 16, cy - 8);
+        }),
+      );
+    }
   }
 
   /** The variant's own pictures, fitted into the card's window; the lamp glow is left out. */

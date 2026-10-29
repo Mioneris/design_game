@@ -23,6 +23,7 @@ import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { staleRoomAtlases } from '../texture-budget';
 import { parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
+import { holdModeFor, isSurfaceZone } from '../parcel-hold';
 import { Parcel } from '../parcel';
 import { catalogParcels, ParcelArt } from '../parcel-art';
 import { parcelAnchor, parcelScale } from '../parcel-math';
@@ -51,6 +52,8 @@ import { ZoomButtons } from '../zoom-buttons';
 
 const YARD_COLOR = 0x6fa86a;
 const VEIL_DEPTH = 1000;
+/** Sparks of one burst over a card that has just turned into a gift. */
+const SPARKS_OVER_CARD = 14;
 /** The pause on a picture before a curtain starts (and before the veil of a dip takes it away). */
 const WIPE_LEAD_MS = 350;
 const hexOf = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
@@ -71,6 +74,8 @@ export class RoomScene extends Phaser.Scene {
   /** Events are heeded once the first frame of the room is built. */
   private ready = false;
   private adBusy = false;
+  /** The next `refresh` shows the gift card as just turned from an ad. */
+  private revealGift = false;
   /** How the scene was entered: through the window of the hub, or straight (a reload, a language change). */
   private from: RoomSceneData['from'] = 'cold';
   private fromLoading = false;
@@ -129,6 +134,7 @@ export class RoomScene extends Phaser.Scene {
     this.veil = null;
     this.ready = false;
     this.adBusy = false;
+    this.revealGift = false;
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
     this.catalogSheet = null;
@@ -213,6 +219,8 @@ export class RoomScene extends Phaser.Scene {
       manifest,
       content: this.context.content,
       onPick: (option) => this.pick(option),
+      feel,
+      sparkle: (x, y) => this.effects.burstOverUi(x, y, SPARKS_OVER_CARD),
     });
     this.strip = new ZoneStrip(this, kit, (zone) => this.selectZone(zone));
     this.hud = new HudView(
@@ -392,8 +400,10 @@ export class RoomScene extends Phaser.Scene {
           // A look chosen from a gift comes in a golden parcel, wherever in the zone it is put.
           const gift = this.giftArrivals.delete(event.variantId);
           const kind = first || gift ? this.parcelKindFor(event.zoneId, gift) : null;
-          if (kind)
-            this.world.hold(event.zoneId, kind === 'wrap' || kind === 'bubble' ? 'show' : 'hide');
+          if (kind) {
+            const surface = isSurfaceZone(this.context.parcels, event.zoneId);
+            this.world.hold(event.zoneId, holdModeFor(kind, surface));
+          }
           this.face.react(event.emotion, this.time.now);
           this.refresh(true);
           if (kind) this.deliver(event.zoneId, kind, gift);
@@ -414,7 +424,14 @@ export class RoomScene extends Phaser.Scene {
         this.refresh(false);
         return;
       case 'PremiumGiftOpened':
+        // The card turns into a gift before the player's eyes (`TrayView`), not silently.
+        this.revealGift = true;
+        this.refresh(false);
+        return;
       case 'PremiumGranted':
+        // A chosen gift: `VariantSelected` follows at once and redraws; a refresh now would build
+        // the item before the parcel holds it back (it would stand there under the closed parcel).
+        if (this.giftArrivals.has(event.variantId)) return;
         this.refresh(false);
         return;
       default:
@@ -485,7 +502,8 @@ export class RoomScene extends Phaser.Scene {
     this.roomCamera.setMode(view.cameraMode);
     this.showFace(view, react);
     this.strip.render(view, this.activeZone, t);
-    this.tray.render(view, zone, t);
+    this.tray.render(view, zone, t, this.revealGift);
+    this.revealGift = false;
     this.hud.update(view, t);
     this.cueProgress(view);
     this.hint?.set(
@@ -713,6 +731,7 @@ export class RoomScene extends Phaser.Scene {
             this.giftArrivals.delete(variant);
             if (!(error instanceof DomainError)) throw error;
             console.warn(`[room] gift choice refused: ${error.code} ${error.message}`);
+            this.refresh(false);
           }
         },
         onClose: () => this.closeGiftSheet(),

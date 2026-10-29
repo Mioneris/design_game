@@ -10,6 +10,7 @@ import type { LocalBox, PeelStripPlan } from './dirt-plan';
 import { EraseStain, type Erasable } from './erase-stain';
 import { EraseStrip } from './erase-strip';
 import { project } from './iso';
+import { swapAlphas, type HoldMode } from './parcel-hold';
 import { planBefore, planRoom, zoneBox, type RoomItem } from './room-plan';
 
 /** Scenery is one owner; every zone is another. An owner is rebuilt when what it shows changes. */
@@ -82,7 +83,9 @@ export class RoomWorld {
   /** Nodes of the "before" layer that are fading out; the layer keeps them until it is gone. */
   private fading = false;
   /** Zones whose new item is handed to a parcel: built, but not shown as an arrival (see `hold`). */
-  private readonly held = new Map<ZoneId, 'hide' | 'show'>();
+  private readonly held = new Map<ZoneId, HoldMode>();
+  /** Old nodes of a zone whose new pattern is still to fade in (`swap`): they stay drawn until then. */
+  private readonly retired = new Map<ZoneId, Node[]>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -164,10 +167,11 @@ export class RoomWorld {
       const current = this.owners.get(key);
       // Same picture: kept as it is (a stain half rubbed away, a piece of trash put down elsewhere).
       if (current?.signature === next.signature) continue;
-      current?.nodes.forEach((node) => this.dispose(node));
       const hold = this.held.get(key as ZoneId);
+      this.replaceNodes(key as ZoneId, current?.nodes ?? [], hold === 'swap');
       const nodes = next.items.map((item) => this.make(item, animate && key !== SCENERY && !hold));
       if (hold === 'hide') nodes.forEach((node) => node.display.setVisible(false));
+      if (hold === 'swap') nodes.forEach((node) => node.display.setAlpha(0));
       this.owners.set(key, { signature: next.signature, layer: next.layer, nodes });
     }
     this.restack();
@@ -197,9 +201,10 @@ export class RoomWorld {
   /**
    * The next item of `zone` comes in a parcel: call before `sync`. `hide`: it is built out of sight
    * until `unhold` (a box or a roll hides it); `show`: it stands there from the start, under the
-   * parcel's film, with no arrival effect (the parcel moves it, see `displays`).
+   * parcel's film, with no arrival effect (the parcel moves it, see `displays`); `swap`: the old
+   * pattern of a surface stays and the new one is built invisible (see `HoldMode`).
    */
-  hold(zone: ZoneId, mode: 'hide' | 'show'): void {
+  hold(zone: ZoneId, mode: HoldMode): void {
     this.held.set(zone, mode);
   }
 
@@ -208,11 +213,59 @@ export class RoomWorld {
     const mode = this.held.get(zone);
     if (!mode) return;
     this.held.delete(zone);
+    if (mode === 'swap') {
+      this.fadeSwap(zone);
+      return;
+    }
     if (mode !== 'hide') return;
     for (const node of this.owners.get(zone)?.nodes ?? []) {
       node.display.setVisible(true);
       this.popIn(node.display as Phaser.GameObjects.Container, true);
     }
+  }
+
+  /**
+   * The nodes of a zone are replaced: for a `swap` the old ones stay drawn (retired) until the new
+   * pattern has faded in; otherwise they go at once, and so does whatever was retired before.
+   */
+  private replaceNodes(zone: ZoneId, old: readonly Node[], keep: boolean): void {
+    const retired = this.retired.get(zone);
+    if (keep && !retired) {
+      if (old.length > 0) this.retired.set(zone, [...old]);
+      return;
+    }
+    // A swap already waits: the nodes between were never seen, the first old ones stay.
+    old.forEach((node) => this.dispose(node));
+    if (keep) return;
+    retired?.forEach((node) => this.dispose(node));
+    this.retired.delete(zone);
+  }
+
+  /** The new pattern of a surface comes in over the old one, which then goes. */
+  private fadeSwap(zone: ZoneId): void {
+    const old = this.retired.get(zone) ?? [];
+    this.retired.delete(zone);
+    const fresh = this.owners.get(zone)?.nodes ?? [];
+    const ms = this.deps.feel.get('surfaceSwapMs');
+    const finish = (): void => {
+      old.forEach((node) => this.dispose(node));
+      this.restack();
+    };
+    if (ms <= 0) {
+      fresh.forEach((node) => node.display.setAlpha(1));
+      finish();
+      return;
+    }
+    const alphas = (to: 'incoming' | 'outgoing'): Record<string, unknown> => ({
+      alpha: swapAlphas(1)[to],
+      duration: ms,
+      ease: 'Sine.easeInOut',
+    });
+    const incoming = fresh.map((node) => node.display);
+    if (incoming.length > 0) this.scene.tweens.add({ targets: incoming, ...alphas('incoming') });
+    const outgoing = old.map((node) => node.display);
+    if (outgoing.length === 0) return;
+    this.scene.tweens.add({ targets: outgoing, ...alphas('outgoing'), onComplete: finish });
   }
 
   /** What the zone shows now, in drawing order (the item and its companions). */
@@ -337,6 +390,8 @@ export class RoomWorld {
     this.stopRing();
     for (const owner of this.owners.values()) owner.nodes.forEach((node) => this.dispose(node));
     this.owners.clear();
+    for (const nodes of this.retired.values()) nodes.forEach((node) => this.dispose(node));
+    this.retired.clear();
     this.scene.tweens.killTweensOf(this.before);
     this.items.destroy();
     this.before.destroy();
@@ -444,10 +499,13 @@ export class RoomWorld {
   /** Re-adds every container in drawing order, each layer in its own container. */
   private restack(): void {
     const sorted = (layer: Owner['layer']): Node[] =>
-      [...this.owners.values()]
-        .filter((owner) => owner.layer === layer)
-        .flatMap((owner) => owner.nodes)
-        .sort((a, b) => compareDrawOrder(a.item.plan, b.item.plan));
+      [
+        ...[...this.owners.values()]
+          .filter((owner) => owner.layer === layer)
+          .flatMap((o) => o.nodes),
+        // The old pattern of a surface waiting for its parcel is of the "after" room too.
+        ...(layer === 'after' ? [...this.retired.values()].flat() : []),
+      ].sort((a, b) => compareDrawOrder(a.item.plan, b.item.plan));
     this.items.removeAll(false);
     this.items.add(sorted('after').map((node) => node.display));
     // Faded-out nodes are no longer owned; their layer is left alone until it has gone.

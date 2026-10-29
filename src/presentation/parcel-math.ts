@@ -89,11 +89,12 @@ export const travelled = (from: Point, to: Point): number =>
   Math.hypot(to.x - from.x, to.y - from.y);
 
 /**
- * How far a finger step went along the roll's axis (unit vector `axis`), either way: a swipe back
- * and forth unrolls it too, a step across it does not.
+ * The roll's swipe: `progress` (0..1) plus one more finger step from `from` to `to`, `need` px of
+ * path in all. Any direction counts and back and forth too: it is the length of the way that
+ * unrolls it, not where it leads (a swipe across the roll has to work as well as one along it).
  */
-export function alongAxis(from: Point, to: Point, axis: Point): number {
-  return Math.abs((to.x - from.x) * axis.x + (to.y - from.y) * axis.y);
+export function swipeProgress(progress: number, from: Point, to: Point, need: number): number {
+  return pullProgress(progress * need + travelled(from, to), need);
 }
 
 /** Enough bubbles are popped for the wrap to fall away by itself. */

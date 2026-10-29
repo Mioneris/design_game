@@ -160,6 +160,16 @@ export interface FeelValues {
   readonly giftSheetMs: number;
   /** Bursts of sparks when the golden parcel opens. */
   readonly giftSparkBursts: number;
+  /** The card turning into a gift: how long its jump takes, ms. */
+  readonly giftRevealMs: number;
+  /** The card turning into a gift: how high it hops, px. */
+  readonly giftHopHeight: number;
+  /** The glow around a gift card: one pulse, ms. */
+  readonly giftGlowMs: number;
+  /** Bursts of sparks over the card when it turns into a gift. */
+  readonly giftRevealBursts: number;
+  /** A floor or a wall of a gift: the new pattern fades in over the old one this long, ms. */
+  readonly surfaceSwapMs: number;
   /** The note about an ad that was closed, failed or was not there stays this long, ms. */
   readonly adNoticeMs: number;
   /** A finished house: how long its banner stays before the street moves on, ms. */
@@ -323,6 +333,11 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   parcelStowMs: { label: 'parcel into catalog, ms', min: 100, max: 1200, step: 20 },
   giftSheetMs: { label: 'gift: choice comes up, ms', min: 0, max: 800, step: 20 },
   giftSparkBursts: { label: 'gift: spark bursts on opening', min: 1, max: 6, step: 1 },
+  giftRevealMs: { label: 'gift card: jump, ms', min: 100, max: 1500, step: 20 },
+  giftHopHeight: { label: 'gift card: hop height, px', min: 0, max: 40, step: 1 },
+  giftGlowMs: { label: 'gift card: glow pulse, ms', min: 200, max: 2000, step: 50 },
+  giftRevealBursts: { label: 'gift card: spark bursts', min: 0, max: 6, step: 1 },
+  surfaceSwapMs: { label: 'floor/wall gift: pattern fade-in, ms', min: 0, max: 1200, step: 20 },
   adNoticeMs: { label: 'ad note stays, ms', min: 500, max: 5000, step: 100 },
   houseBannerMs: { label: 'house done: banner stays, ms', min: 400, max: 4000, step: 100 },
   themeDriftMs: { label: 'theme decor: cloud drift period, ms', min: 4000, max: 40000, step: 500 },

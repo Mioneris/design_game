@@ -3,6 +3,8 @@ import type { FeelSettings } from '../application/feel';
 
 const SPARK_KEY = 'fx-spark';
 const SPARK_PX = 12;
+/** Over the tray and its cards, under the tutorial's hint (500)... and the veil (1000). */
+const OVER_UI_DEPTH = 600;
 const SPARK_TINTS = [0xfff3a8, 0xffffff, 0xffb3d1, 0xa8ecff];
 
 /** The round white dot every spark is made of, drawn once. */
@@ -20,13 +22,15 @@ function ensureSparkTexture(scene: Phaser.Scene): void {
  */
 export class Effects {
   private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** The same sparks over the UI (the tray's cards): a gift card turning from an ad. */
+  private readonly sparksOver: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor(
     scene: Phaser.Scene,
     private readonly feel: FeelSettings,
   ) {
     ensureSparkTexture(scene);
-    this.sparks = scene.add.particles(0, 0, SPARK_KEY, {
+    const config = {
       emitting: false,
       lifespan: { min: 280, max: 620 },
       speed: { min: 40, max: 150 },
@@ -35,7 +39,14 @@ export class Effects {
       scale: { start: 0.55, end: 0 },
       alpha: { start: 1, end: 0 },
       tint: SPARK_TINTS,
-    });
+    };
+    this.sparks = scene.add.particles(0, 0, SPARK_KEY, config);
+    this.sparksOver = scene.add.particles(0, 0, SPARK_KEY, config).setDepth(OVER_UI_DEPTH);
+  }
+
+  /** A puff of sparks drawn over the UI. */
+  burstOverUi(x: number, y: number, count = this.feel.get('sparkCount')): void {
+    if (count > 0) this.sparksOver.explode(count, x, y);
   }
 
   /** A puff of sparks at one point. */
@@ -54,5 +65,6 @@ export class Effects {
 
   destroy(): void {
     this.sparks.destroy();
+    this.sparksOver.destroy();
   }
 }

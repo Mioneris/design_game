@@ -584,6 +584,24 @@ describe('GameSession: the gift of a rewarded ad', () => {
     expect(types.indexOf('PremiumGranted')).toBeLessThan(types.lastIndexOf('VariantSelected'));
   });
 
+  it('a chosen look is already in the room view when the first of its events arrives', async () => {
+    // The room scene must not redraw the zone on `PremiumGranted`: the item would be built before
+    // the parcel holds it back (`VariantSelected`, which follows, is the one that sets the hold).
+    const { game, events, slot, zone } = await ready();
+    const gift = game.openGift(slot, zone);
+    const seen: (string | null)[] = [];
+    game.subscribe((event) => {
+      if (event.type !== 'PremiumGranted') return;
+      seen.push(
+        game.roomView(slot).zones.find((z) => z.zoneId === zone)?.selectedVariantId ?? null,
+      );
+    });
+    game.chooseGift(slot, zone, gift.options[0]!);
+    expect(seen).toEqual([gift.options[0]]);
+    const types = events.map((e) => e.type);
+    expect(types.lastIndexOf('PremiumGranted')).toBeLessThan(types.lastIndexOf('VariantSelected'));
+  });
+
   it('remembers the looks it showed, saves them, and a reset forgets them', async () => {
     const store = new MemorySaveStore();
     const { game, slot, zone, content } = await ready(store);
