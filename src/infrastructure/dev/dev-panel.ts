@@ -45,10 +45,20 @@ export interface DevPanelDeps {
   readonly feel: FeelSettings;
   readonly sounds: SoundBank;
   readonly audio: SoundPlayer;
+  /** Pixels held by the loaded textures, MB (an estimate); unknown until the game exists. */
+  readonly texturesMb?: () => number | null;
 }
 
 /** DOM overlay with SDK/ads/save simulation controls and an FPS counter (T17). */
-export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: DevPanelDeps): void {
+export function mountDevPanel({
+  platform,
+  ads,
+  session,
+  feel,
+  sounds,
+  audio,
+  texturesMb,
+}: DevPanelDeps): void {
   const style = document.createElement('style');
   style.textContent = PANEL_CSS;
   document.head.append(style);
@@ -303,7 +313,12 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     frames += 1;
     if (now - windowStart >= FPS_WINDOW_MS) {
       const fps = Math.round((frames * 1000) / (now - windowStart));
-      fpsElement.textContent = `FPS ${fps}`;
+      const tex = texturesMb?.();
+      const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+      fpsElement.textContent =
+        `FPS ${fps}` +
+        (tex == null ? '' : ` · tex ${Math.round(tex)} MB`) +
+        (heap ? ` · heap ${Math.round(heap.usedJSHeapSize / 1e6)} MB` : '');
       toggle.textContent = `DEV ${fps}`;
       frames = 0;
       windowStart = now;

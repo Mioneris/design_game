@@ -20,7 +20,7 @@ import { describeGoal, type GoalView } from './goal';
 import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
-import { SaveService } from './save/save-service';
+import { SaveService, type LoadOutcome } from './save/save-service';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { Mechanic } from './dirt-mechanics';
 import type { TutorialSnapshot } from './tutorial';
@@ -46,6 +46,9 @@ export interface GameSessionDeps {
   readonly store: SaveStore;
 }
 
+/** Trouble with the save that the player is told about: it could not be read, or not written. */
+export type SaveAlert = 'failed' | 'discarded';
+
 /**
  * Use cases of the game. Scenes call these commands and listen to events; every command
  * is synchronous, its result is autosaved in the background through the SaveStore port.
@@ -53,6 +56,12 @@ export interface GameSessionDeps {
 export class GameSession {
   private readonly listeners = new Set<GameEventListener>();
   private saving: Promise<void> = Promise.resolve();
+  /** Not saved: set while writes keep failing, so a streak of failures is reported once. */
+  private saveFailing = false;
+  /** Not saved: cleaning progress changed since the last write (it is not written on every stroke). */
+  private unsaved = false;
+  /** Not saved: a problem with the save the player has not been told about yet. */
+  private saveAlert: SaveAlert | null = null;
   /** Not saved: the offer lives as long as the result screen (a reload forfeits it). */
   private settlement: Settlement | null = null;
   /** Not saved either: the invitation to buy the style whose trial the last order spent. */
@@ -72,11 +81,25 @@ export class GameSession {
     private recent: VariantId[],
     /** Problems found while loading the save (discarded save, dropped order). */
     readonly startupNotices: readonly GameEvent[],
-  ) {}
+  ) {
+    if (startupNotices.some((e) => e.type === 'SaveFailed')) {
+      this.saveFailing = true;
+      this.saveAlert = 'failed';
+    } else if (startupNotices.some((e) => e.type === 'SaveDiscarded')) {
+      this.saveAlert = 'discarded';
+    }
+  }
 
   static async create({ content, store }: GameSessionDeps): Promise<GameSession> {
     const saves = new SaveService(store);
-    const outcome = await saves.load();
+    let outcome: LoadOutcome;
+    try {
+      outcome = await saves.load();
+    } catch (error) {
+      // Storage is blocked or broken: play on without a save instead of a dead start screen.
+      const message = error instanceof Error ? error.message : String(error);
+      return GameSession.fresh(content, saves, [{ type: 'SaveFailed', message }]);
+    }
     if (outcome.kind !== 'loaded') {
       const notices: GameEvent[] =
         outcome.kind === 'discarded' ? [{ type: 'SaveDiscarded', reason: outcome.reason }] : [];
@@ -455,6 +478,7 @@ export class GameSession {
       this.publish(event);
     }
     if (events.some((e) => e.type !== 'CleaningProgressed')) this.persist();
+    else if (events.length > 0) this.unsaved = true;
   }
 
   /** Keeps the looks of the gifts opened lately, as many as the longest memory asks for. */
@@ -462,11 +486,34 @@ export class GameSession {
     this.recent = [...this.recent, ...options].slice(-RECENT_KEPT);
   }
 
+  /** What the player should hear about the save, once: the next scene to start shows it. */
+  takeSaveAlert(): SaveAlert | null {
+    const alert = this.saveAlert;
+    this.saveAlert = null;
+    return alert;
+  }
+
+  /**
+   * Writes what the autosave skipped (cleaning progress). The page is being hidden or closed, and
+   * the browser may not come back to it: call it then.
+   */
+  saveNow(): void {
+    if (this.unsaved) this.persist();
+  }
+
   private persist(): void {
+    this.unsaved = false;
     const data = this.snapshot();
     this.saving = this.saving
       .then(() => this.saves.save(data))
+      .then(() => {
+        this.saveFailing = false;
+      })
       .catch((error: unknown) => {
+        // One alert per streak of failures, not one per write.
+        if (this.saveFailing) return;
+        this.saveFailing = true;
+        this.saveAlert = 'failed';
         this.publish({
           type: 'SaveFailed',
           message: error instanceof Error ? error.message : String(error),

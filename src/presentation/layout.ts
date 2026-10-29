@@ -6,7 +6,19 @@ export const BASE_HEIGHT = 640;
  * T9: the canvas is the base times this and the camera zooms by it, so world coordinates stay in
  * the 360 x 640 base. 2 gives 720 x 1280; 1.5 (540 x 960) is the fallback if FPS drops on a phone.
  */
-export const RENDER_ZOOM = 2;
+export const RENDER_ZOOM = renderZoom();
+
+/**
+ * 2, the shipped value. A dev or preview build takes `?zoom=1.5` from the address (1 to 2) to try
+ * the fallback on a phone without a rebuild; the production build ignores the address.
+ */
+function renderZoom(): number {
+  if (typeof __DEV_PANEL__ === 'undefined' || !__DEV_PANEL__ || typeof location === 'undefined') {
+    return 2;
+  }
+  const asked = Number(new URLSearchParams(location.search).get('zoom'));
+  return asked >= 1 && asked <= 2 ? asked : 2;
+}
 export const CANVAS_WIDTH = BASE_WIDTH * RENDER_ZOOM;
 export const CANVAS_HEIGHT = BASE_HEIGHT * RENDER_ZOOM;
 

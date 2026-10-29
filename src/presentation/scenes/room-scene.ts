@@ -10,7 +10,7 @@ import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
 import type { SlotId, StyleId, VariantId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
-import { atlasFor } from '../art-manifest';
+import { atlasFor, atlasTextureKey } from '../art-manifest';
 import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
 import type { Point } from '../camera-math';
 import { AssetLoader } from '../asset-loader';
@@ -20,6 +20,8 @@ import { CleanFx, FX_ATLAS_ROOMS } from '../clean-fx';
 import { Effects } from '../effects';
 import { GiftSheet } from '../gift-sheet';
 import { Note } from '../note';
+import { bindSaveAlert } from '../save-alert';
+import { staleRoomAtlases } from '../texture-budget';
 import { parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
 import { Parcel } from '../parcel';
 import { catalogParcels, ParcelArt } from '../parcel-art';
@@ -228,6 +230,7 @@ export class RoomScene extends Phaser.Scene {
     );
 
     this.note = new Note(this, kit, BASE_WIDTH / 2, SCREEN.tray.top - 34);
+    const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
     this.zoom = new ZoomButtons(this, kit, {
       onZoomIn: () => {
         this.context.audio.play('zoomClick');
@@ -257,6 +260,7 @@ export class RoomScene extends Phaser.Scene {
       unsubscribe();
       unsubscribeRuntime();
       unsubscribeCamera();
+      unsubscribeSaveAlert();
       this.catalogSheet?.destroy();
       this.giftSheet?.destroy();
       this.note.destroy();
@@ -279,6 +283,21 @@ export class RoomScene extends Phaser.Scene {
     void this.begin(view);
   }
 
+  /**
+   * One room in memory: the atlases of the rooms played before (their premium ones too) go once
+   * this room's are loaded. A room atlas is ≈ 120 MB on the phone; four of them would not fit.
+   */
+  private releaseOtherRooms(keep: ReadonlySet<string>): void {
+    const { manifest, content } = this.context;
+    const stale = staleRoomAtlases(
+      manifest,
+      new Set(content.roomTypes.keys()),
+      (key) => this.textures.exists(key),
+      keep,
+    );
+    for (const key of stale) this.textures.remove(atlasTextureKey(key));
+  }
+
   override update(_time: number, delta: number): void {
     this.roomCamera?.update(delta);
   }
@@ -298,6 +317,8 @@ export class RoomScene extends Phaser.Scene {
       const atlas = atlasFor(manifest, room, manifest.defaultPalette);
       if (atlas) keys.add(atlas.key);
     }
+    // Out before in: the peak is one room, not two.
+    this.releaseOtherRooms(keys);
     try {
       await this.assets.ensure(keys);
     } catch (error) {

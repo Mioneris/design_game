@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { GameContext } from './game-context';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './layout';
+import { bindPageLifecycle } from './page-lifecycle';
 import { bindRuntimeToGame } from './runtime-binding';
 import { BootScene } from './scenes/boot-scene';
 import { HubScene } from './scenes/hub-scene';
@@ -42,5 +43,6 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
   // firstFrameReady: the first frame has actually been rendered.
   game.events.once(Phaser.Core.Events.POST_RENDER, () => context.platform.firstFrameReady());
   bindRuntimeToGame(game, context.runtime);
+  bindPageLifecycle(context.session);
   return game;
 }

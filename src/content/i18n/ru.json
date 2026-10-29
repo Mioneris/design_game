@@ -118,5 +118,9 @@
   "hub.goalReady": "можно купить: {name}",
   "goal.style": "{name}",
   "goal.theme": "Тема «{name}»",
-  "goal.variant": "{name}"
+  "goal.variant": "{name}",
+  "save.failed": "Прогресс не сохраняется на этом устройстве",
+  "save.failedHint": "Играть можно, но при закрытии он может пропасть",
+  "save.discarded": "Сохранение повреждено",
+  "save.discardedHint": "Начинаем с нуля"
 }

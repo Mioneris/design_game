@@ -1,0 +1,68 @@
+{
+  "version": 6,
+  "wallet": {
+    "coins": 340
+  },
+  "catalog": {
+    "unlockedStyles": ["scandi", "loft"],
+    "unlockedVariants": ["living/sofa_boho"],
+    "usedTrials": ["loft", "boho"]
+  },
+  "street": {
+    "completedSlots": ["house_01/living", "house_02/living"],
+    "looks": {}
+  },
+  "ordersCompleted": 2,
+  "activeOrder": {
+    "order": {
+      "id": "gen_2",
+      "clientId": "chloe",
+      "guestSeed": null,
+      "rooms": [
+        {
+          "id": "house_03/living",
+          "roomTypeId": "living"
+        }
+      ],
+      "wishStyleId": "boho",
+      "basePayout": 120,
+      "trialStyleId": null,
+      "seed": 4242
+    },
+    "rooms": [
+      {
+        "slotId": "house_03/living",
+        "tasks": [
+          {
+            "id": "trash_1",
+            "kind": "trash",
+            "u": 2,
+            "v": 5,
+            "completeAt": 1,
+            "progress": 1,
+            "done": true
+          },
+          {
+            "id": "stain_1",
+            "kind": "stain",
+            "u": 4,
+            "v": 4,
+            "completeAt": 0.85,
+            "progress": 0.4,
+            "done": false
+          }
+        ],
+        "selections": []
+      }
+    ],
+    "premiumGrants": [],
+    "activeRoomIndex": 0
+  },
+  "tutorial": {
+    "done": true
+  },
+  "settings": {
+    "sound": true,
+    "language": null
+  }
+}

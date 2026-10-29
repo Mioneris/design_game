@@ -14,7 +14,8 @@ export class SaveService {
 
   async load(): Promise<LoadOutcome> {
     const raw = await this.store.load();
-    if (raw === null) return { kind: 'none' };
+    // An empty string is what a wiped store can hand back: nothing saved, not a broken save.
+    if (raw === null || raw.trim() === '') return { kind: 'none' };
     try {
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {

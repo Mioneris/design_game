@@ -23,6 +23,7 @@ import { HubBackdrop, HubHouse } from '../hub-world';
 import type { ThemeId } from '../../domain/ids';
 import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
 import { Note } from '../note';
+import { bindSaveAlert } from '../save-alert';
 import { OrderCard } from '../order-card';
 import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
 import { SceneKey } from '../scene-keys';
@@ -167,6 +168,7 @@ export class HubScene extends Phaser.Scene {
     this.bindMark();
 
     this.note = new Note(this, kit, BASE_WIDTH / 2, 96);
+    const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
     this.veil = this.add
       .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hex(colors.veil))
       .setOrigin(0, 0)
@@ -182,6 +184,7 @@ export class HubScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribeRuntime();
+      unsubscribeSaveAlert();
       this.settingsPanel?.destroy();
       this.catalogSheet?.destroy();
       this.animator.destroy();

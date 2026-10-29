@@ -19,6 +19,7 @@ import { fetchManifest } from './presentation/art-manifest';
 import { AudioService } from './presentation/audio';
 import { createGame } from './presentation/create-game';
 import { loadGameFont } from './presentation/font';
+import { textureMegabytes } from './presentation/texture-budget';
 import { SilencedAds } from './presentation/silenced-ads';
 import { SoundDirector } from './presentation/sound-director';
 
@@ -46,9 +47,20 @@ const audio = new AudioService(sounds, root);
 new SoundDirector(session, sounds, audio);
 const ads = new SilencedAds(devAds, audio);
 
+/** The game is built after the dev panel; the panel reads its textures through this. */
+const handle: { game?: ReturnType<typeof createGame> } = {};
+
 if (__DEV_PANEL__) {
   const { mountDevPanel } = await import('./infrastructure/dev/dev-panel');
-  mountDevPanel({ platform, ads: devAds, session, feel, sounds, audio });
+  mountDevPanel({
+    platform,
+    ads: devAds,
+    session,
+    feel,
+    sounds,
+    audio,
+    texturesMb: () => (handle.game ? textureMegabytes(handle.game.textures) : null),
+  });
   // Handle for poking the running game from the browser console and for scripted checks.
   Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform } });
 }
@@ -67,4 +79,5 @@ const game = createGame('game', {
   root,
   translate: () => createTranslator(dictionaries, runtime.current.language),
 });
+handle.game = game;
 if (__DEV_PANEL__) Object.assign((window as unknown as { roomFlip: object }).roomFlip, { game });

@@ -111,6 +111,6 @@
   "themeWaveMs": 1100,
   "themeSwitchMs": 800,
   "themeSparkBursts": 4,
-  "unloadClosedRoom": false,
+  "unloadClosedRoom": true,
   "snapshotPreview": false
 }

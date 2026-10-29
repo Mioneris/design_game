@@ -112,11 +112,15 @@
   "catalog.tabStyles": "Styles",
   "catalog.tabWorld": "World",
   "catalog.select": "Choose",
-  "catalog.selected": "On",
+  "catalog.selected": "Selected",
   "catalog.buyTheme": "Buy · {price}",
   "hub.goal": "Until the next purchase: {n}",
   "hub.goalReady": "you can buy: {name}",
   "goal.style": "{name}",
   "goal.theme": "{name} theme",
-  "goal.variant": "{name}"
+  "goal.variant": "{name}",
+  "save.failed": "Progress can't be saved on this device",
+  "save.failedHint": "Keep playing, but it may be lost on close",
+  "save.discarded": "Saved game was damaged",
+  "save.discardedHint": "Starting from scratch"
 }
