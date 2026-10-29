@@ -74,6 +74,7 @@ export function loadFeelDefaults(): FeelValues {
     cameraFocusX: feel.cameraFocusX,
     cameraFocusY: feel.cameraFocusY,
     cameraTravelMs: feel.cameraTravelMs,
+    trayRevealMs: feel.trayRevealMs,
     cameraFrictionPerSec: feel.cameraFrictionPerSec,
     cameraPinchGain: feel.cameraPinchGain,
     dirtFadeMs: feel.dirtFadeMs,

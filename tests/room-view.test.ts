@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEEL_RANGES, FeelSettings, type FeelValues } from '../src/application/feel';
-import { describeRoom, nextEmptyZone } from '../src/application/room-view';
+import { describeRoom, nextEmptyZone, trayVisibleOf } from '../src/application/room-view';
 import { Catalog } from '../src/domain/catalog';
 import { orderId, roomTypeId, type ZoneId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
@@ -138,6 +138,24 @@ describe('describeRoom', () => {
     expect(view(session).cameraMode).toBe('free');
   });
 
+  it('hides the tray while the room is dirty and brings it once it is clean', () => {
+    const session = OrderSession.start(order(), content);
+    const slot = session.rooms[0]!.slotId;
+    const total = session.rooms[0]!.tasks.length;
+    expect(view(session).trayVisible).toBe(false);
+    expect(view(session)).toMatchObject({ tasksDone: 0, tasksTotal: total });
+    const [first, ...rest] = session.rooms[0]!.tasks;
+    session.reportCleaning(slot, first!.id, 1);
+    expect(view(session)).toMatchObject({ trayVisible: false, tasksDone: 1, tasksTotal: total });
+    for (const task of rest) session.reportCleaning(slot, task.id, 1);
+    expect(view(session)).toMatchObject({ trayVisible: true, tasksDone: total, tasksTotal: total });
+  });
+
+  it('decides the tray from the cleaned state alone, so a save made mid-cleaning has none', () => {
+    expect(trayVisibleOf(false)).toBe(false);
+    expect(trayVisibleOf(true)).toBe(true);
+  });
+
   it('gives a generated guest its own look and name key', () => {
     const guest = order({ clientId: C('guest_3'), guestSeed: 4242 });
     const v = view(cleanSession(guest));
@@ -210,6 +228,7 @@ describe('FeelSettings', () => {
     cameraFocusX: 180,
     cameraFocusY: 290,
     cameraTravelMs: 450,
+    trayRevealMs: 250,
     cameraFrictionPerSec: 6,
     cameraPinchGain: 1,
     dirtFadeMs: 300,

@@ -43,6 +43,12 @@ export type CameraMode = 'fixed' | 'free';
 
 export const cameraModeOf = (isCleaned: boolean): CameraMode => (isCleaned ? 'free' : 'fixed');
 
+/**
+ * The tray (variants, zone tabs, "Done") is there once the room is clean: while it is being cleaned
+ * the whole room must be seen, and the player has nothing to choose yet.
+ */
+export const trayVisibleOf = (isCleaned: boolean): boolean => isCleaned;
+
 /** One piece of dirt as the scene draws it: where it lies, what it is and how far it is cleaned. */
 export interface TaskView {
   readonly id: string;
@@ -82,8 +88,13 @@ export interface RoomView {
   readonly mood: Emotion;
   readonly isCleaned: boolean;
   readonly cameraMode: CameraMode;
+  /** The tray is shown (the room is clean); until then only the cleaning counter is. */
+  readonly trayVisible: boolean;
   /** The dirt of the room, in the domain's order (all done once `isCleaned`). */
   readonly tasks: readonly TaskView[];
+  /** Tasks done and all tasks: the "N of M" counter of the cleaning. */
+  readonly tasksDone: number;
+  readonly tasksTotal: number;
   readonly zones: readonly ZoneView[];
   /** Zones with a variant, and all zones: the "N of M" counter. */
   readonly chosen: number;
@@ -186,6 +197,7 @@ export function describeRoom(
     mood: session.moodOf(slot),
     isCleaned: room.isCleaned,
     cameraMode: cameraModeOf(room.isCleaned),
+    trayVisible: trayVisibleOf(room.isCleaned),
     tasks: room.tasks.map((t): TaskView => ({
       id: t.id,
       kind: t.kind,
@@ -195,6 +207,8 @@ export function describeRoom(
       progress: t.progress,
       completeAt: t.completeAt,
     })),
+    tasksDone: room.tasks.filter((t) => t.done).length,
+    tasksTotal: room.tasks.length,
     zones,
     chosen: zones.filter((z) => z.selectedVariantId !== null).length,
     total: zones.length,

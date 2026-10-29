@@ -52,6 +52,8 @@ export const SCREEN = {
   /** Cards: top edge of the row, first card's left edge, gap, size; the window holds the miniature. */
   cards: { top: 474, left: 18, gap: 9, w: 66, window: { dx: 0, dy: -8, w: 48, h: 40 } },
   counter: { x: 52, y: 594, w: 72 },
+  /** The cleaning's "N of M" while the tray is away: over the room's far corner, clear of the bubble (ends at 122). */
+  cleanCounter: { x: 52, y: 142, w: 72 },
   /**
    * Tutorial (Ф8a): the caption pill over the lower edge of the room window, and the finger's
    * scale. The pill is as wide as its text plus `pad` on both sides.

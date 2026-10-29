@@ -20,9 +20,16 @@ export interface HudDeps {
   readonly onBack: () => void;
 }
 
-/** The fixed parts of the screen: back button, room tabs, the "N of M" counter and "Done". */
+/**
+ * The fixed parts of the screen: back button, room tabs, the counter of the cleaning while the room
+ * is dirty, and, once it is clean, the "N of M" zone counter and "Done" (`bottom`, which the scene
+ * slides in together with the tray).
+ */
 export class HudView {
   readonly root: Phaser.GameObjects.Container;
+  /** The zone counter and "Done": they belong to the tray's time. */
+  readonly bottom: Phaser.GameObjects.Container;
+  private readonly cleanPill: Button;
   private readonly counter: Phaser.GameObjects.Text;
   private readonly done: Button;
   private stopPulse: (() => void) | null = null;
@@ -74,7 +81,19 @@ export class HudView {
       ledge: 2,
     });
     this.counter = pill.text;
-    this.root.add(pill.container);
+
+    this.cleanPill = kit.button({
+      id: 'counter-pill',
+      x: SCREEN.cleanCounter.x,
+      y: SCREEN.cleanCounter.y,
+      width: SCREEN.cleanCounter.w,
+      label: '',
+      color: INK,
+      ledge: 2,
+    });
+    this.root.add(this.cleanPill.container);
+    this.bottom = scene.add.container(0, 0, [pill.container]);
+    this.root.add(this.bottom);
 
     this.done = kit.button({
       id: 'btn-done',
@@ -88,11 +107,16 @@ export class HudView {
     });
     onTap(this.done.background, deps.onDone, sinkOnPress(this.done.container));
     this.done.setEnabled(false);
-    this.root.add(this.done.container);
+    this.bottom.add(this.done.container);
   }
 
   update(view: RoomView, t: Translate): void {
     this.counter.setText(t('room.progress', { chosen: view.chosen, total: view.total }));
+    this.cleanPill.text.setText(
+      t('room.progress', { chosen: view.tasksDone, total: view.tasksTotal }),
+    );
+    this.cleanPill.container.setVisible(!view.trayVisible);
+    this.bottom.setVisible(view.trayVisible);
     this.done.text.setText(t('room.done'));
     this.setDone(view.canFinish);
   }

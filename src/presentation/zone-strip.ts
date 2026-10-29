@@ -22,6 +22,8 @@ export class ZoneStrip {
   private offset = 0;
   private contentWidth = 0;
   private lastActive: ZoneId | null = null;
+  /** The strip is there once the room is clean; before, it is empty and takes no drag. */
+  private enabled = false;
   private drag: { startX: number; startOffset: number } | null = null;
 
   constructor(
@@ -39,6 +41,9 @@ export class ZoneStrip {
 
   render(view: RoomView, active: ZoneId | null, t: Translate): void {
     this.tabs.removeAll(true);
+    this.enabled = view.trayVisible;
+    this.drag = null;
+    if (!this.enabled) return;
     const { top, left, gap, widthMin, pad } = SCREEN.zoneStrip;
     let x = left;
     const spans: { zone: ZoneId; left: number; width: number }[] = [];
@@ -92,6 +97,7 @@ export class ZoneStrip {
   }
 
   private grab(pointer: Phaser.Input.Pointer): void {
+    if (!this.enabled) return;
     const { top } = SCREEN.zoneStrip;
     if (pointer.worldY < top - GRAB_MARGIN || pointer.worldY > top + TAB_HEIGHT + GRAB_MARGIN)
       return;

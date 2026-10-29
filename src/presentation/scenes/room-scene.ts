@@ -76,6 +76,10 @@ export class RoomScene extends Phaser.Scene {
   private adBusy = false;
   /** The next `refresh` shows the gift card as just turned from an ad. */
   private revealGift = false;
+  /** The tray is on screen (the room is clean); false while it is hidden for the cleaning. */
+  private trayShown = false;
+  /** The tray was hidden for the cleaning: its coming is a slide; a reloaded clean room has it at once. */
+  private trayWasHidden = false;
   /** How the scene was entered: through the window of the hub, or straight (a reload, a language change). */
   private from: RoomSceneData['from'] = 'cold';
   private fromLoading = false;
@@ -135,6 +139,8 @@ export class RoomScene extends Phaser.Scene {
     this.ready = false;
     this.adBusy = false;
     this.revealGift = false;
+    this.trayShown = false;
+    this.trayWasHidden = false;
     this.face = new ClientFace(() => feel.get('reactHoldMs'));
     this.result = null;
     this.catalogSheet = null;
@@ -237,6 +243,7 @@ export class RoomScene extends Phaser.Scene {
       t,
     );
 
+    this.syncTray(view);
     this.note = new Note(this, kit, BASE_WIDTH / 2, SCREEN.tray.top - 34);
     const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
     this.zoom = new ZoomButtons(this, kit, {
@@ -505,6 +512,7 @@ export class RoomScene extends Phaser.Scene {
     this.tray.render(view, zone, t, this.revealGift);
     this.revealGift = false;
     this.hud.update(view, t);
+    this.syncTray(view);
     this.cueProgress(view);
     this.hint?.set(
       this.hintStep(view),
@@ -514,6 +522,30 @@ export class RoomScene extends Phaser.Scene {
       },
       t,
     );
+  }
+
+  /**
+   * The tray, the zone tabs and the zone counter with "Done" are away while the room is cleaned:
+   * the whole room and its near corner are free for the fingers. Once it is clean they slide up
+   * from below (`trayRevealMs`) without taking the input; a reloaded clean room has them at once.
+   */
+  private syncTray(view: RoomView): void {
+    const parts = [this.tray.root, this.strip.root, this.hud.bottom];
+    if (!view.trayVisible) {
+      this.trayShown = false;
+      this.trayWasHidden = true;
+      parts.forEach((part) => part.setVisible(false));
+      return;
+    }
+    if (this.trayShown) return;
+    this.trayShown = true;
+    parts.forEach((part) => part.setVisible(true));
+    const ms = this.context.feel.get('trayRevealMs');
+    const slide = this.trayWasHidden && ms > 0;
+    this.trayWasHidden = false;
+    if (!slide) return;
+    parts.forEach((part) => part.setY(SCREEN.tray.h));
+    this.tweens.add({ targets: parts, y: 0, duration: ms, ease: 'Cubic.easeOut' });
   }
 
   /**

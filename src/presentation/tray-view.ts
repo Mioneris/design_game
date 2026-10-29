@@ -45,7 +45,8 @@ export interface TrayDeps {
 /**
  * The tray at the bottom: the variants of the active zone as cards (STYLE §12). A card is the
  * kit's piece for its kind, a miniature of the variant built by the same assembler as the room,
- * and a label; the chosen card wears the ring. Until the room is clean the tray only says so.
+ * and a label; the chosen card wears the ring. Until the room is clean the tray is empty (the
+ * scene keeps it out of sight).
  */
 export class TrayView {
   readonly root: Phaser.GameObjects.Container;
@@ -71,16 +72,8 @@ export class TrayView {
     this.reveal = revealGift;
     this.look = lookKeyOf(view);
     this.cards.removeAll(true);
-    if (!view.isCleaned) {
-      const { cards } = SCREEN;
-      this.cards.add(
-        this.kit.text(BASE_WIDTH / 2, cards.top + 38, t('room.notCleaned'), {
-          fontSize: '14px',
-          fontStyle: 'bold',
-        }),
-      );
-      return;
-    }
+    // While the room is being cleaned the tray is hidden by the scene and holds no cards.
+    if (!view.trayVisible) return;
     if (!zone) return;
     const { cards } = SCREEN;
     zone.options.forEach((option, index) => {

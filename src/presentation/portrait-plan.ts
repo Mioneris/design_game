@@ -25,6 +25,12 @@ export interface PortraitPlan {
   readonly sprites: readonly PortraitSprite[];
 }
 
+/**
+ * The inner cut-out of `ui/portrait-ring` around the face centre, base px (art/src/ui/portrait-ring.svg,
+ * the second sub-path; a test keeps the two together). The portrait is clipped to it.
+ */
+export const PORTRAIT_WINDOW = { left: -51, top: -43, right: 51, bottom: 67, radius: 15 } as const;
+
 const ROOM = 'portraits';
 const UI_ROOM = 'ui';
 /** STYLE §12: the blush is shown only on the happy faces. */

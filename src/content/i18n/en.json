@@ -26,7 +26,6 @@
   "order.bubble": "{name}: {wish}",
   "room.progress": "{chosen} of {total}",
   "room.done": "Done",
-  "room.notCleaned": "Clean the room first",
   "room.noOrder": "No orders left on this street",
   "variant.trial": "Trial",
   "variant.ad": "Ad",

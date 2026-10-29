@@ -26,7 +26,6 @@
   "order.bubble": "{name}: {wish}",
   "room.progress": "{chosen} из {total}",
   "room.done": "Готово",
-  "room.notCleaned": "Сначала уборка",
   "room.noOrder": "На этой улице заказов больше нет",
   "variant.trial": "Пробник",
   "variant.ad": "Реклама",

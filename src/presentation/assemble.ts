@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { atlasTextureKey } from './art-manifest';
 import { pivotOf, type ItemPlan, type SpritePlan } from './item-plan';
 import { project } from './iso';
-import type { PortraitPlan } from './portrait-plan';
+import { RENDER_ZOOM } from './layout';
+import { PORTRAIT_WINDOW, type PortraitPlan } from './portrait-plan';
 
 /**
  * Phaser side of the assemblers: turns a plan into game objects, nothing else. Which parts, in what
@@ -70,7 +71,14 @@ export function buildItem(scene: Phaser.Scene, plan: ItemPlan): BuiltItem {
   return { container, moving, glow };
 }
 
-/** The portrait centred on (x, y): every part shares the face centre. */
+const FRAME_BACK = 'portrait-back';
+const FRAME_RING = 'portrait-ring';
+
+/**
+ * The portrait centred on (x, y): every part shares the face centre. What lies between the back
+ * and the ring is drawn into a render texture of the ring's window, so a pompom or a hat brim never
+ * sticks out over the frame. The picture is made once per portrait (a new emotion builds a new one).
+ */
 export function buildPortrait(
   scene: Phaser.Scene,
   plan: PortraitPlan,
@@ -78,6 +86,59 @@ export function buildPortrait(
   y: number,
 ): Phaser.GameObjects.Container {
   const container = new Phaser.GameObjects.Container(scene, x, y);
-  for (const sprite of plan.sprites) container.add(imageOf(scene, sprite));
+  const parts = new Phaser.GameObjects.Container(scene, 0, 0);
+  for (const sprite of plan.sprites) {
+    if (sprite.assetId === FRAME_BACK) container.add(imageOf(scene, sprite));
+    else if (sprite.assetId !== FRAME_RING) parts.add(imageOf(scene, sprite));
+  }
+  const ring = plan.sprites.find((s) => s.assetId === FRAME_RING);
+  if (!ring) {
+    container.add(parts);
+    return container;
+  }
+  container.add(clipToWindow(scene, parts));
+  container.add(imageOf(scene, ring));
   return container;
+}
+
+/**
+ * T20: a render texture is the clip. The parts are drawn into the window's rectangle (what lies
+ * outside is cut by the texture's edge) and the four corners are erased to the ring's radius.
+ */
+function clipToWindow(
+  scene: Phaser.Scene,
+  parts: Phaser.GameObjects.Container,
+): Phaser.GameObjects.RenderTexture {
+  const { left, top, right, bottom, radius } = PORTRAIT_WINDOW;
+  const [w, h] = [right - left, bottom - top];
+  const scale = RENDER_ZOOM;
+  const rt = new Phaser.GameObjects.RenderTexture(scene, 0, 0, w * scale, h * scale);
+  rt.setOrigin(-left / w, -top / h).setScale(1 / scale);
+  scene.add.existing(rt);
+  parts.setScale(scale).setPosition(-left * scale, -top * scale);
+  rt.draw(parts);
+
+  const corners = new Phaser.GameObjects.Graphics(scene);
+  corners.fillStyle(0xffffff, 1);
+  const r = radius * scale;
+  for (const [cx, cy, sx, sy] of [
+    [0, 0, 1, 1],
+    [w * scale, 0, -1, 1],
+    [0, h * scale, 1, -1],
+    [w * scale, h * scale, -1, -1],
+  ] as const) {
+    corners.beginPath();
+    corners.moveTo(cx, cy);
+    corners.lineTo(cx + sx * r, cy);
+    // The arc about the inner centre, from the edge along the top to the edge along the side.
+    const [from, to] = [Math.atan2(-sy, 0), Math.atan2(0, -sx)];
+    corners.arc(cx + sx * r, cy + sy * r, r, from, to, sx * sy > 0);
+    corners.closePath();
+    corners.fillPath();
+  }
+  rt.erase(corners);
+  rt.render();
+  corners.destroy();
+  parts.destroy();
+  return rt;
 }
