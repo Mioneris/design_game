@@ -7,12 +7,12 @@
   "zone": null,
   "kind": null,
   "size": [
-    72,
-    84
+    106,
+    94
   ],
   "anchor": [
-    36,
-    50
+    45,
+    53
   ],
   "place": {
     "u": 0,
@@ -21,10 +21,10 @@
   },
   "plane": null,
   "footprint": {
-    "du": 1.2,
+    "du": 1.8,
     "dv": 1.2
   },
-  "sortKey": 2.4,
+  "sortKey": 3,
   "order": 0,
   "animation": null,
   "interaction": null,
@@ -35,9 +35,7 @@
     "cardboard.top",
     "cardboard2.base",
     "cardboard2.line",
-    "cardboard2.right",
-    "cardboard2.top",
-    "ink.base"
+    "cardboard2.right"
   ],
   "part": "packaging"
 }

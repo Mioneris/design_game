@@ -1,0 +1,41 @@
+{
+  "id": "long-open",
+  "file": "long-open.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    87,
+    64
+  ],
+  "anchor": [
+    62,
+    20
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0.9,
+    "dv": 2.3
+  },
+  "sortKey": 3.2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "cardboard.base",
+    "cardboard.line",
+    "cardboard.right",
+    "cardboard.top",
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right"
+  ],
+  "part": "packaging"
+}

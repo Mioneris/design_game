@@ -1,0 +1,38 @@
+{
+  "id": "long-lid",
+  "file": "long-lid.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    92,
+    54
+  ],
+  "anchor": [
+    64,
+    27
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 2.4
+  },
+  "sortKey": 3.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right",
+    "cardboard2.top"
+  ],
+  "part": "packaging"
+}

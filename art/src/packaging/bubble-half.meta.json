@@ -1,0 +1,40 @@
+{
+  "id": "bubble-half",
+  "file": "bubble-half.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    72,
+    54
+  ],
+  "anchor": [
+    36,
+    30
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 1
+  },
+  "sortKey": 2,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "glass.base",
+    "glass.line",
+    "glass.right",
+    "glass.top",
+    "straw.base",
+    "straw.line"
+  ],
+  "part": "packaging"
+}
