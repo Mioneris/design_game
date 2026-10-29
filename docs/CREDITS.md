@@ -23,7 +23,7 @@
 | Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_001`, `_003`, `_004` | мусор положен, диван и ковёр поставлены (`put`, `place.soft`) |
 | | | `impactWood_medium_000`, `_002`, `_004` | растения поставлены (`place.clay`) |
 | RPG Audio | https://kenney.nl/assets/rpg-audio | `cloth2`, `cloth3` | шторы поставлены (`place.cloth`) |
-| | | `handleCoins2` | последняя монета легла в счётчик (`coinEnd`) |
+| | | `handleCoins2` | последняя монета легла в счётчик (`coinEnd`); покупка в каталоге, звук кассы, ниже на 150 центов (`buy`, Ф11b) |
 | UI Audio | https://kenney.nl/assets/ui-audio | `click1` | кнопки «+» и «−» камеры (`zoomClick`) |
 | | | `click2`, `rollover2` | свет поставлен, щелчок лампы (`place.lamp`) |
 | Digital Audio | https://kenney.nl/assets/digital-audio | `phaserUp7` | пятно смыто, искра (`stainDone`) |
@@ -56,7 +56,9 @@
 
 `audio/src/generated/*.ogg` делает `tools/gen-sfx.mjs` из шума и синусов, чужих сэмплов нет: `magnet`, `zoom`, `curtain`,
 `scrub` (петля кисти), `crumple-1`, `crumple-2` (хруст бумаги), `pattern-1`, `pattern-2` (смена узора), `tick` (монеты),
-`star-note` (звезда), `ping` («Готово» стало активной). Отдаются в общественное достояние под CC0 1.0, как весь банк.
+`star-note` (звезда), `ping` («Готово» стало активной); Ф11b: `tape-rip` (скотч), `box-open` (коробка), `roll-out` (рулон),
+`wrap-rub` (плёнка), `bubble-pop-1…3` (пузыри), `parcel-fall` (свист падения), `parcel-thud` (удар), `stowed` (предмет
+«въехал» в каталог). Отдаются в общественное достояние под CC0 1.0, как весь банк.
 Freesound не использован: оригиналы без аккаунта не скачать, замену подобрали синтезом.
 
 ### Конвертация

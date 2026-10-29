@@ -124,6 +124,34 @@ export interface FeelValues {
   readonly tutorialIdleMs: number;
   readonly tutorialTapMs: number;
   /** Between the rooms of an order: free the closed room's atlases during the flight (one room in memory). */
+  /** A new item in an order arrives as a parcel that is unpacked by a gesture (off: it stands at once). */
+  readonly parcelsInOrder: boolean;
+  /** A purchase in the catalog arrives as a parcel (off: bought at once). */
+  readonly parcelsInCatalog: boolean;
+  /** The parcel falling from above to the floor, ms. */
+  readonly parcelFallMs: number;
+  /** Height the parcel falls from, base px. */
+  readonly parcelFallHeight: number;
+  /** Height of the one bounce after the impact, base px. */
+  readonly parcelBounceHeight: number;
+  /** Duration of that bounce, ms. */
+  readonly parcelBounceMs: number;
+  /** The parcel opening (lid, film) and the item standing up, ms. */
+  readonly parcelOpenMs: number;
+  /** In an order the parcel opens by itself this long after the impact, ms (no gesture; gestures are the catalog's). */
+  readonly parcelAutoOpenMs: number;
+  /** Box: how far the tape is pulled to open it, base px. */
+  readonly parcelTapePull: number;
+  /** Roll: how far the finger swipes along it to unroll it, base px. */
+  readonly parcelRollSwipe: number;
+  /** Wrap: radius of the finger that rubs the film off, base px. */
+  readonly parcelWrapRadius: number;
+  /** Wrap: share of the film rubbed off after which the rest goes by itself. */
+  readonly parcelWrapThreshold: number;
+  /** Bubble wrap: share of the bubbles popped after which the wrap falls. */
+  readonly parcelBubbleShare: number;
+  /** Catalog: the unpacked item riding into its row, ms. */
+  readonly parcelStowMs: number;
   readonly unloadClosedRoom: boolean;
   /** Dev: show the "before" snapshot over the room window. */
   readonly snapshotPreview: boolean;
@@ -222,6 +250,23 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   resultCoinMs: { label: 'result coin flight, ms', min: 200, max: 1500, step: 50 },
   resultFadeMs: { label: 'result ui fade, ms', min: 0, max: 800, step: 50 },
   resultSwapMs: { label: 'result room swap veil, ms', min: 100, max: 1200, step: 50 },
+  parcelFallMs: { label: 'parcel fall, ms', min: 300, max: 1500, step: 50 },
+  parcelFallHeight: { label: 'parcel fall height, px', min: 40, max: 300, step: 5 },
+  parcelBounceHeight: { label: 'parcel bounce height, px', min: 0, max: 40, step: 1 },
+  parcelBounceMs: { label: 'parcel bounce, ms', min: 100, max: 600, step: 20 },
+  parcelOpenMs: { label: 'parcel open, ms', min: 0, max: 800, step: 20 },
+  parcelAutoOpenMs: {
+    label: 'order parcel: auto-open after impact, ms',
+    min: 100,
+    max: 1500,
+    step: 50,
+  },
+  parcelTapePull: { label: 'box: tape pull, px', min: 10, max: 120, step: 2 },
+  parcelRollSwipe: { label: 'roll: swipe length, px', min: 30, max: 250, step: 5 },
+  parcelWrapRadius: { label: 'wrap: rub radius, px', min: 4, max: 30, step: 1 },
+  parcelWrapThreshold: { label: 'wrap: rubbed threshold', min: 0.5, max: 1, step: 0.01 },
+  parcelBubbleShare: { label: 'bubbles: popped share', min: 0.3, max: 1, step: 0.05 },
+  parcelStowMs: { label: 'parcel into catalog, ms', min: 100, max: 1200, step: 20 },
   tutorialDelayMs: { label: 'tutorial: finger shows after, ms', min: 0, max: 5000, step: 100 },
   tutorialIdleMs: {
     label: 'tutorial: finger returns after idle, ms',

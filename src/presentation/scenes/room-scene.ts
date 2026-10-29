@@ -17,6 +17,10 @@ import { DeliveryZone } from '../delivery-zone';
 import { DirtController } from '../dirt-controller';
 import { CleanFx, FX_ATLAS_ROOMS } from '../clean-fx';
 import { Effects } from '../effects';
+import { parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
+import { Parcel } from '../parcel';
+import { catalogParcels, ParcelArt } from '../parcel-art';
+import { parcelAnchor, parcelScale } from '../parcel-math';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
 import { project, ROOM_BOUNDS } from '../iso';
@@ -82,6 +86,9 @@ export class RoomScene extends Phaser.Scene {
   private hud!: HudView;
   private effects!: Effects;
   private fx!: CleanFx;
+  private parcelArt!: ParcelArt;
+  /** Parcels that have not been opened yet: the player's next move opens them at once (`skipParcels`). */
+  private readonly parcels = new Set<Parcel>();
   private deliveryZone!: DeliveryZone;
   private dirt!: DirtController;
   private snapshot!: BeforeSnapshot;
@@ -140,6 +147,8 @@ export class RoomScene extends Phaser.Scene {
     this.slot = active.activeSlot;
 
     this.assets = new AssetLoader(this, manifest, root);
+    this.parcelArt = new ParcelArt(this, manifest);
+    this.parcels.clear();
     this.animator = new Animator(this, feel);
     const kit = new UiKit(this, manifest);
     const t = this.context.translate();
@@ -242,6 +251,8 @@ export class RoomScene extends Phaser.Scene {
       this.animator.destroy();
       this.strip.destroy();
       this.hint?.destroy();
+      this.parcels.forEach((parcel) => parcel.destroy());
+      this.parcels.clear();
     });
 
     void this.begin(view);
@@ -258,6 +269,9 @@ export class RoomScene extends Phaser.Scene {
       ...planRoom(manifest, content, view).map((i) => i.plan),
       ...planBefore(manifest, view, true).map((i) => i.plan),
     ]);
+    // Parcels arrive with the first item of a zone: their atlas is small and lazy too.
+    const packaging = this.parcelArt.atlasKey;
+    if (packaging) keys.add(packaging);
     // The drawn effects of the cleaning: the shared atlas is small and lazy.
     for (const room of FX_ATLAS_ROOMS) {
       const atlas = atlasFor(manifest, room, manifest.defaultPalette);
@@ -304,6 +318,7 @@ export class RoomScene extends Phaser.Scene {
   /** The back button: the veil comes over the room, then the hub's camera comes out of the window. */
   private leaveToHub(): void {
     if (this.leaving || this.finished || this.adBusy) return;
+    this.skipParcels();
     this.leaving = true;
     this.context.audio.play('tap');
     this.tweens.add({
@@ -323,9 +338,17 @@ export class RoomScene extends Phaser.Scene {
     switch (event.type) {
       case 'VariantSelected':
         if (event.slotId !== this.slot) return;
-        this.face.react(event.emotion, this.time.now);
-        this.refresh(true);
-        if (event.previousVariantId === null) this.scheduleAdvance(event.zoneId);
+        {
+          // The choice and its score are the domain's and are done; a parcel only delays the picture.
+          const first = event.previousVariantId === null;
+          const kind = first ? this.parcelKindFor(event.zoneId) : null;
+          if (kind)
+            this.world.hold(event.zoneId, kind === 'wrap' || kind === 'bubble' ? 'show' : 'hide');
+          this.face.react(event.emotion, this.time.now);
+          this.refresh(true);
+          if (kind) this.deliver(event.zoneId, kind);
+          else if (first) this.scheduleAdvance(event.zoneId);
+        }
         return;
       case 'RoomCleaned':
         if (event.slotId !== this.slot) return;
@@ -345,6 +368,47 @@ export class RoomScene extends Phaser.Scene {
         return;
       default:
     }
+  }
+
+  /** The packaging of the first item of a zone; null when it stands at once (a surface, or the switch is off). */
+  private parcelKindFor(zone: ZoneId): ParcelKind | null {
+    const { feel, parcels } = this.context;
+    const atlas = this.parcelArt.atlasKey;
+    if (!feel.get('parcelsInOrder') || !atlas || !this.assets.has(atlas)) return null;
+    return parcelKindOf(parcels, zone);
+  }
+
+  /** The item of `zone` is held back and comes in a parcel; once it is open the item shows. */
+  private deliver(zone: ZoneId, kind: ParcelKind): void {
+    const { manifest, content, session, parcels, feel, audio } = this.context;
+    const box = zoneBox(manifest, content, session.roomView(this.slot), zone);
+    if (!box) {
+      this.world.unhold(zone);
+      this.scheduleAdvance(zone);
+      return;
+    }
+    const scale = parcelScale(box, parcels.scale);
+    const parcel = new Parcel(this, this.stage, this.parcelArt, feel, audio, {
+      kind,
+      at: parcelAnchor(box, scale),
+      scale,
+      carried: kind === 'wrap' || kind === 'bubble' ? this.world.displays(zone) : [],
+      bubbles: parcels.bubbles,
+    });
+    this.parcels.add(parcel);
+    parcel.start({
+      autoOpenMs: feel.get('parcelAutoOpenMs'),
+      onOpened: () => {
+        this.parcels.delete(parcel);
+        this.world.unhold(zone);
+        this.scheduleAdvance(zone);
+      },
+    });
+  }
+
+  /** Whatever the player does next, a parcel not yet open is opened at once: no waiting on a picture. */
+  private skipParcels(): void {
+    for (const parcel of [...this.parcels]) parcel.skip();
   }
 
   private refresh(react: boolean): void {
@@ -438,6 +502,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private selectZone(zone: ZoneId): void {
+    this.skipParcels();
     this.context.audio.play('tap');
     this.advance?.remove();
     this.activeZone = zone;
@@ -476,6 +541,7 @@ export class RoomScene extends Phaser.Scene {
         kit: new UiKit(this, manifest),
         t: this.context.translate(),
         audio,
+        parcels: catalogParcels(this, this.context),
         view: (style) => session.catalogView(style),
         onBuyStyle: (id) => session.purchaseStyle(id),
         onBuyVariant: (id) => session.purchaseVariant(id),
@@ -493,6 +559,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private pick(option: OptionView): void {
+    this.skipParcels();
     if (option.kind === 'locked') {
       this.context.audio.play('nope');
       this.openCatalog(option.styleId ?? undefined);
@@ -549,6 +616,7 @@ export class RoomScene extends Phaser.Scene {
     const { session } = this.context;
     this.time.delayedCall(0, () => {
       if (this.finished || this.leaving) return;
+      this.skipParcels();
       try {
         // Once the order is finished the session has no room view; keep what the result needs.
         const view = session.roomView(this.slot);

@@ -533,6 +533,111 @@
       "duckMs": 0,
       "loop": true,
       "loopSeconds": 19.19
+    },
+    "buy": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/kenney-rpg-audio/handleCoins2.ogg", "audio/kenney-rpg-audio/handleCoins2.m4a"]
+      ],
+      "volume": 1,
+      "detune": -150,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 200,
+      "duckMs": 0,
+      "loop": false
+    },
+    "parcelFall": {
+      "bus": "sfx",
+      "variants": [["audio/generated/parcel-fall.ogg", "audio/generated/parcel-fall.m4a"]],
+      "volume": 0.21,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 300,
+      "duckMs": 0,
+      "loop": false
+    },
+    "parcelThud": {
+      "bus": "sfx",
+      "variants": [["audio/generated/parcel-thud.ogg", "audio/generated/parcel-thud.m4a"]],
+      "volume": 0.27,
+      "detune": 0,
+      "pitchSpread": 60,
+      "volumeSpread": 0.1,
+      "minGapMs": 150,
+      "duckMs": 0,
+      "loop": false
+    },
+    "tapeRip": {
+      "bus": "sfx",
+      "variants": [["audio/generated/tape-rip.ogg", "audio/generated/tape-rip.m4a"]],
+      "volume": 0.34,
+      "detune": 0,
+      "pitchSpread": 60,
+      "volumeSpread": 0.1,
+      "minGapMs": 250,
+      "duckMs": 0,
+      "loop": false
+    },
+    "boxOpen": {
+      "bus": "sfx",
+      "variants": [["audio/generated/box-open.ogg", "audio/generated/box-open.m4a"]],
+      "volume": 0.32,
+      "detune": 0,
+      "pitchSpread": 50,
+      "volumeSpread": 0.1,
+      "minGapMs": 150,
+      "duckMs": 0,
+      "loop": false
+    },
+    "rollOut": {
+      "bus": "sfx",
+      "variants": [["audio/generated/roll-out.ogg", "audio/generated/roll-out.m4a"]],
+      "volume": 0.42,
+      "detune": 0,
+      "pitchSpread": 40,
+      "volumeSpread": 0.1,
+      "minGapMs": 250,
+      "duckMs": 0,
+      "loop": false
+    },
+    "wrapRub": {
+      "bus": "sfx",
+      "variants": [["audio/generated/wrap-rub.ogg", "audio/generated/wrap-rub.m4a"]],
+      "volume": 0.7,
+      "detune": 0,
+      "pitchSpread": 120,
+      "volumeSpread": 0.2,
+      "minGapMs": 110,
+      "duckMs": 0,
+      "loop": false
+    },
+    "bubblePop": {
+      "bus": "sfx",
+      "variants": [
+        ["audio/generated/bubble-pop-1.ogg", "audio/generated/bubble-pop-1.m4a"],
+        ["audio/generated/bubble-pop-2.ogg", "audio/generated/bubble-pop-2.m4a"],
+        ["audio/generated/bubble-pop-3.ogg", "audio/generated/bubble-pop-3.m4a"]
+      ],
+      "volume": 0.5,
+      "detune": 0,
+      "pitchSpread": 85,
+      "volumeSpread": 0.15,
+      "minGapMs": 30,
+      "duckMs": 0,
+      "loop": false
+    },
+    "stowed": {
+      "bus": "sfx",
+      "variants": [["audio/generated/stowed.ogg", "audio/generated/stowed.m4a"]],
+      "volume": 0.39,
+      "detune": 0,
+      "pitchSpread": 0,
+      "volumeSpread": 0.1,
+      "minGapMs": 200,
+      "duckMs": 0,
+      "loop": false
     }
   }
 }

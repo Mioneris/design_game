@@ -1,0 +1,32 @@
+{
+  "todo": "TODO(gate): which packaging a zone gets and the size of a parcel are guesses; the durations and the gesture strengths are in feel.json (parcel*), tuned with the DEV sliders",
+  "atlas": "packaging",
+  "styleKind": "box",
+  "kindByZone": {
+    "sofa": "box",
+    "wardrobe": "box",
+    "cabinets": "box",
+    "table": "box",
+    "bed": "wrap",
+    "bath": "wrap",
+    "sink": "wrap",
+    "rug": "roll",
+    "curtains": "roll",
+    "light": "bubble",
+    "plants": "bubble"
+  },
+  "scale": { "min": 0.8, "max": 1.9 },
+  "bubbles": [
+    [-16, -17],
+    [0, -17],
+    [16, -17],
+    [-8, -8],
+    [8, -8],
+    [-16, 1],
+    [0, 1],
+    [16, 1],
+    [-8, 10],
+    [8, 10],
+    [0, 19]
+  ]
+}

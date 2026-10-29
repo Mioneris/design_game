@@ -8,11 +8,11 @@
   "kind": null,
   "size": [
     68,
-    78
+    74
   ],
   "anchor": [
     34,
-    43
+    38
   ],
   "place": {
     "u": 0,
@@ -29,14 +29,9 @@
   "animation": null,
   "interaction": null,
   "tokens": [
-    "glass.base",
     "glass.line",
     "glass.top",
-    "ink.base",
-    "pot.base",
-    "pot.line",
-    "pot.right",
-    "pot.top"
+    "ink.base"
   ],
   "part": "packaging"
 }

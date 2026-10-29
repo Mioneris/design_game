@@ -313,8 +313,30 @@ const schemas = {
     tutorialIdleMs: z.number().min(500).max(8000),
     tutorialTapMs: z.number().min(600).max(3000),
     resultSwapMs: z.number().min(100).max(1200),
+    parcelsInOrder: z.boolean(),
+    parcelsInCatalog: z.boolean(),
+    parcelFallMs: z.number().min(300).max(1500),
+    parcelFallHeight: z.number().min(40).max(300),
+    parcelBounceHeight: z.number().min(0).max(40),
+    parcelBounceMs: z.number().min(100).max(600),
+    parcelOpenMs: z.number().min(0).max(800),
+    parcelAutoOpenMs: z.number().min(100).max(1500),
+    parcelTapePull: z.number().min(10).max(120),
+    parcelRollSwipe: z.number().min(30).max(250),
+    parcelWrapRadius: z.number().min(4).max(30),
+    parcelWrapThreshold: z.number().min(0.5).max(1),
+    parcelBubbleShare: z.number().min(0.3).max(1),
+    parcelStowMs: z.number().min(100).max(1200),
     unloadClosedRoom: z.boolean(),
     snapshotPreview: z.boolean(),
+  }),
+  parcels: z.strictObject({
+    todo: TODO,
+    atlas: ID,
+    styleKind: z.enum(['box', 'roll', 'wrap', 'bubble']),
+    kindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
+    scale: z.strictObject({ min: z.number().min(0.3).max(1), max: z.number().min(1).max(4) }),
+    bubbles: z.array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)])).min(4),
   }),
   sounds: z.strictObject({
     todo: TODO,
@@ -368,6 +390,7 @@ const FILES = {
   hub: 'hub.json',
   economy: 'economy.json',
   feel: 'feel.json',
+  parcels: 'parcels.json',
   sounds: 'sounds.json',
   'i18n.en': 'i18n/en.json',
   'i18n.ru': 'i18n/ru.json',
@@ -793,6 +816,31 @@ function crossChecks(c, artDir) {
   ];
   for (const key of needKeys) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   errors.push(...checkSounds(c));
+  errors.push(...checkParcels(c, artDir));
+  return errors;
+}
+
+/** The packaging of a zone: only zones that exist, and the packaging art is all there. */
+function checkParcels(c, artDir) {
+  const errors = [];
+  const zones = new Set(c.rooms.flatMap((r) => r.zones.map((z) => z.id)));
+  for (const zone of Object.keys(c.parcels.kindByZone)) {
+    if (!zones.has(zone)) errors.push(`parcels.json: kindByZone: unknown zone "${zone}"`);
+  }
+  const needed = {
+    box: ['box-closed', 'box-open', 'box-tape'],
+    roll: ['roll-closed', 'roll-open', 'roll-strap'],
+    wrap: ['wrap-closed', 'wrap-open'],
+    bubble: ['bubble-closed', 'bubble-open', 'bubble-pop', 'bubble-popped'],
+  };
+  const kinds = new Set([c.parcels.styleKind, ...Object.values(c.parcels.kindByZone)]);
+  for (const kind of kinds) {
+    for (const id of [...needed[kind], 'parcel-shadow']) {
+      if (!existsSync(join(artDir, 'src', c.parcels.atlas, `${id}.svg`))) {
+        errors.push(`parcels.json: ${kind}: no art "${c.parcels.atlas}/${id}"`);
+      }
+    }
+  }
   return errors;
 }
 

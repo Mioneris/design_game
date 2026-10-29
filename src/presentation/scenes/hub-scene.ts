@@ -14,6 +14,7 @@ import { OrderCard } from '../order-card';
 import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
 import { SceneKey } from '../scene-keys';
 import { CatalogSheet } from '../catalog-sheet';
+import { catalogParcels } from '../parcel-art';
 import { SettingsPanel } from '../settings-panel';
 import type { HubArrival, HubSceneData, RoomSceneData } from '../scene-data';
 import {
@@ -421,6 +422,7 @@ export class HubScene extends Phaser.Scene {
       kit: new UiKit(this, this.context.manifest),
       t: this.context.translate(),
       audio,
+      parcels: catalogParcels(this, this.context),
       view: (focus) => session.catalogView(focus),
       onBuyStyle: (id) => session.purchaseStyle(id),
       onBuyVariant: (id) => session.purchaseVariant(id),

@@ -94,6 +94,15 @@ describe('cuesFor', () => {
     ).toEqual(['confirm']);
   });
 
+  it('a purchase rings the till, a style or a variant alike', () => {
+    for (const event of [
+      { type: 'StylePurchased', styleId: 'loft', price: 600 },
+      { type: 'VariantPurchased', variantId: 'v', price: 60 },
+    ] as unknown as GameEvent[]) {
+      expect(cuesFor(event, place)).toEqual([{ key: 'buy' }]);
+    }
+  });
+
   it('says nothing for events that have a sound of their own on the screen', () => {
     for (const event of [
       { type: 'CleaningProgressed', slotId: SLOT, taskId: 't', progress: 0.5 },
@@ -115,6 +124,8 @@ describe('the bank has a player for every sound', () => {
     { type: 'CleaningTaskCompleted', slotId: SLOT, taskId: 't', kind: 'stain' },
     { type: 'RoomCleaned', slotId: SLOT },
     { type: 'PremiumGranted', variantId: 'v' as never },
+    { type: 'StylePurchased', styleId: 's' as never, price: 1 as never },
+    { type: 'VariantPurchased', variantId: 'v' as never, price: 1 as never },
     { type: 'PayoutDoubled', orderId: 'o' as never, bonus: 1 as never },
     ...(['happy', 'delighted', 'doubtful', 'unhappy'] as const).flatMap((e) =>
       ['floor', 'sofa', 'light', 'plants', 'curtains'].map((z) => selected(z, e)),

@@ -140,6 +140,22 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
   const advanceLabel = document.createElement('label');
   advanceLabel.append(advanceToggle, ' auto-advance');
 
+  // Unpacking at every pick may tire (TZ, risk): these switch the parcels off to judge it (Ф11b).
+  const parcelToggle = (
+    key: 'parcelsInOrder' | 'parcelsInCatalog',
+    text: string,
+  ): HTMLLabelElement => {
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = feel.get(key);
+    input.addEventListener('change', () => feel.set(key, input.checked));
+    const label = document.createElement('label');
+    label.append(input, text);
+    return label;
+  };
+  const parcelOrderLabel = parcelToggle('parcelsInOrder', ' parcels in order');
+  const parcelCatalogLabel = parcelToggle('parcelsInCatalog', ' parcels in catalog');
+
   const highlightToggle = document.createElement('input');
   highlightToggle.type = 'checkbox';
   highlightToggle.checked = feel.get('zoneHighlight');
@@ -203,6 +219,7 @@ export function mountDevPanel({ platform, ads, session, feel, sounds, audio }: D
     ),
     row('ad result', resultSelect),
     row(advanceLabel, highlightLabel, snapshotLabel),
+    row(parcelOrderLabel, parcelCatalogLabel),
     row(unloadLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,

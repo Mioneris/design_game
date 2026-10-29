@@ -47,6 +47,9 @@ export function cuesFor(
         ...(reaction ? [{ key: reaction, delayMs: REACTION_DELAY_MS }] : []),
       ];
     }
+    case 'StylePurchased':
+    case 'VariantPurchased':
+      return [{ key: 'buy' }];
     case 'PremiumGranted':
     case 'PayoutDoubled':
       return [{ key: 'bonus' }];
@@ -77,5 +80,13 @@ export const SCENE_CUES = {
   ready: '"Done" became active',
   zoomClick: '"+" and "-" of the room camera',
   tutorialStep: 'a step of the tutorial was done',
+  parcelFall: 'a parcel is let go and falls',
+  parcelThud: 'the parcel hits the floor',
+  tapeRip: 'the tape of a box is being pulled off',
+  boxOpen: 'a box opens',
+  rollOut: 'a roll is swiped out',
+  wrapRub: 'film rubbed with the finger; a wrap coming off',
+  bubblePop: 'a bubble pops',
+  stowed: 'the unpacked thing rides into the catalog',
   music: 'background track',
 } as const satisfies Partial<Record<SoundKey, string>>;

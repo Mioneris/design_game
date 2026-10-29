@@ -8,11 +8,11 @@
   "kind": null,
   "size": [
     68,
-    84
+    74
   ],
   "anchor": [
     34,
-    48
+    38
   ],
   "place": {
     "u": 0,
@@ -27,17 +27,40 @@
   "sortKey": 2.4,
   "order": 0,
   "animation": null,
-  "interaction": null,
+  "interaction": {
+    "type": "erase",
+    "task": "wrap",
+    "hit": [
+      [
+        0,
+        -35
+      ],
+      [
+        31,
+        -19
+      ],
+      [
+        31,
+        17
+      ],
+      [
+        0,
+        32
+      ],
+      [
+        -31,
+        17
+      ],
+      [
+        -31,
+        -19
+      ]
+    ]
+  },
   "tokens": [
-    "ink.base",
-    "sofa.base",
-    "sofa.line",
-    "sofa.right",
-    "sofa.top",
-    "sofaseat.base",
-    "sofaseat.line",
-    "sofaseat.right",
-    "sofaseat.top"
+    "glass.base",
+    "glass.line",
+    "ink.base"
   ],
   "part": "packaging"
 }

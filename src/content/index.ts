@@ -1,6 +1,7 @@
 import { buildContent, type RawContent } from '../application/content';
 import type { SoundsConfig } from '../application/sound-bank';
 import type { FeelValues } from '../application/feel';
+import type { ParcelsConfig } from '../application/parcel-kind';
 import type { HubLayout } from '../application/hub-layout';
 import type { GameContent } from '../domain/content';
 import appearance from './appearance.json';
@@ -11,6 +12,7 @@ import houseGenerator from './house-generator.json';
 import houses from './houses.json';
 import sounds from './sounds.json';
 import hub from './hub.json';
+import parcels from './parcels.json';
 import manualOrders from './orders.manual.json';
 import orderTemplates from './order-templates.json';
 import recipes from './recipes.json';
@@ -39,6 +41,11 @@ export function loadGameContent(): GameContent {
 /** The sound bank (content/sounds.json, shape and files checked by tools/validate-content). */
 export function loadSounds(): SoundsConfig {
   return sounds as SoundsConfig;
+}
+
+/** Packaging by zone and the layout of a parcel (content/parcels.json, checked by tools/validate-content). */
+export function loadParcels(): ParcelsConfig {
+  return parcels as unknown as ParcelsConfig;
 }
 
 /** Where the hub scene puts its art (content/hub.json, checked by tools/validate-content). */
@@ -119,6 +126,20 @@ export function loadFeelDefaults(): FeelValues {
     tutorialDelayMs: feel.tutorialDelayMs,
     tutorialIdleMs: feel.tutorialIdleMs,
     tutorialTapMs: feel.tutorialTapMs,
+    parcelsInOrder: feel.parcelsInOrder,
+    parcelsInCatalog: feel.parcelsInCatalog,
+    parcelFallMs: feel.parcelFallMs,
+    parcelFallHeight: feel.parcelFallHeight,
+    parcelBounceHeight: feel.parcelBounceHeight,
+    parcelBounceMs: feel.parcelBounceMs,
+    parcelOpenMs: feel.parcelOpenMs,
+    parcelAutoOpenMs: feel.parcelAutoOpenMs,
+    parcelTapePull: feel.parcelTapePull,
+    parcelRollSwipe: feel.parcelRollSwipe,
+    parcelWrapRadius: feel.parcelWrapRadius,
+    parcelWrapThreshold: feel.parcelWrapThreshold,
+    parcelBubbleShare: feel.parcelBubbleShare,
+    parcelStowMs: feel.parcelStowMs,
     unloadClosedRoom: feel.unloadClosedRoom,
     snapshotPreview: feel.snapshotPreview,
   };

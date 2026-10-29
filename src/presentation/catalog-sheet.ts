@@ -1,9 +1,13 @@
 import type Phaser from 'phaser';
+import { parcelKindOf, type ParcelKind } from '../application/parcel-kind';
 import { keyOf, type Translate } from '../application/i18n';
 import type { CatalogView } from '../application/catalog-view';
 import type { StyleId, VariantId } from '../domain/ids';
 import type { AudioService } from './audio';
+import type { Point } from './camera-math';
 import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
+import { Parcel } from './parcel';
+import type { CatalogParcels } from './parcel-art';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
@@ -12,12 +16,16 @@ const ROWS = { title: 82, styles: 124, status: 164, rooms: 204, list: 244, close
 const LIST_STEP = 38;
 const DIM_ALPHA = 0.55;
 const FADE_MS = 150;
+/** A parcel in the sheet: where it lands, how big, and how much the panel is dimmed while it is open. */
+const PARCEL = { x: PANEL.x, y: 340, scale: 1.7, veil: 0.4 };
 
 export interface CatalogSheetDeps {
   readonly scene: Phaser.Scene;
   readonly kit: UiKit;
   readonly t: Translate;
   readonly audio: AudioService;
+  /** What a purchase is unpacked with (Ф11b). */
+  readonly parcels: CatalogParcels;
   /** The screen model; `focus` is the style whose variants are listed. */
   readonly view: (focus?: StyleId) => CatalogView;
   /** Buy commands of the session: they throw when the wallet cannot pay (the sheet says "nope"). */
@@ -30,8 +38,9 @@ export interface CatalogSheetDeps {
 
 /**
  * The catalog (TZ, «Каталог»): styles on top, below them the variants of the chosen closed style by
- * room. A purchase is applied at once (the parcel and its unpacking come in F11b). A modal: the
- * dimmed screen takes the touches. It keeps no game state, only the style and the room it shows.
+ * room. A purchase is made at once (the coins go), and comes as a parcel that is unpacked by a
+ * gesture; the row says "bought" when the thing has ridden into it. A modal: the dimmed screen
+ * takes the touches. It keeps no game state, only the style and the room it shows.
  */
 export class CatalogSheet {
   readonly root: Phaser.GameObjects.Container;
@@ -39,6 +48,10 @@ export class CatalogSheet {
   private focus: StyleId | undefined;
   private roomIndex = 0;
   private closing = false;
+  /** A purchase is being unpacked: nothing else can be touched until the thing is in its row. */
+  private busy = false;
+  private parcel: Parcel | null = null;
+  private readonly veil: Phaser.GameObjects.Rectangle;
 
   constructor(
     private readonly deps: CatalogSheetDeps,
@@ -57,18 +70,28 @@ export class CatalogSheet {
       fontStyle: 'bold',
     });
     this.rows = scene.add.container(0, 0);
-    this.root = scene.add.container(0, 0, [dim, panel, title, this.rows]).setDepth(DEPTH);
+    // Over the sheet while a parcel is open: it takes the touches and dims the rows under the parcel.
+    this.veil = scene.add
+      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, PARCEL.veil)
+      .setOrigin(0, 0)
+      .setInteractive()
+      .setVisible(false);
+    this.root = scene.add
+      .container(0, 0, [dim, panel, title, this.rows, this.veil])
+      .setDepth(DEPTH);
     this.render();
     this.root.setAlpha(0);
     scene.tweens.add({ targets: this.root, alpha: 1, duration: FADE_MS });
   }
 
   destroy(): void {
+    this.parcel?.destroy();
+    this.parcel = null;
     this.root.destroy();
   }
 
   private close(): void {
-    if (this.closing) return;
+    if (this.closing || this.busy) return;
     this.closing = true;
     this.deps.audio.play('tap');
     this.deps.scene.tweens.add({
@@ -114,16 +137,57 @@ export class CatalogSheet {
     return button.container;
   }
 
-  /** Pays through the session; an unaffordable or repeated purchase only gets the "nope" sound. */
-  private buy(run: () => void): void {
+  /**
+   * Pays through the session; an unaffordable or repeated purchase only gets the "nope" sound. The
+   * wallet and everything that shows it change at once; the row waits for the parcel.
+   */
+  private buy(run: () => void, kind: ParcelKind, to: Point): void {
+    if (this.busy) return;
     try {
       run();
     } catch {
       this.deps.audio.play('nope');
       return;
     }
-    this.deps.audio.play('tap');
     this.deps.onChange();
+    const { parcels } = this.deps;
+    if (!parcels.feel.get('parcelsInCatalog')) return this.refresh();
+    this.busy = true;
+    this.veil.setVisible(true);
+    if (parcels.has()) return this.unpack(kind, to);
+    void parcels.ensure().then((loaded) => {
+      if (!this.root.active) return;
+      if (loaded) this.unpack(kind, to);
+      else this.finishUnpacking();
+    });
+  }
+
+  /** The parcel falls into the middle of the sheet; once unpacked, the thing rides to its row at `to`. */
+  private unpack(kind: ParcelKind, to: Point): void {
+    const { parcels, audio, scene } = this.deps;
+    const parcel = new Parcel(scene, this.root, parcels.art, parcels.feel, audio, {
+      kind,
+      at: { x: PARCEL.x, y: PARCEL.y },
+      scale: PARCEL.scale,
+      // No real thing to show here: a film (wrap, bubbles) lies over a plain box.
+      ...(kind === 'wrap' || kind === 'bubble' ? { core: 'box-closed' } : {}),
+      bubbles: parcels.config.bubbles,
+    });
+    this.parcel = parcel;
+    parcel.start({
+      onOpened: () => undefined,
+      stowTo: to,
+      onStowed: () => {
+        audio.play('stowed');
+        this.parcel = null;
+        this.finishUnpacking();
+      },
+    });
+  }
+
+  private finishUnpacking(): void {
+    this.busy = false;
+    this.veil.setVisible(false);
     this.refresh();
   }
 
@@ -187,7 +251,12 @@ export class CatalogSheet {
           140,
           t(keyOf('catalog.buyStyle'), { price: selected.price }),
           { primary: true, enabled: selected.affordable },
-          () => this.buy(() => this.deps.onBuyStyle(selected.styleId)),
+          () =>
+            this.buy(
+              () => this.deps.onBuyStyle(selected.styleId),
+              this.deps.parcels.config.styleKind,
+              { x: PANEL.x + 80, y: ROWS.status },
+            ),
         ),
       );
     }
@@ -239,7 +308,13 @@ export class CatalogSheet {
               80,
               t(keyOf('catalog.buyVariant'), { price: variant.price }),
               { primary: false, enabled: variant.affordable },
-              () => this.buy(() => this.deps.onBuyVariant(variant.variantId)),
+              () =>
+                this.buy(
+                  () => this.deps.onBuyVariant(variant.variantId),
+                  parcelKindOf(this.deps.parcels.config, variant.zoneId) ??
+                    this.deps.parcels.config.styleKind,
+                  { x: PANEL.x + 110, y },
+                ),
             ),
           );
         }

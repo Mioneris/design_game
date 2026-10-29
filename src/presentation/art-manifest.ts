@@ -52,6 +52,7 @@ export interface ArtAsset {
   animation: { type: string; pivot: string } | null;
   interaction:
     | { type: 'drag'; task: string }
+    | { type: 'tap'; task: string }
     | { type: 'erase'; task: string; hit: [number, number][] }
     | null;
   kind: ArtKind | null;

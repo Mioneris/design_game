@@ -1,5 +1,6 @@
 import type { FeelSettings } from '../application/feel';
 import type { HubLayout } from '../application/hub-layout';
+import type { ParcelsConfig } from '../application/parcel-kind';
 import type { GameSession } from '../application/game-session';
 import type { Translate } from '../application/i18n';
 import type { RuntimeState } from '../application/runtime-state';
@@ -19,6 +20,8 @@ export interface GameContext {
   readonly feel: FeelSettings;
   /** Where the hub scene puts its art (content/hub.json). */
   readonly hubLayout: HubLayout;
+  /** Packaging by zone and the layout of a parcel (content/parcels.json). */
+  readonly parcels: ParcelsConfig;
   readonly manifest: ArtManifest;
   /** The sound of the game: one service, so the music goes on across scenes. */
   readonly audio: AudioService;

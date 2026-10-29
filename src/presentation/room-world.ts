@@ -81,6 +81,8 @@ export class RoomWorld {
   private built = false;
   /** Nodes of the "before" layer that are fading out; the layer keeps them until it is gone. */
   private fading = false;
+  /** Zones whose new item is handed to a parcel: built, but not shown as an arrival (see `hold`). */
+  private readonly held = new Map<ZoneId, 'hide' | 'show'>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -163,7 +165,9 @@ export class RoomWorld {
       // Same picture: kept as it is (a stain half rubbed away, a piece of trash put down elsewhere).
       if (current?.signature === next.signature) continue;
       current?.nodes.forEach((node) => this.dispose(node));
-      const nodes = next.items.map((item) => this.make(item, animate && key !== SCENERY));
+      const hold = this.held.get(key as ZoneId);
+      const nodes = next.items.map((item) => this.make(item, animate && key !== SCENERY && !hold));
+      if (hold === 'hide') nodes.forEach((node) => node.display.setVisible(false));
       this.owners.set(key, { signature: next.signature, layer: next.layer, nodes });
     }
     this.restack();
@@ -188,6 +192,34 @@ export class RoomWorld {
       if (duration <= 0) node.display.setAlpha(alpha);
       else this.scene.tweens.add({ targets: node.display, alpha, duration, ease: 'Sine.easeOut' });
     }
+  }
+
+  /**
+   * The next item of `zone` comes in a parcel: call before `sync`. `hide`: it is built out of sight
+   * until `unhold` (a box or a roll hides it); `show`: it stands there from the start, under the
+   * parcel's film, with no arrival effect (the parcel moves it, see `displays`).
+   */
+  hold(zone: ZoneId, mode: 'hide' | 'show'): void {
+    this.held.set(zone, mode);
+  }
+
+  /** The parcel is open: a hidden item pops in like any new one; a shown one is already there. */
+  unhold(zone: ZoneId): void {
+    const mode = this.held.get(zone);
+    if (!mode) return;
+    this.held.delete(zone);
+    if (mode !== 'hide') return;
+    for (const node of this.owners.get(zone)?.nodes ?? []) {
+      node.display.setVisible(true);
+      this.popIn(node.display as Phaser.GameObjects.Container, true);
+    }
+  }
+
+  /** What the zone shows now, in drawing order (the item and its companions). */
+  displays(zone: ZoneId): Phaser.GameObjects.Container[] {
+    return (this.owners.get(zone)?.nodes ?? [])
+      .map((node) => node.display)
+      .filter((d): d is Phaser.GameObjects.Container => 'list' in d);
   }
 
   /** The pieces of dirt in the room, topmost last: what a finger can pick up or rub. */

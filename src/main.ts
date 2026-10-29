@@ -3,7 +3,13 @@ import { GameSession } from './application/game-session';
 import { createTranslator, type Dictionaries } from './application/i18n';
 import { RuntimeState } from './application/runtime-state';
 import { SoundBank } from './application/sound-bank';
-import { loadFeelDefaults, loadGameContent, loadHubLayout, loadSounds } from './content';
+import {
+  loadFeelDefaults,
+  loadGameContent,
+  loadHubLayout,
+  loadParcels,
+  loadSounds,
+} from './content';
 import en from './content/i18n/en.json';
 import ru from './content/i18n/ru.json';
 import { DevAds } from './infrastructure/dev/dev-ads';
@@ -55,6 +61,7 @@ const game = createGame('game', {
   content,
   feel,
   hubLayout: loadHubLayout(),
+  parcels: loadParcels(),
   manifest,
   audio,
   root,

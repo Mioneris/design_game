@@ -221,6 +221,140 @@ const RECIPES = {
       3,
     ),
 
+  // Parcels (Ф11b). Tape pulled off a box: a ripping run of teeth that slows down.
+  'tape-rip': () => {
+    const random = rng(81);
+    const n = samples(0.4).length;
+    const air = bandpass(white(n, random), (p) => 3200 - 1500 * p, 0.8);
+    return fadeEdges(
+      shape(
+        air,
+        (p, t) =>
+          (0.5 + 0.5 * Math.abs(Math.sin(2 * Math.PI * (60 - 25 * p) * t))) *
+          Math.sin(Math.PI * Math.min(1, p * 1.15)) ** 0.6,
+      ),
+      6,
+    );
+  },
+
+  // The flaps of a cardboard box coming up: a dull thump and a dry rustle.
+  'box-open': () => {
+    const random = rng(83);
+    const thump = shape(
+      sine(0.32, (t) => 140 - 50 * Math.min(1, t / 0.12), [
+        [1, 1],
+        [2, 0.18],
+      ]),
+      pluck(0.003, 0.07),
+    );
+    const rustle = shape(
+      bandpass(white(thump.length, random), () => 1100, 0.9),
+      pluck(0.004, 0.09),
+    );
+    return fadeEdges(
+      thump.map((v, i) => v * 0.9 + rustle[i] * 0.7),
+      5,
+    );
+  },
+
+  // A roll running out: cloth swishing along, dropping in pitch.
+  'roll-out': () => {
+    const random = rng(85);
+    const n = samples(0.5).length;
+    const air = bandpass(white(n, random), (p) => 760 - 460 * p, 0.8);
+    return fadeEdges(shape(lowpass(air, 2400), hump(0.3)), 12);
+  },
+
+  // Film rubbed with a finger: a short, high crinkle.
+  'wrap-rub': () => {
+    const random = rng(87);
+    const x = samples(0.2);
+    for (let c = 0; c < 11; c++) {
+      const at = Math.floor(random() * (x.length - 300));
+      const length = 30 + Math.floor(random() * 90);
+      const gain = (0.4 + random() * 0.6) * (1 - at / x.length);
+      for (let i = 0; i < length; i++)
+        x[at + i] += (random() * 2 - 1) * gain * Math.exp(-i / (length / 4));
+    }
+    return fadeEdges(lowpass(highpass(x, 2200), 6500), 3);
+  },
+
+  // A bubble popping: a click and a short falling note. Three takes, higher and lower.
+  ...Object.fromEntries(
+    [1, 2, 3].map((take) => [
+      `bubble-pop-${take}`,
+      () => {
+        const random = rng(90 + take);
+        const f0 = [900, 1150, 1400][take - 1];
+        const note = shape(
+          sine(0.14, (t) => f0 * (1 - 0.5 * Math.min(1, t / 0.06))),
+          pluck(0.001, 0.02),
+        );
+        const click = shape(highpass(white(note.length, random), 1800), pluck(0.0005, 0.008));
+        return fadeEdges(
+          note.map((v, i) => v * 0.8 + click[i] * 0.9),
+          2,
+        );
+      },
+    ]),
+  ),
+
+  // A parcel falling: a whistle that drops, and air. As long as the fall (0.7 s).
+  'parcel-fall': () => {
+    const random = rng(95);
+    const whistle = sine(0.7, (t) => 1500 - 1000 * (t / 0.7) ** 0.8, [
+      [1, 1],
+      [2, 0.15],
+    ]);
+    const air = bandpass(white(whistle.length, random), (p) => 900 - 400 * p, 0.9);
+    return fadeEdges(
+      shape(
+        whistle.map((v, i) => v * 0.5 + air[i] * 0.5),
+        hump(0.85),
+      ),
+      10,
+    );
+  },
+
+  // The impact: a low thud with a pinch of floor noise.
+  'parcel-thud': () => {
+    const random = rng(97);
+    const body = shape(
+      sine(0.35, (t) => 110 - 60 * Math.min(1, t / 0.2), [
+        [1, 1],
+        [2, 0.2],
+      ]),
+      pluck(0.002, 0.09),
+    );
+    const floor = shape(lowpass(white(body.length, random), 600), pluck(0.001, 0.04));
+    return fadeEdges(
+      body.map((v, i) => v + floor[i] * 0.5),
+      4,
+    );
+  },
+
+  // The thing rides into the catalog: a swish, then a small bell.
+  stowed: () => {
+    const random = rng(99);
+    const out = samples(0.7);
+    const swishLength = Math.round(0.24 * SAMPLE_RATE);
+    const swish = shape(
+      bandpass(white(swishLength, random), (p) => 400 + 1200 * smooth(p), 1.1),
+      hump(0.6),
+    );
+    swish.forEach((v, i) => (out[i] += v));
+    const ding = shape(
+      sine(0.46, () => 1320, [
+        [1, 1],
+        [2.76, 0.28],
+      ]),
+      pluck(0.003, 0.12),
+    );
+    const start = Math.round(0.2 * SAMPLE_RATE);
+    ding.forEach((v, i) => (out[start + i] += v * 0.8));
+    return fadeEdges(out, 5);
+  },
+
   // "Done" became active: a soft two-partial ping.
   ping: () =>
     fadeEdges(
@@ -261,8 +395,11 @@ function wavOf(x) {
   return Buffer.concat([header, data]);
 }
 
+// `node tools/gen-sfx.mjs <name> ...` makes only those (a new ogg is not byte-identical to the old one).
+const only = process.argv.slice(2);
 mkdirSync(OUT_DIR, { recursive: true });
 for (const [name, make] of Object.entries(RECIPES)) {
+  if (only.length > 0 && !only.includes(name)) continue;
   const wav = join(OUT_DIR, `${name}.wav`);
   const ogg = join(OUT_DIR, `${name}.ogg`);
   writeFileSync(wav, wavOf(normalised(make())));
