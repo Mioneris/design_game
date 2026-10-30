@@ -42,8 +42,11 @@ export class ZoneStrip {
   render(view: RoomView, active: ZoneId | null, t: Translate): void {
     this.tabs.removeAll(true);
     this.enabled = view.trayVisible;
-    this.drag = null;
-    if (!this.enabled) return;
+    // A redraw (a parcel opened, a variant chosen) keeps a drag going; only a hidden strip drops it.
+    if (!this.enabled) {
+      this.drag = null;
+      return;
+    }
     const { top, left, gap, widthMin, pad } = SCREEN.zoneStrip;
     let x = left;
     const spans: { zone: ZoneId; left: number; width: number }[] = [];

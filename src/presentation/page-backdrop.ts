@@ -30,6 +30,8 @@ export class PageBackdrop {
   private frame = 0;
   private lastSampleAt = 0;
   private readonly stable = new StableEdges();
+  private readonly onResize = (): void => this.paint();
+  private onPostRender: () => void = () => undefined;
 
   constructor(
     private readonly game: Phaser.Game,
@@ -48,15 +50,19 @@ export class PageBackdrop {
 
     const renderer = game.renderer;
     if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
-      renderer.on(Phaser.Renderer.Events.POST_RENDER, () => this.sample(renderer.gl));
+      this.onPostRender = () => this.sample(renderer.gl);
+      renderer.on(Phaser.Renderer.Events.POST_RENDER, this.onPostRender);
     }
-    game.scale.on(Phaser.Scale.Events.RESIZE, () => this.paint());
-    window.addEventListener('resize', () => this.paint());
+    game.scale.on(Phaser.Scale.Events.RESIZE, this.onResize);
+    window.addEventListener('resize', this.onResize);
     game.events.once(Phaser.Core.Events.DESTROY, () => this.destroy());
   }
 
   destroy(): void {
     cancelAnimationFrame(this.frame);
+    this.game.renderer.off(Phaser.Renderer.Events.POST_RENDER, this.onPostRender);
+    this.game.scale.off(Phaser.Scale.Events.RESIZE, this.onResize);
+    window.removeEventListener('resize', this.onResize);
     this.root.remove();
   }
 
@@ -65,9 +71,20 @@ export class PageBackdrop {
     const now = performance.now();
     if (now - this.lastSampleAt < this.feel.get('backdropSampleMs')) return;
     this.lastSampleAt = now;
-    if (this.fading()) return;
+    // Reading pixels stalls the GPU: not while the page is hidden, nor when the frame fills the page.
+    if (document.hidden || !this.hasStrips() || this.fading()) return;
     const settled = this.stable.offer(readFrameEdges(gl));
     if (settled) this.moveTo(settled, now);
+  }
+
+  /** Whether any part of the page lies outside the frame (a phone of exactly 9:16 has none). */
+  private hasStrips(): boolean {
+    const rect = this.game.canvas.getBoundingClientRect();
+    const strips = layoutStrips(
+      { w: window.innerWidth, h: window.innerHeight },
+      { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
+    );
+    return Object.values(strips).some((box) => box.w > 0 && box.h > 0);
   }
 
   /** A fade in or out of the camera is a change of the whole picture that the page does not follow. */
