@@ -37,6 +37,8 @@ const SPIN_DEGREES = 200;
 const FURNITURE_PENALTY = 1000;
 /** The wallpaper is taken by its upper half: the finger holds the strip this far down from its top (share of its length). */
 const GRAB_SHARE = 0.5;
+/** The least side of the area a piece is taken by, screen px (docs/FEEL.md: a touch target is at least 44). */
+const MIN_GRAB = 44;
 /** The sheet is heard tearing once it has lifted this far off the wall, px. */
 const TEAR_HEARD_AT = 3;
 const BASE_FRAME = { left: 0, top: 0, right: BASE_WIDTH, bottom: BASE_HEIGHT };
@@ -651,13 +653,17 @@ export class DirtController {
     return best;
   }
 
+  /** The area a finger takes a piece by: its box, grown to `MIN_GRAB` screen px a side where the piece is smaller. */
   private inBox(handle: DirtHandle, local: Point): boolean {
     const { display, box } = handle;
+    const scale = this.deps.stage.getWorldTransformMatrix(this.matrix).scaleX || 1;
+    const padX = Math.max(0, (MIN_GRAB / scale - (box.right - box.left)) / 2);
+    const padY = Math.max(0, (MIN_GRAB / scale - (box.bottom - box.top)) / 2);
     return (
-      local.x >= display.x + box.left &&
-      local.x <= display.x + box.right &&
-      local.y >= display.y + box.top &&
-      local.y <= display.y + box.bottom
+      local.x >= display.x + box.left - padX &&
+      local.x <= display.x + box.right + padX &&
+      local.y >= display.y + box.top - padY &&
+      local.y <= display.y + box.bottom + padY
     );
   }
 

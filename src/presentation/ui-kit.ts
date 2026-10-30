@@ -16,6 +16,53 @@ const TAP_MAX_DISTANCE = 16;
 const TAP_MAX_MS = 600;
 /** The pressed button sinks by this much (base px), like the ledge of the UI kit. */
 const PRESS_DEPTH = 2;
+/** The least touch area of a button, screen px (docs/FEEL.md). */
+export const MIN_TOUCH = 44;
+
+/**
+ * The touch area of a piece, in screen px against its drawing (docs/FEEL.md: at least 44 × 44). It grows
+ * the area, never the picture: `bias` says which way the missing height is added, `trimX` takes that
+ * much off each side so that neighbours keep their gap, `maxH` keeps the area off a neighbour below.
+ */
+export interface HitSpec {
+  readonly minW?: number;
+  readonly minH?: number;
+  readonly bias?: 'up' | 'down' | 'centre';
+  readonly trimX?: number;
+  readonly maxH?: number;
+  /** The whole area moved down (screen px), to keep a gap to the neighbour above. */
+  readonly shiftY?: number;
+}
+
+/** Gives the object's input a rectangle of `spec`'s size; call it once the object is placed and scaled. */
+export function growHit(
+  object: Phaser.GameObjects.GameObject & { width: number; height: number },
+  spec: HitSpec = {},
+): void {
+  const { minW = MIN_TOUCH, minH = MIN_TOUCH, bias = 'centre', trimX = 0, maxH, shiftY = 0 } = spec;
+  const m = (
+    object as unknown as Phaser.GameObjects.Components.Transform
+  ).getWorldTransformMatrix();
+  const sx = Math.hypot(m.a, m.b) || 1;
+  const sy = Math.hypot(m.c, m.d) || 1;
+  const w = object.width * sx;
+  const h = object.height * sy;
+  const growW = Math.max(0, minW - w);
+  const height = Math.min(maxH ?? Infinity, Math.max(h, minH));
+  const growH = height - h;
+  const up = bias === 'up' ? growH : bias === 'down' ? 0 : growH / 2;
+  const area = new Phaser.Geom.Rectangle(
+    (trimX - growW / 2) / sx,
+    (shiftY - up) / sy,
+    (w + growW - 2 * trimX) / sx,
+    height / sy,
+  );
+  if (!object.input) object.setInteractive(area, Phaser.Geom.Rectangle.Contains);
+  else {
+    object.input.hitArea = area;
+    object.input.hitAreaCallback = Phaser.Geom.Rectangle.Contains;
+  }
+}
 
 export interface ButtonSpec {
   /** UI kit piece (`btn-done`, `tab-on`...). */
@@ -31,6 +78,8 @@ export interface ButtonSpec {
   readonly shadow?: boolean;
   /** Height of the lower ledge: the label sits above it. */
   readonly ledge?: number;
+  /** A touch area other than the picture's (`growHit`). */
+  readonly hit?: HitSpec;
 }
 
 export interface Button {
@@ -143,8 +192,10 @@ export class UiKit {
       setEnabled(enabled) {
         if (enabled) background.clearTint().setAlpha(1);
         else background.setTint(0x9a96a8).setAlpha(0.7);
-        if (enabled) background.setInteractive({ useHandCursor: true });
-        else background.disableInteractive();
+        if (enabled) {
+          background.setInteractive({ useHandCursor: true });
+          if (spec.hit) growHit(background, spec.hit);
+        } else background.disableInteractive();
       },
     };
     return button;

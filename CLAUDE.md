@@ -166,6 +166,7 @@ npm run check-urls     внешние URL в dist/ (allowlist в tools/check-url
 npm run validate-content  src/content/*.json: формы (zod, только tools/), ссылки, полнота вариантов
 npm run build-art      атласы из art/src в .cache/art/out (--gallery, --out <папка>), таблица веса; в dev и build идёт сама
 npm run sim            20 заказов тремя ботами (--orders N, --seed N): звёзды, оплата, пробники, дома
+npm run feel-audit     аудит ощущения в headless Chromium 360 × 640 (docs/FEEL.md): цели нажатия, жесты, длительности, блокировка ввода; --table — только feel.json против диапазонов; отчёт в .cache/feel-audit/report.md
 npm run pack           build + room-flip.zip (отказ, если в dist есть dev-панель или gallery)
 npm run check          lint + test + build + check-size + check-urls
 ```

@@ -64,9 +64,11 @@ export class ZoneStrip {
         color: on ? '#ffffff' : INK,
         shadow: on,
         ledge: on ? 0 : 3,
+        // 44 px tall (up, into the room's window), and a hair narrower so the tabs keep 8 px between them.
+        hit: { minH: 44, bias: 'up', trimX: 1 },
       });
+      button.setEnabled(true);
       if (!on && zone.selectedVariantId) button.background.setTint(DONE_TINT);
-      button.background.setInteractive({ useHandCursor: true });
       const id = zone.zoneId;
       onTap(button.background, () => this.onSelect(id), sinkOnPress(button.container));
       this.tabs.add(button.container);

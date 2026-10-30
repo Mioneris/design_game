@@ -8,7 +8,7 @@ import type { Point } from './camera-math';
 import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
 import { Parcel } from './parcel';
 import type { CatalogParcels } from './parcel-art';
-import { onTap, sinkOnPress, type UiKit } from './ui-kit';
+import { onTap, sinkOnPress, type HitSpec, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
 const PANEL = { x: BASE_WIDTH / 2, y: 330, w: 336, h: 548 };
@@ -159,7 +159,7 @@ export class CatalogSheet {
     y: number,
     w: number,
     label: string,
-    spec: { primary: boolean; enabled: boolean; fontSize?: number },
+    spec: { primary: boolean; enabled: boolean; fontSize?: number; hit?: HitSpec },
     run: () => void,
   ): Phaser.GameObjects.Container {
     const button = this.deps.kit.button({
@@ -171,6 +171,7 @@ export class CatalogSheet {
       fontSize: spec.fontSize ?? 13,
       ...(spec.primary ? { shadow: true } : { color: INK }),
       ledge: 4,
+      ...(spec.hit ? { hit: spec.hit } : {}),
     });
     button.setEnabled(spec.enabled);
     onTap(
@@ -351,6 +352,8 @@ export class CatalogSheet {
         label: t(keyOf(`style.${style.styleId}`)),
         fontSize: 13,
         color: on ? '#ffffff' : INK,
+        // Up into the empty strip under the title, a hair narrower: 44 px tall and 8 px between the tabs.
+        hit: { minH: 44, bias: 'up', trimX: 1 },
       });
       tab.setEnabled(true);
       onTap(tab.background, () => {
@@ -381,7 +384,8 @@ export class CatalogSheet {
           row(ROWS.status),
           140,
           t(keyOf('catalog.buyStyle'), { price: selected.price }),
-          { primary: true, enabled: selected.affordable },
+          // The picture has a ledge; the touch area stops short of the tabs above and below.
+          { primary: true, enabled: selected.affordable, hit: { minH: 0, maxH: 44 } },
           () =>
             this.buy(
               () => this.deps.onBuyStyle(selected.styleId),
@@ -405,6 +409,8 @@ export class CatalogSheet {
           label: t(keyOf(`room.${entry.roomTypeId}`)),
           fontSize: 11,
           color: on ? '#ffffff' : INK,
+          // The layout has no room to make these taller; only the 8 px between them.
+          hit: { minH: 0, trimX: 2 },
         });
         tab.setEnabled(true);
         onTap(tab.background, () => {
@@ -438,7 +444,8 @@ export class CatalogSheet {
               y,
               80,
               t(keyOf('catalog.buyVariant'), { price: variant.price }),
-              { primary: false, enabled: variant.affordable },
+              // The rows are 38 px apart, the picture 46 tall: the touch area is the row, not more.
+              { primary: false, enabled: variant.affordable, hit: { minH: 0, maxH: LIST_STEP } },
               () =>
                 this.buy(
                   () => this.deps.onBuyVariant(variant.variantId),

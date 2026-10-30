@@ -5,7 +5,7 @@ import type { RoomTabState, RoomView } from '../application/room-view';
 import type { Animator } from './animate';
 import { INK, SCREEN } from './layout';
 import { roomMark } from './room-mark';
-import { onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
+import { growHit, onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
 const DONE_PULSE = 0.06;
 
@@ -44,6 +44,7 @@ export class HudView {
     this.root = scene.add.container(0, 0);
     const back = kit.image('btn-back', SCREEN.back.x, SCREEN.back.y);
     back.setInteractive({ useHandCursor: true });
+    growHit(back, { minW: 48, minH: 48 });
     onTap(back, deps.onBack);
     this.root.add(back);
 

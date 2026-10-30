@@ -101,6 +101,8 @@ export class SettingsPanel {
         fontSize: 14,
         ...(on ? { shadow: true } : { color: INK }),
         ledge: 4,
+        // The choices stand 6 px apart (and 56 between rows): the touch areas are a hair narrower and at most 48 tall, to keep 8 between them.
+        hit: { minH: 0, maxH: 48, trimX: 1 },
       });
       button.setEnabled(true);
       onTap(button.background, run, sinkOnPress(button.container));
