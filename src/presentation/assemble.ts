@@ -3,7 +3,7 @@ import { atlasTextureKey } from './art-manifest';
 import { pivotOf, type ItemPlan, type SpritePlan } from './item-plan';
 import { project } from './iso';
 import { RENDER_ZOOM } from './layout';
-import { PORTRAIT_WINDOW, type PortraitPlan } from './portrait-plan';
+import { PORTRAIT_PARTS_SCALE, PORTRAIT_WINDOW, type PortraitPlan } from './portrait-plan';
 
 /**
  * Phaser side of the assemblers: turns a plan into game objects, nothing else. Which parts, in what
@@ -115,7 +115,8 @@ function clipToWindow(
   const rt = new Phaser.GameObjects.RenderTexture(scene, 0, 0, w * scale, h * scale);
   rt.setOrigin(-left / w, -top / h).setScale(1 / scale);
   scene.add.existing(rt);
-  parts.setScale(scale).setPosition(-left * scale, -top * scale);
+  // The face centre stays where it was; the parts shrink about it to fit the window whole.
+  parts.setScale(scale * PORTRAIT_PARTS_SCALE).setPosition(-left * scale, -top * scale);
   rt.draw(parts);
 
   const corners = new Phaser.GameObjects.Graphics(scene);

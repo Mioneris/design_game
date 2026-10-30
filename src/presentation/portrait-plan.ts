@@ -31,6 +31,12 @@ export interface PortraitPlan {
  */
 export const PORTRAIT_WINDOW = { left: -51, top: -43, right: 51, bottom: 67, radius: 15 } as const;
 
+/**
+ * The parts inside the ring are drawn this much smaller about the face centre, so a pompom, a bun
+ * or a hat fits the window whole (decided by Ильяс 30.10.2026, reports/F12-avatar-tray.md).
+ */
+export const PORTRAIT_PARTS_SCALE = 0.85;
+
 const ROOM = 'portraits';
 const UI_ROOM = 'ui';
 /** STYLE §12: the blush is shown only on the happy faces. */
