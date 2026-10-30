@@ -1,11 +1,16 @@
 import type { Point } from './camera-math';
 
-/** The packaging art is drawn for a 1.2 x 1.2 footprint: the size of its frame, base px. */
-export const PACKAGING_FRAME = { width: 68, height: 74 } as const;
-/** How far below the anchor the lowest point of a closed box lies (`box-closed`: 30.2 + the outline). */
-export const PACKAGING_BOTTOM = 31;
-/** A parcel covers this share of the item's box, so that the item hides behind it. */
-const COVER_SHARE = 0.85;
+/** A parcel covers this share of the item's box (the packagings are compact: the item is bigger). */
+const COVER_SHARE = 0.55;
+
+/** The size of a closed packaging's picture, base px, and how far its lowest point lies below the anchor. */
+export interface PackagingFrame {
+  readonly width: number;
+  readonly height: number;
+  readonly bottom: number;
+  /** How far the middle of the picture lies to the right of the anchor (the anchor is a corner of the footprint, not its middle). */
+  readonly centreX: number;
+}
 
 export interface FallSpec {
   readonly fallMs: number;
@@ -62,20 +67,23 @@ export function fallPose(ms: number, spec: FallSpec): FallPose {
 export function parcelScale(
   box: { readonly w: number; readonly h: number },
   limits: { readonly min: number; readonly max: number },
+  frame: PackagingFrame,
 ): number {
-  const fit = Math.max(box.w / PACKAGING_FRAME.width, box.h / PACKAGING_FRAME.height) * COVER_SHARE;
+  const fit = Math.max(box.w / frame.width, box.h / frame.height) * COVER_SHARE;
   return Math.min(limits.max, Math.max(limits.min, fit));
 }
 
 /**
- * Where a parcel's anchor goes so that its lowest point stands on the lowest point of the item,
- * in the middle of it: that is the footprint's front corner for a thing on the floor.
+ * Where a parcel's anchor goes so that the middle of its picture stands in the middle of the item
+ * and its lowest point on the lowest point of the item: the footprint's front corner for a thing
+ * on the floor.
  */
 export function parcelAnchor(
   box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
   scale: number,
+  frame: PackagingFrame,
 ): Point {
-  return { x: box.x + box.w / 2, y: box.y + box.h - PACKAGING_BOTTOM * scale };
+  return { x: box.x + box.w / 2 - frame.centreX * scale, y: box.y + box.h - frame.bottom * scale };
 }
 
 /** 0..1: how far a pull of `distance` has come towards `need`. */
@@ -88,16 +96,7 @@ export function pullProgress(distance: number, need: number): number {
 export const travelled = (from: Point, to: Point): number =>
   Math.hypot(to.x - from.x, to.y - from.y);
 
-/**
- * The roll's swipe: `progress` (0..1) plus one more finger step from `from` to `to`, `need` px of
- * path in all. Any direction counts and back and forth too: it is the length of the way that
- * unrolls it, not where it leads (a swipe across the roll has to work as well as one along it).
- */
-export function swipeProgress(progress: number, from: Point, to: Point, need: number): number {
-  return pullProgress(progress * need + travelled(from, to), need);
-}
-
-/** Enough bubbles are popped for the wrap to fall away by itself. */
+/** Enough bubbles are popped for the wrap to settle by itself. */
 export function bubblesDone(popped: number, total: number, share: number): boolean {
   return total > 0 && popped >= Math.ceil(total * share);
 }

@@ -587,25 +587,14 @@
       "duckMs": 0,
       "loop": false
     },
-    "rollOut": {
+    "crateOpen": {
       "bus": "sfx",
-      "variants": [["audio/generated/roll-out.ogg", "audio/generated/roll-out.m4a"]],
-      "volume": 0.42,
+      "variants": [["audio/generated/crate-open.ogg", "audio/generated/crate-open.m4a"]],
+      "volume": 0.6,
       "detune": 0,
       "pitchSpread": 40,
       "volumeSpread": 0.1,
       "minGapMs": 250,
-      "duckMs": 0,
-      "loop": false
-    },
-    "wrapRub": {
-      "bus": "sfx",
-      "variants": [["audio/generated/wrap-rub.ogg", "audio/generated/wrap-rub.m4a"]],
-      "volume": 0.7,
-      "detune": 0,
-      "pitchSpread": 120,
-      "volumeSpread": 0.2,
-      "minGapMs": 110,
       "duckMs": 0,
       "loop": false
     },

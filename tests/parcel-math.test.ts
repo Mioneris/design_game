@@ -3,11 +3,9 @@ import {
   bubblesDone,
   fallDurationMs,
   fallPose,
-  PACKAGING_BOTTOM,
   parcelAnchor,
   parcelScale,
   pullProgress,
-  swipeProgress,
   travelled,
 } from '../src/presentation/parcel-math';
 
@@ -46,20 +44,22 @@ describe('fallPose', () => {
 
 describe('parcel size and place', () => {
   const limits = { min: 0.8, max: 1.9 };
+  const frame = { width: 80, height: 80, bottom: 40, centreX: 10 };
 
   it('covers most of the item and is held between the limits', () => {
-    expect(parcelScale({ w: 68, h: 74 }, limits)).toBeCloseTo(0.85);
-    expect(parcelScale({ w: 20, h: 20 }, limits)).toBe(0.8);
-    expect(parcelScale({ w: 400, h: 100 }, limits)).toBe(1.9);
+    expect(parcelScale({ w: 160, h: 140 }, limits, frame)).toBeCloseTo(1.1);
+    expect(parcelScale({ w: 20, h: 20 }, limits, frame)).toBe(0.8);
+    expect(parcelScale({ w: 900, h: 100 }, limits, frame)).toBe(1.9);
   });
 
   it('stands on the lowest point of the item, in its middle', () => {
-    const at = parcelAnchor({ x: 100, y: 200, w: 60, h: 80 }, 2);
-    expect(at).toEqual({ x: 130, y: 280 - PACKAGING_BOTTOM * 2 });
+    const at = parcelAnchor({ x: 100, y: 200, w: 60, h: 80 }, 2, frame);
+    // The picture's middle (10 right of the anchor, 20 at scale 2) is the item's middle.
+    expect(at).toEqual({ x: 130 - 20, y: 280 - 40 * 2 });
   });
 });
 
-describe('gesture progress', () => {
+describe('progress', () => {
   it('pull grows with the distance and stops at one', () => {
     expect(pullProgress(22, 44)).toBe(0.5);
     expect(pullProgress(99, 44)).toBe(1);
@@ -67,43 +67,13 @@ describe('gesture progress', () => {
     expect(pullProgress(0, 0)).toBe(1);
   });
 
-  it('a roll swipe is the length of the way, whichever way it leads', () => {
-    const need = 70;
-    expect(swipeProgress(0, { x: 0, y: 0 }, { x: 30, y: 40 }, need)).toBeCloseTo(50 / 70);
-    // Back and forth counts too; so does a step across the roll's axis (iso 2:1).
-    expect(swipeProgress(0.6, { x: 30, y: 0 }, { x: 0, y: 0 }, need)).toBe(1);
-    expect(swipeProgress(0, { x: 0, y: 0 }, { x: -0.447 * 40, y: 0.894 * 40 }, need)).toBeCloseTo(
-      40 / 70,
-    );
-    expect(swipeProgress(0.3, { x: 5, y: 5 }, { x: 5, y: 5 }, need)).toBeCloseTo(0.3);
+  it('travelled is the length of a way', () => {
     expect(travelled({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
   });
 
-  it('a short stroke of the finger on a 360 px screen opens the roll, from any direction', () => {
-    const need = 70;
-    const directions = [
-      [1, 0],
-      [0, 1],
-      [0.894, 0.447],
-      [-0.447, 0.894],
-      [0.894, -0.447],
-    ] as const;
-    for (const [dx, dy] of directions) {
-      // A stroke of 14 events, 6 px each: 84 px, a quarter of the screen's width.
-      let progress = 0;
-      let at = { x: 100, y: 300 };
-      for (let i = 0; i < 14; i++) {
-        const next = { x: at.x + dx * 6, y: at.y + dy * 6 };
-        progress = swipeProgress(progress, at, next, need);
-        at = next;
-      }
-      expect(progress, `${dx},${dy}`).toBe(1);
-    }
-  });
-
-  it('the wrap falls once enough bubbles are popped', () => {
-    expect(bubblesDone(8, 11, 0.75)).toBe(false);
-    expect(bubblesDone(9, 11, 0.75)).toBe(true);
+  it('the wrap settles once enough bubbles are popped', () => {
+    expect(bubblesDone(10, 14, 0.75)).toBe(false);
+    expect(bubblesDone(11, 14, 0.75)).toBe(true);
     expect(bubblesDone(0, 0, 0.75)).toBe(false);
   });
 });

@@ -45,9 +45,8 @@
 
 `audio/src/generated/*.ogg` делает `tools/gen-sfx.mjs` из шума и синусов, чужих сэмплов нет: `magnet`, `zoom`, `curtain`,
 `scrub` (петля кисти), `crumple-1`, `crumple-2` (хруст бумаги), `tick` (монеты),
-`star-note` (звезда), `ping` («Готово» стало активной); Ф11b: `tape-rip` (скотч), `box-open` (коробка), `roll-out` (рулон),
-`wrap-rub` (плёнка), `bubble-pop-1…3` (пузыри), `parcel-fall` (свист падения), `parcel-thud` (удар), `stowed` (предмет
-«въехал» в каталог); 12.12: `place-soft-1…3`, `place-clay-1…3`, `place-cloth-1…3`, `place-lamp-1…3`, `place-pattern-1…3` (постановка вещи, `tools/gen-sfx.mjs`) и `calm-music.ogg` (фоновый трек, 76,8 с, `tools/gen-music.mjs`: калимба, электропиано, пэд, синусы). Отдаются в общественное достояние под CC0 1.0, как весь банк.
+`star-note` (звезда), `ping` («Готово» стало активной); Ф11b: `tape-rip` (скотч), `box-open` (коробка), `bubble-pop-1…3` (пузыри), `parcel-fall` (свист падения), `parcel-thud` (удар), `stowed` (предмет
+«въехал» в каталог); 12.11b: `crate-open` (доски ящика; рулон `roll-out` и плёнка `wrap-rub` удалены вместе с жестами); 12.12: `place-soft-1…3`, `place-clay-1…3`, `place-cloth-1…3`, `place-lamp-1…3`, `place-pattern-1…3` (постановка вещи, `tools/gen-sfx.mjs`) и `calm-music.ogg` (фоновый трек, 76,8 с, `tools/gen-music.mjs`: калимба, электропиано, пэд, синусы). Отдаются в общественное достояние под CC0 1.0, как весь банк.
 Freesound не использован: оригиналы без аккаунта не скачать, замену подобрали синтезом.
 
 ### Конвертация

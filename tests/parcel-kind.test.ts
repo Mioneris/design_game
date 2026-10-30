@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parcelKindOf } from '../src/application/parcel-kind';
+import { bandOf, parcelKindOf } from '../src/application/parcel-kind';
 import type { ZoneId } from '../src/domain/ids';
 import { loadGameContent, loadParcels } from '../src/content';
 
@@ -9,12 +9,12 @@ describe('parcels.json', () => {
   const config = loadParcels();
   const content = loadGameContent();
 
-  it('furniture comes in a box, a rug and curtains in a roll, lamps and plants in bubble wrap', () => {
+  it('furniture comes in a box, a rug and curtains in a long box, a bed in a crate, lamps and plants in bubble wrap', () => {
     expect(parcelKindOf(config, zone('sofa'))).toBe('box');
-    expect(parcelKindOf(config, zone('rug'))).toBe('roll');
-    expect(parcelKindOf(config, zone('curtains'))).toBe('roll');
+    expect(parcelKindOf(config, zone('rug'))).toBe('long');
+    expect(parcelKindOf(config, zone('curtains'))).toBe('long');
     expect(parcelKindOf(config, zone('light'))).toBe('bubble');
-    expect(parcelKindOf(config, zone('bed'))).toBe('wrap');
+    expect(parcelKindOf(config, zone('bed'))).toBe('crate');
   });
 
   it('a surface (floor, walls) has no parcel', () => {
@@ -22,9 +22,14 @@ describe('parcels.json', () => {
     expect(parcelKindOf(config, zone('walls'))).toBeNull();
   });
 
-  it('a premium look of a floor or a wall comes in a roll, any other zone as the standard one', () => {
-    expect(parcelKindOf(config, zone('floor'), true)).toBe('roll');
-    expect(parcelKindOf(config, zone('walls'), true)).toBe('roll');
+  it('a premium look of a floor or a wall comes in a long box with a band of its pattern, any other zone as the standard one', () => {
+    expect(parcelKindOf(config, zone('floor'), true)).toBe('long');
+    expect(parcelKindOf(config, zone('walls'), true)).toBe('long');
+    expect(bandOf(config, zone('floor'))).toBe('long-band-floor');
+    expect(bandOf(config, zone('walls'))).toBe('long-band-wall');
+    expect(bandOf(config, zone('rug'))).toBe('long-band-rug');
+    expect(bandOf(config, zone('curtains'))).toBe('long-band-curtain');
+    expect(bandOf(config, zone('sofa'))).toBeNull();
     expect(parcelKindOf(config, zone('sofa'), true)).toBe('box');
     expect(parcelKindOf(config, zone('light'), true)).toBe('bubble');
   });
@@ -40,8 +45,17 @@ describe('parcels.json', () => {
     for (const id of Object.keys(config.kindByZone)) expect(zones.has(zone(id)), id).toBe(true);
   });
 
-  it('has bubbles to pop and a sane size range', () => {
-    expect(config.bubbles.length).toBeGreaterThanOrEqual(4);
+  it('a long box has a band wherever it is used', () => {
+    for (const [id, kind] of [
+      ...Object.entries(config.kindByZone),
+      ...Object.entries(config.premiumKindByZone),
+    ]) {
+      if (kind === 'long') expect(bandOf(config, zone(id)), id).not.toBeNull();
+    }
+  });
+
+  it('has the 14 bubbles of the wrap and a sane size range', () => {
+    expect(config.bubbles).toHaveLength(14);
     expect(config.scale.min).toBeLessThanOrEqual(1);
     expect(config.scale.max).toBeGreaterThanOrEqual(1);
   });

@@ -240,26 +240,39 @@ const RECIPES = {
     );
   },
 
-  // A roll running out: cloth swishing along, dropping in pitch.
-  'roll-out': () => {
+  // The boards of a crate coming loose and falling flat (12.11b): three dull wooden knocks and a
+  // dry rustle of the lid sliding off. About 0.45 s, like the opening.
+  'crate-open': () => {
     const random = rng(85);
-    const n = samples(0.5).length;
-    const air = bandpass(white(n, random), (p) => 760 - 460 * p, 0.8);
-    return fadeEdges(shape(lowpass(air, 2400), hump(0.3)), 12);
-  },
-
-  // Film rubbed with a finger: a short, high crinkle.
-  'wrap-rub': () => {
-    const random = rng(87);
-    const x = samples(0.2);
-    for (let c = 0; c < 11; c++) {
-      const at = Math.floor(random() * (x.length - 300));
-      const length = 30 + Math.floor(random() * 90);
-      const gain = (0.4 + random() * 0.6) * (1 - at / x.length);
-      for (let i = 0; i < length; i++)
-        x[at + i] += (random() * 2 - 1) * gain * Math.exp(-i / (length / 4));
-    }
-    return fadeEdges(lowpass(highpass(x, 2200), 6500), 3);
+    const out = samples(0.45);
+    [
+      [0, 190, 0.9],
+      [0.09, 150, 0.8],
+      [0.19, 120, 1],
+    ].forEach(([at, f0, gain]) => {
+      const start = Math.round(at * SAMPLE_RATE);
+      const knock = shape(
+        sine(0.2, (t) => f0 * (1 - 0.35 * Math.min(1, t / 0.05)), [
+          [1, 1],
+          [2.4, 0.3],
+        ]),
+        pluck(0.002, 0.045),
+      );
+      const clack = shape(
+        bandpass(white(knock.length, random), () => 850, 1.1),
+        pluck(0.001, 0.02),
+      );
+      for (let i = 0; i < knock.length && start + i < out.length; i++)
+        out[start + i] += (knock[i] * 0.9 + clack[i] * 0.8) * gain;
+    });
+    const slide = shape(
+      bandpass(white(out.length, random), (p) => 1500 - 700 * p, 0.7),
+      (p) => (p > 0.45 ? Math.sin(Math.PI * ((p - 0.45) / 0.55)) ** 1.5 * 0.25 : 0),
+    );
+    return fadeEdges(
+      out.map((v, i) => v + slide[i]),
+      5,
+    );
   },
 
   // A bubble popping: a click and a short falling note. Three takes, higher and lower.

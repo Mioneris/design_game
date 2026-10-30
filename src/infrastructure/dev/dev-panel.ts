@@ -175,16 +175,6 @@ export function mountDevPanel({
   const parcelOrderLabel = parcelToggle('parcelsInOrder', ' parcels in order');
   const parcelCatalogLabel = parcelToggle('parcelsInCatalog', ' parcels in catalog');
 
-  // The gift's golden parcel is opened with a gesture; off, it opens by itself like any parcel (Ф11c).
-  const giftGestureToggle = document.createElement('input');
-  giftGestureToggle.type = 'checkbox';
-  giftGestureToggle.checked = feel.get('premiumGiftGesture');
-  giftGestureToggle.addEventListener('change', () =>
-    feel.set('premiumGiftGesture', giftGestureToggle.checked),
-  );
-  const giftGestureLabel = document.createElement('label');
-  giftGestureLabel.append(giftGestureToggle, ' gift parcel gesture');
-
   const themeGestureToggle = document.createElement('input');
   themeGestureToggle.type = 'checkbox';
   themeGestureToggle.checked = feel.get('themeGiftGesture');
@@ -259,7 +249,7 @@ export function mountDevPanel({
     row('ad ms', delayInput),
     row(advanceLabel, highlightLabel, snapshotLabel),
     row(parcelOrderLabel, parcelCatalogLabel),
-    row(giftGestureLabel, themeGestureLabel),
+    row(themeGestureLabel),
     row(unloadLabel),
     row(cleanLabel, button('clean now', cleanActive)),
     sliders,

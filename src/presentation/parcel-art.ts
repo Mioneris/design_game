@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
-import type { ParcelsConfig } from '../application/parcel-kind';
+import type { ParcelKind, ParcelsConfig } from '../application/parcel-kind';
 import { AssetLoader } from './asset-loader';
 import {
   atlasFor,
@@ -10,8 +10,8 @@ import {
   textureScaleOf,
   type ArtManifest,
 } from './art-manifest';
-import type { EraseStainSpec } from './erase-stain';
 import type { GameContext } from './game-context';
+import type { PackagingFrame } from './parcel-math';
 
 /** The art room of the packaging (`art/src/packaging/`), in the lazy atlas of the same name. */
 export const PACKAGING_ROOM = 'packaging';
@@ -64,21 +64,12 @@ export class ParcelArt {
     image.setTexture(this.texture(), this.frame(id)).setOrigin(origin.x, origin.y);
   }
 
-  /** What `EraseStain` needs to make the piece erasable, laid at (0, 0) of its container. */
-  stain(id: string): EraseStainSpec {
-    const asset = this.asset(id);
-    const hit = asset.interaction?.type === 'erase' ? asset.interaction.hit : null;
-    if (!hit) throw new Error(`packaging asset "${id}" is not erasable`);
-    return {
-      id,
-      hit: hit.map(([x, y]): [number, number] => [x, y]),
-      size: asset.size,
-      anchor: asset.anchor,
-      at: { x: 0, y: 0 },
-      atlasKey: this.texture(),
-      frame: this.frame(id),
-      textureScale: textureScaleOf(this.manifest, this.room),
-    };
+  /** Size of the closed packaging of `kind`, and how far its lowest point lies below the anchor. */
+  packagingFrame(kind: ParcelKind): PackagingFrame {
+    const [width, height] = this.asset(`${kind}-closed`).size;
+    const [anchorX, anchorY] = this.asset(`${kind}-closed`).anchor;
+    // The outline reaches a pixel past the lowest corner.
+    return { width, height, bottom: height - anchorY - 1, centreX: width / 2 - anchorX };
   }
 }
 

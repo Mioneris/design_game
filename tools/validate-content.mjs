@@ -47,6 +47,7 @@ const DECOR_SPOT = z.strictObject({
 
 const UINT32 = z.number().int().min(0).max(0xffffffff);
 const TODO = z.string().optional();
+const PARCEL_KIND = z.enum(['box', 'long', 'crate', 'bubble']);
 /** How far from an old piece of furniture a dirt spot has to stay, in cells (it must not hide behind it). */
 const DIRT_MARGIN = 0.3;
 
@@ -428,16 +429,14 @@ const schemas = {
     parcelFallHeight: z.number().min(40).max(300),
     parcelBounceHeight: z.number().min(0).max(40),
     parcelBounceMs: z.number().min(100).max(600),
-    parcelOpenMs: z.number().min(0).max(800),
+    parcelOpenMs: z.number().min(100).max(800),
     parcelAutoOpenMs: z.number().min(100).max(1500),
-    parcelTapePull: z.number().min(10).max(120),
-    parcelRollSwipe: z.number().min(30).max(250),
-    parcelWrapRadius: z.number().min(4).max(30),
-    parcelWrapThreshold: z.number().min(0.5).max(1),
+    parcelPopMs: z.number().min(40).max(400),
+    parcelBubbleOpenMs: z.number().min(100).max(1000),
     parcelBubbleShare: z.number().min(0.3).max(1),
     parcelStowMs: z.number().min(100).max(1200),
-    premiumGiftGesture: z.boolean(),
     themeGiftGesture: z.boolean(),
+    themeGiftRibbonPull: z.number().min(10).max(120),
     giftSheetMs: z.number().min(0).max(800),
     giftSparkBursts: z.number().int().min(1).max(6),
     giftRevealMs: z.number().min(100).max(1500),
@@ -474,12 +473,15 @@ const schemas = {
   parcels: z.strictObject({
     todo: TODO,
     atlas: ID,
-    styleKind: z.enum(['box', 'roll', 'wrap', 'bubble']),
-    kindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
-    premiumKindByZone: z.record(ID, z.enum(['box', 'roll', 'wrap', 'bubble'])),
+    styleKind: PARCEL_KIND,
+    kindByZone: z.record(ID, PARCEL_KIND),
+    premiumKindByZone: z.record(ID, PARCEL_KIND),
+    bandByZone: z.record(ID, z.string().regex(/^[a-z][a-z0-9-]*$/)),
     surfaceZones: z.array(ID),
     scale: z.strictObject({ min: z.number().min(0.3).max(1), max: z.number().min(1).max(4) }),
-    bubbles: z.array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)])).min(4),
+    bubbles: z
+      .array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)]))
+      .length(14),
   }),
   sounds: z.strictObject({
     todo: TODO,
@@ -1024,11 +1026,26 @@ function checkParcels(c, artDir) {
   for (const zone of Object.keys(c.parcels.kindByZone)) {
     if (!zones.has(zone)) errors.push(`parcels.json: kindByZone: unknown zone "${zone}"`);
   }
+  for (const [zone, band] of Object.entries(c.parcels.bandByZone)) {
+    if (!zones.has(zone)) errors.push(`parcels.json: bandByZone: unknown zone "${zone}"`);
+    if (!existsSync(join(artDir, 'src', c.parcels.atlas, `${band}.svg`))) {
+      errors.push(`parcels.json: bandByZone.${zone}: no art "${c.parcels.atlas}/${band}"`);
+    }
+  }
+  for (const [zone, kind] of [
+    ...Object.entries(c.parcels.kindByZone),
+    ...Object.entries(c.parcels.premiumKindByZone),
+  ]) {
+    if (kind === 'long' && !(zone in c.parcels.bandByZone)) {
+      errors.push(`parcels.json: ${zone} comes in a long box but has no bandByZone`);
+    }
+  }
+  // The pieces of each packaging (art/STYLE.md §19.1).
   const needed = {
-    box: ['box-closed', 'box-open', 'box-tape'],
-    roll: ['roll-closed', 'roll-open', 'roll-strap'],
-    wrap: ['wrap-closed', 'wrap-open'],
-    bubble: ['bubble-closed', 'bubble-open', 'bubble-pop', 'bubble-popped'],
+    box: ['box-closed', 'box-tape', 'box-half', 'box-open'],
+    long: ['long-closed', 'long-open', 'long-lid'],
+    crate: ['crate-closed', 'crate-straps', 'crate-loose', 'crate-open', 'crate-lid'],
+    bubble: ['bubble-closed', 'bubble-popped', 'bubble-half', 'bubble-open'],
   };
   const kinds = new Set([
     c.parcels.styleKind,

@@ -171,7 +171,7 @@ export interface FeelValues {
   readonly tutorialIdleMs: number;
   readonly tutorialTapMs: number;
   /** Between the rooms of an order: free the closed room's atlases during the flight (one room in memory). */
-  /** A new item in an order arrives as a parcel that is unpacked by a gesture (off: it stands at once). */
+  /** A new item in an order arrives as a parcel that opens by itself (off: it stands at once). */
   readonly parcelsInOrder: boolean;
   /** A purchase in the catalog arrives as a parcel (off: bought at once). */
   readonly parcelsInCatalog: boolean;
@@ -183,26 +183,22 @@ export interface FeelValues {
   readonly parcelBounceHeight: number;
   /** Duration of that bounce, ms. */
   readonly parcelBounceMs: number;
-  /** The parcel opening (lid, film) and the item standing up, ms. */
+  /** A parcel opened by a tap (catalog, gold gift): the whole opening of a box, long box or crate, ms (0.3-0.5 s, docs/FEEL.md). */
   readonly parcelOpenMs: number;
-  /** In an order the parcel opens by itself this long after the impact, ms (no gesture; gestures are the catalog's). */
+  /** In an order the parcel opens by itself at the impact and the opening takes this long, ms (0.3-0.5 s, docs/FEEL.md). */
   readonly parcelAutoOpenMs: number;
-  /** Box: how far the tape is pulled to open it, base px. */
-  readonly parcelTapePull: number;
-  /** Roll: how far the finger swipes along it to unroll it, base px. */
-  readonly parcelRollSwipe: number;
-  /** Wrap: radius of the finger that rubs the film off, base px. */
-  readonly parcelWrapRadius: number;
-  /** Wrap: share of the film rubbed off after which the rest goes by itself. */
-  readonly parcelWrapThreshold: number;
-  /** Bubble wrap: share of the bubbles popped after which the wrap falls. */
+  /** A popped bubble's flash, ms. */
+  readonly parcelPopMs: number;
+  /** Bubble wrap: from the last needed pop (or the impact, in an order) to the open frame and the end, ms. */
+  readonly parcelBubbleOpenMs: number;
+  /** Bubble wrap: share of the bubbles popped after which the wrap settles. */
   readonly parcelBubbleShare: number;
   /** Catalog: the unpacked item riding into its row, ms. */
   readonly parcelStowMs: number;
-  /** A premium gift arrives as a golden parcel that is opened by a gesture (off: it opens by itself like any parcel). */
-  readonly premiumGiftGesture: boolean;
   /** The gift of a new world theme is opened by pulling its ribbon (off: it opens by itself). */
   readonly themeGiftGesture: boolean;
+  /** The theme gift's ribbon: how far it is pulled to open the gift, base px. */
+  readonly themeGiftRibbonPull: number;
   /** The choice of three over the room: how long it takes to come up, ms. */
   readonly giftSheetMs: number;
   /** Bursts of sparks when the golden parcel opens. */
@@ -419,17 +415,16 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   parcelFallHeight: { label: 'parcel fall height, px', min: 40, max: 300, step: 5 },
   parcelBounceHeight: { label: 'parcel bounce height, px', min: 0, max: 40, step: 1 },
   parcelBounceMs: { label: 'parcel bounce, ms', min: 100, max: 600, step: 20 },
-  parcelOpenMs: { label: 'parcel open, ms', min: 0, max: 800, step: 20 },
+  parcelOpenMs: { label: 'parcel open (tap), ms', min: 100, max: 800, step: 20 },
+  parcelPopMs: { label: 'bubble pop flash, ms', min: 40, max: 400, step: 10 },
+  parcelBubbleOpenMs: { label: 'bubble wrap settling, ms', min: 100, max: 1000, step: 10 },
   parcelAutoOpenMs: {
     label: 'order parcel: auto-open after impact, ms',
     min: 100,
     max: 1500,
     step: 50,
   },
-  parcelTapePull: { label: 'box: tape pull, px', min: 10, max: 120, step: 2 },
-  parcelRollSwipe: { label: 'roll: swipe length, px', min: 30, max: 250, step: 5 },
-  parcelWrapRadius: { label: 'wrap: rub radius, px', min: 4, max: 30, step: 1 },
-  parcelWrapThreshold: { label: 'wrap: rubbed threshold', min: 0.5, max: 1, step: 0.01 },
+  themeGiftRibbonPull: { label: 'theme gift: ribbon pull, px', min: 10, max: 120, step: 2 },
   parcelBubbleShare: { label: 'bubbles: popped share', min: 0.3, max: 1, step: 0.05 },
   parcelStowMs: { label: 'parcel into catalog, ms', min: 100, max: 1200, step: 20 },
   giftSheetMs: { label: 'gift: choice comes up, ms', min: 0, max: 800, step: 20 },

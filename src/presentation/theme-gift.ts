@@ -203,7 +203,7 @@ export class ThemeGift {
     if (!held || held.pointerId !== pointer.id) return;
     const now = this.screenOf(pointer);
     held.last = now;
-    const need = this.deps.feel.get('parcelTapePull');
+    const need = this.deps.feel.get('themeGiftRibbonPull');
     const progress = pullProgress(travelled(held.from, now), need);
     this.ribbon.setPosition(
       (now.x - held.from.x) * RIBBON_FOLLOW,

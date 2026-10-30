@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { parcelKindOf, type ParcelKind } from '../application/parcel-kind';
+import { bandOf, parcelKindOf, type ParcelKind } from '../application/parcel-kind';
 import { keyOf, type Translate } from '../application/i18n';
 import type { CatalogView } from '../application/catalog-view';
 import type { StyleId, ThemeId, VariantId } from '../domain/ids';
@@ -19,6 +19,12 @@ const SECTION_ROW = { y: 112, shift: 34 };
 const THEME_ROWS = { top: 176, step: 56 };
 const DIM_ALPHA = 0.55;
 const FADE_MS = 150;
+/** What a purchase comes in: the packaging and, for a long box, the band that says what is inside. */
+interface PackSpec {
+  readonly kind: ParcelKind;
+  readonly band: string | null;
+}
+
 /** A parcel in the sheet: where it lands, how big, and how much the panel is dimmed while it is open. */
 const PARCEL = { x: PANEL.x, y: 340, scale: 1.7, veil: 0.4 };
 
@@ -53,7 +59,7 @@ export interface CatalogSheetDeps {
 /**
  * The catalog (TZ, «Каталог»): styles on top, below them the variants of the chosen closed style by
  * room. A purchase is made at once (the coins go), and comes as a parcel that is unpacked by a
- * gesture; the row says "bought" when the thing has ridden into it. A modal: the dimmed screen
+ * tap; the row says "bought" when the thing has ridden into it. A modal: the dimmed screen
  * takes the touches. It keeps no game state, only the style and the room it shows.
  */
 export class CatalogSheet {
@@ -180,7 +186,7 @@ export class CatalogSheet {
    * Pays through the session; an unaffordable or repeated purchase only gets the "nope" sound. The
    * wallet and everything that shows it change at once; the row waits for the parcel.
    */
-  private buy(run: () => void, kind: ParcelKind, to: Point): void {
+  private buy(run: () => void, pack: PackSpec, to: Point): void {
     if (this.busy) return;
     try {
       run();
@@ -193,23 +199,26 @@ export class CatalogSheet {
     if (!parcels.feel.get('parcelsInCatalog')) return this.refresh();
     this.busy = true;
     this.veil.setVisible(true);
-    if (parcels.has()) return this.unpack(kind, to);
+    if (parcels.has()) return this.unpack(pack, to);
     void parcels.ensure().then((loaded) => {
       if (!this.root.active) return;
-      if (loaded) this.unpack(kind, to);
+      if (loaded) this.unpack(pack, to);
       else this.finishUnpacking();
     });
   }
 
   /** The parcel falls into the middle of the sheet; once unpacked, the thing rides to its row at `to`. */
-  private unpack(kind: ParcelKind, to: Point): void {
+  private unpack(pack: PackSpec, to: Point): void {
     const { parcels, audio, scene } = this.deps;
     const parcel = new Parcel(scene, this.root, parcels.art, parcels.feel, audio, {
-      kind,
-      at: { x: PARCEL.x, y: PARCEL.y },
+      kind: pack.kind,
+      band: pack.band,
+      // The anchor is a corner of the footprint: the middle of the picture is put on the sheet's middle.
+      at: {
+        x: PARCEL.x - parcels.art.packagingFrame(pack.kind).centreX * PARCEL.scale,
+        y: PARCEL.y,
+      },
       scale: PARCEL.scale,
-      // No real thing to show here: a film (wrap, bubbles) lies over a plain box.
-      ...(kind === 'wrap' || kind === 'bubble' ? { core: 'box-closed' } : {}),
       bubbles: parcels.config.bubbles,
     });
     this.parcel = parcel;
@@ -376,7 +385,7 @@ export class CatalogSheet {
           () =>
             this.buy(
               () => this.deps.onBuyStyle(selected.styleId),
-              this.deps.parcels.config.styleKind,
+              { kind: this.deps.parcels.config.styleKind, band: null },
               { x: PANEL.x + 80, y: row(ROWS.status) },
             ),
         ),
@@ -433,8 +442,12 @@ export class CatalogSheet {
               () =>
                 this.buy(
                   () => this.deps.onBuyVariant(variant.variantId),
-                  parcelKindOf(this.deps.parcels.config, variant.zoneId) ??
-                    this.deps.parcels.config.styleKind,
+                  {
+                    kind:
+                      parcelKindOf(this.deps.parcels.config, variant.zoneId) ??
+                      this.deps.parcels.config.styleKind,
+                    band: bandOf(this.deps.parcels.config, variant.zoneId),
+                  },
                   { x: PANEL.x + 110, y },
                 ),
             ),

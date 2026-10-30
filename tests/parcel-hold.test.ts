@@ -9,24 +9,21 @@ const zone = (id: string): ZoneId => id as ZoneId;
 describe('what a parcel holds back', () => {
   const config = loadParcels();
 
-  it('a box or a roll hides the new thing, a see-through wrap shows it', () => {
-    expect(holdModeFor('box', false)).toBe('hide');
-    expect(holdModeFor('roll', false)).toBe('hide');
-    expect(holdModeFor('wrap', false)).toBe('show');
-    expect(holdModeFor('bubble', false)).toBe('show');
+  it('a thing in an empty zone is hidden until the parcel opens', () => {
+    expect(holdModeFor(false, false)).toBe('hide');
   });
 
-  it('a surface never hides: the old pattern stays and the new one fades in, whatever the parcel', () => {
-    for (const kind of ['box', 'roll', 'wrap', 'bubble'] as const) {
-      expect(holdModeFor(kind, true), kind).toBe('swap');
-    }
+  it('a surface or a zone that already shows something keeps its old look and the new one fades in', () => {
+    expect(holdModeFor(true, false)).toBe('swap');
+    expect(holdModeFor(true, true)).toBe('swap');
+    expect(holdModeFor(false, true)).toBe('swap');
   });
 
   it('the floor and the walls of a gift are swapped, every other zone is a thing', () => {
     for (const id of ['floor', 'walls']) {
       const kind = parcelKindOf(config, zone(id), true);
       expect(kind, id).not.toBeNull();
-      expect(holdModeFor(kind!, isSurfaceZone(config, id))).toBe('swap');
+      expect(holdModeFor(isSurfaceZone(config, id), false)).toBe('swap');
     }
     for (const id of ['sofa', 'rug', 'curtains', 'light', 'plants', 'bed']) {
       expect(isSurfaceZone(config, id), id).toBe(false);

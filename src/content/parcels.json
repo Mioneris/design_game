@@ -1,5 +1,5 @@
 {
-  "todo": "TODO(gate): which packaging a zone gets and the size of a parcel are guesses; the durations and the gesture strengths are in feel.json (parcel*), tuned with the DEV sliders",
+  "todo": "TODO(gate): which packaging a zone gets and the size of a parcel are guesses; the durations are in feel.json (parcel*), tuned with the DEV sliders",
   "atlas": "packaging",
   "styleKind": "box",
   "kindByZone": {
@@ -7,31 +7,43 @@
     "wardrobe": "box",
     "cabinets": "box",
     "table": "box",
-    "bed": "wrap",
-    "bath": "wrap",
-    "sink": "wrap",
-    "rug": "roll",
-    "curtains": "roll",
+    "bed": "crate",
+    "bath": "crate",
+    "sink": "crate",
+    "rug": "long",
+    "curtains": "long",
     "light": "bubble",
     "plants": "bubble"
   },
   "premiumKindByZone": {
-    "floor": "roll",
-    "walls": "roll"
+    "floor": "long",
+    "walls": "long"
+  },
+  "bandByZone": {
+    "rug": "long-band-rug",
+    "curtains": "long-band-curtain",
+    "floor": "long-band-floor",
+    "walls": "long-band-wall"
   },
   "surfaceZones": ["floor", "walls"],
-  "scale": { "min": 0.8, "max": 1.9 },
+  "scale": {
+    "min": 0.8,
+    "max": 1.9
+  },
   "bubbles": [
-    [-16, -17],
-    [0, -17],
-    [16, -17],
-    [-8, -8],
-    [8, -8],
-    [-16, 1],
-    [0, 1],
-    [16, 1],
-    [-8, 10],
-    [8, 10],
-    [0, 19]
+    [-15.3, 2.7],
+    [-5.8, 5.6],
+    [5.8, 5.6],
+    [15.3, 2.7],
+    [-12.6, -5.7],
+    [0, -4],
+    [12.6, -5.7],
+    [-17.6, -17.8],
+    [-6.7, -14.4],
+    [6.7, -14.4],
+    [17.6, -17.8],
+    [-10.5, -25.4],
+    [0, -24],
+    [10.5, -25.4]
   ]
 }

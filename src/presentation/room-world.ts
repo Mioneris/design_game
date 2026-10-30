@@ -200,15 +200,14 @@ export class RoomWorld {
 
   /**
    * The next item of `zone` comes in a parcel: call before `sync`. `hide`: it is built out of sight
-   * until `unhold` (a box or a roll hides it); `show`: it stands there from the start, under the
-   * parcel's film, with no arrival effect (the parcel moves it, see `displays`); `swap`: the old
-   * pattern of a surface stays and the new one is built invisible (see `HoldMode`).
+   * until `unhold` (the packaging is opaque and the zone is empty before it); `swap`: what the zone
+   * shows now stays and the new one is built invisible (see `HoldMode`).
    */
   hold(zone: ZoneId, mode: HoldMode): void {
     this.held.set(zone, mode);
   }
 
-  /** The parcel is open: a hidden item pops in like any new one; a shown one is already there. */
+  /** The parcel is open: a hidden item pops in like any new one; a swapped one fades in over the old. */
   unhold(zone: ZoneId): void {
     const mode = this.held.get(zone);
     if (!mode) return;
@@ -266,13 +265,6 @@ export class RoomWorld {
     const outgoing = old.map((node) => node.display);
     if (outgoing.length === 0) return;
     this.scene.tweens.add({ targets: outgoing, ...alphas('outgoing'), onComplete: finish });
-  }
-
-  /** What the zone shows now, in drawing order (the item and its companions). */
-  displays(zone: ZoneId): Phaser.GameObjects.Container[] {
-    return (this.owners.get(zone)?.nodes ?? [])
-      .map((node) => node.display)
-      .filter((d): d is Phaser.GameObjects.Container => 'list' in d);
   }
 
   /** The pieces of dirt in the room, topmost last: what a finger can pick up or rub. */

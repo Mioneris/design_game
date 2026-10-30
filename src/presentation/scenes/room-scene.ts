@@ -21,7 +21,7 @@ import { GiftSheet } from '../gift-sheet';
 import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { staleRoomAtlases } from '../texture-budget';
-import { parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
+import { bandOf, parcelKindOf, type ParcelKind } from '../../application/parcel-kind';
 import { holdModeFor, isSurfaceZone } from '../parcel-hold';
 import { Parcel } from '../parcel';
 import { catalogParcels, ParcelArt } from '../parcel-art';
@@ -416,7 +416,7 @@ export class RoomScene extends Phaser.Scene {
           const kind = first || gift ? this.parcelKindFor(event.zoneId, gift) : null;
           if (kind) {
             const surface = isSurfaceZone(this.context.parcels, event.zoneId);
-            this.world.hold(event.zoneId, holdModeFor(kind, surface));
+            this.world.hold(event.zoneId, holdModeFor(surface, !first));
           }
           this.face.react(event.emotion, this.time.now);
           this.refresh(true);
@@ -466,8 +466,7 @@ export class RoomScene extends Phaser.Scene {
 
   /**
    * The item of `zone` is held back and comes in a parcel; once it is open the item shows. A gift
-   * (`gold`) comes in a golden parcel that the player opens with the gesture of its kind (or, with
-   * `premiumGiftGesture` off in the dev panel, by itself like any other).
+   * (`gold`) comes in a golden parcel that waits for the player's tap; any other opens by itself.
    */
   private deliver(zone: ZoneId, kind: ParcelKind, gold: boolean): void {
     const { manifest, content, session, parcels, feel, audio } = this.context;
@@ -477,12 +476,13 @@ export class RoomScene extends Phaser.Scene {
       this.scheduleAdvance(zone);
       return;
     }
-    const scale = parcelScale(box, parcels.scale);
+    const frame = this.parcelArt.packagingFrame(kind);
+    const scale = parcelScale(box, parcels.scale, frame);
     const parcel = new Parcel(this, this.stage, this.parcelArt, feel, audio, {
       kind,
-      at: parcelAnchor(box, scale),
+      at: parcelAnchor(box, scale, frame),
       scale,
-      carried: kind === 'wrap' || kind === 'bubble' ? this.world.displays(zone) : [],
+      band: bandOf(parcels, zone),
       bubbles: parcels.bubbles,
       ...(gold
         ? {
@@ -494,9 +494,8 @@ export class RoomScene extends Phaser.Scene {
         : {}),
     });
     this.parcels.add(parcel);
-    const byGesture = gold && feel.get('premiumGiftGesture');
     parcel.start({
-      ...(byGesture ? {} : { autoOpenMs: feel.get('parcelAutoOpenMs') }),
+      ...(gold ? {} : { autoOpenMs: feel.get('parcelAutoOpenMs') }),
       onOpened: () => {
         this.parcels.delete(parcel);
         this.world.unhold(zone);
