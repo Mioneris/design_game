@@ -77,4 +77,22 @@ describe('planResultTimeline', () => {
     expect(line.coinStartMs[1]).toBe(1355);
     expect(line.endMs).toBe(1300 + 11 * 55 + 650);
   });
+
+  it('with the values of feel.json keeps the approved etalon (STYLE §18.4) and the 4 s limit', async () => {
+    const { loadFeelDefaults } = await import('../src/content');
+    const feel = loadFeelDefaults();
+    const real = {
+      starsAtMs: feel.resultStarsAtMs,
+      litStarMs: feel.resultStarMs,
+      emptyStarMs: feel.resultEmptyStarMs,
+      coinStepMs: feel.resultCoinStepMs,
+      coinMs: feel.resultCoinMs,
+      maxCoins: feel.resultMaxCoins,
+    };
+    expect(
+      [3, 2, 1, 0].map((n) => planResultTimeline(n as 0 | 1 | 2 | 3, 80, real).settleMs),
+    ).toEqual([1300, 1170, 1040, 910]);
+    for (const n of [0, 1, 2, 3] as const)
+      expect(planResultTimeline(n, 5000, real).endMs).toBeLessThanOrEqual(4000);
+  });
 });

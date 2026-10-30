@@ -300,6 +300,9 @@ export class RoomScene extends Phaser.Scene {
       this.hint?.destroy();
       this.parcels.forEach((parcel) => parcel.destroy());
       this.parcels.clear();
+      // The result listens to the scene's update: the emitter outlives a restart, the screen must not.
+      this.result?.destroy();
+      this.result = null;
     });
 
     void this.begin(view);

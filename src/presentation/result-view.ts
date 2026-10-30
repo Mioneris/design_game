@@ -102,7 +102,7 @@ interface FlyingCoin {
 
 interface Flight {
   readonly coins: FlyingCoin[];
-  readonly per: number;
+  per: number;
   readonly fromX: number;
   readonly fromY: number;
   landed: number;
@@ -133,6 +133,7 @@ export class ResultView {
   private busy = false;
   private frozen = false;
   private doubleGone = false;
+  private destroyed = false;
 
   constructor(private readonly deps: ResultDeps) {
     const { scene, kit, t, result, feel } = deps;
@@ -210,7 +211,13 @@ export class ResultView {
     });
 
     // The stars: socket, rays, star, ring and four sparks for a lit one; an unlit one only stands.
+    const ribbonAt = children.indexOf(ribbon.obj);
     this.addStars(add);
+    // The rays are the first pieces of the stars, right after the ribbon: the ribbon goes over them,
+    // so a ray never crosses the title (STYLE §18.2: the light stays inside the panel).
+    const rayCount = line.stars.filter((star) => star.lit).length;
+    children.splice(ribbonAt, 1);
+    children.splice(ribbonAt + rayCount, 0, ribbon.obj);
 
     // The zones line and the payout plaque.
     const withOffer = deps.offerLabel !== null;
@@ -316,6 +323,8 @@ export class ResultView {
 
   /** The catalog was used over the screen: the counter shows the wallet, a bought style drops its offer. */
   refreshWallet(coins: Coins, offerOpen: boolean): void {
+    // The wallet already holds the coins still in the air: their landings must not count them twice.
+    for (const flight of this.flights) flight.per = 0;
     this.shown = coins;
     this.counter.setText(String(coins));
     if (!offerOpen && this.offer) {
@@ -340,9 +349,13 @@ export class ResultView {
     return done;
   }
 
+  /** The scene shuts down (or the screen goes): the clock stops and the flying coins are let go. */
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.deps.scene.events.off('update', this.onUpdate, this);
     for (const flight of this.flights.splice(0)) flight.resolve();
+    this.frames.length = 0;
     this.root.destroy();
   }
 
@@ -370,7 +383,7 @@ export class ResultView {
   }
 
   private readonly onUpdate = (_time: number, delta: number): void => {
-    if (this.frozen) return;
+    if (this.frozen || this.destroyed) return;
     this.clock += Math.min(MAX_FRAME_MS, delta);
     this.apply(this.clock);
   };
@@ -702,6 +715,9 @@ export class ResultView {
         return;
       }
       this.doubleGone = true;
+      // Paid and saved: "Next" does not wait for the coins (docs/FEEL.md: no waiting on an animation).
+      this.next.button.setEnabled(true);
+      this.busy = false;
       this.deps.effects.burst(double.part.x, double.part.y);
       await new Promise<void>((resolve) =>
         this.deps.scene.tweens.add({
@@ -711,11 +727,14 @@ export class ResultView {
           onComplete: () => resolve(),
         }),
       );
+      if (this.destroyed) return;
       double.part.obj.setVisible(false);
       await this.launch(paid, { x: double.part.x, y: double.part.y }, this.clock);
     } finally {
-      this.next.button.setEnabled(true);
-      this.busy = false;
+      if (!this.destroyed && !this.doubleGone) {
+        this.next.button.setEnabled(true);
+        this.busy = false;
+      }
     }
   }
 
