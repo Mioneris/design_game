@@ -5,18 +5,21 @@ import type { CatalogView } from '../application/catalog-view';
 import type { StyleId, ThemeId, VariantId } from '../domain/ids';
 import type { AudioService } from './audio';
 import type { Point } from './camera-math';
+import { catalogLayout, type CatalogLayout } from './catalog-layout';
 import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
 import { Parcel } from './parcel';
 import type { CatalogParcels } from './parcel-art';
 import { onTap, sinkOnPress, type HitSpec, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
-const PANEL = { x: BASE_WIDTH / 2, y: 330, w: 336, h: 548 };
-const ROWS = { title: 82, styles: 124, status: 164, rooms: 204, list: 244, close: 578 };
-const LIST_STEP = 38;
-/** With the «Мир» tab the sections row takes this much room and the rows below it move down. */
-const SECTION_ROW = { y: 112, shift: 34 };
+/** The middle of the panel across: the rows hang off it. */
+const MID_X = BASE_WIDTH / 2;
+/** The themes of the «Мир» tab: a main button 50 tall per row and 6 px between them. */
 const THEME_ROWS = { top: 176, step: 56 };
+/** Tabs and rows: the touch area is 44 tall (docs/FEEL.md); `trimX` keeps 8 px between neighbours. */
+const TAB_HIT = { minH: 44, maxH: 44 } as const;
+/** The buy button of a variant's row, drawn at 0.88 (≈ 40 px tall): 4 px of air between rows. */
+const ROW_BUTTON_SCALE = 0.88;
 const DIM_ALPHA = 0.55;
 const FADE_MS = 150;
 /** What a purchase comes in: the packaging and, for a long box, the band that says what is inside. */
@@ -26,7 +29,7 @@ interface PackSpec {
 }
 
 /** A parcel in the sheet: where it lands, how big, and how much the panel is dimmed while it is open. */
-const PARCEL = { x: PANEL.x, y: 340, scale: 1.7, veil: 0.4 };
+const PARCEL = { x: MID_X, y: 340, scale: 1.7, veil: 0.4 };
 
 export interface CatalogSheetDeps {
   readonly scene: Phaser.Scene;
@@ -73,6 +76,8 @@ export class CatalogSheet {
   private busy = false;
   private parcel: Parcel | null = null;
   private readonly veil: Phaser.GameObjects.Rectangle;
+  /** Where the rows stand: the «Мир» tab (only in the hub) takes a row of its own. */
+  private readonly at: CatalogLayout;
 
   constructor(
     private readonly deps: CatalogSheetDeps,
@@ -80,13 +85,15 @@ export class CatalogSheet {
   ) {
     const { scene, kit, t } = deps;
     this.focus = focus;
+    this.at = catalogLayout(deps.world !== undefined);
+    const PANEL = this.at.panel;
     const dim = scene.add
       .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, DIM_ALPHA)
       .setOrigin(0, 0)
       .setInteractive();
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
-    const title = kit.text(PANEL.x - 70, ROWS.title, t(keyOf('catalog.title')), {
+    const title = kit.text(PANEL.x - 70, this.at.title, t(keyOf('catalog.title')), {
       fontSize: '18px',
       fontStyle: 'bold',
     });
@@ -159,7 +166,14 @@ export class CatalogSheet {
     y: number,
     w: number,
     label: string,
-    spec: { primary: boolean; enabled: boolean; fontSize?: number; hit?: HitSpec },
+    spec: {
+      primary: boolean;
+      enabled: boolean;
+      fontSize?: number;
+      hit?: HitSpec;
+      /** The picture drawn smaller (a row's button); the touch area keeps its size in screen px. */
+      scale?: number;
+    },
     run: () => void,
   ): Phaser.GameObjects.Container {
     const button = this.deps.kit.button({
@@ -173,6 +187,8 @@ export class CatalogSheet {
       ledge: 4,
       ...(spec.hit ? { hit: spec.hit } : {}),
     });
+    // Before setEnabled: the touch area is sized against the picture as it is shown.
+    if (spec.scale) button.container.setScale(spec.scale);
     button.setEnabled(spec.enabled);
     onTap(
       button.background,
@@ -243,17 +259,17 @@ export class CatalogSheet {
   private render(): void {
     const { scene, kit, t, view: describe, audio, world } = this.deps;
     const view = describe(this.focus);
-    const dy = world ? SECTION_ROW.shift : 0;
-    const row = (y: number): number => y + dy;
+    const at = this.at;
+    const PANEL = at.panel;
     const { selected } = view;
     this.focus = selected.styleId;
     this.rows.removeAll(true);
     const items: Phaser.GameObjects.GameObject[] = [];
 
     items.push(
-      kit.image('coin', PANEL.x + 46, ROWS.title),
+      kit.image('coin', PANEL.x + 46, at.title),
       kit
-        .text(PANEL.x + 62, ROWS.title - 1, String(view.coins), {
+        .text(PANEL.x + 62, at.title - 1, String(view.coins), {
           fontSize: '15px',
           fontStyle: 'bold',
         })
@@ -266,11 +282,12 @@ export class CatalogSheet {
         const tab = kit.button({
           id: on ? 'tab-on' : 'tab-off',
           x: PANEL.x + (i - 0.5) * 108,
-          y: SECTION_ROW.y,
+          y: at.section ?? 0,
           width: 102,
           label: t(keyOf(section === 'styles' ? 'catalog.tabStyles' : 'catalog.tabWorld')),
           fontSize: 13,
           color: on ? '#ffffff' : INK,
+          hit: { ...TAB_HIT, trimX: 1 },
         });
         tab.setEnabled(true);
         onTap(tab.background, () => {
@@ -330,7 +347,7 @@ export class CatalogSheet {
       items.push(
         this.button(
           PANEL.x,
-          ROWS.close,
+          at.close,
           120,
           t(keyOf('catalog.close')),
           { primary: true, enabled: true, fontSize: 14 },
@@ -347,13 +364,12 @@ export class CatalogSheet {
       const tab = kit.button({
         id: on ? 'tab-on' : 'tab-off',
         x: PANEL.x + (i - (view.styles.length - 1) / 2) * (tabW + 6),
-        y: row(ROWS.styles),
+        y: at.styles,
         width: tabW,
         label: t(keyOf(`style.${style.styleId}`)),
         fontSize: 13,
         color: on ? '#ffffff' : INK,
-        // Up into the empty strip under the title, a hair narrower: 44 px tall and 8 px between the tabs.
-        hit: { minH: 44, bias: 'up', trimX: 1 },
+        hit: { ...TAB_HIT, trimX: 1 },
       });
       tab.setEnabled(true);
       onTap(tab.background, () => {
@@ -368,7 +384,7 @@ export class CatalogSheet {
 
     if (!selected.canBuy) {
       items.push(
-        kit.text(PANEL.x, row(ROWS.status), t(keyOf('catalog.owned')), {
+        kit.text(PANEL.x, at.status, t(keyOf('catalog.owned')), {
           fontSize: '14px',
           fontStyle: 'bold',
         }),
@@ -376,21 +392,19 @@ export class CatalogSheet {
     } else {
       const hint = selected.state === 'trial' ? 'catalog.trial' : 'catalog.closed';
       items.push(
-        kit
-          .text(PANEL.x - 150, row(ROWS.status), t(keyOf(hint)), { fontSize: '11px' })
-          .setOrigin(0, 0.5),
+        kit.text(PANEL.x - 150, at.status, t(keyOf(hint)), { fontSize: '11px' }).setOrigin(0, 0.5),
         this.button(
           PANEL.x + 80,
-          row(ROWS.status),
+          at.status,
           140,
           t(keyOf('catalog.buyStyle'), { price: selected.price }),
-          // The picture has a ledge; the touch area stops short of the tabs above and below.
-          { primary: true, enabled: selected.affordable, hit: { minH: 0, maxH: 44 } },
+          // A main button: its picture (50 px) is the touch area, 8 px off the tabs above and below.
+          { primary: true, enabled: selected.affordable },
           () =>
             this.buy(
               () => this.deps.onBuyStyle(selected.styleId),
               { kind: this.deps.parcels.config.styleKind, band: null },
-              { x: PANEL.x + 80, y: row(ROWS.status) },
+              { x: PANEL.x + 80, y: at.status },
             ),
         ),
       );
@@ -404,13 +418,12 @@ export class CatalogSheet {
         const tab = kit.button({
           id: on ? 'tab-on' : 'tab-off',
           x: PANEL.x + (i - (view.rooms.length - 1) / 2) * (roomW + 4),
-          y: row(ROWS.rooms),
+          y: at.rooms,
           width: roomW,
           label: t(keyOf(`room.${entry.roomTypeId}`)),
           fontSize: 11,
           color: on ? '#ffffff' : INK,
-          // The layout has no room to make these taller; only the 8 px between them.
-          hit: { minH: 0, trimX: 2 },
+          hit: { ...TAB_HIT, trimX: 2 },
         });
         tab.setEnabled(true);
         onTap(tab.background, () => {
@@ -422,7 +435,7 @@ export class CatalogSheet {
         items.push(tab.container);
       });
       room.variants.forEach((variant, i) => {
-        const y = row(ROWS.list) + i * LIST_STEP;
+        const y = at.list + i * at.listStep;
         items.push(
           kit
             .text(PANEL.x - 140, y, t(keyOf(`zone.${variant.zoneId}`)), {
@@ -444,8 +457,18 @@ export class CatalogSheet {
               y,
               80,
               t(keyOf('catalog.buyVariant'), { price: variant.price }),
-              // The rows are 38 px apart, the picture 46 tall: the touch area is the row, not more.
-              { primary: false, enabled: variant.affordable, hit: { minH: 0, maxH: LIST_STEP } },
+              // The whole row (the zone's name and the button) is the target, 44 tall: rows touch.
+              {
+                primary: false,
+                enabled: variant.affordable,
+                // 46 px of picture on a 44 px row: drawn a little smaller, so the buttons do not touch.
+                scale: ROW_BUTTON_SCALE,
+                hit: {
+                  minW: at.rowRight - at.rowLeft,
+                  ...TAB_HIT,
+                  shiftX: (at.rowLeft + at.rowRight) / 2 - (PANEL.x + 110),
+                },
+              },
               () =>
                 this.buy(
                   () => this.deps.onBuyVariant(variant.variantId),
@@ -468,7 +491,7 @@ export class CatalogSheet {
     items.push(
       this.button(
         PANEL.x,
-        ROWS.close,
+        at.close,
         120,
         t(keyOf('catalog.close')),
         { primary: true, enabled: true, fontSize: 14 },

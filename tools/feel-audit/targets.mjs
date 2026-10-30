@@ -71,6 +71,10 @@ export async function auditTargets(game, state, { modal = false } = {}) {
       if (contained(a, c) || contained(c, a)) continue;
       // A gesture surface (a parcel's area) is not a button: its gap to buttons is not judged.
       if (targets[i].type === 'Zone' || targets[j].type === 'Zone') continue;
+      // Rows of one list (the same left and right edge, one under another, touching but not
+      // overlapping) are one column of targets: a row is the target, no gap between rows (Ф12.14).
+      const sameColumn = Math.abs(a.l - c.l) <= 1 && Math.abs(a.r - c.r) <= 1;
+      if (sameColumn && gy >= -0.5 && gy < MIN_GAP - 0.5) continue;
       if (gap < MIN_GAP - 0.5) {
         const kind =
           gap < 0

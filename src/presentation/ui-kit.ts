@@ -32,6 +32,8 @@ export interface HitSpec {
   readonly maxH?: number;
   /** The whole area moved down (screen px), to keep a gap to the neighbour above. */
   readonly shiftY?: number;
+  /** The whole area moved right (screen px): a button at the end of a row whose whole width is the target. */
+  readonly shiftX?: number;
 }
 
 /** Gives the object's input a rectangle of `spec`'s size; call it once the object is placed and scaled. */
@@ -39,7 +41,15 @@ export function growHit(
   object: Phaser.GameObjects.GameObject & { width: number; height: number },
   spec: HitSpec = {},
 ): void {
-  const { minW = MIN_TOUCH, minH = MIN_TOUCH, bias = 'centre', trimX = 0, maxH, shiftY = 0 } = spec;
+  const {
+    minW = MIN_TOUCH,
+    minH = MIN_TOUCH,
+    bias = 'centre',
+    trimX = 0,
+    maxH,
+    shiftY = 0,
+    shiftX = 0,
+  } = spec;
   const m = (
     object as unknown as Phaser.GameObjects.Components.Transform
   ).getWorldTransformMatrix();
@@ -52,7 +62,7 @@ export function growHit(
   const growH = height - h;
   const up = bias === 'up' ? growH : bias === 'down' ? 0 : growH / 2;
   const area = new Phaser.Geom.Rectangle(
-    (trimX - growW / 2) / sx,
+    (trimX - growW / 2 + shiftX) / sx,
     (shiftY - up) / sy,
     (w + growW - 2 * trimX) / sx,
     height / sy,

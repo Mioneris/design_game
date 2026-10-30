@@ -15,17 +15,8 @@ const MAX_BLOCK_MS = 1200;
 /** Blocking that is not an animation of the game: the ad's own time, and the way out of the scene. */
 const ALLOWED_BLOCKS = /идёт реклама|уход из комнаты|пролёт первого запуска/;
 const TIMING_TOLERANCE = 0.15;
-/**
- * Known, decided-by-layout cases: reported, not failed. The catalog sheet stacks tabs, a buy button and
- * seven 38 px rows in one panel; 44 px targets with 8 px gaps need a taller layout (a question to the HQ,
- * reports/F12b.md). Overlaps are never an exception.
- */
-const EXCEPTIONS = [
-  {
-    match: /^\[цели\] каталог \(шторка\): .*(размер|зазор|основная кнопка)/,
-    reason: 'каталог: тесная раскладка шторки (вопрос в штаб)',
-  },
-];
+/** Known, decided-by-layout cases: reported, not failed. None since the catalog got 44 px rows (Ф12.14). */
+const EXCEPTIONS = [];
 
 const feel = readFeel();
 const table = rangeTable(feel);

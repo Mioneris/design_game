@@ -30,9 +30,9 @@ export async function launch() {
   } catch (error) {
     // `npm ci` does not download a browser (no install script): on a fresh machine it is one command.
     if (/Executable doesn't exist|browserType\.launch/.test(String(error)))
-      throw new Error(
-        `no Chromium for Playwright: run \`npx playwright install chromium\` once\n${error}`,
-      );
+      throw new Error('no Chromium for Playwright: run `npx playwright install chromium` once', {
+        cause: error,
+      });
     throw error;
   }
 }
