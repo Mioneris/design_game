@@ -56,6 +56,8 @@ import { gestureStep, tutorialStep, type TutorialStep } from '../../application/
 import { UiKit } from '../ui-kit';
 import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
+import { AutoCleanButton } from '../auto-clean-button';
+import { autoCleanVisible } from '../../application/auto-clean';
 
 const YARD_COLOR = 0x6fa86a;
 const VEIL_DEPTH = 1000;
@@ -63,6 +65,8 @@ const VEIL_DEPTH = 1000;
 const SPARKS_OVER_CARD = 14;
 /** The pause on a picture before a curtain starts (and before the veil of a dip takes it away). */
 const WIPE_LEAD_MS = 350;
+/** The order whose first auto-clean button showed its caption (once per order, across rooms and restarts). */
+let labelledOrder: string | null = null;
 const hexOf = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 // The room is created first, so the UI that follows is drawn over it (display-list order).
 
@@ -102,6 +106,10 @@ export class RoomScene extends Phaser.Scene {
   private world!: RoomWorld;
   private roomCamera!: RoomCamera;
   private zoom!: ZoomButtons;
+  private autoClean!: AutoCleanButton;
+  /** Scene clock when this room's cleaning began: the button waits `autoCleanShowMs` from it. */
+  private cleaningFrom = 0;
+  private autoCleanTimer: Phaser.Time.TimerEvent | null = null;
   private portrait!: PortraitView;
   private strip!: ZoneStrip;
   private tray!: TrayView;
@@ -265,6 +273,15 @@ export class RoomScene extends Phaser.Scene {
     });
     // The tutorial order has the hint all the way; later it shows the first time of a new gesture.
     this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
+    this.autoClean = new AutoCleanButton(
+      this,
+      kit,
+      { feel, onTap: () => void this.watchForAutoClean() },
+      t('room.autoClean'),
+    );
+    this.cleaningFrom = this.time.now;
+    this.autoCleanTimer = null;
+    this.syncAutoClean(view);
     const unsubscribeCamera = this.roomCamera.onChange((state) => this.zoom.update(state));
     this.zoom.update(this.roomCamera.state);
 
@@ -295,6 +312,8 @@ export class RoomScene extends Phaser.Scene {
       this.snapshot.destroy();
       this.roomCamera.destroy();
       this.zoom.destroy();
+      this.autoClean.destroy();
+      this.autoCleanTimer?.remove();
       this.animator.destroy();
       this.strip.destroy();
       this.hint?.destroy();
@@ -528,6 +547,7 @@ export class RoomScene extends Phaser.Scene {
     this.revealGift = false;
     this.hud.update(view, t);
     this.syncTray(view);
+    this.syncAutoClean(view);
     this.cueProgress(view);
     this.hint?.set(
       this.hintStep(view),
@@ -571,7 +591,7 @@ export class RoomScene extends Phaser.Scene {
   private playCleanWave(): void {
     const { feel } = this.context;
     const bursts = feel.get('cleanWaveBursts');
-    const span = feel.get('cleanWaveMs');
+    const span = this.world.waveMs ?? feel.get('cleanWaveMs');
     for (let i = 0; i < bursts; i++) {
       const along = bursts === 1 ? 0.5 : i / (bursts - 1);
       this.time.delayedCall(span * along * 0.85, () => {
@@ -736,6 +756,68 @@ export class RoomScene extends Phaser.Scene {
     } catch (error) {
       if (!(error instanceof DomainError)) throw error;
       console.warn(`[room] gift refused: ${error.code} ${error.message}`);
+    } finally {
+      this.adBusy = false;
+    }
+  }
+
+  /**
+   * The auto-clean button is on screen from `autoCleanShowMs` of cleaning until the room is clean
+   * (the rule is `autoCleanVisible`); the first time in an order it carries a caption.
+   */
+  private syncAutoClean(view: RoomView): void {
+    const { session, feel } = this.context;
+    const showMs = feel.get('autoCleanShowMs');
+    const state = {
+      tutorial: session.tutorialActive,
+      tasksLeft: view.tasksTotal - view.tasksDone,
+      elapsedMs: this.time.now - this.cleaningFrom,
+    };
+    if (autoCleanVisible(state, showMs)) {
+      const orderId = session.activeOrder?.order.id ?? null;
+      const first = orderId !== null && labelledOrder !== orderId;
+      labelledOrder = orderId;
+      this.autoClean.show(first, feel.get('adNoticeMs'));
+      return;
+    }
+    this.autoClean.hide();
+    // Not there yet: come back when the time is up.
+    this.autoCleanTimer?.remove();
+    this.autoCleanTimer = null;
+    if (!state.tutorial && state.tasksLeft > 0 && state.elapsedMs < showMs) {
+      this.autoCleanTimer = this.time.delayedCall(showMs - state.elapsedMs, () => {
+        if (!this.finished) this.syncAutoClean(this.context.session.roomView(this.slot));
+      });
+    }
+  }
+
+  /**
+   * The auto-clean button: a rewarded ad. Watched to the end, every open task of the room is done
+   * at once and the old room goes in the final wave (`autoCleanWaveMs`); closed, failed or
+   * missing, nothing changes, a note says why and the button stays.
+   */
+  private async watchForAutoClean(): Promise<void> {
+    if (this.adBusy || this.leaving) return;
+    this.adBusy = true;
+    this.context.audio.play('tap');
+    const { session, ads, feel } = this.context;
+    try {
+      const result = await showAd(() => ads.showRewarded());
+      if (this.finished || !this.scene.isActive()) return;
+      const verdict = verdictOf(result);
+      if (!verdict.rewarded) {
+        if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));
+        return;
+      }
+      this.world.waveMs = feel.get('autoCleanWaveMs');
+      try {
+        session.autoCleanRoom(this.slot);
+      } finally {
+        this.world.waveMs = null;
+      }
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      console.warn(`[room] auto-clean refused: ${error.code} ${error.message}`);
     } finally {
       this.adBusy = false;
     }

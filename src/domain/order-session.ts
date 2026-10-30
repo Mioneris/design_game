@@ -214,6 +214,23 @@ export class OrderSession extends EventSource {
   }
 
   /**
+   * A rewarded ad was watched in a room that is still being cleaned: every open task of the room
+   * is done at once, with the same events as a hand cleaning (the last one ends in `RoomCleaned`).
+   * A room with nothing left to clean takes no second ad, so it is paid for once per room. Stars
+   * and payout do not depend on how a room was cleaned. Returns how many tasks it closed.
+   */
+  autoClean(slot: SlotId): number {
+    this.assertOpen(slot);
+    const open = this.room(slot).tasks.filter((t) => !t.done);
+    if (open.length === 0) {
+      throw new DomainError('REWARD_UNAVAILABLE', `Room ${slot} has nothing left to clean`);
+    }
+    this.record({ type: 'RoomAutoCleaned', slotId: slot, closed: open.length });
+    for (const task of open) this.reportCleaning(slot, task.id, 1);
+    return open.length;
+  }
+
+  /**
    * A rewarded ad was watched in a zone: its premium card becomes a gift with the looks to choose
    * from (`recent` are the looks shown lately, kept out while others remain). Opening it again
    * returns the same gift; a zone that already has its premium look takes no second gift.

@@ -278,6 +278,21 @@ export class GameSession {
   }
 
   /**
+   * Call after the rewarded ad of the auto-clean button was watched (the Ads port is driven by the
+   * presentation): the room's open cleaning tasks are all done at once. Not in the tutorial order,
+   * where the player cleans by hand. Returns how many tasks it closed.
+   */
+  autoCleanRoom(slot: SlotId): number {
+    if (this.tutorial.done === false) {
+      throw new DomainError('REWARD_UNAVAILABLE', 'The tutorial order is cleaned by hand');
+    }
+    const session = this.requireActive();
+    const closed = session.autoClean(slot);
+    this.commit(session);
+    return closed;
+  }
+
+  /**
    * Call after the rewarded ad of a premium card was watched (the Ads port is driven by the
    * presentation): the card becomes a gift with the looks to choose from. Opening it again returns
    * the same gift.

@@ -106,6 +106,7 @@
   "gift.title": "Pick your gift",
   "gift.recipeHint": "One of three, the rest go away",
   "gift.close": "Later",
+  "room.autoClean": "Clean for an ad",
   "ad.closed": "The ad was closed — no reward",
   "ad.error": "The ad did not play — try again",
   "ad.unavailable": "No ads right now — try later",

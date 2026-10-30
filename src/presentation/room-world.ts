@@ -466,9 +466,12 @@ export class RoomWorld {
     node.display.destroy();
   }
 
+  /** The final wave takes this long instead of `cleanWaveMs` (the auto-clean ad's wave); null: the usual. */
+  waveMs: number | null = null;
+
   /** The last of the "before" layer goes in the final wave, over the "after" room that is already there. */
   private fadeOut(nodes: readonly Node[]): void {
-    const duration = this.deps.feel.get('cleanWaveMs');
+    const duration = this.waveMs ?? this.deps.feel.get('cleanWaveMs');
     const finish = (): void => {
       nodes.forEach((node) => this.dispose(node));
       this.before.setAlpha(1);

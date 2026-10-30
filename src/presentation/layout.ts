@@ -47,6 +47,8 @@ export const SCREEN = {
   deliveryWindow: { left: 0, top: 122, right: 360, bottom: 428 },
   /** Zoom "+" and "-": a column at the right edge, clear of the bubble and the tray. */
   zoomButtons: { x: 330, plusY: 150, minusY: 196, width: 44, scale: 0.9 },
+  /** The auto-clean button (Ф12.16): the "+" slot, which is empty during the cleaning; 8 px below the bubble. */
+  autoClean: { x: 330, y: 152, label: { gap: 8, w: 118 } },
   /** Zone tabs: top edge of the strip, first tab's left edge, gap. */
   zoneStrip: { top: 432, left: 14, gap: 6, widthMin: 66, pad: 24 },
   /** Cards: top edge of the row, first card's left edge, gap, size; the window holds the miniature. */

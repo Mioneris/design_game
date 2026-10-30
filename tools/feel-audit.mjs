@@ -10,6 +10,7 @@ import { readFeel, rangeTable } from './feel-audit/report.mjs';
 import { auditScreens } from './feel-audit/scenarios-ui.mjs';
 import { playKitchen } from './feel-audit/scenarios-play.mjs';
 import { summarize } from './feel-audit/probe.mjs';
+import { auditAutoClean } from './feel-audit/auto-clean-audit.mjs';
 
 const MAX_BLOCK_MS = 1200;
 /** Blocking that is not an animation of the game: the ad's own time, and the way out of the scene. */
@@ -114,6 +115,15 @@ try {
     if (!ok) problems.push(`[блокировка] ${b.scene}: ${b.flags} ${b.ms.toFixed(0)} мс`);
   }
   if (!blocks.length) say('| — | дольше 200 мс блокировок не было | — | ок |');
+
+  console.error('5/5 кнопка автоуборки…');
+  const autoClean = await auditAutoClean(browser, server.url);
+  problems.push(...autoClean.problems);
+  say();
+  say('## Автоуборка за ролик (Ф12.16)');
+  say('| Проверка | Итог |');
+  say('| --- | --- |');
+  for (const row of autoClean.rows) say(row);
 
   say();
   say('## Области нажатия: размеры по экранам');

@@ -37,6 +37,12 @@ export type DomainEvent =
     }
   | { readonly type: 'RoomCleaned'; readonly slotId: SlotId }
   | {
+      /** A watched ad cleaned the rest of the room at once; it comes before the closing `RoomCleaned`. */
+      readonly type: 'RoomAutoCleaned';
+      readonly slotId: SlotId;
+      readonly closed: number;
+    }
+  | {
       /** "Done" was pressed in a room: it is locked for good and the next one (if any) opens. */
       readonly type: 'RoomClosed';
       readonly slotId: SlotId;

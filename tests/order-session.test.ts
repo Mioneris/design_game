@@ -115,6 +115,28 @@ describe('OrderSession: cleaning', () => {
     expect(session.isCleaned).toBe(true);
   });
 
+  it('auto-clean closes every open task, ends in RoomCleaned once and is paid once per room', () => {
+    const session = OrderSession.start(order(), content);
+    const slot = SL('h1/r1');
+    const [first] = session.rooms[0]!.tasks;
+    session.reportCleaning(slot, first!.id, 1);
+    session.pullEvents();
+    const total = session.rooms[0]!.tasks.length;
+    expect(session.autoClean(slot)).toBe(total - 1);
+    const types = session.pullEvents().map((e) => e.type);
+    expect(types.filter((t) => t === 'CleaningTaskCompleted')).toHaveLength(total - 1);
+    expect(types.filter((t) => t === 'RoomCleaned')).toHaveLength(1);
+    expect(types.at(-1)).toBe('RoomCleaned');
+    expect(session.isCleaned).toBe(true);
+    // Nothing left: a second ad in the same room is refused.
+    expect(code(() => session.autoClean(slot))).toBe('REWARD_UNAVAILABLE');
+  });
+
+  it('auto-clean needs an open room and a known slot', () => {
+    const session = OrderSession.start(order(), content);
+    expect(code(() => session.autoClean(SL('zzz')))).toBe('UNKNOWN_REF');
+  });
+
   it('rejects unknown tasks and slots', () => {
     const session = OrderSession.start(order(), content);
     expect(code(() => session.reportCleaning(SL('h1/r1'), 'nope', 1))).toBe('UNKNOWN_REF');

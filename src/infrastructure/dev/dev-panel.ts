@@ -232,6 +232,19 @@ export function mountDevPanel({
     (event) => (event.type === 'OrderStarted' || event.type === 'RoomClosed') && cleanSoon(),
   );
   cleanSoon();
+  // How often the rewarded auto-clean ad did the cleaning (this page load; a plain count to tune `autoCleanShowMs` by).
+  const adCleaned = document.createElement('span');
+  let adRooms = 0;
+  let allRooms = 0;
+  const showAdCleaned = (): void => {
+    adCleaned.textContent = ` rooms cleaned by ad: ${adRooms} / ${allRooms}`;
+  };
+  showAdCleaned();
+  session.subscribe((event) => {
+    if (event.type === 'RoomAutoCleaned') adRooms += 1;
+    if (event.type === 'RoomCleaned') allRooms += 1;
+    showAdCleaned();
+  });
 
   body.append(
     fpsElement,
@@ -251,7 +264,7 @@ export function mountDevPanel({
     row(parcelOrderLabel, parcelCatalogLabel),
     row(themeGestureLabel),
     row(unloadLabel),
-    row(cleanLabel, button('clean now', cleanActive)),
+    row(cleanLabel, button('clean now', cleanActive), adCleaned),
     sliders,
     soundSection(sounds, audio),
     row(

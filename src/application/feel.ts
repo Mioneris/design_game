@@ -213,6 +213,14 @@ export interface FeelValues {
   readonly surfaceSwapMs: number;
   /** The note about an ad that was closed, failed or was not there stays this long, ms. */
   readonly adNoticeMs: number;
+  /** Auto-clean button: how long the room has been cleaned by hand before it shows, ms. */
+  readonly autoCleanShowMs: number;
+  /** Auto-clean button: its pop-in, ms. */
+  readonly autoCleanPopMs: number;
+  /** Auto-clean button: period of the resting pulse (one ring each time), ms. */
+  readonly autoCleanPulseMs: number;
+  /** The final wave after the auto-clean ad: how long the old room takes to go, ms. */
+  readonly autoCleanWaveMs: number;
   /** A finished house: how long its banner stays before the street moves on, ms. */
   readonly houseBannerMs: number;
   /** theme decor: cloud drift period, ms. */
@@ -432,6 +440,15 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   giftRevealBursts: { label: 'gift card: spark bursts', min: 0, max: 6, step: 1 },
   surfaceSwapMs: { label: 'floor/wall gift: pattern fade-in, ms', min: 0, max: 1200, step: 20 },
   adNoticeMs: { label: 'ad note stays, ms', min: 500, max: 5000, step: 100 },
+  autoCleanShowMs: { label: 'auto-clean button shows after, ms', min: 0, max: 60000, step: 1000 },
+  autoCleanPopMs: { label: 'auto-clean button pop-in, ms', min: 0, max: 600, step: 20 },
+  autoCleanPulseMs: {
+    label: 'auto-clean button pulse period, ms',
+    min: 2000,
+    max: 20000,
+    step: 500,
+  },
+  autoCleanWaveMs: { label: 'auto-clean wave, ms', min: 200, max: 3000, step: 100 },
   houseBannerMs: { label: 'house done: banner stays, ms', min: 400, max: 4000, step: 100 },
   themeDriftMs: { label: 'theme decor: cloud drift period, ms', min: 4000, max: 40000, step: 500 },
   themeDriftPx: { label: 'theme decor: cloud drift range, px', min: 0, max: 40, step: 1 },

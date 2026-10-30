@@ -366,6 +366,29 @@ describe('GameSession: autosave through SaveStore', () => {
   });
 });
 
+describe('GameSession: auto-clean', () => {
+  it('is refused in the tutorial order', async () => {
+    const { game } = await start();
+    game.startOrder();
+    const slot = game.activeOrder!.rooms[0]!.slotId;
+    expect(() => game.autoCleanRoom(slot)).toThrow(DomainError);
+    expect(game.activeOrder!.rooms[0]!.isCleaned).toBe(false);
+  });
+
+  it('cleans the room after the tutorial and is once per room', async () => {
+    const { game } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    game.startOrder();
+    const room = game.activeOrder!.rooms[0]!;
+    const total = room.tasks.length;
+    expect(game.autoCleanRoom(room.slotId)).toBe(total);
+    expect(game.activeOrder!.rooms[0]!.isCleaned).toBe(true);
+    expect(() => game.autoCleanRoom(room.slotId)).toThrow(DomainError);
+  });
+});
+
 describe('GameSession: tutorial', () => {
   it('cleans only trash and stains in the first order; the next orders have the new kinds', async () => {
     const content = loadGameContent();

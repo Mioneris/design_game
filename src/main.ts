@@ -62,7 +62,7 @@ if (__DEV_PANEL__) {
     texturesMb: () => (handle.game ? textureMegabytes(handle.game.textures) : null),
   });
   // Handle for poking the running game from the browser console and for scripted checks.
-  Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform } });
+  Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform, ads: devAds } });
 }
 
 const game = createGame('game', {
