@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пупырка v3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one 360-px column of stacked sections, same tokens as prototypes/packaging-v2.html */
+:root{--bg:#f4ecdf;--card:#fffaf1;--fg:#2f1f4d;--mut:#6b5d80;--line:#e3d5bd;--acc:#e5805f;--acc2:#86b79e;--stage:#ecdcc0;--floor:#dcc9a4;--ok:#4ea45d;--btn:#2f1f4d;--btnfg:#fffaf1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1330;--card:#271c42;--fg:#f4ecdf;--mut:#b6a9cf;--line:#3b2d5c;--acc:#f09a7c;--acc2:#8fc4aa;--stage:#33264f;--floor:#3f3060;--ok:#74c47c;--btn:#f4ecdf;--btnfg:#1b1330;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1330;--card:#271c42;--fg:#f4ecdf;--mut:#b6a9cf;--line:#3b2d5c;--acc:#f09a7c;--acc2:#8fc4aa;--stage:#33264f;--floor:#3f3060;--ok:#74c47c;--btn:#f4ecdf;--btnfg:#1b1330;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Nunito,system-ui,sans-serif;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+main{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.1}h2{font-size:20px}p{margin:0}
+.mut{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font:600 11px Nunito,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+section{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage{background:var(--stage);border-radius:16px;position:relative;height:250px;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+.stage .floor{position:absolute;left:50%;bottom:30px;width:300px;height:80px;margin-left:-150px;border-radius:50%;background:var(--floor)}
+.hint{position:absolute;left:0;right:0;top:8px;text-align:center;font:700 12px Nunito,system-ui,sans-serif;color:var(--mut)}
+.cnt{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:700 13px Nunito,system-ui,sans-serif;color:var(--fg)}
+.layer{position:absolute;will-change:transform,opacity}
+.layer svg{display:block;width:100%;height:100%}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:700 14px Nunito,system-ui,sans-serif;border:0;border-radius:10px;padding:10px 14px;min-height:44px;min-width:44px;background:var(--btn);color:var(--btnfg);cursor:pointer}
+button.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--line)}
+button.on{box-shadow:inset 0 0 0 2px var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:var(--card);border-radius:12px;padding:6px 4px 8px;text-align:center}
+.cell .cv{position:relative;height:104px;overflow:hidden}
+.cell small{display:block;font-size:11px;line-height:1.2;color:var(--mut);margin-top:2px}
+.cell b{font-size:12px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.q b{color:var(--acc)}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.scale{background:var(--card);border-radius:14px;padding:12px 6px 8px;display:flex;justify-content:center}
+.row{position:relative;height:190px;width:330px}
+.cap{position:absolute;top:166px;font-size:11px;color:var(--mut);text-align:center;width:90px;margin-left:-45px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut)}.num{text-align:right;white-space:nowrap}
+.tbl{overflow-x:auto;background:var(--card);border-radius:12px;padding:4px}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.ok{color:var(--ok);font-weight:700}
+code{font-size:12px}
+@media (prefers-reduced-motion:reduce){.layer{transition:none!important;animation:none!important}}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:8px">
+<span class="tag">Room Flip · Ф12.15a · эталон</span>
+<h1>Пупырка v3</h1>
+<p>Квадрат пупырчатой плёнки под небольшим углом, виден второй слой плёнки и подогнутый край со скотчем — вещь завёрнута. Шесть крупных пузырей (26 px): один тап — один лопнувший пузырь, с вспышкой. После шестого плёнка рвётся на три обрывка, они разлетаются и гаснут за 0,4 с, вещь на месте.</p>
+<div class="legend"><span class="chip">6 пузырей, раскрытие после всех</span><span class="chip">Сдутый купол + вспышка</span><span class="chip">Разлетается обрывками</span><span class="chip">Масштаб 1× — как в игре</span></div>
+</header>
+
+<section><span class="tag">1 · Попробуй</span><h2>Тапай по пузырям</h2>
+<p class="mut">Размер как на телефоне в игре (1×, рядом лампа для масштаба). Тап куда угодно по плёнке лопает ближайший целый пузырь; ячейка пузыря ≈ 28–34 px, вся плёнка 115 × 114 px.</p>
+<div class="stage" id="st"><div class="floor"></div><div class="hint" id="hint">тапни по плёнке</div><div id="cv" style="position:absolute;left:50%;top:0"></div><div class="cnt" id="cnt"></div></div>
+<div class="ctl"><button id="again">Снова</button><span class="mut" style="flex:1">внутри:</span><button class="ghost on" id="in-plant" style="padding:6px 12px">растение</button><button class="ghost" id="in-lamp" style="padding:6px 12px">лампа</button></div>
+</section>
+
+<section><span class="tag">2 · По кадрам</span><h2>После каждого тапа</h2>
+<p class="mut">Лопнувший пузырь — плоская рваная плёночка темнее купола, видна и на стоп-кадре. Вспышка (4 луча, белая) живёт 120 мс и увеличивается 0,5 → 1,4.</p>
+<div class="strip" id="taps"></div></section>
+
+<section><span class="tag">3 · Раскрытие</span><h2>Обрывки разлетаются, ≈ 0,4 с</h2>
+<p class="mut">Три обрывка (верх-лево, право, низ-лево) лежат в опоре плёнки и в сумме дают квадрат; в сцене каждый летит в свою сторону, поворачивается и гаснет на второй половине пути. Вещь появляется на 160 мс.</p>
+<div class="strip" id="open"></div></section>
+
+<section><span class="tag">Масштаб</span><h2>Рядом с лампой и растением (1×)</h2>
+<p class="mut">В игре плёнку масштабирует parcelScale: для лампы и растения ≈ 1,0 (пределы 0,8–1,5), так что пузырь на экране ≈ 26 px, а ячейка попадания ≥ 28 px при тапе «в ближайший».</p>
+<div class="scale"><div class="row" id="scale"></div></div></section>
+
+<section><span class="tag">Решения Ильяса (30.10.2026)</span><h2>Что заложено</h2>
+<div class="card q">
+<b>Пузыри</b><span>6 крупных (3 × 2, r = 13 px), раскрытие после всех шести; «почти все» отклонено</span>
+<b>Лопнул</b><span>сдутый купол (тёмная плёночка с рваным краем) + белая вспышка 120 мс</span>
+<b>Раскрытие</b><span>плёнка рвётся на 3 обрывка, они разлетаются и гаснут ≈ 0,4 с</span>
+<b>Вид</b><span>квадрат под углом 6°, второй слой плёнки сверху-справа, подогнутый край со скотчем снизу-справа</span>
+<b>В заказе</b><span>автораскрытие без лопания: сразу обрывки (как сейчас half → open)</span>
+</div></section>
+
+<section><span class="tag">Контракт</span><h2>Файлы и правила</h2>
+<div class="card"><ul>
+<li>Только <code>path</code> и <code>ellipse</code>, контур 2 px, детали 1,2 px, три тона, блики 2,4 px.</li>
+<li>Без прозрачности: ни одного <code>fill-opacity</code>; <code>opacity</code> только у бликов. Гашение обрывков и вспышки — в сцене.</li>
+<li>Токены: glass (base, top, right, line), straw, #ffffff. Новых токенов нет.</li>
+<li>Опора всех файлов — центр следа 1 × 1 (как у пупырки v2). <code>bubble-popped</code> и <code>bubble-flash</code> кладутся центром в точку пузыря.</li>
+<li>Заменяют <code>bubble-closed</code>, <code>bubble-popped</code>; новые <code>bubble-flash</code>, <code>bubble-scrap-a/b/c</code>; <code>bubble-half</code>, <code>bubble-open</code> остаются до 12.15b.</li>
+</ul></div>
+<div class="tbl"><table id="files"></table></div>
+<p class="mut" id="pts"></p></section>
+<p class="mut" style="text-align:center">Скажи «утверждаю» или напиши, что поправить.</p>
+</main>
+
+<script>
+const D = {"pieces": {"bubble-closed": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-49 -106 115 114\" width=\"115\" height=\"114\"><path d=\"M-20.5 -101.7L55.1 -93.8Q64.1 -92.8 63.1 -83.9L55.4 -10.3Q54.4 -1.3 45.5 -2.3L-30.1 -10.2Q-39 -11.1 -38.1 -20.1L-30.4 -93.7Q-29.4 -102.6 -20.5 -101.7Z\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-28.2 -95.5L47.4 -87.5Q56.4 -86.6 55.4 -77.6L47.7 -4Q46.7 4.9 37.8 4L-37.8 -4Q-46.7 -4.9 -45.8 -13.9L-38.1 -87.5Q-37.1 -96.4 -28.2 -95.5Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M24.9 2.6L46.7 4.9L48.6 -13L39.6 -3.9Z\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29.4 -12L37.4 -11.2L36 1.8L28.1 0.9Z\" fill=\"#efcf86\" stroke=\"#786263\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-36 -50L-26.2 -47\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"-20.8\" cy=\"-69.6\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-8.9 -69.6A11.9 11.9 0 0 1 -27.7 -59.8Q-19.2 -66.5 -8.9 -69.6Z\" fill=\"#aac0c9\"/><path d=\"M-27.4 -71.8Q-26.2 -75 -23.2 -76.2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><ellipse cx=\"7\" cy=\"-66.6\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M18.9 -66.6A11.9 11.9 0 0 1 0.2 -56.9Q8.6 -63.5 18.9 -66.6Z\" fill=\"#aac0c9\"/><path d=\"M0.4 -68.8Q1.6 -72 4.6 -73.2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><ellipse cx=\"34.9\" cy=\"-63.7\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M46.8 -63.7A11.9 11.9 0 0 1 28 -54Q36.5 -60.6 46.8 -63.7Z\" fill=\"#aac0c9\"/><path d=\"M28.3 -65.9Q29.5 -69.1 32.5 -70.3\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><ellipse cx=\"-24.2\" cy=\"-37.7\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-12.3 -37.7A11.9 11.9 0 0 1 -31 -28Q-22.6 -34.6 -12.3 -37.7Z\" fill=\"#aac0c9\"/><path d=\"M-30.8 -39.9Q-29.6 -43.1 -26.6 -44.3\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><ellipse cx=\"3.7\" cy=\"-34.8\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M15.6 -34.8A11.9 11.9 0 0 1 -3.2 -25.1Q5.3 -31.7 15.6 -34.8Z\" fill=\"#aac0c9\"/><path d=\"M-2.9 -37Q-1.7 -40.2 1.3 -41.4\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><ellipse cx=\"31.5\" cy=\"-31.9\" rx=\"13\" ry=\"12.5\" fill=\"#d7edf7\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M43.4 -31.9A11.9 11.9 0 0 1 24.7 -22.1Q33.1 -28.8 43.4 -31.9Z\" fill=\"#aac0c9\"/><path d=\"M24.9 -34.1Q26.1 -37.3 29.1 -38.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/><path d=\"M-16.8 -98.3L3.1 -96.2\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\"0.75\"/></svg>", "size": [115, 114], "anchor": [49, 106], "kb": 3.4}, "bubble-popped": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-18 -18 36 36\" width=\"36\" height=\"36\"><path d=\"M14.7 -5.8L14.1 1.6L12.8 9L5.5 12.2L-2 14.9L-8.6 10.5L-14.7 5.8L-14.1 -1.6L-12.8 -9L-5.5 -12.2L2 -14.9L8.6 -10.5Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"1\" cy=\"1.5\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-4 0.5L2 -1.5M-1 3.5L5 2.5\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "size": [36, 36], "anchor": [18, 18], "kb": 0.58}, "bubble-flash": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-17 -17 34 34\" width=\"34\" height=\"34\"><path d=\"M0 -15L3.2 -3.2L15 0L3.2 3.2L0 15L-3.2 3.2L-15 0L-3.2 -3.2Z\" fill=\"#ffffff\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "size": [34, 34], "anchor": [17, 17], "kb": 0.26}, "bubble-scrap-a": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-59 -114 102 89\" width=\"102\" height=\"89\"><path d=\"M-37.1 -96.4L23.5 -90L18.4 -79L25.1 -66.7L16 -56.1L22.7 -43.9L6.1 -41.6L-9.2 -51.2L-26.2 -45L-41.9 -50.7Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-6.1 -75.4L-6.8 -67.9L-8.1 -60.5L-15.3 -57.4L-22.8 -54.7L-29.4 -59L-35.6 -63.7L-34.9 -71.2L-33.6 -78.6L-26.4 -81.7L-18.9 -84.4L-12.3 -80.1Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"-19.8\" cy=\"-68.1\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-24.8 -69.1L-18.8 -71.1M-21.8 -66.1L-15.8 -67.1\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M21.7 -72.5L21.1 -65L19.8 -57.6L12.5 -54.5L5 -51.7L-1.6 -56.1L-7.7 -60.8L-7.1 -68.3L-5.8 -75.7L1.5 -78.8L9 -81.5L15.6 -77.2Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"8\" cy=\"-65.1\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M3 -66.1L9 -68.1M6 -63.1L12 -64.1\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "size": [102, 89], "anchor": [59, 114], "kb": 1.34}, "bubble-scrap-b": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-6 -108 80 129\" width=\"80\" height=\"129\"><path d=\"M23.5 -90L56.4 -86.6L46.7 4.9L13.9 1.5L11.1 -10.4L20.3 -21L13.6 -33.3L22.7 -43.9L16 -56.1L25.1 -66.7L18.4 -79Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M24.9 2.6L46.7 4.9L48.6 -13L39.6 -3.9Z\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29.4 -12L37.4 -11.2L36 1.8L28.1 0.9Z\" fill=\"#efcf86\" stroke=\"#786263\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M49.6 -69.5L48.9 -62.1L47.6 -54.7L40.4 -51.5L32.9 -48.8L26.3 -53.2L20.1 -57.9L20.8 -65.3L22.1 -72.8L29.3 -75.9L36.8 -78.6L43.4 -74.2Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"35.9\" cy=\"-62.2\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M30.9 -63.2L36.9 -65.2M33.9 -60.2L39.9 -61.2\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M46.2 -37.7L45.6 -30.3L44.3 -22.8L37 -19.7L29.5 -17L22.9 -21.4L16.8 -26L17.4 -33.5L18.7 -40.9L26 -44L33.5 -46.8L40.1 -42.4Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"32.5\" cy=\"-30.4\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M27.5 -31.4L33.5 -33.4M30.5 -28.4L36.5 -29.4\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "size": [80, 129], "anchor": [6, 108], "kb": 1.63}, "bubble-scrap-c": {"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-64 -69 104 87\" width=\"104\" height=\"87\"><path d=\"M-41.9 -50.7L-26.2 -45L-9.2 -51.2L6.1 -41.6L22.7 -43.9L13.6 -33.3L20.3 -21L11.1 -10.4L13.9 1.5L-46.7 -4.9Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-9.5 -43.6L-10.1 -36.1L-11.4 -28.7L-18.7 -25.6L-26.2 -22.8L-32.8 -27.2L-38.9 -31.9L-38.3 -39.4L-37 -46.8L-29.7 -49.9L-22.2 -52.6L-15.6 -48.3Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"-23.2\" cy=\"-36.2\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-28.2 -37.2L-22.2 -39.2M-25.2 -34.2L-19.2 -35.2\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M18.4 -40.6L17.8 -33.2L16.4 -25.8L9.2 -22.7L1.7 -19.9L-4.9 -24.3L-11.1 -29L-10.4 -36.4L-9.1 -43.9L-1.9 -47L5.6 -49.7L12.2 -45.3Z\" fill=\"#cfeaf5\" stroke=\"#6c6c8d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"4.7\" cy=\"-33.3\" rx=\"8.6\" ry=\"5.8\" fill=\"#aac0c9\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-0.3 -34.3L5.7 -36.3M2.7 -31.3L8.7 -32.3\" fill=\"none\" stroke=\"#6c6c8d\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "size": [104, 87], "anchor": [64, 69], "kb": 1.36}}, "bubbles": [[-20.8, -69.6], [7.0, -66.6], [34.9, -63.7], [-24.2, -37.7], [3.7, -34.8], [31.5, -31.9]], "furn": {"lamp": [{"id": "light-base-scandi", "x": -17, "y": -5, "w": 34, "h": 23, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-17 -5 34 23\" width=\"34\" height=\"23\"><ellipse cx=\"0\" cy=\"9.5\" rx=\"16\" ry=\"7\" fill=\"#2f1f4d\" opacity=\"0.2\"/><path d=\"M-11 3.5L-11 6.5C-11 9.5 -6.1 12 0 12C6.1 12 11 9.5 11 6.5L11 3.5Z\" fill=\"#dcab70\"/><path d=\"M1.7 3.5L1.7 11.9L3.5 11.7L5.3 11.3L6.9 10.8L8.3 10.1L9.5 9.3L10.3 8.4L10.8 7.5L11 6.5L11 3.5Z\" fill=\"#b48c5c\"/><path d=\"M-11 3.5L-11 6.5C-11 9.5 -6.1 12 0 12C6.1 12 11 9.5 11 6.5L11 3.5\" fill=\"none\" stroke=\"#71545a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M11 3.5C11 6.5 6.1 9 0 9C-6.1 9 -11 6.5 -11 3.5C-11 0.5 -6.1 -2 0 -2C6.1 -2 11 0.5 11 3.5Z\" fill=\"#e2b887\" stroke=\"#71545a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "fp": {"du": 0.5, "dv": 0.5}}, {"id": "light-stem-scandi", "x": -6, "y": -100, "w": 12, "h": 106, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-6 -100 12 106\" width=\"12\" height=\"106\"><path d=\"M-2.6 3.5L2.6 3.5L1.6 -97.5L-1.6 -97.5Z\" fill=\"#dcab70\" stroke=\"#71545a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 3.5L2.6 3.5L1.6 -97.5L0 -97.5Z\" fill=\"#b48c5c\"/></svg>", "fp": {"du": 0.5, "dv": 0.5}}, {"id": "light-shade-scandi", "x": -18, "y": -125, "w": 36, "h": 41, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-18 -125 36 41\" width=\"36\" height=\"41\"><path d=\"M-8 -119.5L8 -119.5L15 -91.5L-15 -91.5Z\" fill=\"#fbe7a4\" stroke=\"#7d6b6e\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -119.5L8 -119.5L15 -91.5L0 -91.5Z\" fill=\"#cebd86\"/><path d=\"M8 -119.5C8 -118.1 4.4 -116.9 0 -116.9C-4.4 -116.9 -8 -118.1 -8 -119.5C-8 -120.9 -4.4 -122.1 0 -122.1C4.4 -122.1 8 -120.9 8 -119.5Z\" fill=\"#fcebb3\" stroke=\"#7d6b6e\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-15 -91.5C-15 -86.5 15 -86.5 15 -91.5\" fill=\"none\" stroke=\"#7d6b6e\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-10 -114.5L-12 -95.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/></svg>", "fp": {"du": 0.5, "dv": 0.5}}], "plant": [{"id": "plants-pot-scandi", "x": -16, "y": -30, "w": 32, "h": 34, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-16 -30 32 34\" width=\"32\" height=\"34\"><path d=\"M-13 -22.9L13 -22.9L9 -2.9C6 1.1 -6 1.1 -9 -2.9Z\" fill=\"#eb9a72\" stroke=\"#764e5b\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M0 -22.9L13 -22.9L9 -2.9C6 1.1 3 1.5 0 1.6Z\" fill=\"#c17e5d\"/><path d=\"M13 -22.9C13 -20.7 7.2 -18.9 0 -18.9C-7.2 -18.9 -13 -20.7 -13 -22.9C-13 -25.1 -7.2 -26.9 0 -26.9C7.2 -26.9 13 -25.1 13 -22.9Z\" fill=\"#eeaa89\" stroke=\"#764e5b\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M10 -22.9C10 -21.4 5.5 -20.1 0 -20.1C-5.5 -20.1 -10 -21.4 -10 -22.9C-10 -24.4 -5.5 -25.7 0 -25.7C5.5 -25.7 10 -24.4 10 -22.9Z\" fill=\"#8a7e6e\"/><path d=\"M-9 -16.9L-7 -6.9\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.75\"/></svg>", "fp": {"du": 0.7, "dv": 0.7}}, {"id": "plants-foliage-scandi", "x": -35, "y": -131, "w": 73, "h": 114, "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-35 -131 73 114\" width=\"73\" height=\"114\"><path d=\"M0 -20.9C-3 -46.9 4 -64.9 -2 -92.9\" fill=\"none\" stroke=\"#dcab70\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M1 -54.9L15 -72.9M-1 -66.9L-14 -82.9M-1 -80.9L10 -96.9\" fill=\"none\" stroke=\"#dcab70\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M15 -72.9C21.9 -72.7 26.9 -79.3 28 -83.8C23.4 -83.5 16 -79.7 15 -72.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M8 -82.9C14.1 -86.1 15.1 -94.4 13.8 -98.9C9.9 -96.3 5.4 -89.3 8 -82.9Z\" fill=\"#4ea45d\" stroke=\"#3b5253\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-14 -82.9C-15 -89.7 -22.4 -93.5 -27 -93.8C-25.9 -89.3 -20.9 -82.7 -14 -82.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-6 -92.9C-3.4 -99.3 -7.9 -106.3 -11.8 -108.9C-13.1 -104.4 -12.1 -96.1 -6 -92.9Z\" fill=\"#4ea45d\" stroke=\"#3b5253\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M10 -96.9C16.3 -99.6 18.1 -107.8 17.2 -112.3C13.1 -110.1 8 -103.5 10 -96.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -100.9C2.6 -106 0.8 -114.2 -2 -117.9C-4.8 -114.2 -6.6 -106 -2 -100.9Z\" fill=\"#4ea45d\" stroke=\"#3b5253\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M18 -64.9C23.8 -61.3 31.5 -64.5 34.7 -67.9C30.6 -69.9 22.2 -70.3 18 -64.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-16 -72.9C-19.7 -78.7 -28.1 -79 -32.4 -77.3C-29.5 -73.7 -22.1 -69.8 -16 -72.9Z\" fill=\"#4ea45d\" stroke=\"#3b5253\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M4 -76.9C10.7 -75.5 16.9 -81.1 18.7 -85.4C14.1 -85.9 6.1 -83.4 4 -76.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-9 -62.9C-13.2 -68.3 -21.6 -67.9 -25.7 -65.9C-22.5 -62.5 -14.8 -59.3 -9 -62.9Z\" fill=\"#4ea45d\" stroke=\"#3b5253\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M2 -110.9C7.3 -115.3 6.6 -123.6 4.4 -127.7C1.1 -124.4 -1.8 -116.6 2 -110.9Z\" fill=\"#74c47c\" stroke=\"#495e5f\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "fp": {"du": 0.7, "dv": 0.7}}]}, "files": [{"id": "bubble-closed", "size": [115, 114], "kb": 3.4}, {"id": "bubble-popped", "size": [36, 36], "kb": 0.58}, {"id": "bubble-flash", "size": [34, 34], "kb": 0.26}, {"id": "bubble-scrap-a", "size": [102, 89], "kb": 1.34}, {"id": "bubble-scrap-b", "size": [80, 129], "kb": 1.63}, {"id": "bubble-scrap-c", "size": [104, 87], "kb": 1.36}]};
+const P = D.pieces, SPOTS = D.bubbles, F = D.furn;
+const $ = (s) => document.querySelector(s);
+const FLY = [[-44, -52, -28], [50, -36, 22], [-22, 34, -14]];
+const SCRAPS = ['bubble-scrap-a', 'bubble-scrap-b', 'bubble-scrap-c'];
+const layerHtml = (id, x, y, o = {}) => {
+  const p = P[id], w = p.size[0], h = p.size[1];
+  const tr = [o.dx || o.dy ? `translate(${o.dx || 0}px,${o.dy || 0}px)` : '', o.sc ? `scale(${o.sc})` : '', o.rot ? `rotate(${o.rot}deg)` : ''].join(' ').trim();
+  const org = `${p.anchor[0]}px ${p.anchor[1]}px`;
+  return `<div class="layer" ${o.id ? `id="${o.id}"` : ''} style="left:${x - p.anchor[0]}px;top:${y - p.anchor[1]}px;width:${w}px;height:${h}px;${tr ? `transform:${tr};transform-origin:${org};` : ''}${o.op !== undefined ? `opacity:${o.op};` : ''}${o.tr ? `transition:${o.tr};` : ''}">${p.svg}</div>`;
+};
+const furnHtml = (item, x, y, o = {}) => F[item].map((l) => `<div class="layer" style="left:${x + l.x}px;top:${y + l.y}px;width:${l.w}px;height:${l.h}px;${o.sc ? `transform:scale(${o.sc});transform-origin:${-l.x}px ${-l.y}px;` : ''}${o.tr ? `transition:${o.tr};` : ''}">${l.svg}</div>`).join('');
+const closedAt = (popped, flash) => [layerHtml('bubble-closed', 0, 0)].concat(popped.map((i) => layerHtml('bubble-popped', SPOTS[i][0], SPOTS[i][1]))).concat(flash === undefined ? [] : [layerHtml('bubble-flash', SPOTS[flash][0], SPOTS[flash][1], { sc: 1.1 })]).join('');
+
+// --- 1. the stage: real popping ---
+let inside = 'plant', popped = [], busy = false;
+const cv = $('#cv'), st = $('#st');
+const AX = 0, AY = 196; // anchor of the film in the stage (px from its centre-top)
+const other = () => inside === 'plant' ? 'lamp' : 'plant';
+function reset() {
+  popped = []; busy = false;
+  cv.innerHTML = furnHtml(other(), -120, AY) + `<div id="film" style="position:absolute;left:${AX}px;top:${AY}px">${closedAt([])}</div>`;
+  $('#cnt').textContent = 'лопнуло 0 из 6'; $('#hint').textContent = 'тапни по плёнке';
+}
+function nearest(x, y) {
+  let best = null, bd = 1e9;
+  SPOTS.forEach((s, i) => { if (popped.includes(i)) return; const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function pop(i) {
+  popped.push(i);
+  const film = $('#film');
+  film.insertAdjacentHTML('beforeend', layerHtml('bubble-popped', SPOTS[i][0], SPOTS[i][1]));
+  film.insertAdjacentHTML('beforeend', layerHtml('bubble-flash', SPOTS[i][0], SPOTS[i][1], { id: 'fl' + i, sc: 0.5, tr: 'transform 120ms ease-out, opacity 120ms ease-in' }));
+  const fl = $('#fl' + i);
+  requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.transform = 'scale(1.4)'; fl.style.opacity = '0'; }));
+  setTimeout(() => fl.remove(), 140);
+  $('#cnt').textContent = `лопнуло ${popped.length} из 6`;
+  if (popped.length === 6) open();
+}
+function open() {
+  busy = true; $('#hint').textContent = 'рвётся';
+  setTimeout(() => {
+    $('#film').innerHTML = SCRAPS.map((id, k) => layerHtml(id, 0, 0, { id: 'sc' + k, tr: 'transform 400ms cubic-bezier(.2,.7,.3,1), opacity 240ms linear 160ms' })).join('')
+      + `<div id="item" style="position:absolute;left:0;top:0;opacity:0;transform:scale(.6);transform-origin:0 0;transition:transform 240ms cubic-bezier(.2,.7,.3,1),opacity 160ms">${furnHtml(inside, 0, 0)}</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      SCRAPS.forEach((id, k) => { const e = $('#sc' + k), p = P[id]; e.style.transform = `translate(${FLY[k][0]}px,${FLY[k][1]}px) rotate(${FLY[k][2]}deg)`; e.style.transformOrigin = `${p.anchor[0]}px ${p.anchor[1]}px`; e.style.opacity = '0'; });
+      setTimeout(() => { const it = $('#item'); it.style.opacity = '1'; it.style.transform = 'scale(1)'; }, 160);
+    }));
+    setTimeout(() => { $('#hint').textContent = 'готово · «Снова»'; }, 420);
+  }, 60);
+}
+st.addEventListener('pointerdown', (ev) => {
+  if (busy) return;
+  const r = cv.getBoundingClientRect();
+  const x = ev.clientX - r.left - AX, y = ev.clientY - r.top - AY;
+  // the tap must land on the film (its box), as in the game: the hit area is the whole packaging
+  const p = P['bubble-closed'];
+  if (x < -p.anchor[0] - 6 || x > p.size[0] - p.anchor[0] + 6 || y < -p.anchor[1] - 6 || y > p.size[1] - p.anchor[1] + 6) return;
+  const i = nearest(x, y); if (i !== null) pop(i);
+});
+$('#again').onclick = reset;
+$('#in-plant').onclick = () => { inside = 'plant'; $('#in-plant').classList.add('on'); $('#in-lamp').classList.remove('on'); reset(); };
+$('#in-lamp').onclick = () => { inside = 'lamp'; $('#in-lamp').classList.add('on'); $('#in-plant').classList.remove('on'); reset(); };
+reset();
+
+// --- 2. frames after each tap ---
+const ORDER = [4, 1, 3, 0, 5, 2];
+const cell = (html, n, cap, sc = 0.78, ay = 96) => `<div class="cell"><div class="cv"><div style="position:absolute;left:50%;top:0"><div style="position:absolute;left:0;top:${ay}px;transform:scale(${sc});transform-origin:0 0">${html}</div></div></div><b>${n}</b><small>${cap}</small></div>`;
+const taps = [cell(closedAt([]), 'Целая', 'пузыри 26 px')];
+for (let k = 1; k <= 6; k++) taps.push(cell(closedAt(ORDER.slice(0, k), k < 6 ? ORDER[k - 1] : undefined) + (k === 6 ? layerHtml('bubble-flash', SPOTS[2][0], SPOTS[2][1], { sc: 1.1 }) : ''), `Тап ${k}`, k < 6 ? 'лопнул + вспышка' : 'последний → рвётся'));
+$('#taps').innerHTML = taps.join('');
+
+// --- 3. opening frames ---
+const scrapsAt = (t, item) => SCRAPS.map((id, k) => layerHtml(id, 0, 0, { dx: FLY[k][0] * t, dy: FLY[k][1] * t, rot: FLY[k][2] * t, op: t < 0.4 ? 1 : Math.max(0, 1 - (t - 0.4) / 0.6) })).join('') + (item ? `<div style="position:absolute;left:0;top:0;transform:scale(${item});transform-origin:0 0">${furnHtml('plant', 0, 0)}</div>` : '');
+$('#open').innerHTML = [
+  cell(closedAt([0, 1, 2, 3, 4, 5]), '0 мс', 'все лопнули'),
+  cell(scrapsAt(0.35, 0), '130 мс', 'обрывки пошли', 0.7, 100),
+  cell(scrapsAt(0.65, 0.7), '260 мс', 'гаснут, вещь растёт', 0.7, 100),
+  cell(scrapsAt(1, 1), '400 мс', 'вещь на месте', 0.7, 100),
+].join('');
+
+// --- scale row ---
+$('#scale').innerHTML = furnHtml('lamp', 40, 150) + layerHtml('bubble-closed', 165, 150) + furnHtml('plant', 290, 150)
+  + '<div class="cap" style="left:40px">лампа</div><div class="cap" style="left:165px">плёнка 1×</div><div class="cap" style="left:290px">растение</div>';
+
+// --- files ---
+$('#files').innerHTML = '<tr><th>Файл</th><th>Размер, px</th><th class="num">КБ</th></tr>' + D.files.map((f) => `<tr><td>${f.id}</td><td>${f.size.join('×')}</td><td class="num ${f.kb > 6 ? '' : 'ok'}">${f.kb.toFixed(2)}</td></tr>`).join('') + `<tr><td><b>всего</b></td><td>6 файлов</td><td class="num ok">${D.files.reduce((a, f) => a + f.kb, 0).toFixed(2)}</td></tr>`;
+$('#pts').textContent = 'Точки пузырей (px от опоры): ' + SPOTS.map((s) => `[${s[0]}, ${s[1]}]`).join(', ') + '.';
+</script>
+</html>
