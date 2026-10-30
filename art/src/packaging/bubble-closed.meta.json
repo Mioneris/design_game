@@ -7,12 +7,12 @@
   "zone": null,
   "kind": null,
   "size": [
-    68,
-    74
+    60,
+    81
   ],
   "anchor": [
-    34,
-    38
+    30,
+    59
   ],
   "place": {
     "u": 0,
@@ -21,17 +21,20 @@
   },
   "plane": null,
   "footprint": {
-    "du": 1.2,
-    "dv": 1.2
+    "du": 1,
+    "dv": 1
   },
-  "sortKey": 2.4,
+  "sortKey": 2,
   "order": 0,
   "animation": null,
   "interaction": null,
   "tokens": [
+    "glass.base",
     "glass.line",
+    "glass.right",
     "glass.top",
-    "ink.base"
+    "straw.base",
+    "straw.line"
   ],
   "part": "packaging"
 }

@@ -7,11 +7,11 @@
   "zone": null,
   "kind": null,
   "size": [
-    41,
-    37
+    58,
+    42
   ],
   "anchor": [
-    20,
+    21,
     30
   ],
   "place": {
@@ -21,19 +21,16 @@
   },
   "plane": null,
   "footprint": {
-    "du": 1.2,
+    "du": 1.8,
     "dv": 1.2
   },
-  "sortKey": 2.41,
+  "sortKey": 3,
   "order": 0,
   "animation": null,
-  "interaction": {
-    "type": "drag",
-    "task": "tape"
-  },
+  "interaction": null,
   "tokens": [
-    "straw.base",
     "straw.line",
+    "straw.right",
     "straw.top"
   ],
   "part": "packaging"

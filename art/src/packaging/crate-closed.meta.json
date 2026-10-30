@@ -1,0 +1,44 @@
+{
+  "id": "crate-closed",
+  "file": "crate-closed.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    82,
+    83
+  ],
+  "anchor": [
+    33,
+    42
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.8,
+    "dv": 1.2
+  },
+  "sortKey": 3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "paper.base",
+    "paper.line",
+    "wood.base",
+    "wood.line",
+    "wood.right",
+    "wood.top",
+    "woodleg.base",
+    "woodleg.line",
+    "woodleg.right",
+    "woodleg.top"
+  ],
+  "part": "packaging"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "box-half",
+  "file": "box-half.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    82,
+    92
+  ],
+  "anchor": [
+    33,
+    51
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1.8,
+    "dv": 1.2
+  },
+  "sortKey": 3,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "cardboard.base",
+    "cardboard.line",
+    "cardboard.right",
+    "cardboard.top",
+    "cardboard2.base",
+    "cardboard2.line",
+    "cardboard2.right"
+  ],
+  "part": "packaging"
+}

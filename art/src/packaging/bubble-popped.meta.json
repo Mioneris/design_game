@@ -7,12 +7,12 @@
   "zone": null,
   "kind": null,
   "size": [
-    16,
-    12
+    14,
+    14
   ],
   "anchor": [
-    8,
-    6
+    7,
+    7
   ],
   "place": {
     "u": 0,
@@ -21,16 +21,17 @@
   },
   "plane": null,
   "footprint": {
-    "du": 0.2,
-    "dv": 0.2
+    "du": 0,
+    "dv": 0
   },
-  "sortKey": 2.42,
+  "sortKey": 0,
   "order": 0,
   "animation": null,
   "interaction": null,
   "tokens": [
     "glass.base",
-    "glass.line"
+    "glass.line",
+    "glass.right"
   ],
   "part": "packaging"
 }

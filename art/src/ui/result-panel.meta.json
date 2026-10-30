@@ -1,0 +1,44 @@
+{
+  "id": "result-panel",
+  "file": "result-panel.svg",
+  "room": "ui",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    100,
+    232
+  ],
+  "anchor": [
+    50,
+    116
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "part": "panel",
+  "nineSlice": [
+    30,
+    0,
+    30,
+    0
+  ],
+  "tokens": [
+    "tray.base",
+    "tray.line",
+    "tray.right",
+    "tray.top"
+  ]
+}

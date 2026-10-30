@@ -1,0 +1,36 @@
+{
+  "id": "fx-sparkle",
+  "file": "fx-sparkle.svg",
+  "room": "ui",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "size": [
+    24,
+    24
+  ],
+  "anchor": [
+    12,
+    12
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 0,
+    "dv": 0
+  },
+  "sortKey": 0,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "kind": "ui",
+  "part": "fx",
+  "tokens": [
+    "gold.base",
+    "gold.line"
+  ]
+}

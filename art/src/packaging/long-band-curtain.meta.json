@@ -1,0 +1,39 @@
+{
+  "id": "long-band-curtain",
+  "file": "long-band-curtain.svg",
+  "room": "packaging",
+  "state": "both",
+  "layer": "object",
+  "zone": null,
+  "kind": null,
+  "size": [
+    46,
+    49
+  ],
+  "anchor": [
+    41,
+    16
+  ],
+  "place": {
+    "u": 0,
+    "v": 0,
+    "z": 0
+  },
+  "plane": null,
+  "footprint": {
+    "du": 1,
+    "dv": 2.4
+  },
+  "sortKey": 3.4,
+  "order": 0,
+  "animation": null,
+  "interaction": null,
+  "tokens": [
+    "art2.line",
+    "art2.right",
+    "art2.top",
+    "paper.base",
+    "paper.line"
+  ],
+  "part": "packaging"
+}
