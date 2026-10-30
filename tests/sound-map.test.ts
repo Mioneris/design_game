@@ -9,7 +9,7 @@ const SLOT = 's' as never;
 
 const bank = new SoundBank(loadSounds());
 const place = (zone: string): SoundKey | null => bank.placeSound(zone);
-const keys = (event: GameEvent): string[] => cuesFor(event, place).map((c) => c.key);
+const keys = (event: GameEvent): string[] => cuesFor(event).map((c) => c.key);
 
 const selected = (zone: string, emotion: Emotion): GameEvent => ({
   type: 'VariantSelected',
@@ -39,7 +39,7 @@ describe('cuesFor', () => {
     expect(keys({ type: 'RoomCleaned', slotId: SLOT })).toEqual(['roomClean']);
   });
 
-  it('an item lands with the sound of the material of its zone', () => {
+  it('the sound of a zone is its material class; the choice itself makes none (the scene plays it)', () => {
     const expected: Record<string, string> = {
       sofa: 'place.soft',
       rug: 'place.soft',
@@ -50,7 +50,8 @@ describe('cuesFor', () => {
       walls: 'place.pattern',
     };
     for (const [zone, sound] of Object.entries(expected)) {
-      expect(keys(selected(zone, 'neutral'))).toEqual([sound]);
+      expect(place(zone)).toBe(sound);
+      expect(keys(selected(zone, 'neutral'))).toEqual([]);
     }
   });
 
@@ -60,18 +61,17 @@ describe('cuesFor', () => {
     }
   });
 
-  it('the reaction of the client follows the landing a beat later; neutral is quiet', () => {
-    const cues = cuesFor(selected('sofa', 'delighted'), place);
-    expect(cues.map((c) => c.key)).toEqual(['place.soft', 'react.delight']);
-    expect(cues[0]?.delayMs).toBeUndefined();
-    expect(cues[1]?.delayMs).toBe(REACTION_DELAY_MS);
+  it('the reaction of the client follows the choice a beat later; neutral is quiet', () => {
+    const cues = cuesFor(selected('sofa', 'delighted'));
+    expect(cues.map((c) => c.key)).toEqual(['react.delight']);
+    expect(cues[0]?.delayMs).toBe(REACTION_DELAY_MS);
     const byEmotion: Record<string, string> = {
       happy: 'react.happy',
       doubtful: 'react.doubt',
       unhappy: 'react.unhappy',
     };
     for (const [emotion, sound] of Object.entries(byEmotion)) {
-      expect(keys(selected('rug', emotion as Emotion))).toEqual(['place.soft', sound]);
+      expect(keys(selected('rug', emotion as Emotion))).toEqual([sound]);
     }
   });
 
@@ -108,7 +108,7 @@ describe('cuesFor', () => {
       { type: 'StylePurchased', styleId: 'loft', price: 600 },
       { type: 'VariantPurchased', variantId: 'v', price: 60 },
     ] as unknown as GameEvent[]) {
-      expect(cuesFor(event, place)).toEqual([{ key: 'buy' }]);
+      expect(cuesFor(event)).toEqual([{ key: 'buy' }]);
     }
   });
 
@@ -120,7 +120,7 @@ describe('cuesFor', () => {
       { type: 'StreetCompleted' },
       { type: 'SettingsChanged', settings: { sound: true, language: null } },
     ] as unknown as GameEvent[]) {
-      expect(cuesFor(event, place)).toEqual([]);
+      expect(cuesFor(event)).toEqual([]);
     }
   });
 });
@@ -150,7 +150,7 @@ describe('the bank has a player for every sound', () => {
       payout: 1 as never,
     },
   ];
-  for (const event of sampleEvents) for (const cue of cuesFor(event, place)) fromMap.add(cue.key);
+  for (const event of sampleEvents) for (const cue of cuesFor(event)) fromMap.add(cue.key);
 
   it('each key is made by the map or listed as played by a scene, never both', () => {
     const scene = new Set(Object.keys(SCENE_CUES));

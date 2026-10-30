@@ -44,7 +44,7 @@ await loadGameFont();
 
 const sounds = new SoundBank(loadSounds());
 const audio = new AudioService(sounds, root);
-new SoundDirector(session, sounds, audio);
+new SoundDirector(session, audio);
 const ads = new SilencedAds(devAds, audio);
 
 /** The game is built after the dev panel; the panel reads its textures through this. */

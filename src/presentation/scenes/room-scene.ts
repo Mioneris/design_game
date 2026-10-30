@@ -414,7 +414,11 @@ export class RoomScene extends Phaser.Scene {
           this.face.react(event.emotion, this.time.now);
           this.refresh(true);
           if (kind) this.deliver(event.zoneId, kind, gift);
-          else if (first) this.scheduleAdvance(event.zoneId);
+          else {
+            // No parcel: the thing shows now, and so does its sound.
+            this.context.audio.playPlacement(event.zoneId);
+            if (first) this.scheduleAdvance(event.zoneId);
+          }
         }
         return;
       case 'RoomCleaned':
@@ -489,6 +493,7 @@ export class RoomScene extends Phaser.Scene {
       onOpened: () => {
         this.parcels.delete(parcel);
         this.world.unhold(zone);
+        audio.playPlacement(zone);
         this.scheduleAdvance(zone);
       },
     });

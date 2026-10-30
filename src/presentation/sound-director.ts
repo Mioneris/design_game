@@ -1,5 +1,4 @@
 import type { GameSession } from '../application/game-session';
-import type { SoundBank } from '../application/sound-bank';
 import { cuesFor } from '../application/sound-map';
 import type { Unsubscribe } from '../ports';
 import type { AudioService } from './audio';
@@ -8,9 +7,9 @@ import type { AudioService } from './audio';
 export class SoundDirector {
   private readonly unsubscribe: Unsubscribe;
 
-  constructor(session: GameSession, bank: SoundBank, audio: AudioService) {
+  constructor(session: GameSession, audio: AudioService) {
     this.unsubscribe = session.subscribe((event) => {
-      for (const cue of cuesFor(event, (zone) => bank.placeSound(zone))) {
+      for (const cue of cuesFor(event)) {
         audio.play(cue.key, cue.detune ?? 0, cue.delayMs ?? 0);
       }
     });

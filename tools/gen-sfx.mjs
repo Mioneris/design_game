@@ -1,5 +1,5 @@
 // Synthesises the sounds that no CC0 pack has in the right softness: magnet, zoom, curtain, brush
-// loop, paper crumple, pattern swap, coin tick, star note, ready ping. The output is committed in
+// loop, paper crumple, coin tick, star note, ready ping, and (12.12) the soft placement sounds. The output is committed in
 // audio/src/generated/, so a normal build does not run this; run `node tools/gen-sfx.mjs` after
 // changing a recipe. Deterministic (seeded noise). Own work, dedicated to CC0 like the rest of the bank.
 import { spawnSync } from 'node:child_process';
@@ -172,23 +172,6 @@ const RECIPES = {
             x[at + i] += (random() * 2 - 1) * gain * Math.exp(-i / (length / 4));
         }
         return fadeEdges(lowpass(lowpass(highpass(x, 800), 3200), 4200), 4);
-      },
-    ]),
-  ),
-
-  // A surface changing its pattern: a short swish. Two takes, the second a bit higher.
-  ...Object.fromEntries(
-    [1, 2].map((take) => [
-      `pattern-${take}`,
-      () => {
-        const random = rng(70 + take);
-        const n = samples(0.24).length;
-        const air = bandpass(
-          white(n, random),
-          (p) => (take === 1 ? 450 : 600) + 900 * smooth(p),
-          1.4,
-        );
-        return fadeEdges(shape(air, hump(0.4)), 8);
       },
     ]),
   ),
@@ -388,6 +371,76 @@ const RECIPES = {
       3,
     ),
 };
+
+// Soft placement sounds (12.12): three takes per class, a short warm "thud", "puff" or cloth.
+// 120-250 ms, attacks of 10 ms and longer, everything above ~1.2 kHz filtered away, so no clicks
+// and no ringing. `node tools/check-audio.mjs` measures them. Takes differ in pitch and in noise.
+function placeRecipes() {
+  const out = {};
+  const lows = (x, hz) => lowpass(lowpass(x, hz), hz);
+  const classes = {
+    // Upholstery: a dull "puff" of low noise over a round low body.
+    soft: (k, ratio) => {
+      const random = rng(300 + k);
+      const n = samples(0.22).length;
+      const puff = shape(lows(white(n, random), 380 * ratio), pluck(0.022, 0.04));
+      const body = shape(
+        sine(0.22, (t) => (118 - 150 * t) * ratio),
+        pluck(0.022, 0.045),
+      );
+      return puff.map((v, i) => v * 9 + body[i] * 0.8);
+    },
+    // Pots, planters: a soft wooden "tuk", a falling low tone with a little air.
+    clay: (k, ratio) => {
+      const random = rng(320 + k);
+      const n = samples(0.2).length;
+      const tone = shape(
+        sine(0.2, (t) => (205 - 430 * t) * ratio, [
+          [1, 1],
+          [2, 0.12],
+        ]),
+        pluck(0.02, 0.035),
+      );
+      const air = shape(lows(white(n, random), 700 * ratio), pluck(0.02, 0.02));
+      return tone.map((v, i) => v + air[i] * 4);
+    },
+    // Curtains: a swish of cloth, a slow swell and fall of low-mid noise.
+    cloth: (k, ratio) => {
+      const random = rng(340 + k);
+      const n = samples(0.23).length;
+      const swish = bandpass(white(n, random), (p) => (320 + 380 * smooth(p)) * ratio, 0.9);
+      return shape(lows(swish, 900), hump(0.4));
+    },
+    // Lamps: a warm round "dun", two soft low sines a fifth apart.
+    lamp: (k, ratio) =>
+      shape(
+        sine(0.23, () => 262 * ratio, [
+          [1, 1],
+          [1.5, 0.35],
+        ]),
+        pluck(0.02, 0.045),
+      ),
+    // Floor and walls: a soft rustle of a surface laid down, low noise with a lower body.
+    pattern: (k, ratio) => {
+      const random = rng(360 + k);
+      const n = samples(0.23).length;
+      const rustle = shape(lows(white(n, random), 520 * ratio), hump(0.3));
+      const body = shape(
+        sine(0.23, () => 96 * ratio),
+        pluck(0.022, 0.05),
+      );
+      return rustle.map((v, i) => v * 7 + body[i] * 0.6);
+    },
+  };
+  const ratios = [1, 1.09, 0.92];
+  for (const [name, make] of Object.entries(classes)) {
+    ratios.forEach((ratio, k) => {
+      out[`place-${name}-${k + 1}`] = () => fadeEdges(make(k, ratio), 8);
+    });
+  }
+  return out;
+}
+Object.assign(RECIPES, placeRecipes());
 
 function normalised(x) {
   let peak = 0;

@@ -16,10 +16,11 @@
     "pack": "npm run build && node tools/pack-zip.mjs",
     "check-size": "node tools/check-size.mjs",
     "check-urls": "node tools/check-urls.mjs",
+    "check-audio": "node tools/check-audio.mjs",
     "validate-content": "node tools/validate-content.mjs",
     "build-art": "node tools/build-art/cli.mjs",
     "sim": "node tools/sim.mjs",
-    "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls"
+    "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls && npm run check-audio"
   },
   "dependencies": {
     "phaser": "^4.2.1"

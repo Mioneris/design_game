@@ -70,6 +70,12 @@ export class AudioService implements SoundPlayer {
     }
   }
 
+  /** The sound of a thing placed in `zone`: the scene calls it when the thing shows. */
+  playPlacement(zone: string): void {
+    const key = this.bank.placeSound(zone);
+    if (key) this.play(key);
+  }
+
   /** One play of a sound; `extraDetune` (cents) raises this play only, `delayMs` puts it off. */
   play(key: SoundKey, extraDetune = 0, delayMs = 0): void {
     const game = this.game;

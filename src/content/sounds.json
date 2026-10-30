@@ -323,20 +323,11 @@
     "place.soft": {
       "bus": "sfx",
       "variants": [
-        [
-          "audio/kenney-impact-sounds/impactSoft_medium_001.ogg",
-          "audio/kenney-impact-sounds/impactSoft_medium_001.m4a"
-        ],
-        [
-          "audio/kenney-impact-sounds/impactSoft_medium_003.ogg",
-          "audio/kenney-impact-sounds/impactSoft_medium_003.m4a"
-        ],
-        [
-          "audio/kenney-impact-sounds/impactSoft_medium_004.ogg",
-          "audio/kenney-impact-sounds/impactSoft_medium_004.m4a"
-        ]
+        ["audio/generated/place-soft-1.ogg", "audio/generated/place-soft-1.m4a"],
+        ["audio/generated/place-soft-2.ogg", "audio/generated/place-soft-2.m4a"],
+        ["audio/generated/place-soft-3.ogg", "audio/generated/place-soft-3.m4a"]
       ],
-      "volume": 0.25,
+      "volume": 0.229,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -347,10 +338,11 @@
     "place.lamp": {
       "bus": "sfx",
       "variants": [
-        ["audio/kenney-ui-audio/click2.ogg", "audio/kenney-ui-audio/click2.m4a"],
-        ["audio/kenney-ui-audio/rollover2.ogg", "audio/kenney-ui-audio/rollover2.m4a"]
+        ["audio/generated/place-lamp-1.ogg", "audio/generated/place-lamp-1.m4a"],
+        ["audio/generated/place-lamp-2.ogg", "audio/generated/place-lamp-2.m4a"],
+        ["audio/generated/place-lamp-3.ogg", "audio/generated/place-lamp-3.m4a"]
       ],
-      "volume": 0.41,
+      "volume": 0.223,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -361,20 +353,11 @@
     "place.clay": {
       "bus": "sfx",
       "variants": [
-        [
-          "audio/kenney-impact-sounds/impactWood_medium_000.ogg",
-          "audio/kenney-impact-sounds/impactWood_medium_000.m4a"
-        ],
-        [
-          "audio/kenney-impact-sounds/impactWood_medium_002.ogg",
-          "audio/kenney-impact-sounds/impactWood_medium_002.m4a"
-        ],
-        [
-          "audio/kenney-impact-sounds/impactWood_medium_004.ogg",
-          "audio/kenney-impact-sounds/impactWood_medium_004.m4a"
-        ]
+        ["audio/generated/place-clay-1.ogg", "audio/generated/place-clay-1.m4a"],
+        ["audio/generated/place-clay-2.ogg", "audio/generated/place-clay-2.m4a"],
+        ["audio/generated/place-clay-3.ogg", "audio/generated/place-clay-3.m4a"]
       ],
-      "volume": 0.6,
+      "volume": 0.234,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -385,10 +368,11 @@
     "place.cloth": {
       "bus": "sfx",
       "variants": [
-        ["audio/kenney-rpg-audio/cloth2.ogg", "audio/kenney-rpg-audio/cloth2.m4a"],
-        ["audio/kenney-rpg-audio/cloth3.ogg", "audio/kenney-rpg-audio/cloth3.m4a"]
+        ["audio/generated/place-cloth-1.ogg", "audio/generated/place-cloth-1.m4a"],
+        ["audio/generated/place-cloth-2.ogg", "audio/generated/place-cloth-2.m4a"],
+        ["audio/generated/place-cloth-3.ogg", "audio/generated/place-cloth-3.m4a"]
       ],
-      "volume": 1,
+      "volume": 0.223,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -399,10 +383,11 @@
     "place.pattern": {
       "bus": "sfx",
       "variants": [
-        ["audio/generated/pattern-1.ogg", "audio/generated/pattern-1.m4a"],
-        ["audio/generated/pattern-2.ogg", "audio/generated/pattern-2.m4a"]
+        ["audio/generated/place-pattern-1.ogg", "audio/generated/place-pattern-1.m4a"],
+        ["audio/generated/place-pattern-2.ogg", "audio/generated/place-pattern-2.m4a"],
+        ["audio/generated/place-pattern-3.ogg", "audio/generated/place-pattern-3.m4a"]
       ],
-      "volume": 0.37,
+      "volume": 0.201,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -524,15 +509,15 @@
     },
     "music": {
       "bus": "music",
-      "variants": [["audio/oga-calm-loop/calm-loop.ogg", "audio/oga-calm-loop/calm-loop.m4a"]],
-      "volume": 0.11,
+      "variants": [["audio/generated/calm-music.ogg", "audio/generated/calm-music.m4a"]],
+      "volume": 0.215,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0,
       "minGapMs": 0,
       "duckMs": 0,
       "loop": true,
-      "loopSeconds": 19.19
+      "loopSeconds": 76.8
     },
     "buy": {
       "bus": "sfx",

@@ -10,7 +10,7 @@ export interface SoundCue {
   readonly detune?: number;
 }
 
-/** The client's answer comes a beat after the item lands. */
+/** The client's answer comes a beat after the choice. */
 export const REACTION_DELAY_MS = 140;
 
 const REACTIONS: Readonly<Record<Emotion, SoundKey | null>> = {
@@ -23,15 +23,12 @@ const REACTIONS: Readonly<Record<Emotion, SoundKey | null>> = {
 
 /**
  * Event -> sounds, for the facts of the game. Sounds tied to a tween (stars, coins, the curtain,
- * the hub's zoom and its finished house) and to touches of the interface (taps, "not for you",
+ * the hub's zoom and its finished house), the sound of a thing placed (it plays when the thing
+ * shows: at once, or when its parcel is open; `AudioService.playPlacement`) and to touches of the interface (taps, "not for you",
  * "Done" waking up, tutorial steps, the cleaning gestures) are played by the scenes at their
  * moment; `SCENE_CUES` lists them so that nothing in the bank is left without a player.
- * `placeSound` gives the sound of the material class of a zone.
  */
-export function cuesFor(
-  event: GameEvent,
-  placeSound: (zone: string) => SoundKey | null,
-): readonly SoundCue[] {
+export function cuesFor(event: GameEvent): readonly SoundCue[] {
   switch (event.type) {
     case 'CleaningTaskCompleted':
       return mechanicOf(event.kind) === 'drag'
@@ -40,12 +37,9 @@ export function cuesFor(
     case 'RoomCleaned':
       return [{ key: 'roomClean' }];
     case 'VariantSelected': {
-      const place = placeSound(event.zoneId);
+      // The client answers to the tap, as the face does; the placing sound waits for the thing.
       const reaction = REACTIONS[event.emotion];
-      return [
-        ...(place ? [{ key: place }] : []),
-        ...(reaction ? [{ key: reaction, delayMs: REACTION_DELAY_MS }] : []),
-      ];
+      return reaction ? [{ key: reaction, delayMs: REACTION_DELAY_MS }] : [];
     }
     case 'StylePurchased':
     case 'VariantPurchased':
@@ -90,5 +84,10 @@ export const SCENE_CUES = {
   wrapRub: 'film rubbed with the finger; a wrap coming off',
   bubblePop: 'a bubble pops',
   stowed: 'the unpacked thing rides into the catalog',
+  'place.soft': 'a thing shows: upholstery (`AudioService.playPlacement`)',
+  'place.lamp': 'a thing shows: a lamp',
+  'place.clay': 'a thing shows: plants and pots',
+  'place.cloth': 'a thing shows: curtains',
+  'place.pattern': 'a thing shows: floor, walls and the rest',
   music: 'background track',
 } as const satisfies Partial<Record<SoundKey, string>>;

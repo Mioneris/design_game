@@ -105,7 +105,14 @@ describe('content/sounds.json', () => {
 
   it('the music loop is scheduled on its exact length, not on the end of the file', () => {
     expect(sounds.music.loop).toBe(true);
-    expect(sounds.music.loopSeconds).toBeCloseTo(19.19, 2);
+    expect(sounds.music.loopSeconds).toBeCloseTo(76.8, 2);
+  });
+
+  it('every placing sound has three takes and a pitch spread of 5% (85 cents), under the parcel thud', () => {
+    for (const key of Object.keys(sounds).filter((k) => k.startsWith('place.'))) {
+      expect(sounds[key as keyof typeof sounds].variants, key).toHaveLength(3);
+      expect(sounds[key as keyof typeof sounds].pitchSpread, key).toBe(85);
+    }
   });
 
   it('music is on its own bus, everything else on sfx', () => {
