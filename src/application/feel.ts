@@ -124,6 +124,48 @@ export interface FeelValues {
   readonly resultFadeMs: number;
   /** Result of a two-room order: the veil that hides the swap from one room's picture to the next. */
   readonly resultSwapMs: number;
+  /** The panel sliding up and the coin counter appearing. */
+  readonly resultPanelMs: number;
+  /** The title ribbon dropping in: its start and its bounce. */
+  readonly resultRibbonDelayMs: number;
+  readonly resultRibbonMs: number;
+  /** The bubble changing the wish for the client's reply: start and cross-fade. */
+  readonly resultBubbleDelayMs: number;
+  readonly resultBubbleMs: number;
+  /** Stars: when the first one comes, an unlit star's beat (the lit one is `resultStarMs`), the overshoot of a lit one and its wobble in degrees. */
+  readonly resultStarsAtMs: number;
+  readonly resultEmptyStarMs: number;
+  readonly resultStarPop: number;
+  readonly resultStarWobbleDeg: number;
+  /** The portrait hopping on each lit star. */
+  readonly resultHopPx: number;
+  readonly resultHopMs: number;
+  /** Lit star effects: the ring, the four sparks and the rays fading in. */
+  readonly resultRingMs: number;
+  readonly resultSparkMs: number;
+  readonly resultRaysMs: number;
+  /** Confetti of three stars: how many pieces, one piece's fall, the spread of their starts. */
+  readonly resultConfettiCount: number;
+  readonly resultConfettiMs: number;
+  readonly resultConfettiSpreadMs: number;
+  /** After the last star: the plaque, the fade of the zones line and the buttons rising, the delays of the "×2" and the offer. */
+  readonly resultPlaqueMs: number;
+  readonly resultInfoMs: number;
+  readonly resultZonesDelayMs: number;
+  readonly resultDoubleDelayMs: number;
+  readonly resultOfferDelayMs: number;
+  /** Coins: the gap between two flying ones and the most that fly. */
+  readonly resultCoinStepMs: number;
+  readonly resultMaxCoins: number;
+  /** Rest: when it begins, the "×2" beat period and size, the sway of the rays, the glint period of the stars. */
+  readonly resultIdleDelayMs: number;
+  readonly resultPulsePeriodMs: number;
+  readonly resultPulseScale: number;
+  readonly resultRaysSwayDeg: number;
+  readonly resultRaysSwayMs: number;
+  readonly resultGlintPeriodMs: number;
+  /** Two-room order: the room label on a wipe fading in and out. */
+  readonly resultChipMs: number;
   /** Tutorial finger: the wait before it shows, the quiet after a touch before it returns, one demo loop. */
   readonly tutorialDelayMs: number;
   readonly tutorialIdleMs: number;
@@ -327,6 +369,52 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   resultCoinMs: { label: 'result coin flight, ms', min: 200, max: 1500, step: 50 },
   resultFadeMs: { label: 'result ui fade, ms', min: 0, max: 800, step: 50 },
   resultSwapMs: { label: 'result room swap veil, ms', min: 100, max: 1200, step: 50 },
+  resultPanelMs: { label: 'result: panel slides in, ms', min: 100, max: 600, step: 10 },
+  resultRibbonDelayMs: { label: 'result: ribbon starts after, ms', min: 0, max: 400, step: 10 },
+  resultRibbonMs: { label: 'result: ribbon drop, ms', min: 150, max: 700, step: 10 },
+  resultBubbleDelayMs: {
+    label: 'result: bubble swaps wish for reply after, ms',
+    min: 0,
+    max: 500,
+    step: 10,
+  },
+  resultBubbleMs: { label: 'result: bubble cross-fade, ms', min: 100, max: 500, step: 10 },
+  resultStarsAtMs: { label: 'result: first star at, ms', min: 0, max: 800, step: 10 },
+  resultEmptyStarMs: { label: 'result: unlit star beat, ms', min: 100, max: 500, step: 10 },
+  resultStarPop: { label: 'result: lit star overshoot', min: 1, max: 3, step: 0.1 },
+  resultStarWobbleDeg: { label: 'result: lit star wobble, deg', min: 0, max: 12, step: 0.5 },
+  resultHopPx: { label: 'result: portrait hop on a star, px', min: 0, max: 16, step: 1 },
+  resultHopMs: { label: 'result: portrait hop, ms', min: 100, max: 600, step: 20 },
+  resultRingMs: { label: 'result: star ring, ms', min: 150, max: 700, step: 10 },
+  resultSparkMs: { label: 'result: star sparks, ms', min: 150, max: 700, step: 10 },
+  resultRaysMs: { label: 'result: star rays fade-in, ms', min: 100, max: 600, step: 10 },
+  resultConfettiCount: { label: 'result: confetti (3 stars), pieces', min: 0, max: 60, step: 1 },
+  resultConfettiMs: { label: 'result: confetti fall, ms', min: 400, max: 1500, step: 50 },
+  resultConfettiSpreadMs: {
+    label: 'result: confetti start spread, ms',
+    min: 0,
+    max: 800,
+    step: 20,
+  },
+  resultPlaqueMs: { label: 'result: payout plaque, ms', min: 100, max: 600, step: 10 },
+  resultInfoMs: { label: 'result: zones line and buttons fade, ms', min: 100, max: 600, step: 10 },
+  resultZonesDelayMs: { label: 'result: zones line delay, ms', min: 0, max: 300, step: 10 },
+  resultDoubleDelayMs: { label: 'result: "×2" delay, ms', min: 0, max: 300, step: 10 },
+  resultOfferDelayMs: { label: 'result: offer delay, ms', min: 0, max: 300, step: 10 },
+  resultCoinStepMs: { label: 'result: gap between coins, ms', min: 20, max: 200, step: 5 },
+  resultMaxCoins: { label: 'result: most coins flying', min: 1, max: 30, step: 1 },
+  resultIdleDelayMs: {
+    label: 'result: rest begins after buttons, ms',
+    min: 0,
+    max: 3000,
+    step: 100,
+  },
+  resultPulsePeriodMs: { label: 'result: "×2" beat period, ms', min: 1500, max: 8000, step: 100 },
+  resultPulseScale: { label: 'result: "×2" beat scale', min: 1, max: 1.15, step: 0.01 },
+  resultRaysSwayDeg: { label: 'result: rays sway, deg', min: 0, max: 5, step: 0.5 },
+  resultRaysSwayMs: { label: 'result: rays sway period, ms', min: 2000, max: 20000, step: 100 },
+  resultGlintPeriodMs: { label: 'result: star glint period, ms', min: 1500, max: 8000, step: 100 },
+  resultChipMs: { label: 'result: room label fade, ms', min: 100, max: 500, step: 10 },
   parcelFallMs: { label: 'parcel fall, ms', min: 300, max: 1500, step: 50 },
   parcelFallHeight: { label: 'parcel fall height, px', min: 40, max: 300, step: 5 },
   parcelBounceHeight: { label: 'parcel bounce height, px', min: 0, max: 40, step: 1 },

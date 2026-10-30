@@ -16,6 +16,8 @@ export class PortraitView {
   private inner: Phaser.GameObjects.Container | null = null;
   private pop: Phaser.Tweens.Tween | null = null;
   private shown: Emotion | null = null;
+  private replyText: Phaser.GameObjects.Text | null = null;
+  private hopTween: Phaser.Tweens.Tween | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -53,6 +55,58 @@ export class PortraitView {
     if (react) this.react();
   }
 
+  /**
+   * The result: the face changes now, and after `delayMs` the bubble's wish gives way to the
+   * client's reply, "Name: «reply»" like the wish (cross-fade over `fadeMs`).
+   */
+  reply(
+    view: RoomView,
+    emotion: Emotion,
+    line: string,
+    t: Translate,
+    delayMs: number,
+    fadeMs: number,
+  ): void {
+    this.render(view, emotion, t, false);
+    const { bubble } = SCREEN;
+    this.replyText?.destroy();
+    const text = this.scene.add
+      .text(
+        bubble.text.x,
+        bubble.y,
+        t('order.bubble', { name: t(keyOf(view.clientNameKey)), wish: line }),
+        {
+          fontFamily: FONT_FAMILY,
+          fontSize: '12.5px',
+          fontStyle: '600',
+          color: INK,
+          resolution: RENDER_ZOOM,
+          wordWrap: { width: bubble.text.w },
+          lineSpacing: 1,
+        },
+      )
+      .setOrigin(0, 0.5)
+      .setAlpha(0);
+    this.replyText = text;
+    this.scene.tweens.add({ targets: this.text, alpha: 0, delay: delayMs, duration: fadeMs });
+    this.scene.tweens.add({ targets: text, alpha: 1, delay: delayMs, duration: fadeMs });
+  }
+
+  /** The portrait jumps up by `px` and comes back (a lit star of the result). */
+  hop(px: number, ms: number): void {
+    const rest = SCREEN.portrait.y;
+    this.hopTween?.stop();
+    this.holder.setY(rest);
+    this.hopTween = this.scene.tweens.add({
+      targets: this.holder,
+      y: rest - px,
+      duration: ms / 2,
+      yoyo: true,
+      ease: 'Sine.easeOut',
+      onComplete: () => this.holder.setY(rest),
+    });
+  }
+
   private react(): void {
     const rest = SCREEN.portrait.scale;
     this.pop?.stop();
@@ -69,5 +123,7 @@ export class PortraitView {
 
   destroy(): void {
     this.pop?.stop();
+    this.hopTween?.stop();
+    this.replyText?.destroy();
   }
 }

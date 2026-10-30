@@ -5,7 +5,6 @@ import { ClientFace } from '../../application/client-face';
 import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
 import type { GameEvent } from '../../application/game-events';
 import { DomainError } from '../../domain/errors';
-import { resultEmotion } from '../../domain/rules';
 import type { OrderResult } from '../../domain/order-session';
 import type { HouseId } from '../../domain/ids';
 import type { SlotId, StyleId, VariantId, ZoneId } from '../../domain/ids';
@@ -30,7 +29,15 @@ import { parcelAnchor, parcelScale } from '../parcel-math';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
 import { project, ROOM_BOUNDS } from '../iso';
-import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM, SCREEN } from '../layout';
+import {
+  BASE_HEIGHT,
+  BASE_WIDTH,
+  FONT_FAMILY,
+  LOADING,
+  RENDER_ZOOM,
+  RESULT_SCREEN,
+  SCREEN,
+} from '../layout';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { CatalogSheet } from '../catalog-sheet';
@@ -807,12 +814,14 @@ export class RoomScene extends Phaser.Scene {
         const closed = rooms
           .slice(0, session.activeOrder?.activeRoomIndex ?? 0)
           .map((r) => r.slotId);
+        // The label of a wipe names the room; once the order is finished the session no longer does.
+        const roomTypes = new Map<SlotId, string>(rooms.map((r) => [r.slotId, r.roomType.id]));
         const result = session.finishOrder();
         this.finished = true;
         this.hint?.set(null, { view, pickIndex: -1 }, this.context.translate());
         this.advance?.remove();
         this.roomCamera.setMode('fixed');
-        void this.showResult(result, view, balanceBefore, houseId, closed);
+        void this.showResult(result, view, balanceBefore, houseId, closed, roomTypes);
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
         console.warn(`[room] finish refused: ${error.code} ${error.message}`);
@@ -856,6 +865,7 @@ export class RoomScene extends Phaser.Scene {
     balanceBefore: number,
     houseId: HouseId | undefined,
     closed: readonly SlotId[],
+    roomTypes: ReadonlyMap<SlotId, string>,
   ): Promise<void> {
     const { feel, session, ads, manifest } = this.context;
     const t = this.context.translate();
@@ -864,7 +874,6 @@ export class RoomScene extends Phaser.Scene {
     const alive = (): boolean => this.scene.isActive();
 
     this.faceTimer?.remove();
-    this.portrait.render(view, resultEmotion(result.stars), t, true);
     const away = [this.strip.root, this.tray.root, this.hud.root, this.zoom.root];
     this.tweens.add({ targets: away, alpha: 0, duration: feel.get('resultFadeMs') });
     // The camera is on its way back to the overview, which is the picture of "before".
@@ -874,8 +883,19 @@ export class RoomScene extends Phaser.Scene {
     // A two-room order: the room closed first is wiped in first, then the one just finished.
     this.closedBefore = closed;
     let holder: Phaser.GameObjects.Container | null = null;
-    for (const wipe of planResultWipes(closed, this.slot, (slot) => this.hasPictures(slot))) {
-      holder = await this.playWipe(wipe, holder, wait);
+    const kit = new UiKit(this, manifest);
+    const wipes = planResultWipes(closed, this.slot, (slot) => this.hasPictures(slot));
+    for (const [index, wipe] of wipes.entries()) {
+      // Only an order of several rooms names the room it wipes.
+      const label =
+        wipes.length > 1
+          ? t('result.room', {
+              room: t(keyOf(`room.${roomTypes.get(wipe.slot) ?? ''}`)),
+              i: index + 1,
+              n: wipes.length,
+            })
+          : null;
+      holder = await this.playWipe(wipe, holder, wait, kit, label);
       if (!alive()) return;
     }
     holder?.destroy();
@@ -883,12 +903,14 @@ export class RoomScene extends Phaser.Scene {
 
     this.result = new ResultView({
       scene: this,
-      kit: new UiKit(this, manifest),
+      kit,
       t,
       audio: this.context.audio,
       effects: this.effects,
       feel,
       result,
+      portrait: this.portrait,
+      view,
       balanceBefore,
       bonusOffer: session.rewardOffer?.bonus ?? null,
       offerLabel: session.styleOffer
@@ -920,6 +942,9 @@ export class RoomScene extends Phaser.Scene {
         if (alive()) this.leaveToResultHub(houseId);
       },
     });
+    // Dev: the frames of the result can be stepped by hand (`roomFlip.result.seek(ms)`).
+    if (__DEV_PANEL__)
+      Object.assign((window as unknown as { roomFlip: object }).roomFlip, { result: this.result });
     await this.result.play();
   }
 
@@ -955,6 +980,8 @@ export class RoomScene extends Phaser.Scene {
     wipe: ResultWipe<SlotId>,
     previous: Phaser.GameObjects.Container | null,
     wait: (ms: number) => Promise<void>,
+    kit: UiKit,
+    label: string | null,
   ): Promise<Phaser.GameObjects.Container | null> {
     const feel = this.context.feel;
     const alive = (): boolean => this.scene.isActive();
@@ -996,11 +1023,36 @@ export class RoomScene extends Phaser.Scene {
       veil.destroy();
     }
     if (began) {
+      const chip = label ? this.roomChip(kit, label) : null;
       await wait(WIPE_LEAD_MS);
-      if (alive()) await this.wipe(curtain);
+      if (alive()) {
+        // The label thins out over the last stretch of the wipe, so it is gone when the wipe ends.
+        const chipMs = feel.get('resultChipMs');
+        if (chip) {
+          this.time.delayedCall(Math.max(0, feel.get('resultCurtainMs') - chipMs), () =>
+            this.tweens.add({ targets: chip, alpha: 0, duration: chipMs }),
+          );
+        }
+        await this.wipe(curtain);
+      }
+      chip?.destroy();
       curtain.end();
     }
     return holder;
+  }
+
+  /** The room's name over a wipe of a several-room order (STYLE §18.2): fades in at once. */
+  private roomChip(kit: UiKit, label: string): Phaser.GameObjects.Container {
+    const at = RESULT_SCREEN.chip;
+    const chip = this.add
+      .container(at.x, at.y, [
+        kit.stretch('payout-plaque', 0, 0, at.w),
+        kit.text(0, 0, label, { fontSize: '13px', fontStyle: '600', color: '#ffffff' }),
+      ])
+      .setDepth(VEIL_DEPTH + 1)
+      .setAlpha(0);
+    this.tweens.add({ targets: chip, alpha: 1, duration: this.context.feel.get('resultChipMs') });
+    return chip;
   }
 
   private fade(

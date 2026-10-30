@@ -88,19 +88,39 @@ export const HUB_SCREEN = {
   },
 } as const;
 
-/** Result screen: the panel over the tray's place, the stars, the payout and the two buttons. */
+/**
+ * Result screen (STYLE §18.2, base px, centres): the panel up from the lower edge, the ribbon on its
+ * top, three stars fanned over their sockets, the zones line, the payout and the buttons. Where an
+ * element moves when the offer or the "×2" is absent, it is spelled out in `*Alone` / `plain`.
+ */
 export const RESULT_SCREEN = {
-  top: 428,
-  h: 212,
-  title: { x: 180, y: 456 },
-  stars: { y: 500, gap: 52, scale: 2 },
-  /** The coin icon stands at `coinX`, the amount starts at `textX`; coins fly out of the icon. */
-  payout: { coinX: 146, textX: 164, y: 544 },
-  /** The invitation to buy the style just tried, right of the payout. */
-  offer: { x: 270, y: 544, w: 130 },
-  buttons: { y: 596, double: { x: 98, w: 128 }, next: { x: 262, w: 140 } },
+  panel: { x: 180, y: 526, w: 344, h: 232, top: 410, left: 8, right: 352, radius: 18 },
+  ribbon: { x: 180, y: 410, w: 250 },
+  /** Stars on their sockets; `k` is the socket's scale, the star is `starScale` larger and 1 px higher. */
+  stars: [
+    { x: 116, y: 481, angle: -13, k: 1 },
+    { x: 180, y: 467, angle: 0, k: 1.32 },
+    { x: 244, y: 481, angle: 13, k: 1 },
+  ],
+  starScale: 1.12,
+  starLift: 1,
+  /** Rays sit 2 px above the star; the middle one is a little larger than its share of `k`. */
+  rays: { lift: 2, scale: 0.78, scaleMiddle: 0.82 },
+  zones: { x: 180, y: 524 },
+  /** The plaque with the coin and the amount; with the offer it moves left. */
+  payout: { x: 180, xWithOffer: 96, y: 553, w: 112, coinDx: -34, coinScale: 1.15, textDx: -16 },
+  offer: { x: 264, y: 553, w: 150 },
+  buttons: {
+    y: 607,
+    next: { x: 262, w: 150, xPlain: 180, wPlain: 210 },
+    double: { x: 98, w: 128 },
+  },
   /** The coin counter is the hub's own (the same place), so the coins land where the hub shows them. */
   counter: HUB_SCREEN.coins,
+  /** The room label over a wipe of a two-room order. */
+  chip: { x: 180, y: 134, w: 150 },
+  /** Confetti falls from this y over the room. */
+  confettiY: 396,
 } as const;
 
 /** Where the room camera's focus point is shown: the middle of the room window. */

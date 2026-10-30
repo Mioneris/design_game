@@ -1,18 +1,53 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
-import type { Translate } from '../application/i18n';
+import type { Translate, TranslationKey } from '../application/i18n';
+import type { RoomView } from '../application/room-view';
 import type { Coins } from '../domain/ids';
 import type { OrderResult } from '../domain/order-session';
+import { mulberry32 } from '../domain/rng';
+import { resultEmotion } from '../domain/rules';
 import type { AudioService } from './audio';
 import type { Effects } from './effects';
-import { BASE_WIDTH, INK, RESULT_SCREEN } from './layout';
+import { INK, RESULT_SCREEN } from './layout';
+import type { PortraitView } from './portrait-view';
+import {
+  easeInCubic,
+  easeOutBack,
+  easeOutCubic,
+  planResultTimeline,
+  span,
+  type ResultTimeline,
+} from './result-sequence';
 import { onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
-/** Most coins that fly for one payout: more would only be a smear. */
-const MAX_FLYING_COINS = 12;
-const COIN_STAGGER_MS = 55;
 /** Pitch of the three star notes, cents above the base sound. */
 const STAR_NOTES = [0, 300, 600];
+const TITLE_KEYS: readonly TranslationKey[] = [
+  'result.title.0',
+  'result.title.1',
+  'result.title.2',
+  'result.title.3',
+];
+const REPLY_KEYS: readonly TranslationKey[] = [
+  'result.reply.0',
+  'result.reply.1',
+  'result.reply.2',
+  'result.reply.3',
+];
+const CONFETTI = ['confetti-pink', 'confetti-teal', 'confetti-gold', 'confetti-green'];
+/** Colours of the plaque's amount and of the zones line (STYLE §18.2). */
+const GOLD_TOP = '#ffd15c';
+const LINE_COLOR = '#7e6f84';
+const CONFETTI_SEED = 7;
+/** A frame longer than this is a stall (a hidden tab): the clock does not jump over it. */
+const MAX_FRAME_MS = 64;
+/** How far a coin arcs up on its way to the counter. */
+const COIN_ARC = 34;
+/** The counter hops by this share on each landing, for this long. */
+const COUNTER_BUMP = 0.14;
+const COUNTER_BUMP_MS = 140;
+const SPARK_ORBIT = 18;
+const SPARK_REACH = 22;
 
 export interface ResultDeps {
   readonly scene: Phaser.Scene;
@@ -22,6 +57,9 @@ export interface ResultDeps {
   readonly effects: Effects;
   readonly feel: FeelSettings;
   readonly result: OrderResult;
+  /** The client of the room: the face and the bubble answer to the stars, the portrait hops on them. */
+  readonly portrait: PortraitView;
+  readonly view: RoomView;
   /** Coins in the wallet before the payout, so that the counter can count up to the balance. */
   readonly balanceBefore: Coins;
   /** What the rewarded ad would add on top; null when there is no offer. */
@@ -36,120 +74,244 @@ export interface ResultDeps {
   readonly onNext: () => Promise<void>;
 }
 
+/** A game object with a rest place and size; the frame moves it from there (`put`). */
+interface Part {
+  readonly obj:
+    | Phaser.GameObjects.Image
+    | Phaser.GameObjects.Container
+    | Phaser.GameObjects.Text
+    | Phaser.GameObjects.NineSlice;
+  readonly x: number;
+  readonly y: number;
+  readonly unit: number;
+}
+
+/** A button wrapped for the entrance: the wrapper rises and grows, the button inside sinks on a press. */
+interface Slot {
+  readonly part: Part;
+  readonly button: Button;
+}
+
+interface FlyingCoin {
+  readonly image: Phaser.GameObjects.Image;
+  readonly unit: number;
+  readonly startMs: number;
+  started: boolean;
+  landed: boolean;
+}
+
+interface Flight {
+  readonly coins: FlyingCoin[];
+  readonly per: number;
+  readonly fromX: number;
+  readonly fromY: number;
+  landed: number;
+  readonly resolve: () => void;
+}
+
 /**
- * The result screen over the finished room: stars one by one, the payout flying into the coin
- * counter, the rewarded ×2 and the way on to the hub. The numbers come from the order's result;
- * what the buttons do is the caller's (the session commands and the Ads port are not touched here).
+ * The result screen over the finished room (STYLE §18): the panel, the ribbon, the stars one by
+ * one, the payout flying into the coin counter, the rewarded ×2 and the way on to the hub. The
+ * moments come from `planResultTimeline`; every frame is a pure function of the clock `t` (ms from
+ * the end of the last wipe), so the screen can be seen at any moment. The numbers come from the
+ * order's result; what the buttons do is the caller's.
  */
 export class ResultView {
   readonly root: Phaser.GameObjects.Container;
+  private readonly timeline: ResultTimeline;
+  private readonly frames: ((t: number) => void)[] = [];
   private readonly counter: Phaser.GameObjects.Text;
-  private readonly payout: Phaser.GameObjects.Text;
-  private readonly payoutCoin: Phaser.GameObjects.Image;
-  private double: Button | null = null;
-  private offer: Button | null = null;
-  private readonly next: Button;
+  private readonly next: Slot;
+  private readonly double: Slot | null;
+  private offer: Slot | null;
+  private readonly flights: Flight[] = [];
+  private readonly counterTarget: { x: number; y: number };
   private shown: number;
+  private clock = -1;
+  private lastLandMs = -Infinity;
+  private live = false;
   private busy = false;
+  private frozen = false;
+  private doubleGone = false;
 
   constructor(private readonly deps: ResultDeps) {
-    const { scene, kit, t, result } = deps;
+    const { scene, kit, t, result, feel } = deps;
     const at = RESULT_SCREEN;
     this.shown = deps.balanceBefore;
-
-    const panel = kit.image('tray-bg', BASE_WIDTH / 2, at.top + at.h / 2);
-    panel.setDisplaySize(BASE_WIDTH, at.h);
-    const title = kit.text(at.title.x, at.title.y, t('result.title'), {
-      fontSize: '18px',
-      fontStyle: 'bold',
+    this.timeline = planResultTimeline(result.stars, result.payout, {
+      starsAtMs: feel.get('resultStarsAtMs'),
+      litStarMs: feel.get('resultStarMs'),
+      emptyStarMs: feel.get('resultEmptyStarMs'),
+      coinStepMs: feel.get('resultCoinStepMs'),
+      coinMs: feel.get('resultCoinMs'),
+      maxCoins: feel.get('resultMaxCoins'),
     });
-    this.payout = kit
-      .text(at.payout.textX, at.payout.y, '', { fontSize: '18px', fontStyle: 'bold' })
-      .setOrigin(0, 0.5);
-    this.payoutCoin = kit.image('coin', at.payout.coinX, at.payout.y);
-    this.payout.setText(t('result.payout', { coins: result.payout }));
+    const line = this.timeline;
+    const settle = line.settleMs;
+    this.counterTarget = { x: at.counter.x - at.counter.w / 2 + 16, y: at.counter.y };
+    const children: Phaser.GameObjects.GameObject[] = [];
+    const add = <T extends Part['obj']>(obj: T): Part => {
+      children.push(obj);
+      return { obj, x: obj.x, y: obj.y, unit: obj.scaleX };
+    };
 
-    const pill = kit.button({
-      id: 'counter-pill',
-      x: at.counter.x,
-      y: at.counter.y,
-      width: at.counter.w,
-      label: '',
-      color: INK,
-      ledge: 2,
-    });
-    const counterCoin = kit.image('coin', at.counter.x - at.counter.w / 2 + 16, at.counter.y);
+    // Coin counter: the hub's own, it appears with the panel.
+    const pill = add(
+      kit.button({
+        id: 'counter-pill',
+        x: at.counter.x,
+        y: at.counter.y,
+        width: at.counter.w,
+        label: '',
+        color: INK,
+        ledge: 2,
+      }).container,
+    );
+    const counterCoin = add(kit.image('coin', this.counterTarget.x, at.counter.y));
     this.counter = kit.text(at.counter.x + 10, at.counter.y - 1, String(this.shown), {
       fontSize: '14px',
       fontStyle: 'bold',
     });
+    children.push(this.counter);
 
-    this.next = kit.button({
-      id: 'btn-primary',
-      x: at.buttons.next.x,
-      y: at.buttons.y,
-      width: at.buttons.next.w,
-      label: t('result.next'),
-      fontSize: 15,
-      shadow: true,
-      ledge: 4,
+    // The panel and the ribbon.
+    const panel = add(kit.stretch('result-panel', at.panel.x, at.panel.y, at.panel.w));
+    const ribbonArt = result.stars >= 2 ? 'result-ribbon' : 'result-ribbon-calm';
+    const ribbon = add(
+      scene.add.container(at.ribbon.x, at.ribbon.y, [
+        kit.stretch(ribbonArt, 0, 0, at.ribbon.w),
+        kit.text(0, -1, t(TITLE_KEYS[result.stars] ?? TITLE_KEYS[0]!), {
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          shadow: { offsetX: 0, offsetY: 2, color: 'rgba(47,31,77,0.55)', fill: true },
+        }),
+      ]),
+    );
+    this.frames.push((now) => {
+      const v = easeOutCubic(span(now, 0, feel.get('resultPanelMs')));
+      this.put(panel, 0, (1 - v) * 34, 1, 0, v);
+      const fade = span(now, 0, feel.get('resultPanelMs'));
+      this.put(pill, 0, 0, 1, 0, fade);
+      this.put(counterCoin, 0, 0, 1, 0, fade);
+      this.counter.setAlpha(fade);
+      const w = easeOutBack(
+        span(now, feel.get('resultRibbonDelayMs'), feel.get('resultRibbonMs')),
+        1.5,
+      );
+      this.put(
+        ribbon,
+        0,
+        (1 - Math.min(1.2, Math.max(0, w))) * -14,
+        0.55 + 0.45 * w,
+        0,
+        span(now, feel.get('resultRibbonDelayMs'), 120),
+      );
     });
-    onTap(this.next.background, () => void this.goNext(), sinkOnPress(this.next.container));
 
-    const children: Phaser.GameObjects.GameObject[] = [
-      panel,
-      title,
-      this.payoutCoin,
-      this.payout,
-      pill.container,
-      counterCoin,
-      this.counter,
-      this.next.container,
-    ];
-    if (deps.bonusOffer !== null) {
-      const double = kit.button({
-        id: 'btn-secondary',
-        x: at.buttons.double.x,
-        y: at.buttons.y,
-        width: at.buttons.double.w,
-        label: t('result.double', { coins: deps.bonusOffer }),
-        fontSize: 14,
-        color: INK,
-        ledge: 4,
-      });
-      onTap(double.background, () => void this.goDouble(), sinkOnPress(double.container));
-      children.push(double.container);
-      this.double = double;
-    }
-    if (deps.offerLabel !== null) {
-      const offer = kit.button({
+    // The stars: socket, rays, star, ring and four sparks for a lit one; an unlit one only stands.
+    this.addStars(add);
+
+    // The zones line and the payout plaque.
+    const withOffer = deps.offerLabel !== null;
+    const px = withOffer ? at.payout.xWithOffer : at.payout.x;
+    const zones = add(
+      kit.text(at.zones.x, at.zones.y, t('result.zones', { n: result.matched, m: result.total }), {
+        fontSize: '12px',
+        fontStyle: '500',
+        color: LINE_COLOR,
+      }),
+    );
+    const plaque = add(kit.stretch('payout-plaque', px, at.payout.y, at.payout.w));
+    const plaqueCoin = add(kit.image('coin', px + at.payout.coinDx, at.payout.y - 1));
+    const amount = kit
+      .text(px + at.payout.textDx, at.payout.y - 1, t('result.payout', { coins: result.payout }), {
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: GOLD_TOP,
+      })
+      .setOrigin(0, 0.5);
+    const amountPart = add(amount);
+    this.frames.push((now) => {
+      const u = span(now, settle, feel.get('resultPlaqueMs'));
+      const v = easeOutBack(u, 1.6);
+      const o = Math.min(1, u * 3);
+      this.put(plaque, 0, 0, 0.5 + 0.5 * v, 0, o);
+      this.put(plaqueCoin, 0, 0, (0.5 + 0.5 * v) * at.payout.coinScale, 0, o);
+      this.put(amountPart, 0, 0, 0.5 + 0.5 * v, 0, o);
+      const z = span(now, settle + feel.get('resultZonesDelayMs'), feel.get('resultInfoMs'));
+      this.put(zones, 0, (1 - easeOutCubic(z)) * 6, 1, 0, z);
+    });
+
+    // The buttons: "Next" always, "×2" and the offer when there are any.
+    const plain = deps.bonusOffer === null;
+    this.next = this.slot(
+      kit.button({
         id: 'btn-primary',
-        x: at.offer.x,
-        y: at.offer.y,
-        width: at.offer.w,
-        label: deps.offerLabel,
-        fontSize: 12,
+        x: 0,
+        y: 0,
+        width: plain ? at.buttons.next.wPlain : at.buttons.next.w,
+        label: t('result.next'),
+        fontSize: 16,
         shadow: true,
         ledge: 4,
-      });
-      onTap(offer.background, () => this.deps.onOffer(), sinkOnPress(offer.container));
-      children.push(offer.container);
+      }),
+      plain ? at.buttons.next.xPlain : at.buttons.next.x,
+      at.buttons.y,
+      children,
+    );
+    onTap(
+      this.next.button.background,
+      () => void this.goNext(),
+      sinkOnPress(this.next.button.container),
+    );
+    this.double = null;
+    if (deps.bonusOffer !== null) this.double = this.addDouble(deps.bonusOffer, children);
+    this.offer = null;
+    if (deps.offerLabel !== null) {
+      const offer = this.slot(
+        kit.button({
+          id: 'btn-secondary',
+          x: 0,
+          y: 0,
+          width: at.offer.w,
+          label: deps.offerLabel,
+          fontSize: 14,
+          color: INK,
+          ledge: 4,
+        }),
+        at.offer.x,
+        at.offer.y,
+        children,
+      );
+      onTap(
+        offer.button.background,
+        () => this.deps.onOffer(),
+        sinkOnPress(offer.button.container),
+      );
       this.offer = offer;
     }
-    this.root = scene.add.container(0, 0, children).setAlpha(0);
-    // The payout and the buttons appear when their turn comes (`play`).
-    for (const hidden of [
-      this.payoutCoin,
-      this.payout,
-      this.next.container,
-      this.double?.container,
-      this.offer?.container,
-    ]) {
-      hidden?.setAlpha(0);
-    }
-    this.next.setEnabled(false);
-    this.double?.setEnabled(false);
-    this.offer?.setEnabled(false);
+    const rise = (slot: Slot, delay: number, lift: number, now: number): number => {
+      const a = span(now, settle + delay, feel.get('resultInfoMs'));
+      this.put(
+        slot.part,
+        0,
+        (1 - easeOutCubic(a)) * lift,
+        0.85 + 0.15 * easeOutBack(a, 1.4),
+        0,
+        Math.min(1, a * 3),
+      );
+      return a;
+    };
+    this.frames.push((now) => {
+      rise(this.next, 0, 14, now);
+      if (this.offer) rise(this.offer, feel.get('resultOfferDelayMs'), 10, now);
+    });
+
+    this.addConfetti(children);
+    this.root = scene.add.container(0, 0, children);
+    for (const slot of [this.next, this.double, this.offer]) slot?.button.setEnabled(false);
+    this.apply(-1);
   }
 
   /** The catalog was used over the screen: the counter shows the wallet, a bought style drops its offer. */
@@ -157,153 +319,419 @@ export class ResultView {
     this.shown = coins;
     this.counter.setText(String(coins));
     if (!offerOpen && this.offer) {
-      this.offer.container.destroy();
+      this.offer.part.obj.destroy();
       this.offer = null;
     }
   }
 
-  /** The panel fades in, the stars strike one by one, the coins fly; the buttons wake up last. */
-  async play(): Promise<void> {
-    const { kit, feel, audio, result } = this.deps;
-    const at = RESULT_SCREEN;
-    await this.tween(this.root, { alpha: 1 }, feel.get('resultFadeMs'));
-
-    const stars = [0, 1, 2].map((i) => {
-      const star = kit.image(
-        result.stars > i ? 'star-full' : 'star-empty',
-        BASE_WIDTH / 2 + (i - 1) * at.stars.gap,
-        at.stars.y,
-      );
-      const unit = star.scaleX * at.stars.scale;
-      star.setScale(0);
-      this.root.add(star);
-      return { star, unit, lit: result.stars > i };
-    });
-    for (const [i, { star, unit, lit }] of stars.entries()) {
-      audio.play(lit ? 'star' : 'put', lit ? (STAR_NOTES[i] ?? 0) : 0);
-      await this.tween(
-        star,
-        { scaleX: unit, scaleY: unit },
-        feel.get('resultStarMs'),
-        lit ? 'Back.easeOut' : 'Sine.easeOut',
-      );
-    }
-
-    this.payout.setAlpha(1);
-    this.payoutCoin.setAlpha(1);
-    // The buttons are live while the coins are still flying: nobody should wait for the counter.
-    const flight = this.fly(result.payout, at.payout.coinX, at.payout.y);
-    this.next.container.setAlpha(1);
-    this.next.setEnabled(true);
-    if (this.double) {
-      this.double.container.setAlpha(1);
-      this.double.setEnabled(true);
-    }
-    if (this.offer) {
-      this.offer.container.setAlpha(1);
-      this.offer.setEnabled(true);
-    }
-    await flight;
+  /**
+   * Starts the clock: the panel comes in, the stars strike one by one, the coins fly; the buttons
+   * are live from the moment the third star ends. Resolves when the last coin has landed.
+   */
+  play(): Promise<void> {
+    this.deps.scene.events.on('update', this.onUpdate, this);
+    this.clock = 0;
+    const done = this.launch(
+      this.deps.result.payout,
+      this.plaqueCoinPoint(),
+      this.timeline.settleMs,
+    );
+    this.reveal();
+    return done;
   }
 
   destroy(): void {
+    this.deps.scene.events.off('update', this.onUpdate, this);
+    for (const flight of this.flights.splice(0)) flight.resolve();
     this.root.destroy();
   }
 
-  /** Coins fly from (x, y) into the counter and it counts up to the balance they make. */
-  private async fly(amount: Coins, x: number, y: number): Promise<void> {
-    const { scene, kit, audio, feel } = this.deps;
-    const at = RESULT_SCREEN.counter;
-    const target = { x: at.x - at.w / 2 + 16, y: at.y };
-    const count = Math.max(1, Math.min(MAX_FLYING_COINS, amount));
-    const per = amount / count;
-    const flights: Promise<void>[] = [];
-    for (let i = 0; i < count; i++) {
-      const coin = kit.image('coin', x, y);
-      const unit = coin.scaleX;
-      coin.setScale(0);
-      this.root.add(coin);
-      flights.push(
-        new Promise((resolve) => {
-          scene.time.delayedCall(i * COIN_STAGGER_MS, () => {
-            coin.setScale(unit);
-            audio.play('coin', Math.min(i, 8) * 40);
-            scene.tweens.add({
-              targets: coin,
-              x: target.x,
-              y: target.y,
-              scale: unit * 0.8,
-              duration: feel.get('resultCoinMs'),
-              ease: 'Cubic.easeIn',
-              onComplete: () => {
-                coin.destroy();
-                this.shown += per;
-                this.counter.setText(String(Math.round(this.shown)));
-                resolve();
-              },
-            });
-          });
-        }),
+  /** The face and the bubble answer to the stars. */
+  private reveal(): void {
+    const { portrait, view, result, t, feel } = this.deps;
+    portrait.reply(
+      view,
+      resultEmotion(result.stars),
+      t(REPLY_KEYS[result.stars] ?? REPLY_KEYS[0]!),
+      t,
+      feel.get('resultBubbleDelayMs'),
+      feel.get('resultBubbleMs'),
+    );
+  }
+
+  /**
+   * Dev: stops the clock and shows the screen at `ms` (forward only: landed coins do not come
+   * back), the way the slider of prototypes/result.html does. For checking frames, not for the game.
+   */
+  seek(ms: number): void {
+    this.frozen = true;
+    this.clock = ms;
+    this.apply(ms);
+  }
+
+  private readonly onUpdate = (_time: number, delta: number): void => {
+    if (this.frozen) return;
+    this.clock += Math.min(MAX_FRAME_MS, delta);
+    this.apply(this.clock);
+  };
+
+  private apply(now: number): void {
+    for (const frame of this.frames) frame(now);
+    if (now >= this.timeline.settleMs && !this.live) this.wake();
+    this.moveFlights(now);
+    const bump = Math.max(0, 1 - (now - this.lastLandMs) / COUNTER_BUMP_MS);
+    this.counter.setScale(1 + COUNTER_BUMP * bump);
+  }
+
+  /** The third star has ended: the buttons are live at once, while the coins are still flying. */
+  private wake(): void {
+    this.live = true;
+    this.next.button.setEnabled(true);
+    this.double?.button.setEnabled(true);
+    this.offer?.button.setEnabled(true);
+  }
+
+  private put(
+    part: Part,
+    dx: number,
+    dy: number,
+    scale: number,
+    angle: number,
+    alpha: number,
+  ): void {
+    part.obj
+      .setPosition(part.x + dx, part.y + dy)
+      .setScale(part.unit * scale)
+      .setAngle(angle)
+      .setAlpha(alpha);
+  }
+
+  /** A button standing in a wrapper at (x, y), added to the screen's children. */
+  private slot(
+    button: Button,
+    x: number,
+    y: number,
+    children: Phaser.GameObjects.GameObject[],
+  ): Slot {
+    const wrapper = this.deps.scene.add.container(x, y, [button.container]);
+    children.push(wrapper);
+    return { part: { obj: wrapper, x, y, unit: 1 }, button };
+  }
+
+  private addDouble(bonus: Coins, children: Phaser.GameObjects.GameObject[]): Slot {
+    const { kit, t, feel } = this.deps;
+    const at = RESULT_SCREEN;
+    const button = kit.button({
+      id: 'btn-gold',
+      x: 0,
+      y: 0,
+      width: at.buttons.double.w,
+      label: t('result.double', { coins: bonus }),
+      fontSize: 14,
+      color: INK,
+      ledge: 4,
+    });
+    // Icon and label as one group, centred on the button.
+    const icon = kit.image('icon-ad', 0, 0);
+    const gap = 5;
+    const group = icon.displayWidth - 6 + gap + button.text.width;
+    const left = -group / 2;
+    icon.setPosition(left + 5, -3);
+    button.text.setX(left + icon.displayWidth - 6 + gap + button.text.width / 2);
+    button.container.add(icon);
+    const slot = this.slot(button, at.buttons.double.x, at.buttons.y, children);
+    onTap(button.background, () => void this.goDouble(), sinkOnPress(button.container));
+    const glint = kit.image('fx-sparkle', at.buttons.double.x + 50, at.buttons.y - 24);
+    children.push(glint);
+    const glintPart: Part = { obj: glint, x: glint.x, y: glint.y, unit: glint.scaleX };
+    this.frames.push((now) => {
+      if (this.doubleGone) return;
+      const settle = this.timeline.settleMs;
+      const a = span(now, settle + feel.get('resultDoubleDelayMs'), feel.get('resultInfoMs'));
+      const period = feel.get('resultPulsePeriodMs');
+      const q =
+        now > settle + feel.get('resultIdleDelayMs')
+          ? ((((now - settle - feel.get('resultIdleDelayMs')) % period) + period) % period) / period
+          : 1;
+      const beat = q < 0.2 ? Math.sin((Math.PI * q) / 0.2) : 0;
+      const spark = q < 0.26 ? Math.sin((Math.PI * q) / 0.26) : 0;
+      const pulse = 1 + (feel.get('resultPulseScale') - 1) * beat;
+      this.put(
+        slot.part,
+        0,
+        (1 - easeOutCubic(a)) * 14,
+        (0.85 + 0.15 * easeOutBack(a, 1.4)) * pulse,
+        0,
+        Math.min(1, a * 3),
       );
+      this.put(glintPart, 0, 0, spark * 0.9, 0, spark > 0 ? 1 : 0);
+    });
+    return slot;
+  }
+
+  /** Sockets, rays, stars, rings and sparks (STYLE §18.2 and §18.4). */
+  private addStars(add: <T extends Part['obj']>(obj: T) => Part): void {
+    const { kit, feel, audio } = this.deps;
+    const at = RESULT_SCREEN;
+    const line = this.timeline;
+    // The rays lie under every socket (STYLE §18.2: light behind the stars).
+    const rays = at.stars.map((s, i) =>
+      line.stars[i]?.lit ? add(kit.image('result-rays', s.x, s.y - at.rays.lift)) : null,
+    );
+    const sockets = at.stars.map((s) => add(kit.image('star-socket', s.x, s.y)));
+    const stars = at.stars.map((s, i) =>
+      add(
+        kit.image(line.stars[i]?.lit ? 'result-star' : 'result-star-empty', s.x, s.y - at.starLift),
+      ),
+    );
+    const rings = at.stars.map((s, i) =>
+      line.stars[i]?.lit ? add(kit.image('fx-ring', s.x, s.y)) : null,
+    );
+    const sparks = at.stars.map((s, i) =>
+      line.stars[i]?.lit ? [0, 1, 2, 3].map(() => add(kit.image('fx-sparkle', s.x, s.y))) : [],
+    );
+    for (const [i, s] of at.stars.entries()) {
+      const beat = line.stars[i]!;
+      const socket = sockets[i]!;
+      const star = stars[i]!;
+      const ray = rays[i];
+      const ring = rings[i];
+      const burst = sparks[i]!;
+      const wide = s.k > 1;
+      this.once(beat.startMs, () => {
+        audio.play(beat.lit ? 'star' : 'put', beat.lit ? (STAR_NOTES[i] ?? 0) : 0);
+        if (beat.lit) this.deps.portrait.hop(feel.get('resultHopPx'), feel.get('resultHopMs'));
+      });
+      this.frames.push((now) => {
+        const started = now >= beat.startMs;
+        const u = span(now, beat.startMs, beat.ms);
+        const pulse = beat.lit ? 1 + 0.07 * Math.sin(Math.PI * span(now, beat.startMs, 220)) : 1;
+        this.put(socket, 0, 0, s.k * (started ? pulse : 1), s.angle, span(now, 200, 100));
+        if (!beat.lit) {
+          const grow = easeOutCubic(u);
+          this.put(
+            star,
+            0,
+            started ? (1 - grow) * -8 : 0,
+            s.k * (0.84 + 0.28 * grow),
+            s.angle * 0.5,
+            started ? easeOutCubic(Math.min(1, u * 2)) : 0,
+          );
+          return;
+        }
+        const pop = started ? easeOutBack(u, feel.get('resultStarPop')) : 0;
+        const wobble = started
+          ? Math.sin(u * Math.PI * 2) * (1 - u) * feel.get('resultStarWobbleDeg')
+          : 0;
+        this.put(
+          star,
+          0,
+          0,
+          s.k * Math.max(0, pop) * at.starScale,
+          s.angle * 0.6 + wobble,
+          started ? 1 : 0,
+        );
+        if (ray) {
+          const r = easeOutCubic(span(now, beat.startMs + 150, feel.get('resultRaysMs')));
+          const sway =
+            feel.get('resultRaysSwayDeg') *
+            Math.sin((2 * Math.PI * now) / feel.get('resultRaysSwayMs') + i * 1.7);
+          const share = wide ? at.rays.scaleMiddle : at.rays.scale;
+          this.put(ray, 0, 0, s.k * (0.55 + 0.45 * r) * share, sway, r);
+        }
+        if (ring) {
+          const g = span(now, beat.startMs + 90, feel.get('resultRingMs'));
+          this.put(ring, 0, 0, 0.6 + 1.15 * easeOutCubic(g), 0, g > 0 && g < 1 ? (1 - g) ** 2 : 0);
+        }
+        for (const [j, spark] of burst.entries()) {
+          const a = ((45 + j * 90) * Math.PI) / 180;
+          const q = span(now, beat.startMs + 110 + j * 20, feel.get('resultSparkMs'));
+          const d = (SPARK_ORBIT + SPARK_REACH * easeOutCubic(q)) * (wide ? 1.25 : 1);
+          const live = q > 0 && q < 1;
+          this.put(
+            spark,
+            Math.cos(a) * d,
+            Math.sin(a) * d * 0.9,
+            live ? Math.sin(Math.PI * q) * (j % 2 ? 0.8 : 1.05) : 0,
+            0,
+            live ? 1 : 0,
+          );
+        }
+        // Rest: a lit star now and then glints, one after another.
+        const first = burst[0];
+        if (first && now > line.settleMs) {
+          const period = feel.get('resultGlintPeriodMs');
+          const idle = ((((now - line.settleMs - i * 520) % period) + period) % period) / period;
+          if (idle < 0.16) {
+            this.put(first, -9 * s.k, -10 * s.k, Math.sin((Math.PI * idle) / 0.16) * 0.9, 0, 1);
+          }
+        }
+      });
     }
-    await Promise.all(flights);
-    audio.play('coinEnd');
-    this.shown = Math.round(this.shown);
-    this.counter.setText(String(this.shown));
+  }
+
+  /** Confetti of three stars: they fall over the whole screen, nothing hangs in the rest. */
+  private addConfetti(children: Phaser.GameObjects.GameObject[]): void {
+    const { kit, feel, result } = this.deps;
+    if (result.stars < 3) return;
+    const rnd = mulberry32(CONFETTI_SEED);
+    const fromMs = (this.timeline.stars[2]?.startMs ?? 0) + 120;
+    for (let i = 0; i < feel.get('resultConfettiCount'); i++) {
+      const piece = kit.image(CONFETTI[i % CONFETTI.length]!, 0, 0);
+      children.push(piece);
+      const unit = piece.scaleX;
+      const x0 = 24 + rnd() * 312;
+      const start = fromMs + rnd() * feel.get('resultConfettiSpreadMs');
+      const fall = 130 + rnd() * 90;
+      const spin = (rnd() - 0.5) * 720;
+      const drift = (rnd() - 0.5) * 50;
+      this.frames.push((now) => {
+        const u = span(now, start, feel.get('resultConfettiMs'));
+        if (u <= 0 || u >= 1) {
+          piece.setAlpha(0);
+          return;
+        }
+        const y =
+          RESULT_SCREEN.confettiY -
+          30 +
+          (1 - (1 - u) ** 1.6) * fall -
+          30 * Math.sin(Math.PI * Math.min(1, u * 3));
+        piece
+          .setPosition(x0 + drift * Math.sin(u * 5), y)
+          .setScale(unit * 1.2)
+          .setAngle(spin * u)
+          .setAlpha(u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1);
+      });
+    }
+  }
+
+  private once(at: number, action: () => void): void {
+    let done = false;
+    this.frames.push((now) => {
+      if (done || now < at) return;
+      done = true;
+      action();
+    });
+  }
+
+  private plaqueCoinPoint(): { x: number; y: number } {
+    const at = RESULT_SCREEN.payout;
+    const px = this.deps.offerLabel !== null ? at.xWithOffer : at.x;
+    return { x: px + at.coinDx, y: at.y - 1 };
+  }
+
+  /** Coins that will fly from `from` into the counter, the first at clock `atMs`; resolves when the last lands. */
+  private launch(amount: Coins, from: { x: number; y: number }, atMs: number): Promise<void> {
+    const { kit, feel } = this.deps;
+    const count = Math.max(1, Math.min(feel.get('resultMaxCoins'), Math.floor(amount)));
+    return new Promise((resolve) => {
+      const coins: FlyingCoin[] = Array.from({ length: count }, (_, i) => {
+        const image = kit.image('coin', from.x, from.y).setAlpha(0);
+        this.root?.add(image);
+        return {
+          image,
+          unit: image.scaleX,
+          startMs: atMs + i * feel.get('resultCoinStepMs'),
+          started: false,
+          landed: false,
+        };
+      });
+      this.flights.push({
+        coins,
+        per: amount / count,
+        fromX: from.x,
+        fromY: from.y,
+        landed: 0,
+        resolve,
+      });
+    });
+  }
+
+  private moveFlights(now: number): void {
+    const { audio, feel } = this.deps;
+    const to = this.counterTarget;
+    for (const flight of [...this.flights]) {
+      for (const [i, coin] of flight.coins.entries()) {
+        if (coin.landed) continue;
+        const u = span(now, coin.startMs, feel.get('resultCoinMs'));
+        if (u <= 0) continue;
+        if (!coin.started) {
+          coin.started = true;
+          audio.play('coin', Math.min(i, 8) * 40);
+        }
+        if (u >= 1) {
+          coin.landed = true;
+          coin.image.destroy();
+          flight.landed++;
+          this.shown += flight.per;
+          this.lastLandMs = now;
+          this.counter.setText(String(Math.round(this.shown)));
+          continue;
+        }
+        const q = easeInCubic(u);
+        coin.image
+          .setPosition(
+            flight.fromX + (to.x - flight.fromX) * q,
+            flight.fromY + (to.y - flight.fromY) * q - COIN_ARC * Math.sin(Math.PI * u),
+          )
+          .setScale(coin.unit * (1 - 0.2 * u))
+          .setAngle(u * 160)
+          .setAlpha(1);
+      }
+      if (flight.landed === flight.coins.length) {
+        this.flights.splice(this.flights.indexOf(flight), 1);
+        audio.play('coinEnd');
+        this.shown = Math.round(this.shown);
+        this.counter.setText(String(this.shown));
+        flight.resolve();
+      }
+    }
   }
 
   private async goDouble(): Promise<void> {
-    if (this.busy || !this.double) return;
+    const double = this.double;
+    if (this.busy || !double || this.doubleGone) return;
     this.busy = true;
-    this.next.setEnabled(false);
-    this.double.setEnabled(false);
+    this.next.button.setEnabled(false);
+    double.button.setEnabled(false);
     try {
       const paid = await this.deps.onDouble();
       if (paid === null) {
         // The ad was closed or failed: nothing was paid, the offer stays.
-        this.double.setEnabled(true);
+        double.button.setEnabled(true);
         return;
       }
-      this.deps.effects.burst(this.double.container.x, this.double.container.y);
-      await this.tween(this.double.container, { alpha: 0 }, this.deps.feel.get('resultFadeMs'));
-      this.double.container.setVisible(false);
-      await this.fly(paid, RESULT_SCREEN.buttons.double.x, RESULT_SCREEN.buttons.y);
+      this.doubleGone = true;
+      this.deps.effects.burst(double.part.x, double.part.y);
+      await new Promise<void>((resolve) =>
+        this.deps.scene.tweens.add({
+          targets: double.part.obj,
+          alpha: 0,
+          duration: this.deps.feel.get('resultFadeMs'),
+          onComplete: () => resolve(),
+        }),
+      );
+      double.part.obj.setVisible(false);
+      await this.launch(paid, { x: double.part.x, y: double.part.y }, this.clock);
     } finally {
-      this.next.setEnabled(true);
+      this.next.button.setEnabled(true);
       this.busy = false;
     }
   }
 
   private async goNext(): Promise<void> {
     this.deps.audio.play('tap');
-    if (this.busy) return;
+    if (this.busy || !this.live) return;
     this.busy = true;
-    this.next.setEnabled(false);
-    this.double?.setEnabled(false);
+    this.next.button.setEnabled(false);
+    this.double?.button.setEnabled(false);
     try {
       await this.deps.onNext();
     } finally {
       // The scene normally changes under us; if it did not, the button works again.
-      this.next.setEnabled(true);
-      this.double?.setEnabled(this.double.container.visible);
+      this.next.button.setEnabled(true);
+      this.double?.button.setEnabled(!this.doubleGone);
       this.busy = false;
     }
-  }
-
-  private tween(
-    target: object,
-    props: Record<string, number>,
-    duration: number,
-    ease = 'Sine.easeOut',
-  ): Promise<void> {
-    return new Promise((resolve) => {
-      this.deps.scene.tweens.add({
-        targets: target,
-        ...props,
-        duration: Math.max(1, duration),
-        ease,
-        onComplete: () => resolve(),
-      });
-    });
   }
 }
