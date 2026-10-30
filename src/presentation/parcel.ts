@@ -135,6 +135,8 @@ export class Parcel {
       this.tap(pointer),
     );
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.fit, this);
+    // The scene's emitter outlives a restart: a parcel still finishing when the scene goes is let go too.
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     this.fit();
   }
 
@@ -347,6 +349,8 @@ export class Parcel {
   private complete(fast: boolean): void {
     const { play } = this;
     if (this.phase === 'gone' || !play) return;
+    // The opening is under way: a late tap must not start a second hurry.
+    this.target.disableInteractive();
     const run = this.run;
     if (fast) {
       if (!this.revealed) {
@@ -415,6 +419,7 @@ export class Parcel {
     if (this.phase === 'gone') return;
     this.phase = 'gone';
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.fit, this);
+    this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     this.fall?.stop();
     this.opening?.stop();
     this.scene.tweens.killTweensOf([this.root, ...this.bubbleMarks]);

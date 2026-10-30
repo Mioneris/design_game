@@ -450,8 +450,10 @@ export class CatalogSheet {
                 this.buy(
                   () => this.deps.onBuyVariant(variant.variantId),
                   {
+                    // Floor and walls have no item of their own: in the catalog they come in the
+                    // long box too (STYLE §19.1), as a gift does; the rest by their zone.
                     kind:
-                      parcelKindOf(this.deps.parcels.config, variant.zoneId) ??
+                      parcelKindOf(this.deps.parcels.config, variant.zoneId, true) ??
                       this.deps.parcels.config.styleKind,
                     band: bandOf(this.deps.parcels.config, variant.zoneId),
                   },

@@ -419,7 +419,7 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   parcelPopMs: { label: 'bubble pop flash, ms', min: 40, max: 400, step: 10 },
   parcelBubbleOpenMs: { label: 'bubble wrap settling, ms', min: 100, max: 1000, step: 10 },
   parcelAutoOpenMs: {
-    label: 'order parcel: auto-open after impact, ms',
+    label: 'order parcel: opening from the impact, ms',
     min: 100,
     max: 1500,
     step: 50,
