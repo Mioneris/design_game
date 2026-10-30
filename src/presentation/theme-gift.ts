@@ -61,8 +61,8 @@ export interface ThemeGiftDeps {
 
 /**
  * The gift that heralds a new world theme (TZ, «Тема мира»): it falls on the yard (shadow, impact,
- * a bounce, as the parcels of Ф11b), the player pulls the ribbon (the gesture of the tape), the
- * ribbon, bow and lid fly off, and the open box lets the ring of light go. It decides nothing:
+ * a bounce, as the parcels of Ф11b), the player taps it (decided by Ильяс 30.10.2026: one tap, no
+ * pull, like the parcels of 12.11b), the ribbon, bow and lid fly off, and the open box lets the ring of light go. It decides nothing:
  * the owner is told when the box is open and sends the gift away with `vanish`.
  */
 export class ThemeGift {
@@ -188,6 +188,7 @@ export class ThemeGift {
     return { x: pointer.worldX, y: pointer.worldY };
   }
 
+  /** A tap on the box opens it: the tape is heard torn and the ribbon, bow and lid fly. */
   private onDown(pointer: Phaser.Input.Pointer): void {
     if (this.phase !== 'armed' || this.held) return;
     const at = this.screenOf(pointer);
@@ -195,7 +196,8 @@ export class ThemeGift {
     if (travelled(at, centre) > GRAB_RADIUS) return;
     this.hint?.stop();
     this.hint = null;
-    this.held = { pointerId: pointer.id, from: at, last: at };
+    this.deps.audio.play('tapeRip');
+    this.open();
   }
 
   private onMove(pointer: Phaser.Input.Pointer): void {

@@ -37,6 +37,11 @@ export interface AppearanceConfig {
   readonly accessories: readonly Accessory[];
   /** i18n keys of the names given to generated clients. */
   readonly nameKeys: readonly string[];
+  /**
+   * The names that may wear a moustache, a beard or a goatee (slot `facial`); a guest with any
+   * other name has that slot empty (Ильяс 30.10.2026: «Вера» with a beard).
+   */
+  readonly facialNameKeys: readonly string[];
 }
 
 /**

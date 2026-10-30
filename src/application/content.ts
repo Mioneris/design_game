@@ -95,6 +95,7 @@ export interface RawContent {
     readonly slots: readonly string[];
     readonly accessories: readonly { id: string; slot: string; ownBy: readonly string[] }[];
     readonly nameKeys: readonly string[];
+    readonly facialNameKeys: readonly string[];
   };
   readonly orderTemplates: readonly {
     id: string;

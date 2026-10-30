@@ -57,6 +57,11 @@ export const ROOM_OUTLINE: readonly ScreenPoint[] = [
   { x: ORIGIN_X - GRID_N * HW, y: ORIGIN_Y + GRID_N * HH + SLAB_HEIGHT },
 ];
 
+/** Whether a cell lies on the room's floor: a piece put down off it is out of the room. */
+export function onFloor(cell: { u: number; v: number }): boolean {
+  return cell.u >= 0 && cell.v >= 0 && cell.u <= GRID_N && cell.v <= GRID_N;
+}
+
 /** Inverse of `project` on the floor (z = 0): the cell coordinates under a screen point. */
 export function unproject(x: number, y: number): { u: number; v: number } {
   const sum = (y - ORIGIN_Y) / HH;

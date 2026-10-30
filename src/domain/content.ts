@@ -287,6 +287,8 @@ export interface Economy {
   readonly goal: {
     /** Variants of closed styles count as goals too (off: they would pin the bar to their price). */
     readonly includeVariants: boolean;
+    /** Whether the hub shows the bar; off since 30.10.2026 (Ильяс: unclear what it saves for). */
+    readonly visible: boolean;
   };
 }
 

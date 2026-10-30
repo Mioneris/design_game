@@ -69,6 +69,18 @@
       "ownBy": []
     }
   ],
+  "facialNameKeys": [
+    "guest.name.1",
+    "guest.name.3",
+    "guest.name.5",
+    "guest.name.7",
+    "guest.name.9",
+    "guest.name.11",
+    "guest.name.13",
+    "guest.name.15",
+    "guest.name.17",
+    "guest.name.19"
+  ],
   "nameKeys": [
     "guest.name.1",
     "guest.name.2",

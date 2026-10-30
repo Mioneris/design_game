@@ -75,6 +75,7 @@
   },
   "goal": {
     "todo": "TODO(gate): the goal bar counts styles and themes; a 60-coin variant of a closed style would pin it to 60 for ever",
-    "includeVariants": false
+    "includeVariants": false,
+    "visible": false
   }
 }

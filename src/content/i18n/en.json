@@ -94,7 +94,7 @@
   "order.rooms.pair": "{a} and {b}",
   "hub.catalog": "Catalog",
   "catalog.title": "Catalog",
-  "catalog.owned": "Yours",
+  "catalog.owned": "Purchased",
   "catalog.trial": "Free trial available",
   "catalog.closed": "Not bought yet",
   "catalog.buyStyle": "Buy style · {price}",

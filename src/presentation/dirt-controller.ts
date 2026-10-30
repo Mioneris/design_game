@@ -14,7 +14,7 @@ import type { Effects } from './effects';
 import type { CleanFx } from './clean-fx';
 import { directionBetween, exitPoint, type Velocity } from './fling-math';
 import { BoardZone } from './floor-break';
-import { ROOM_OUTLINE, unproject } from './iso';
+import { onFloor, ROOM_OUTLINE, unproject } from './iso';
 import { BASE_HEIGHT, BASE_WIDTH, SCREEN } from './layout';
 import { alongOf as foldAlong } from './peel-curl';
 import { PeelSheet, type SheetFeel, type SheetStrip } from './peel-sheet';
@@ -265,7 +265,11 @@ export class DirtController {
     const { zone, feel } = this.deps;
     zone.hide();
     const flick = velocity.speed >= feel.get('flickMinSpeed');
-    if (held.over || flick) this.deliver(held, point, flick ? velocity : null);
+    // Let go off the floor (below the room, where the tray is hidden while cleaning, or past the lit
+    // area): the piece is out of the room, so it is delivered. Put down there it could not be taken
+    // again — a press outside the delivery window is not a gesture — and the cleaning never ended.
+    const offFloor = !onFloor(unproject(held.handle.display.x, held.handle.display.y));
+    if (held.over || flick || offFloor) this.deliver(held, point, flick ? velocity : null);
     else this.putDown(held);
   }
 

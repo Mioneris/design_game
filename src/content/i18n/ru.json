@@ -94,7 +94,7 @@
   "order.rooms.pair": "{a} и {b}",
   "hub.catalog": "Каталог",
   "catalog.title": "Каталог",
-  "catalog.owned": "Открыт",
+  "catalog.owned": "Куплено",
   "catalog.trial": "Есть бесплатный пробник",
   "catalog.closed": "Ещё не куплен",
   "catalog.buyStyle": "Купить стиль · {price}",

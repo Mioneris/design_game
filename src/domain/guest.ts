@@ -21,7 +21,27 @@ export function generateGuest(
   if (others.length === 0) throw new DomainError('INVALID_ARGUMENT', 'A guest needs two styles');
   const secondaryStyleId = rng.pick(others);
   const nameKey = rng.pick(content.appearance.nameKeys);
-  return { id, nameKey, portrait, favoriteStyleId, secondaryStyleId };
+  return {
+    id,
+    nameKey,
+    portrait: fitToName(portrait, nameKey, content.appearance),
+    favoriteStyleId,
+    secondaryStyleId,
+  };
+}
+
+/**
+ * The look agrees with the name: facial hair only for the names that may wear it. Applied after
+ * every draw, so the seed gives the same skin, hair, outfit and other accessories as before.
+ */
+function fitToName(
+  portrait: Client['portrait'],
+  nameKey: string,
+  config: GameContent['appearance'],
+): Client['portrait'] {
+  if (config.facialNameKeys.includes(nameKey)) return portrait;
+  const facial = new Set(config.accessories.filter((a) => a.slot === 'facial').map((a) => a.id));
+  return { ...portrait, accessories: portrait.accessories.filter((id) => !facial.has(id)) };
 }
 
 export const guestId = (index: number): ClientId => clientId(`guest_${index}`);

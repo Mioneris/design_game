@@ -53,3 +53,35 @@ describe('generated clients', () => {
     ).toThrow(DomainError);
   });
 });
+
+describe('the look agrees with the name', () => {
+  const facial = new Set(
+    content.appearance.accessories.filter((a) => a.slot === 'facial').map((a) => a.id),
+  );
+
+  it('no moustache, beard or goatee on a guest whose name may not wear one (Вера, 30.10.2026)', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const g = generateGuest(clientId(`guest_${seed}`), seed, loft, content);
+      if (content.appearance.facialNameKeys.includes(g.nameKey)) continue;
+      checked++;
+      expect(
+        g.portrait.accessories.filter((id) => facial.has(id)),
+        g.nameKey,
+      ).toEqual([]);
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it('the names that may wear facial hair still get it sometimes', () => {
+    const some = Array.from({ length: 2000 }, (_, i) =>
+      generateGuest(clientId(`guest_${i}`), i + 1, loft, content),
+    ).some((g) => g.portrait.accessories.some((id) => facial.has(id)));
+    expect(some).toBe(true);
+  });
+
+  it('every name of facialNameKeys is a guest name', () => {
+    for (const key of content.appearance.facialNameKeys)
+      expect(content.appearance.nameKeys).toContain(key);
+  });
+});

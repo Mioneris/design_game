@@ -140,6 +140,7 @@ const schemas = {
     slots: z.array(ID).min(1),
     accessories: z.array(z.strictObject({ id: ID, slot: ID, ownBy: z.array(ID) })).min(1),
     nameKeys: z.array(z.string().min(1)).min(1),
+    facialNameKeys: z.array(z.string().min(1)),
   }),
   clients: z.array(
     z.strictObject({
@@ -315,6 +316,7 @@ const schemas = {
     goal: z.strictObject({
       todo: TODO,
       includeVariants: z.boolean(),
+      visible: z.boolean(),
     }),
   }),
   feel: z.strictObject({

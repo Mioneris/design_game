@@ -145,6 +145,7 @@ export function rawTestContent(): RawContent {
         { id: 'glasses_x', slot: 'glasses', ownBy: [] },
       ],
       nameKeys: ['guest.name.1', 'guest.name.2'],
+      facialNameKeys: ['guest.name.1'],
     },
     clients: [
       {
@@ -239,7 +240,7 @@ export function rawTestContent(): RawContent {
       },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },
       themes: { prices: { dusk: 50, dawn: 80 } },
-      goal: { includeVariants: false },
+      goal: { includeVariants: false, visible: true },
     },
   } as unknown as RawContent;
 }

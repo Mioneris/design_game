@@ -235,6 +235,8 @@ export class GameSession {
 
   /** The goal bar of the hub: how far the coins are from the nearest purchase they do not yet cover. */
   goalView(): GoalView | null {
+    // Hidden in the hub by decision of 30.10.2026 (TZ, «Полоска цели»); the rule itself stays for `sim`.
+    if (!this.content.economy.goal.visible) return null;
     return describeGoal(this.catalogState, this.content, this.wallet.balance);
   }
 
