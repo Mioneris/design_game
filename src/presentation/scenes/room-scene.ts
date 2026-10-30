@@ -473,6 +473,7 @@ export class RoomScene extends Phaser.Scene {
     const box = zoneBox(manifest, content, session.roomView(this.slot), zone);
     if (!box) {
       this.world.unhold(zone);
+      audio.playPlacement(zone);
       this.scheduleAdvance(zone);
       return;
     }

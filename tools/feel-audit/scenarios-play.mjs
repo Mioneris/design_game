@@ -62,7 +62,10 @@ export async function playKitchen(browser, url, { touch, feel, full }) {
   }
   await D.clearPieces(game);
 
-  // 3. Stains: straight passes in four directions.
+  // 3. Stains: inside the room (12.13), then straight passes in four directions.
+  const bounds = await game.page.evaluate(D.stainBounds);
+  if (bounds === null) fail('пятна в границах: не проверено (нужен dev-сервер, не превью)');
+  else for (const b of bounds) if (!b.ok) fail(`пятно ${b.task} выходит за пол или стену`);
   snap = await game.page.evaluate(D.snapshotDirt);
   const stains = snap.filter((p) => p.kind === 'stain');
   const radius = feel.brushRadius;

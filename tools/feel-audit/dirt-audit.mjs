@@ -44,6 +44,62 @@ export function snapshotDirt() {
   });
 }
 
+/**
+ * Page side (dev server only: it imports the game's own iso module): whether every stain lies wholly on
+ * the floor or on one wall (12.13). The vitest test covers every room and 200 seeds; this is the live check.
+ */
+export async function stainBounds() {
+  let iso;
+  try {
+    iso = await import('/src/presentation/iso.ts');
+  } catch {
+    return null;
+  }
+  const { project, GRID_N, WALL_HEIGHT } = iso;
+  const quad = (points) => points.map((p) => [p.x, p.y]);
+  const floor = quad([
+    project(0, 0),
+    project(GRID_N, 0),
+    project(GRID_N, GRID_N),
+    project(0, GRID_N),
+  ]);
+  const left = quad([
+    project(0, 0),
+    project(0, GRID_N),
+    project(0, GRID_N, WALL_HEIGHT),
+    project(0, 0, WALL_HEIGHT),
+  ]);
+  const right = quad([
+    project(0, 0),
+    project(GRID_N, 0),
+    project(GRID_N, 0, WALL_HEIGHT),
+    project(0, 0, WALL_HEIGHT),
+  ]);
+  // A convex outline holds a point when the point is on the same side of every edge (0.5 px of slack).
+  const holds = (outline, [x, y]) => {
+    let sign = 0;
+    for (let i = 0; i < outline.length; i++) {
+      const [ax, ay] = outline[i];
+      const [bx, by] = outline[(i + 1) % outline.length];
+      const cross = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay);
+      if (Math.abs(cross) <= 0.5) continue;
+      if (sign && Math.sign(cross) !== sign) return false;
+      sign = Math.sign(cross);
+    }
+    return true;
+  };
+  const scene = window.roomFlip.game.scene.getScene('Room');
+  return scene.world
+    .dirt()
+    .filter((h) => h.stain)
+    .map((h) => {
+      const o = h.stain.origin;
+      const points = h.stain.hitArea.map(([x, y]) => [o.x + x, o.y + y]);
+      const ok = [floor, left, right].some((outline) => points.every((p) => holds(outline, p)));
+      return { task: h.taskId, ok };
+    });
+}
+
 /** Page side: whether the controller's own area of a piece holds a 44 px square (a point per side) around its middle. */
 export function grabHolds([taskId, half]) {
   const scene = window.roomFlip.game.scene.getScene('Room');

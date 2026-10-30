@@ -6,7 +6,7 @@ import { insidePolygon, type Point } from '../src/domain/erase-grid';
 import type { Seed } from '../src/domain/ids';
 import type { ArtManifest } from '../src/presentation/art-manifest';
 import { STAIN_EDGE_MARGIN_PX, planDirt } from '../src/presentation/dirt-plan';
-import { GRID_N, project } from '../src/presentation/iso';
+import { GRID_N, project, WALL_HEIGHT } from '../src/presentation/iso';
 import { buildArt } from '../tools/build-art/index.mjs';
 
 const content = loadGameContent();
@@ -72,8 +72,18 @@ describe('stains stay inside the floor of the room', () => {
         const at = project(a.place.u, a.place.v, a.place.z);
         const wall: Point[] = (
           a.plane === 'L'
-            ? [project(0, 0, 0), project(0, GRID_N, 0), project(0, GRID_N, 138), project(0, 0, 138)]
-            : [project(0, 0, 0), project(GRID_N, 0, 0), project(GRID_N, 0, 138), project(0, 0, 138)]
+            ? [
+                project(0, 0, 0),
+                project(0, GRID_N, 0),
+                project(0, GRID_N, WALL_HEIGHT),
+                project(0, 0, WALL_HEIGHT),
+              ]
+            : [
+                project(0, 0, 0),
+                project(GRID_N, 0, 0),
+                project(GRID_N, 0, WALL_HEIGHT),
+                project(0, 0, WALL_HEIGHT),
+              ]
         ).map((p): Point => [p.x, p.y]);
         for (const [x, y] of a.interaction.hit) {
           expect(insidePolygon(wall, at.x + x, at.y + y), `${id}/${name}`).toBe(true);

@@ -191,7 +191,6 @@ const music = decode(sourceOf(musicOgg)).subarray(
   const crest = crestIn50ms(music);
   const { jump, usual } = seam(music);
   check('music', seconds >= 60 && seconds <= 90, `duration ${seconds.toFixed(1)} s`);
-  check('music', seconds >= 60, 'loopSeconds out of range');
   check('music', centroid < 2000, `centroid ${centroid.toFixed(0)} Hz`);
   check('music', peak <= -6, `peak ${peak.toFixed(1)} dB`);
   check('music', crest <= 12, `peak - rms in 50 ms ${crest.toFixed(1)} dB`);

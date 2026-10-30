@@ -20,8 +20,7 @@
 | | | `error_006` | клиент недоволен (`react.unhappy`) |
 | | | `question_004` | клиент сомневается (`react.doubt`) |
 | | | `confirmation_001` | шаг обучения выполнен (`tutorialStep`) |
-| Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_001`, `_003`, `_004` | мусор положен, диван и ковёр поставлены (`put`, `place.soft`) |
-| | | `impactWood_medium_000`, `_002`, `_004` | растения поставлены (`place.clay`) |
+| Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_001`, `_003` | мусор положен (`put`) |
 | RPG Audio | https://kenney.nl/assets/rpg-audio | `handleCoins2` | последняя монета легла в счётчик (`coinEnd`); покупка в каталоге, звук кассы, ниже на 150 центов (`buy`, Ф11b) |
 | UI Audio | https://kenney.nl/assets/ui-audio | `click1` | кнопки «+» и «−» камеры (`zoomClick`) |
 | Digital Audio | https://kenney.nl/assets/digital-audio | `phaserUp7` | пятно смыто, искра (`stainDone`) |
