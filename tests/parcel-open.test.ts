@@ -57,23 +57,39 @@ describe('the frames of an opening (STYLE §19.3)', () => {
     expect(openPose('crate', 1).revealed).toBe(true);
   });
 
-  it('a bubble wrap: popping frame, settling, flat; an order starts at the settling', () => {
-    expect(openPose('bubble', 0).body).toBe('bubble-closed');
-    expect(openPose('bubble', 0.4).body).toBe('bubble-half');
-    expect(openPose('bubble', 0.9)).toMatchObject({ body: 'bubble-open', revealed: true });
-    expect(openPose('bubble', 0, null, 'half').body).toBe('bubble-half');
-    expect(openPose('bubble', 1, null, 'half')).toMatchObject({ body: 'bubble-open', fade: 1 });
+  it('a bubble wrap: the film is gone, three scraps fly off and fade, the thing shows at 160 ms', () => {
+    const start = openPose('bubble', 0);
+    expect(start.bodyVisible).toBe(false);
+    expect(start.parts.map((p) => p.id)).toEqual([
+      'bubble-scrap-a',
+      'bubble-scrap-b',
+      'bubble-scrap-c',
+    ]);
+    expect(start.parts.every((p) => p.x === 0 && p.y === 0 && p.alpha === 1)).toBe(true);
+    // 40 % of the way: still opaque, the thing shows.
+    expect(openPose('bubble', 0.39).revealed).toBe(false);
+    expect(openPose('bubble', 0.41).revealed).toBe(true);
+    expect(openPose('bubble', 0.4).parts.every((p) => p.alpha === 1)).toBe(true);
+    const end = openPose('bubble', 1);
+    expect(end.parts).toEqual([
+      { id: 'bubble-scrap-a', x: -44, y: -52, rot: -28, alpha: 0 },
+      { id: 'bubble-scrap-b', x: 50, y: -36, rot: 22, alpha: 0 },
+      { id: 'bubble-scrap-c', x: -22, y: 34, rot: -14, alpha: 0 },
+    ]);
+    expect(end.fade).toBe(0);
+    // Ease-out: more than half of the way in the first half of the time.
+    expect(Math.abs(openPose('bubble', 0.5).parts[0]?.x ?? 0)).toBeGreaterThan(22);
   });
 
   it('the thing shows at the open frame, never before it', () => {
     for (const kind of PARCEL_KINDS) {
       const at = revealProgress(kind);
-      expect(at, kind).toBeGreaterThan(0.4);
+      expect(at, kind).toBeGreaterThanOrEqual(0.4);
       expect(at, kind).toBeLessThan(0.9);
       expect(openPose(kind, at - 0.01).revealed, kind).toBe(false);
       expect(openPose(kind, at + 0.01).revealed, kind).toBe(true);
     }
-    expect(revealProgress('bubble', 'half')).toBeCloseTo(120 / 250);
+    expect(revealProgress('bubble')).toBeCloseTo(0.4);
   });
 
   it('progress outside 0..1 is held to the ends', () => {
@@ -85,12 +101,12 @@ describe('the frames of an opening (STYLE §19.3)', () => {
     expect(partIds('box', null)).toEqual(['box-tape']);
     expect(partIds('long', 'long-band-wall')).toEqual(['long-lid', 'long-band-wall']);
     expect(partIds('crate', null)).toEqual(['crate-lid', 'crate-straps']);
-    expect(partIds('bubble', null)).toEqual([]);
+    expect(partIds('bubble', null)).toEqual(['bubble-scrap-a', 'bubble-scrap-b', 'bubble-scrap-c']);
   });
 });
 
 describe('the sounds of an opening (the table «Звук игры»)', () => {
-  it('a box and a long box tear the tape, then open; a crate knocks; a bubble wrap is heard on its taps', () => {
+  it('a box and a long box tear the tape, then open; a crate knocks; a bubble wrap is heard on its taps (and the tear in an order)', () => {
     expect(OPEN_CUES.box.map((c) => c.sound)).toEqual(['tapeRip', 'boxOpen']);
     expect(OPEN_CUES.long.map((c) => c.sound)).toEqual(['tapeRip', 'boxOpen']);
     expect(OPEN_CUES.crate.map((c) => c.sound)).toEqual(['crateOpen']);
@@ -108,8 +124,8 @@ describe('the bubbles', () => {
   const spots = loadParcels().bubbles;
 
   it('a tap goes to the nearest bubble that is not popped', () => {
-    expect(nearestBubble(spots, new Set(), { x: -15, y: 3 })).toBe(0);
-    expect(nearestBubble(spots, new Set([0]), { x: -15, y: 3 })).toBe(4);
+    expect(nearestBubble(spots, new Set(), { x: -21, y: -69 })).toBe(0);
+    expect(nearestBubble(spots, new Set([0]), { x: -21, y: -69 })).toBe(1);
     expect(nearestBubble(spots, new Set(), { x: 100, y: 100 })).not.toBeNull();
   });
 
@@ -117,15 +133,15 @@ describe('the bubbles', () => {
     expect(nearestBubble(spots, new Set(spots.map((_, i) => i)), { x: 0, y: 0 })).toBeNull();
   });
 
-  it('a tap anywhere pops at most 11 bubbles to settle the wrap', () => {
+  it('six taps pop all six bubbles, wherever they land', () => {
+    expect(spots).toHaveLength(6);
     const popped = new Set<number>();
-    let taps = 0;
-    while (popped.size < Math.ceil(spots.length * 0.75)) {
+    for (let taps = 0; taps < 6; taps++) {
       const next = nearestBubble(spots, popped, { x: (taps % 5) * 7 - 14, y: -10 });
       expect(next).not.toBeNull();
       popped.add(next as number);
-      taps++;
     }
-    expect(taps).toBe(11);
+    expect(popped.size).toBe(6);
+    expect(nearestBubble(spots, popped, { x: 0, y: 0 })).toBeNull();
   });
 });

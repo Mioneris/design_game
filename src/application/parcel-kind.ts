@@ -26,7 +26,7 @@ export interface ParcelsConfig {
   readonly surfaceZones: readonly string[];
   /** A parcel is scaled to the item's footprint; this keeps it between the two. */
   readonly scale: { readonly min: number; readonly max: number };
-  /** Where the 14 bubbles of the bubble wrap sit, against the packaging's anchor, base px. */
+  /** Where the 6 bubbles of the bubble wrap sit, against the packaging's anchor, base px. */
   readonly bubbles: readonly (readonly [number, number])[];
 }
 

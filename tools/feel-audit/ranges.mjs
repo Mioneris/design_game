@@ -22,7 +22,6 @@ export const ROWS = {
   'Одна протяжка, px': { min: 40, max: 80 },
   'Радиус кисти, px': { min: 12, max: 24 },
   'Порог завершения': { min: 0.75, max: 0.9 },
-  'Доля пузырей': { min: 0.7, max: 0.85 },
 };
 
 /** @type {Record<string, [row: string, how: 'named' | 'analog']>} */
@@ -101,7 +100,6 @@ export const KEYS = {
   peelRadius: ['Радиус кисти, px', 'named'],
   stainThreshold: ['Порог завершения', 'named'],
   peelThreshold: ['Порог завершения', 'named'],
-  parcelBubbleShare: ['Доля пузырей', 'named'],
 };
 
 /**

@@ -1,4 +1,4 @@
-// Parcels: the gift of an ad arrives as a golden parcel; how many taps it takes to open (bubble wrap ≤ 11).
+// Parcels: the gift of an ad arrives as a golden parcel; how many taps it takes to open (bubble wrap: exactly one per bubble, 6).
 import { sleep, tap, listTargets } from './browser.mjs';
 import * as S from './states.mjs';
 

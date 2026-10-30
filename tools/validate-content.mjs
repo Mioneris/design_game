@@ -435,7 +435,6 @@ const schemas = {
     parcelAutoOpenMs: z.number().min(100).max(1500),
     parcelPopMs: z.number().min(40).max(400),
     parcelBubbleOpenMs: z.number().min(100).max(1000),
-    parcelBubbleShare: z.number().min(0.3).max(1),
     parcelStowMs: z.number().min(100).max(1200),
     themeGiftGesture: z.boolean(),
     themeGiftRibbonPull: z.number().min(10).max(120),
@@ -482,8 +481,8 @@ const schemas = {
     surfaceZones: z.array(ID),
     scale: z.strictObject({ min: z.number().min(0.3).max(1), max: z.number().min(1).max(4) }),
     bubbles: z
-      .array(z.tuple([z.number().min(-40).max(40), z.number().min(-40).max(40)]))
-      .length(14),
+      .array(z.tuple([z.number().min(-60).max(60), z.number().min(-110).max(40)]))
+      .length(6),
   }),
   sounds: z.strictObject({
     todo: TODO,
@@ -1047,7 +1046,14 @@ function checkParcels(c, artDir) {
     box: ['box-closed', 'box-tape', 'box-half', 'box-open'],
     long: ['long-closed', 'long-open', 'long-lid'],
     crate: ['crate-closed', 'crate-straps', 'crate-loose', 'crate-open', 'crate-lid'],
-    bubble: ['bubble-closed', 'bubble-popped', 'bubble-half', 'bubble-open'],
+    bubble: [
+      'bubble-closed',
+      'bubble-popped',
+      'bubble-flash',
+      'bubble-scrap-a',
+      'bubble-scrap-b',
+      'bubble-scrap-c',
+    ],
   };
   const kinds = new Set([
     c.parcels.styleKind,

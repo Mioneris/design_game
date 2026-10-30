@@ -96,7 +96,7 @@ export function pullProgress(distance: number, need: number): number {
 export const travelled = (from: Point, to: Point): number =>
   Math.hypot(to.x - from.x, to.y - from.y);
 
-/** Enough bubbles are popped for the wrap to settle by itself. */
-export function bubblesDone(popped: number, total: number, share: number): boolean {
-  return total > 0 && popped >= Math.ceil(total * share);
+/** Every bubble is popped: the wrap tears. */
+export function bubblesDone(popped: number, total: number): boolean {
+  return total > 0 && popped >= total;
 }

@@ -29,6 +29,8 @@ interface Phase {
   readonly x?: number;
   /** The scale and shift come in over the phase instead of being there from its start. */
   readonly settle?: boolean;
+  /** The packaging's own picture is not drawn (a bubble wrap in scraps). */
+  readonly hidden?: boolean;
 }
 
 interface PartPlan {
@@ -42,9 +44,23 @@ interface Plan {
   readonly parts: readonly PartPlan[];
   /** The phase in which the thing stands in the packaging: the picture shows it from its start. */
   readonly reveal: number;
+  /** The empty packaging fades once the thing shows (off where the pieces fade by themselves). */
+  readonly fades?: boolean;
 }
 
 const key = (t: number, x: number, y: number, rot = 0, alpha = 1): Key => ({ t, x, y, rot, alpha });
+
+/**
+ * A scrap of the torn wrap (§19.4): flies `dx, dy` and turns `rot` degrees from the anchor,
+ * decelerating (ease-out) over 400 ms, and fades from 40 % of the way.
+ */
+const scrap = (id: string, dx: number, dy: number, rot: number): PartPlan => ({
+  id,
+  keys: [0, 80, 160, 240, 320, 400].map((t) => {
+    const p = 1 - (1 - t / 400) ** 2;
+    return key(t, dx * p, dy * p, rot * p, t <= 160 ? 1 : 1 - (t - 160) / 240);
+  }),
+});
 
 const PLANS: Readonly<Record<ParcelKind, Plan>> = {
   box: {
@@ -114,22 +130,23 @@ const PLANS: Readonly<Record<ParcelKind, Plan>> = {
     ],
     reveal: 3,
   },
+  // The thing shows at 160 ms (40 %), when the scraps begin to fade.
   bubble: {
     phases: [
-      { ms: 120, body: 'bubble-closed', sy: 0.97, sx: 1.02, settle: true },
-      { ms: 120, body: 'bubble-half' },
-      { ms: 130, body: 'bubble-open' },
+      { ms: 160, body: 'bubble-closed', hidden: true },
+      { ms: 240, body: 'bubble-closed', hidden: true },
     ],
-    parts: [],
-    reveal: 2,
+    parts: [
+      scrap('bubble-scrap-a', -44, -52, -28),
+      scrap('bubble-scrap-b', 50, -36, 22),
+      scrap('bubble-scrap-c', -22, 34, -14),
+    ],
+    reveal: 1,
+    fades: false,
   },
 };
 
-const nominal = (plan: Plan, from = 0): number =>
-  plan.phases.slice(from).reduce((sum, phase) => sum + phase.ms, 0);
-
-/** Where the opening starts: a bubble wrap in an order skips the popping and goes straight to the settling. */
-export type OpenStart = 'start' | 'half';
+const nominal = (plan: Plan): number => plan.phases.reduce((sum, phase) => sum + phase.ms, 0);
 
 export interface PartPose {
   readonly id: string;
@@ -143,6 +160,8 @@ export interface PartPose {
 export interface OpenPose {
   /** The picture the packaging shows. */
   readonly body: string;
+  /** The packaging's own picture (and the popped bubbles on it) is drawn. */
+  readonly bodyVisible: boolean;
   readonly x: number;
   readonly sx: number;
   readonly sy: number;
@@ -180,20 +199,13 @@ function partAt(keys: readonly Key[], t: number): Omit<PartPose, 'id'> {
 
 /**
  * The packaging `progress` (0..1) of the way through its opening. `band` is the picture of the
- * long box's band. Where the opening starts at 'half', progress 0 is the settled-film frame.
+ * long box's band.
  */
-export function openPose(
-  kind: ParcelKind,
-  progress: number,
-  band: string | null = null,
-  start: OpenStart = 'start',
-): OpenPose {
+export function openPose(kind: ParcelKind, progress: number, band: string | null = null): OpenPose {
   const plan = PLANS[kind];
-  const firstPhase = start === 'half' ? 1 : 0;
-  const offset = plan.phases.slice(0, firstPhase).reduce((sum, phase) => sum + phase.ms, 0);
-  const t = offset + clamp01(progress) * nominal(plan, firstPhase);
-  let index = firstPhase;
-  let begins = offset;
+  const t = clamp01(progress) * nominal(plan);
+  let index = 0;
+  let begins = 0;
   while (index < plan.phases.length - 1 && t >= begins + (plan.phases[index]?.ms ?? 0)) {
     begins += plan.phases[index]?.ms ?? 0;
     index++;
@@ -205,6 +217,7 @@ export function openPose(
   const revealed = index >= plan.reveal;
   return {
     body: phase.body,
+    bodyVisible: !phase.hidden,
     x: lerp(0, phase.x ?? 0, ease),
     sx: lerp(1, phase.sx ?? 1, ease),
     sy: lerp(1, phase.sy ?? 1, ease),
@@ -213,18 +226,15 @@ export function openPose(
       return { id, ...partAt(part.keys, t) };
     }),
     revealed,
-    fade: revealed ? u : 0,
+    fade: revealed && plan.fades !== false ? u : 0,
   };
 }
 
 /** Progress (0..1) at which the thing shows. */
-export function revealProgress(kind: ParcelKind, start: OpenStart = 'start'): number {
+export function revealProgress(kind: ParcelKind): number {
   const plan = PLANS[kind];
-  const firstPhase = start === 'half' ? 1 : 0;
-  const before = plan.phases
-    .slice(firstPhase, plan.reveal)
-    .reduce((sum, phase) => sum + phase.ms, 0);
-  return before / nominal(plan, firstPhase);
+  const before = plan.phases.slice(0, plan.reveal).reduce((sum, phase) => sum + phase.ms, 0);
+  return before / nominal(plan);
 }
 
 /** The pieces that come off and so need a picture of their own (ids, with the band as given). */

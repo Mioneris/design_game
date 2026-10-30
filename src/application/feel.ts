@@ -187,12 +187,10 @@ export interface FeelValues {
   readonly parcelOpenMs: number;
   /** In an order the parcel opens by itself at the impact and the opening takes this long, ms (0.3-0.5 s, docs/FEEL.md). */
   readonly parcelAutoOpenMs: number;
-  /** A popped bubble's flash, ms. */
+  /** A popped bubble's flash, ms (0.1-0.25 s, docs/FEEL.md). */
   readonly parcelPopMs: number;
-  /** Bubble wrap: from the last needed pop (or the impact, in an order) to the open frame and the end, ms. */
+  /** Bubble wrap: the tear: from the last pop (or the impact, in an order) the scraps fly and fade, ms (0.3-0.5 s, docs/FEEL.md). */
   readonly parcelBubbleOpenMs: number;
-  /** Bubble wrap: share of the bubbles popped after which the wrap settles. */
-  readonly parcelBubbleShare: number;
   /** Catalog: the unpacked item riding into its row, ms. */
   readonly parcelStowMs: number;
   /** The gift of a new world theme is opened by pulling its ribbon (off: it opens by itself). */
@@ -425,7 +423,6 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
     step: 50,
   },
   themeGiftRibbonPull: { label: 'theme gift: ribbon pull, px', min: 10, max: 120, step: 2 },
-  parcelBubbleShare: { label: 'bubbles: popped share', min: 0.3, max: 1, step: 0.05 },
   parcelStowMs: { label: 'parcel into catalog, ms', min: 100, max: 1200, step: 20 },
   giftSheetMs: { label: 'gift: choice comes up, ms', min: 0, max: 800, step: 20 },
   giftSparkBursts: { label: 'gift: spark bursts on opening', min: 1, max: 6, step: 1 },

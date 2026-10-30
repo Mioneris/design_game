@@ -1,0 +1,1307 @@
+[
+ {
+  "name": "catalog",
+  "rows": [
+   {
+    "t": 1.1999999999534339,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 98.80000000004657,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 213.19999999995343,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 325.9000000001397,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 329.10000000009313,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 343.30000000004657,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 360,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 225.89999999990687,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -26.927999999999997,
+      "y": -31.823999999999998,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 30.6,
+      "y": -22.031999999999996,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -13.463999999999999,
+      "y": 20.808,
+      "a": 1
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 438.80000000004657,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -28.71,
+      "y": -33.93,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 32.625,
+      "y": -23.49,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -14.355,
+      "y": 22.185000000000002,
+      "a": 0.9791666666666666
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 442.5,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -28.71,
+      "y": -33.93,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 32.625,
+      "y": -23.49,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -14.355,
+      "y": 22.185000000000002,
+      "a": 0.9791666666666666
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 461.80000000004657,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -28.71,
+      "y": -33.93,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 32.625,
+      "y": -23.49,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -14.355,
+      "y": 22.185000000000002,
+      "a": 0.9791666666666666
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 475.89999999990687,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -28.71,
+      "y": -33.93,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 32.625,
+      "y": -23.49,
+      "a": 0.9791666666666666
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -14.355,
+      "y": 22.185000000000002,
+      "a": 0.9791666666666666
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 451.10000000009313,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -44,
+      "y": -52,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 50,
+      "y": -36,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -22,
+      "y": 34,
+      "a": 0
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 643.9000000001397,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -44,
+      "y": -52,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 50,
+      "y": -36,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -22,
+      "y": 34,
+      "a": 0
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 757.3000000000466,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -44,
+      "y": -52,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 50,
+      "y": -36,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -22,
+      "y": 34,
+      "a": 0
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 861.1000000000931,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -44,
+      "y": -52,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 50,
+      "y": -36,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -22,
+      "y": 34,
+      "a": 0
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 953.7000000001863,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -44,
+      "y": -52,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 50,
+      "y": -36,
+      "a": 0
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -22,
+      "y": 34,
+      "a": 0
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 1120.4000000001397,
+    "gone": true
+   },
+   {
+    "t": 1223.9000000001397,
+    "gone": true
+   },
+   {
+    "t": 1321.7000000001863,
+    "gone": true
+   },
+   {
+    "t": 1417.5,
+    "gone": true
+   },
+   {
+    "t": 1560.2000000001863,
+    "gone": true
+   }
+  ],
+  "left": [],
+  "marksBefore": 5,
+  "spy": {
+   "flashes": [
+    {
+     "from": 0.125,
+     "to": 0.35,
+     "alpha": 0,
+     "duration": 120
+    }
+   ],
+   "counters": [
+    {
+     "duration": 400
+    }
+   ]
+  }
+ },
+ {
+  "name": "light",
+  "scale": 0.8,
+  "rows": [
+   {
+    "t": 0.9000000001396984,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 87.5,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 170,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 241.5,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 251,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 267.20000000018626,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 284.10000000009313,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 181.80000000004657,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -21.999999999999996,
+      "y": -25.999999999999996,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 24.999999999999996,
+      "y": -17.999999999999996,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -10.999999999999998,
+      "y": 17,
+      "a": 1
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 324.50000000023283,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -23.848,
+      "y": -28.183999999999997,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 27.099999999999998,
+      "y": -19.511999999999997,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -11.924,
+      "y": 18.427999999999997,
+      "a": 1
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 420.00000000023283,
+    "gone": true
+   },
+   {
+    "t": 432.10000000009313,
+    "gone": true
+   },
+   {
+    "t": 448.60000000009313,
+    "gone": true
+   },
+   {
+    "t": 465.20000000018626,
+    "gone": true
+   },
+   {
+    "t": 435.9000000001397,
+    "gone": true
+   },
+   {
+    "t": 567.8000000000466,
+    "gone": true
+   },
+   {
+    "t": 651.0000000002328,
+    "gone": true
+   },
+   {
+    "t": 748.7000000001863,
+    "gone": true
+   },
+   {
+    "t": 848.5000000002328,
+    "gone": true
+   },
+   {
+    "t": 946.3000000000466,
+    "gone": true
+   },
+   {
+    "t": 1036.2000000001863,
+    "gone": true
+   },
+   {
+    "t": 1122.6000000000931,
+    "gone": true
+   },
+   {
+    "t": 1208.2000000001863,
+    "gone": true
+   },
+   {
+    "t": 1281.7000000001863,
+    "gone": true
+   },
+   {
+    "t": 1354.7000000001863,
+    "gone": true
+   },
+   {
+    "t": 1422.8000000000466,
+    "gone": true
+   },
+   {
+    "t": 1488.0000000002328,
+    "gone": true
+   },
+   {
+    "t": 1553.7000000001863,
+    "gone": true
+   }
+  ],
+  "left": [],
+  "marksBefore": 5,
+  "spy": {
+   "flashes": [
+    {
+     "from": 0.125,
+     "to": 0.35,
+     "alpha": 0,
+     "duration": 120
+    }
+   ],
+   "counters": [
+    {
+     "duration": 400
+    }
+   ]
+  }
+ },
+ {
+  "name": "plants",
+  "scale": 0.8,
+  "rows": [
+   {
+    "t": 1.1999999999534339,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 85,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 5,
+    "phase": "armed"
+   },
+   {
+    "t": 158.89999999990687,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 243.60000000009313,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 255.60000000009313,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 272.10000000009313,
+    "flashes": [
+     {
+      "a": 1,
+      "s": 0.125
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": false,
+      "x": 0,
+      "y": 0,
+      "a": 1
+     }
+    ],
+    "marks": 6,
+    "phase": "opening"
+   },
+   {
+    "t": 172.49999999976717,
+    "flashes": [
+     {
+      "a": 0.000770963759277099,
+      "s": 0.3498265331541626
+     }
+    ],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -21.537999999999997,
+      "y": -25.453999999999997,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 24.474999999999994,
+      "y": -17.621999999999996,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -10.768999999999998,
+      "y": 16.642999999999997,
+      "a": 1
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 309.89999999990687,
+    "flashes": [],
+    "scraps": [
+     {
+      "id": "bubble-scrap-a",
+      "v": true,
+      "x": -23.693999999999996,
+      "y": -28.001999999999995,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-b",
+      "v": true,
+      "x": 26.924999999999997,
+      "y": -19.385999999999996,
+      "a": 1
+     },
+     {
+      "id": "bubble-scrap-c",
+      "v": true,
+      "x": -11.846999999999998,
+      "y": 18.308999999999997,
+      "a": 1
+     }
+    ],
+    "marks": 0,
+    "phase": "opening"
+   },
+   {
+    "t": 382.39999999990687,
+    "gone": true
+   },
+   {
+    "t": 454.69999999995343,
+    "gone": true
+   },
+   {
+    "t": 456.49999999976717,
+    "gone": true
+   },
+   {
+    "t": 472.5999999998603,
+    "gone": true
+   },
+   {
+    "t": 489.0999999998603,
+    "gone": true
+   },
+   {
+    "t": 467.89999999990687,
+    "gone": true
+   },
+   {
+    "t": 605.3999999999069,
+    "gone": true
+   },
+   {
+    "t": 683.5999999998603,
+    "gone": true
+   },
+   {
+    "t": 766.5999999998603,
+    "gone": true
+   },
+   {
+    "t": 842.5999999998603,
+    "gone": true
+   },
+   {
+    "t": 918.6999999999534,
+    "gone": true
+   },
+   {
+    "t": 990.1999999999534,
+    "gone": true
+   },
+   {
+    "t": 1056.3999999999069,
+    "gone": true
+   },
+   {
+    "t": 1135.6999999999534,
+    "gone": true
+   },
+   {
+    "t": 1212.3000000000466,
+    "gone": true
+   },
+   {
+    "t": 1282.1999999999534,
+    "gone": true
+   },
+   {
+    "t": 1349.6999999999534,
+    "gone": true
+   },
+   {
+    "t": 1414.5,
+    "gone": true
+   },
+   {
+    "t": 1493.5,
+    "gone": true
+   },
+   {
+    "t": 1571.3999999999069,
+    "gone": true
+   },
+   {
+    "t": 1654.8999999999069,
+    "gone": true
+   }
+  ],
+  "left": [],
+  "marksBefore": 5,
+  "spy": {
+   "flashes": [
+    {
+     "from": 0.125,
+     "to": 0.35,
+     "alpha": 0,
+     "duration": 120
+    }
+   ],
+   "counters": [
+    {
+     "duration": 400
+    }
+   ]
+  }
+ }
+]

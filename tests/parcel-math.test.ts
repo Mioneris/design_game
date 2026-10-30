@@ -71,9 +71,9 @@ describe('progress', () => {
     expect(travelled({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
   });
 
-  it('the wrap settles once enough bubbles are popped', () => {
-    expect(bubblesDone(10, 14, 0.75)).toBe(false);
-    expect(bubblesDone(11, 14, 0.75)).toBe(true);
-    expect(bubblesDone(0, 0, 0.75)).toBe(false);
+  it('the wrap tears once every bubble is popped', () => {
+    expect(bubblesDone(5, 6)).toBe(false);
+    expect(bubblesDone(6, 6)).toBe(true);
+    expect(bubblesDone(0, 0)).toBe(false);
   });
 });

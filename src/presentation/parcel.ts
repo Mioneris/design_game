@@ -12,13 +12,15 @@ import {
   OPEN_CUES,
   partIds,
   type OpenPose,
-  type OpenStart,
 } from './parcel-open';
 
 /** The smallest touch target, screen px (docs/FEEL.md): the whole packaging, never less than this. */
 const MIN_TARGET = 44;
-/** A popped bubble flashes this much bigger than it settles. */
-const POP_FLASH = 1.7;
+/** The flash of a popped bubble grows from the first to the second scale while it fades (STYLE §19.4). */
+const FLASH_FROM = 0.5;
+const FLASH_TO = 1.4;
+/** After the last bubble the wrap tears this much later, ms: the last flash is seen first. */
+const TEAR_DELAY_MS = 60;
 /** A parcel opened in a hurry vanishes in this long, ms. */
 const HURRIED_FADE_MS = 120;
 /** The gold of a gift's parcel: the packaging is tinted, so no art of its own is needed. */
@@ -55,11 +57,11 @@ export interface ParcelPlay {
   readonly autoOpenMs?: number;
 }
 
-type Phase = 'idle' | 'falling' | 'armed' | 'opening' | 'gone';
+type Phase = 'idle' | 'falling' | 'armed' | 'tearing' | 'opening' | 'gone';
 
 /**
  * A parcel (TZ, «Распаковка при покупке» и «Доставка вещи в заказе»): it falls (the shadow grows,
- * an impact, one bounce), is opened by a tap (a bubble wrap by taps on its bubbles; in an order it
+ * an impact, one bounce), is opened by a tap (a bubble wrap by taps on its bubbles, the last of which tears it; in an order it
  * opens itself), and is gone. The packaging is opaque: the thing is not drawn in it and shows only
  * when the packaging has opened. It decides nothing about the game: the caller is told when the
  * thing may be shown (`onOpened`), and may open the parcel at once with `skip`.
@@ -75,8 +77,9 @@ export class Parcel {
   private readonly main: Phaser.GameObjects.Image;
   private readonly target: Phaser.GameObjects.Zone;
   private readonly parts = new Map<string, Phaser.GameObjects.Image>();
+  /** The popped bubbles lie on the closed film until it tears. */
   private readonly bubbleMarks: Phaser.GameObjects.Image[] = [];
-  private readonly markUnit: number;
+  private readonly flashes = new Set<Phaser.GameObjects.Image>();
   private readonly popped = new Set<number>();
   /** The shadow's scale at rest (the art's own), which `place` shrinks and grows. */
   private readonly shadowUnit: number;
@@ -87,8 +90,6 @@ export class Parcel {
   private shown: string;
   private revealed = false;
   private stowing = false;
-  /** The opening in progress: where it starts. */
-  private run: { readonly start: OpenStart } | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -116,17 +117,12 @@ export class Parcel {
       this.parts.set(id, part);
       this.body.add(part);
     }
-    if (kind === 'bubble') {
-      this.markUnit = art.image('bubble-popped').scaleX;
-      spec.bubbles.forEach(([x, y]) => {
-        const mark = this.gild(art.image('bubble-popped')).setPosition(x, y).setAlpha(0);
-        this.bubbleMarks.push(mark);
-        this.skin.add(mark);
-      });
-    } else {
-      this.markUnit = 1;
-    }
     this.apply(openPose(kind, 0, spec.band ?? null));
+    // The plan of a bubble wrap is the tear: until then the film stands whole and the scraps wait.
+    if (kind === 'bubble') {
+      this.main.setVisible(true);
+      this.parts.forEach((part) => part.setVisible(false));
+    }
 
     // The whole packaging is the target, never smaller than a finger.
     this.target = scene.add.zone(0, 0, 1, 1).setInteractive();
@@ -216,7 +212,7 @@ export class Parcel {
     this.phase = 'armed';
     const auto = this.play?.autoOpenMs;
     // An order's parcel opens at the impact; the opening is what takes the time (parcelAutoOpenMs).
-    if (auto !== undefined) this.open(auto, this.spec.kind === 'bubble' ? 'half' : 'start');
+    if (auto !== undefined) this.open(auto);
   }
 
   // --- the tap ---
@@ -234,31 +230,47 @@ export class Parcel {
     }
     if (this.phase !== 'armed') return;
     if (this.spec.kind !== 'bubble') {
-      this.open(this.feel.get('parcelOpenMs'), 'start');
+      this.open(this.feel.get('parcelOpenMs'));
       return;
     }
     const at = this.skin.getWorldTransformMatrix().applyInverse(pointer.worldX, pointer.worldY);
     this.pop(nearestBubble(this.spec.bubbles, this.popped, { x: at.x, y: at.y }));
   }
 
-  /** Bubbles: a tap anywhere on the wrap pops the nearest one; enough of them and the wrap settles. */
+  /** Bubbles: a tap anywhere on the wrap pops the nearest one; the last one tears the wrap. */
   private pop(index: number | null): void {
-    const mark = index === null ? undefined : this.bubbleMarks[index];
-    if (index === null || !mark) return;
+    const spot = index === null ? undefined : this.spec.bubbles[index];
+    if (index === null || !spot) return;
     this.popped.add(index);
-    const unit = this.markUnit;
-    mark.setAlpha(1).setScale(unit * POP_FLASH);
+    const [x, y] = spot;
+    const mark = this.gild(this.art.image('bubble-popped')).setPosition(x, y);
+    const flash = this.art.image('bubble-flash').setPosition(x, y);
+    const unit = flash.scaleX;
+    flash.setScale(unit * FLASH_FROM);
+    this.bubbleMarks.push(mark);
+    this.flashes.add(flash);
+    this.skin.add([mark, flash]);
     this.scene.tweens.add({
-      targets: mark,
-      scaleX: unit,
-      scaleY: unit,
+      targets: flash,
+      scaleX: unit * FLASH_TO,
+      scaleY: unit * FLASH_TO,
+      alpha: 0,
       duration: Math.max(1, this.feel.get('parcelPopMs')),
       ease: 'Sine.easeOut',
+      onComplete: () => {
+        this.flashes.delete(flash);
+        flash.destroy();
+      },
     });
     this.audio.play('bubblePop', (index % 3) * 60 - 60);
-    const share = this.feel.get('parcelBubbleShare');
-    if (bubblesDone(this.popped.size, this.bubbleMarks.length, share)) {
-      this.open(this.feel.get('parcelBubbleOpenMs'), 'start');
+    if (bubblesDone(this.popped.size, this.spec.bubbles.length)) {
+      // Nothing is left to tap: the wrap tears a moment later, after the flash has been seen.
+      this.phase = 'tearing';
+      this.scene.time.delayedCall(TEAR_DELAY_MS, () => {
+        if (this.phase !== 'tearing') return;
+        this.phase = 'armed';
+        this.open(this.feel.get('parcelBubbleOpenMs'));
+      });
     }
   }
 
@@ -273,6 +285,10 @@ export class Parcel {
       this.place(fallPose(Number.POSITIVE_INFINITY, this.fallSpec()));
       this.phase = 'armed';
     }
+    if (this.phase === 'tearing') {
+      // The tear is about to start: a hurry opens it now.
+      this.phase = 'armed';
+    }
     if (this.phase === 'opening') {
       // Already on its way: run it to the end now.
       this.opening?.stop();
@@ -281,18 +297,16 @@ export class Parcel {
       return;
     }
     this.phase = 'opening';
-    this.run = { start: this.spec.kind === 'bubble' && this.popped.size === 0 ? 'half' : 'start' };
     this.complete(true);
   }
 
-  private open(ms: number, start: OpenStart): void {
+  private open(ms: number): void {
     if (this.phase !== 'armed' || !this.play) return;
     const { kind } = this.spec;
     this.phase = 'opening';
-    this.run = { start };
     const cues = OPEN_CUES[kind].map((cue) => ({ ...cue, done: false }));
-    // A bubble wrap in an order has no popping to hear: one pop for its settling.
-    if (kind === 'bubble' && start === 'half') this.audio.play('bubblePop');
+    // A bubble wrap in an order has no popping to hear: one pop for its tear.
+    if (kind === 'bubble' && this.popped.size === 0) this.audio.play('bubblePop');
     this.opening = this.scene.tweens.addCounter({
       from: 0,
       to: 1,
@@ -315,9 +329,7 @@ export class Parcel {
 
   /** The packaging at `progress` of its opening; the thing shows as the packaging reaches the open frame. */
   private step(progress: number): void {
-    const run = this.run;
-    if (!run) return;
-    const pose = openPose(this.spec.kind, progress, this.spec.band ?? null, run.start);
+    const pose = openPose(this.spec.kind, progress, this.spec.band ?? null);
     this.apply(pose);
     if (pose.revealed && !this.revealed) this.reveal(false);
   }
@@ -327,12 +339,17 @@ export class Parcel {
       this.art.show(this.main, pose.body);
       this.shown = pose.body;
     }
+    this.main.setVisible(pose.bodyVisible);
     this.skin.setScale(pose.sx, pose.sy).setX(pose.x);
-    // The popped bubbles belong to the whole film: once it settles they go with it.
-    const film = pose.body === 'bubble-closed';
-    this.bubbleMarks.forEach((mark, i) => mark.setVisible(film && this.popped.has(i)));
+    // The popped bubbles belong to the film: when it tears they go with it.
+    this.bubbleMarks.forEach((mark) => mark.setVisible(pose.bodyVisible));
     for (const part of pose.parts) {
-      this.parts.get(part.id)?.setPosition(part.x, part.y).setAngle(part.rot).setAlpha(part.alpha);
+      this.parts
+        .get(part.id)
+        ?.setVisible(true)
+        .setPosition(part.x, part.y)
+        .setAngle(part.rot)
+        .setAlpha(part.alpha);
     }
     // An empty packaging fades to leave the thing standing, unless it is to ride off to the catalog.
     if (!this.stowing && !this.play?.stowTo) this.root.setAlpha(1 - pose.fade);
@@ -351,16 +368,15 @@ export class Parcel {
     if (this.phase === 'gone' || !play) return;
     // The opening is under way: a late tap must not start a second hurry.
     this.target.disableInteractive();
-    const run = this.run;
     if (fast) {
       if (!this.revealed) {
         const cue = hurriedCue(this.spec.kind);
         if (cue) this.audio.play(cue);
       }
-      this.apply(openPose(this.spec.kind, 1, this.spec.band ?? null, run?.start ?? 'start'));
+      this.apply(openPose(this.spec.kind, 1, this.spec.band ?? null));
       this.reveal(true);
     } else {
-      this.apply(openPose(this.spec.kind, 1, this.spec.band ?? null, run?.start ?? 'start'));
+      this.apply(openPose(this.spec.kind, 1, this.spec.band ?? null));
       this.reveal(false);
     }
     if (play.stowTo) {
@@ -422,7 +438,7 @@ export class Parcel {
     this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     this.fall?.stop();
     this.opening?.stop();
-    this.scene.tweens.killTweensOf([this.root, ...this.bubbleMarks]);
+    this.scene.tweens.killTweensOf([this.root, ...this.flashes]);
     this.root.destroy();
   }
 }

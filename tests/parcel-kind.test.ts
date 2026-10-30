@@ -54,8 +54,8 @@ describe('parcels.json', () => {
     }
   });
 
-  it('has the 14 bubbles of the wrap and a sane size range', () => {
-    expect(config.bubbles).toHaveLength(14);
+  it('has the 6 bubbles of the wrap and a sane size range', () => {
+    expect(config.bubbles).toHaveLength(6);
     expect(config.scale.min).toBeLessThanOrEqual(1);
     expect(config.scale.max).toBeGreaterThanOrEqual(1);
   });

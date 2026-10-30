@@ -171,7 +171,6 @@ export function loadFeelDefaults(): FeelValues {
     parcelAutoOpenMs: feel.parcelAutoOpenMs,
     parcelPopMs: feel.parcelPopMs,
     parcelBubbleOpenMs: feel.parcelBubbleOpenMs,
-    parcelBubbleShare: feel.parcelBubbleShare,
     parcelStowMs: feel.parcelStowMs,
     themeGiftGesture: feel.themeGiftGesture,
     themeGiftRibbonPull: feel.themeGiftRibbonPull,

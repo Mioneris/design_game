@@ -142,8 +142,10 @@ async function openGiftParcel(game, out, { input, kind, zone, fail }) {
     area: area ? `${area.w.toFixed(0)}×${area.h.toFixed(0)}` : null,
     taps,
   });
-  if (kind === 'bubble' && (taps === null || taps > 11))
-    fail(`пупырка раскрылась за ${taps ?? '> 14'} тапов (нужно ≤ 11)`);
+  if (kind === 'bubble' && taps !== bubbles)
+    fail(
+      `пупырка раскрылась за ${taps ?? '> 14'} тапов (нужно ровно ${bubbles}: один тап — один пузырь)`,
+    );
   else if (kind !== 'bubble' && taps !== 1)
     fail(`посылка ${kind} раскрылась за ${taps ?? '> 14'} тапов (нужен 1)`);
   await sleep(1500);
