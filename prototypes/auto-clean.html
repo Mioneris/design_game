@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Автоуборка — эскиз</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one 360 px column, same house style as prototypes/packaging-v3.html; every frame is a real 360 x 640 screen scaled by width */
+:root{--bg:#f4ecdf;--card:#fffaf1;--fg:#2f1f4d;--mut:#6b5d80;--line:#e3d5bd;--acc:#e5805f;--gold:#ffc83d;--ok:#4ea45d;--btn:#2f1f4d;--btnfg:#fffaf1;--warn:#b4541f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1330;--card:#271c42;--fg:#f4ecdf;--mut:#b6a9cf;--line:#3b2d5c;--acc:#f09a7c;--ok:#74c47c;--btn:#f4ecdf;--btnfg:#1b1330;--warn:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1330;--card:#271c42;--fg:#f4ecdf;--mut:#b6a9cf;--line:#3b2d5c;--acc:#f09a7c;--ok:#74c47c;--btn:#f4ecdf;--btnfg:#1b1330;--warn:#f0a070;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Nunito,system-ui,sans-serif;margin:0;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.1}h2{font-size:20px}h3{margin:0;font-size:14px}p{margin:0}
+.mut{color:var(--mut);font-size:13px}
+.tag{font:600 11px Nunito,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+section{display:flex;flex-direction:column;gap:10px;min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.big{width:100%;max-width:360px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--line);line-height:0}
+.big svg,.fr svg{display:block;width:100%;height:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+.fr{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fr .pic{border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--line);line-height:0}
+.fr b{font-size:13px}.fr small{font-size:12px;color:var(--mut);line-height:1.3}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:700 14px Nunito,system-ui,sans-serif;border:0;border-radius:10px;padding:10px 14px;min-height:44px;min-width:44px;background:var(--btn);color:var(--btnfg);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{flex:1;min-width:120px;min-height:44px;accent-color:var(--acc)}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.q{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.q b{color:var(--acc)}
+.tbl{overflow-x:auto;background:var(--card);border-radius:12px;padding:4px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut)}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+code{font-size:12px}
+.icons{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut)}
+.sw .bd{border-radius:12px;padding:12px;line-height:0}
+.warn{color:var(--warn);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:8px">
+<span class="tag">Room Flip · Ф12.16a · эскиз</span>
+<h1>Автоуборка за ролик</h1>
+<p>Кнопка с метлой появляется в уборке через ≈ 20 с. Тап запускает ролик, после него по комнате идёт быстрая волна света: вещи улетают, пятна тают. Дальше обычная обстановка.</p>
+<div class="chips"><span class="chip">Справа сверху, на месте «+»</span><span class="chip">Круглая 44 px</span><span class="chip">Через ≈ 20 с</span><span class="chip">Волна 1,5 с</span></div>
+</header>
+
+<section>
+<h2>Экран уборки</h2>
+<p class="mut">Кнопка в покое. Слева счётчик «N из M», справа сверху кнопка там, где при обстановке стоят «+ / −». Нижняя часть пуста: лоток во время уборки убран. Нажми «Проиграть», чтобы увидеть весь путь в реальном темпе.</p>
+<div class="big" id="hero"></div>
+<div class="ctl"><button id="play" type="button">Проиграть</button><label class="mut" for="scrub">Волна</label><input id="scrub" type="range" min="0" max="100" value="0"></div>
+<p class="mut" id="heroNote">Кнопка в покое, 3 из 9.</p>
+</section>
+
+<section>
+<h2>Появление</h2>
+<div class="grid" id="appear"></div>
+</section>
+
+<section>
+<h2>После тапа</h2>
+<div class="grid" id="after"></div>
+</section>
+
+<section>
+<h2>Иконка</h2>
+<p class="mut">Новый файл <code>btn-clean</code> (44 × 47, 1,2 КБ, только path и ellipse, контур 2 px). Значок рекламы не новый: поверх кнопки лежит готовый <code>icon-ad</code> в масштабе 0,72, как у «×2» на итоге.</p>
+<div class="icons" id="icons"></div>
+</section>
+
+<section>
+<h2>Как уменьшить риск «перестану убираться»</h2>
+<p class="mut">Новых механик нет. Всё это условия показа кнопки, значения лежат в <code>feel.json</code> и настройках.</p>
+<ul>
+<li><b>Не сразу.</b> Первые ≈ 20 с игрок успевает попробовать стирание и перетаскивание, самую приятную часть.</li>
+<li><b>Один раз на комнату.</b> После просмотра кнопка не возвращается; в заказе из двух комнат ролик нужен на каждую отдельно. <span class="warn">Предлагаю, нужен ваш ответ вместе с «утверждаю».</span></li>
+<li><b>Не в первом заказе.</b> Обучение и первая комната убираются руками, кнопка включается со второго заказа. <span class="warn">Предлагаю, нужен ваш ответ.</span></li>
+<li><b>Волна не пропуск.</b> Игрок всё равно видит, как вещи улетают и пятна тают: награда от уборки остаётся.</li>
+<li><b>Оплата та же.</b> Автоуборка не меняет звёзды и монеты, поэтому дополнительного перекоса экономики нет.</li>
+<li><b>Счётчик для плейтеста.</b> Dev-панель показывает долю комнат, убранных за ролик. Если она выше половины, время появления поднимаем до 30–40 с одним значением в <code>feel.json</code>.</li>
+</ul>
+</section>
+
+<section>
+<h2>Числа для кода</h2>
+<div class="tbl"><table>
+<tr><th>Что</th><th>Значение</th><th>Ключ</th></tr>
+<tr><td>Место</td><td>центр (330, 152), цель 44 × 44, до портрета и реплики 8 px</td><td><code>SCREEN.autoClean</code></td></tr>
+<tr><td>Появление кнопки</td><td>через 20 с уборки</td><td><code>autoCleanShowMs</code></td></tr>
+<tr><td>Вылет</td><td>220 мс, масштаб 0,6 → 1,08 → 1</td><td><code>autoCleanPopMs</code></td></tr>
+<tr><td>Подпись</td><td>2400 мс, один раз за заказ</td><td><code>adNoticeMs</code></td></tr>
+<tr><td>Пульс в покое</td><td>одно кольцо, 600 мс, потом раз в 6 с</td><td><code>autoCleanPulseMs</code></td></tr>
+<tr><td>Отклик на тап</td><td>140 мс, сжатие до 0,92</td><td><code>fxPulseMs</code></td></tr>
+<tr><td>Волна</td><td>1500 мс (верх диапазона 800–1500), обычная волна уборки остаётся 1000</td><td><code>autoCleanWaveMs</code></td></tr>
+<tr><td>Вещь на фронте волны</td><td>улетает вверх на 26 px и гаснет за ≈ 400 мс; пятно тает за то же время</td><td><code>autoCleanItemMs</code></td></tr>
+<tr><td>Пауза перед обстановкой</td><td>300 мс</td><td><code>autoCleanHoldMs</code></td></tr>
+<tr><td>Итого после ролика</td><td>≈ 1,8 с, весь «праздник» до 4 с</td><td></td></tr>
+</table></div>
+<div class="card"><h3>Звук</h3><p class="mut">Все звуки уже есть в <code>sounds.json</code>: тап по кнопке — <code>tap</code>; волна — <code>roomClean</code>; не более трёх <code>trashDone</code> вполголоса на фронте. Новых файлов нет.</p></div>
+<div class="card"><h3>Исходы ролика (Ф11c)</h3><p class="mut">Досмотрел: волна и все задачи закрыты. Закрыл, ошибка, нет рекламы: ничего не меняется, внизу заметка «Ролик закрыт, награды нет» / «Ролик не показался, попробуйте ещё» / «Сейчас нет рекламы» (ключи <code>ad.*</code>), кнопка остаётся.</p></div>
+</section>
+</main>
+
+<script>
+const C={ink:'#5b4a6b',gold:'#ffc83d',goldD:'#d1a432',goldL:'#7e5f47'};
+const ICON=`<ellipse cx="0" cy="3" rx="21" ry="21" fill="#d1a432" stroke="#7e5f47" stroke-width="2"/><ellipse cx="0" cy="0" rx="21" ry="21" fill="#ffc83d" stroke="#7e5f47" stroke-width="2"/><path d="M-16.5 -8.5A18 18 0 0 1 16.5 -8.5C10 -13.5 -10 -13.5 -16.5 -8.5Z" fill="#ffd15c"/><path d="M9.4 -13.2L6.6 -14.8L-1.4 -1.3L1.4 0.3Z" fill="#dcab70" stroke="#71545a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M1.3 4.2L0.1 15Q-8.9 15.8 -13.1 7.8L-4.7 1Z" fill="#efcf86" stroke="#786263" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M-2.2 6.5L-6.6 13" fill="none" stroke="#c4aa6e" stroke-width="1.4" stroke-linecap="round"/><path d="M3 1.1L-3 -2.1L-4.7 1L1.3 4.2Z" fill="#9aa3b2" stroke="#585173" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M-10 -5L-9 -2.5L-6.5 -1.5L-9 -0.5L-10 2L-11 -0.5L-13.5 -1.5L-11 -2.5Z" fill="#fff"/><path d="M-13 -11L-9.5 -14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>`;
+const BADGE=`<ellipse cx="0" cy="1.5" rx="9" ry="9" fill="#7f4cbc" stroke="#583787" stroke-width="2"/><ellipse cx="0" cy="0" rx="9" ry="9" fill="#9b5de5" stroke="#583787" stroke-width="2"/><path d="M-2.4 -4L4.2 0L-2.4 4Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>`;
+const BTN={x:330,y:152};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// dirt: y is the item's screen y, the wave front passes it when lineY > y
+const TRASH=[[150,330,'#b8864f'],[212,352,'#7f9bb5'],[252,318,'#c9b28a'],[118,316,'#a05a5a'],[186,302,'#8a8f6a']];
+const STAIN=[[172,362,26,10],[232,334,24,9],[96,330,20,8]];
+const WSTAIN=[[104,232,16,12]];
+const M=TRASH.length+STAIN.length+WSTAIN.length;
+const tr=(q,sy)=>`transform="translate(0 ${-q*26})" opacity="${1-q}"`;
+function room(o){
+  const w=o.wave, line=w==null?-999:150+w*290;
+  const qOf=y=>w==null?0:clamp((line-y)/55,0,1);
+  const hide=o.removed||0;
+  const dirty=`<polygon points="48,326 180,260 180,160 48,226" fill="#cdbfae" stroke="${C.ink}" stroke-width="2"/><polygon points="180,260 312,326 312,226 180,160" fill="#d9ccbb" stroke="${C.ink}" stroke-width="2"/><polygon points="180,392 312,326 180,260 48,326" fill="#bfa88a" stroke="${C.ink}" stroke-width="2"/>`;
+  const clean=`<polygon points="48,326 180,260 180,160 48,226" fill="#f3e6d3" stroke="${C.ink}" stroke-width="2"/><polygon points="180,260 312,326 312,226 180,160" fill="#fbf0e0" stroke="${C.ink}" stroke-width="2"/><polygon points="180,392 312,326 180,260 48,326" fill="#e0c79a" stroke="${C.ink}" stroke-width="2"/><polygon points="180,366 252,330 180,294 108,330" fill="#7fd1c1" stroke="${C.ink}" stroke-width="2"/><polygon points="64,300 120,272 150,288 94,316" fill="#e5805f" stroke="${C.ink}" stroke-width="2"/><polygon points="94,316 150,288 150,306 94,334" fill="#c9684a" stroke="${C.ink}" stroke-width="2"/><ellipse cx="282" cy="296" rx="10" ry="6" fill="#b48c5c" stroke="${C.ink}" stroke-width="2"/><path d="M282 292C268 276 270 258 282 252C294 258 296 276 282 292Z" fill="#6bbf6a" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/><path d="M212 232L240 218L240 190L212 204Z" fill="#fff6c8" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  const clip=w==null?'':`<clipPath id="cl${o.id}"><polygon points="0,0 360,0 360,${line+34} 0,${line-34}"/></clipPath>`;
+  let items='';
+  TRASH.forEach((t,i)=>{ if(i<hide)return; const q=qOf(t[1]); if(q>=1)return;
+    items+=`<g ${tr(q)}><path d="M${t[0]-10} ${t[1]+6}Q${t[0]-12} ${t[1]-8} ${t[0]} ${t[1]-10}Q${t[0]+12} ${t[1]-8} ${t[0]+10} ${t[1]+6}Z" fill="${t[2]}" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/></g>`;});
+  STAIN.forEach((s,i)=>{ if(TRASH.length+i<hide)return; const q=qOf(s[1]); if(q>=1)return;
+    items+=`<ellipse cx="${s[0]}" cy="${s[1]}" rx="${s[2]*(1-q*.5)}" ry="${s[3]*(1-q*.5)}" fill="#7a5a48" opacity="${.85*(1-q)}"/>`;});
+  WSTAIN.forEach((s,i)=>{ if(TRASH.length+STAIN.length+i<hide)return; const q=qOf(s[1]); if(q>=1)return;
+    items+=`<ellipse cx="${s[0]}" cy="${s[1]}" rx="${s[2]*(1-q*.5)}" ry="${s[3]*(1-q*.5)}" fill="#8a6a55" opacity="${.8*(1-q)}"/>`;});
+  let body;
+  if(w==null&&!o.clean) body=dirty+items;
+  else if(o.clean||w>=1.0&&false) body=clean;
+  else body=`<defs>${clip}</defs>`+dirty+`<g clip-path="url(#cl${o.id})">${clean}</g>`+items;
+  if(o.clean) body=clean;
+  let band='';
+  if(w!=null&&w>0&&w<1){
+    band=`<polygon points="0,${line-34-20} 360,${line+34-20} 360,${line+34+20} 0,${line-34+20}" fill="#fff" opacity=".55"/>`;
+    for(let i=0;i<6;i++){const x=40+i*56, y=line-34+(x/360)*68+((i*37)%24)-12;
+      band+=`<path d="M${x} ${y-7}L${x+2} ${y-2}L${x+7} ${y}L${x+2} ${y+2}L${x} ${y+7}L${x-2} ${y+2}L${x-7} ${y}L${x-2} ${y-2}Z" fill="#fff"/>`;}
+  }
+  return body+band;
+}
+function pill(x,y,w,text){return `<rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="14" fill="#fff2dc" stroke="#7e6f83" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="14" fill="#2f1f4d">${text}</text>`;}
+function button(o){
+  if(!o.btn) return '';
+  let s=1,op=1,extra='';
+  if(o.btn==='pop'){s=.72;op=.7}
+  if(o.btn==='press')s=.92;
+  if(o.btn==='rest')extra=`<ellipse cx="0" cy="1" rx="27" ry="27" fill="none" stroke="#ffc83d" stroke-width="3" opacity=".6"/>`;
+  let label='';
+  if(o.btn==='label'){label=`<g><rect x="168" y="${BTN.y-15}" width="130" height="30" rx="15" fill="#fffaf1" stroke="#7e6f83" stroke-width="2"/><path d="M298 ${BTN.y-6}L308 ${BTN.y}L298 ${BTN.y+6}Z" fill="#fffaf1" stroke="#7e6f83" stroke-width="2" stroke-linejoin="round"/><rect x="296" y="${BTN.y-5}" width="4" height="10" fill="#fffaf1"/><text x="233" y="${BTN.y+5}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="13" fill="#2f1f4d">Убрать за ролик</text></g>`}
+  return `${label}<g transform="translate(${BTN.x} ${BTN.y}) scale(${s})" opacity="${op}">${extra}${ICON}<g transform="translate(13 14) scale(.72)">${BADGE}</g></g>`;
+}
+function frame(o){
+  o.id=o.id||Math.random().toString(36).slice(2,7);
+  const done=o.clean?M:(o.removed||0);
+  const ad=o.ad?`<rect width="360" height="640" fill="#1b1330" opacity=".78"/><rect x="60" y="230" width="240" height="160" rx="18" fill="#271c42" stroke="#ab77e9" stroke-width="2"/><ellipse cx="180" cy="296" rx="26" ry="26" fill="#9b5de5" stroke="#583787" stroke-width="2"/><path d="M172 283L195 296L172 309Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text x="180" y="350" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="14" fill="#f4ecdf">Реклама · 0:03</text><text x="180" y="372" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11" fill="#b6a9cf">в dev симуляция, в Playables окно платформы</text>`:'';
+  let tray='';
+  if(o.tray){tray=`<rect x="0" y="428" width="360" height="212" rx="0" fill="#fff2dc" stroke="#7e6f83" stroke-width="2"/>`+[0,1,2,3].map(i=>`<rect x="${18+i*84}" y="474" width="66" height="84" rx="12" fill="${i===1?'#fff':'#fffaf1'}" stroke="${i===1?'#e5805f':'#7e6f83'}" stroke-width="2"/>`).join('')+pill(52,594,72,'0 из 3')+`<rect x="194" y="574" width="150" height="36" rx="18" fill="#a9d9c0" stroke="#3a5d64" stroke-width="2"/><text x="269" y="598" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="15" fill="#fff">Готово</text>`+`<rect x="308" y="130" width="44" height="40" rx="10" fill="#7fd1c1" stroke="#4d6379" stroke-width="2"/><text x="330" y="157" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="22" fill="#3a2f55">+</text><rect x="308" y="176" width="44" height="40" rx="10" fill="#7fd1c1" stroke="#4d6379" stroke-width="2"/><text x="330" y="203" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="22" fill="#3a2f55">−</text>`;}
+  return `<svg viewBox="0 0 360 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${o.label||'Экран уборки'}"><rect width="360" height="640" fill="#e9dcc3"/><rect y="50" width="360" height="378" fill="#dcd0b6"/>
+<circle cx="30" cy="29" r="15" fill="#7fd1c1" stroke="#4d6379" stroke-width="2"/><path d="M33 22L26 29L33 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="58" y="14" width="84" height="32" rx="12" fill="#ffc83d" stroke="#7e5f47" stroke-width="2"/><text x="100" y="35" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="12" fill="#3a2f55">Гостиная</text><rect x="150" y="14" width="72" height="32" rx="12" fill="#fff2dc" stroke="#7e6f83" stroke-width="2"/>
+<circle cx="44" cy="79" r="24" fill="#f2c9a0" stroke="#7e5f47" stroke-width="2"/><rect x="88" y="52" width="262" height="60" rx="14" fill="#fff" stroke="#7e6f83" stroke-width="2"/><rect x="104" y="72" width="170" height="8" rx="4" fill="#d9ccbb"/><rect x="104" y="88" width="120" height="8" rx="4" fill="#d9ccbb"/>
+${room(o)}${tray?'':pill(52,142,72,done+' из '+M)}${tray}${o.btn?button(o):''}${ad}</svg>`;
+}
+const $=id=>document.getElementById(id);
+const fr=(title,sub,o)=>`<div class="fr"><div class="pic">${frame(Object.assign({label:title},o))}</div><b>${title}</b><small>${sub}</small></div>`;
+$('appear').innerHTML=
+ fr('0 с','Кнопки нет, места под неё нет. 0 из 9.',{removed:0})+
+ fr('≈ 20 с, вылет','220 мс: 0,6 → 1,08 → 1. 3 из 9.',{removed:3,btn:'pop'})+
+ fr('Подпись','2,4 с, один раз за заказ. Тап по кнопке сработает и пока подпись видна.',{removed:3,btn:'label'})+
+ fr('Покой','Одно кольцо пульса, дальше раз в 6 с. Подписи уже нет.',{removed:4,btn:'rest'});
+$('after').innerHTML=
+ fr('Тап','Сжатие до 0,92 за 140 мс, звук tap, дальше ролик.',{removed:4,btn:'press'})+
+ fr('Ролик','Порт Ads.showRewarded. Закрыл, ошибка или нет рекламы: назад, ничего не изменилось.',{removed:4,btn:'rest',ad:true})+
+ fr('Волна, 0,5 с','Фронт идёт от дальнего угла. Перед ним вещи улетают, пятна тают.',{removed:4,wave:.33})+
+ fr('Волна, 1,0 с','Позади фронта чисто, декор комнаты проявился.',{removed:4,wave:.66})+
+ fr('Чисто, 1,5 с','9 из 9, кнопки нет. Пауза 300 мс, roomClean.',{clean:true})+
+ fr('Обстановка','Появляется лоток, «+ / −» на своих местах, «Готово» ждёт первую зону.',{clean:true,tray:true});
+// hero
+let heroO={removed:3,btn:'rest'};
+const hero=$('hero');
+const draw=o=>{hero.innerHTML=frame(Object.assign({id:'hero'},o))};
+draw(heroO);
+$('scrub').addEventListener('input',e=>{const v=+e.target.value/100;draw(v<=0?heroO:v>=1?{clean:true}:{removed:4,wave:v});$('heroNote').textContent=v<=0?'Кнопка в покое, 3 из 9.':v>=1?'Чисто, 9 из 9.':'Волна '+Math.round(v*1500)+' мс из 1500.'});
+let timer=0;
+$('play').addEventListener('click',()=>{
+  cancelAnimationFrame(timer);const note=$('heroNote');
+  const seq=[[0,{removed:3,btn:'pop'},'Кнопка появилась (≈ 20 с)'],[300,{removed:3,btn:'label'},'Подпись 2,4 с'],[1800,{removed:3,btn:'press'},'Тап'],[2000,{removed:4,btn:'rest',ad:true},'Ролик'],[3400,null,'Волна 1,5 с'],[4900,{clean:true},'Пауза 300 мс'],[5300,{clean:true,tray:true},'Обстановка']];
+  const t0=performance.now();let last=-1;
+  const step=now=>{const t=now-t0;let i=0;seq.forEach((s,k)=>{if(t>=s[0])i=k});
+    let o=seq[i][1];if(o===null){const w=clamp((t-3400)/1500,0,1);o={removed:4,wave:w}}
+    draw(o);if(i!==last){note.textContent=seq[i][2];last=i}
+    if(t<5900)timer=requestAnimationFrame(step);};
+  timer=requestAnimationFrame(step);
+});
+// icons
+$('icons').innerHTML=[['44 px','#f4ecdf',1],['88 px','#f4ecdf',2],['на тёмном','#1b1330',2]].map(a=>`<div class="sw"><div class="bd" style="background:${a[1]}"><svg width="${44*a[2]}" height="${47*a[2]}" viewBox="-22 -22 44 47"><g>${ICON}</g><g transform="translate(13 14) scale(.72)">${BADGE}</g></svg></div>${a[0]}</div>`).join('');
+</script>
