@@ -3,8 +3,9 @@ import { furnitureAssetOf, wallPlaneOf } from '../domain/cleaning';
 import type { DirtKind, WallPlane } from '../domain/content';
 import type { Point } from '../domain/erase-grid';
 import type { ArtAsset, ArtManifest } from './art-manifest';
+import { fitStainToFloor } from '../application/stain-fit';
 import { itemOfAsset, type ItemPlan } from './item-plan';
-import { project, type ScreenPoint } from './iso';
+import { GRID_N, HH, HW, project, type ScreenPoint } from './iso';
 import type { Surface } from './clean-fx-math';
 import { floorCuts, wallCuts, type PeelCut } from './peel-geometry';
 
@@ -68,6 +69,24 @@ export interface PeelStripPlan {
   readonly surface: Surface;
   readonly shear: number;
   readonly layers: readonly PeelLayerPlan[];
+}
+
+/** How far short of the floor edge a stain stops, px: covers the picture reaching past its `hit`. */
+export const STAIN_EDGE_MARGIN_PX = 4;
+
+/** Where a task's picture stands: a floor stain is moved in off the edge of the floor, the rest stay on their cell. */
+export function dirtPlace(
+  task: Pick<TaskView, 'kind' | 'u' | 'v'>,
+  asset: ArtAsset,
+): { u: number; v: number } {
+  if (task.kind !== 'stain' || asset.interaction?.type !== 'erase') return task;
+  return fitStainToFloor(
+    task,
+    asset.interaction.hit,
+    { width: GRID_N, height: GRID_N },
+    { hw: HW, hh: HH },
+    STAIN_EDGE_MARGIN_PX,
+  );
 }
 
 const isTrash = (a: ArtAsset): boolean => a.state === 'before' && a.interaction?.type === 'drag';
@@ -183,10 +202,11 @@ export function planDirt(
     const asset = assetId ? assets[assetId] : undefined;
     if (!assetId || !asset) continue;
     const base = itemOfAsset(manifest, roomTypeId, assetId, asset, manifest.defaultPalette);
+    const at = dirtPlace(task, asset);
     const plan: ItemPlan = {
       ...base,
       id: `${task.kind}:${task.id}`,
-      place: { u: task.u, v: task.v, z: 0 },
+      place: { u: at.u, v: at.v, z: 0 },
       sortKey: task.kind === 'trash' ? trashSortKey(asset, task.u, task.v) : base.sortKey,
     };
     const [w, h] = asset.size;

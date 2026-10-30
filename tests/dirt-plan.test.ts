@@ -6,7 +6,7 @@ import { clientId, orderId, roomTypeId, slotId } from '../src/domain/ids';
 import { OrderSession } from '../src/domain/order-session';
 import type { TaskView } from '../src/application/room-view';
 import { compareDrawOrder, type ArtManifest } from '../src/presentation/art-manifest';
-import { pickAssets, planDirt } from '../src/presentation/dirt-plan';
+import { dirtPlace, pickAssets, planDirt } from '../src/presentation/dirt-plan';
 import { project } from '../src/presentation/iso';
 import { atlasKeysOf, planBefore, planRoom } from '../src/presentation/room-plan';
 import { buildArt } from '../tools/build-art/index.mjs';
@@ -89,7 +89,9 @@ describe('planDirt', () => {
     for (const item of items) {
       const task = view.tasks.find((t) => t.id === item.taskId)!;
       const asset = manifest.rooms.living!.assets[item.assetId]!;
-      expect(item.plan.place).toEqual({ u: task.u, v: task.v, z: 0 });
+      // A stain is moved in off the edge of the floor, everything else stands on its cell.
+      const cell = task.kind === 'stain' ? dirtPlace(task, asset) : task;
+      expect(item.plan.place).toEqual({ u: cell.u, v: cell.v, z: 0 });
       if (task.kind === 'trash') {
         expect(asset.interaction?.type).toBe('drag');
         expect(item.plan.sortKey).toBeCloseTo(
