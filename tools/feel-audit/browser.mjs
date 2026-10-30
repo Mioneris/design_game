@@ -25,7 +25,16 @@ export function loadPlaywright() {
 
 export async function launch() {
   const { chromium } = loadPlaywright();
-  return chromium.launch({ args: ['--no-sandbox'] });
+  try {
+    return await chromium.launch({ args: ['--no-sandbox'] });
+  } catch (error) {
+    // `npm ci` does not download a browser (no install script): on a fresh machine it is one command.
+    if (/Executable doesn't exist|browserType\.launch/.test(String(error)))
+      throw new Error(
+        `no Chromium for Playwright: run \`npx playwright install chromium\` once\n${error}`,
+      );
+    throw error;
+  }
 }
 
 /** A page at a fresh first launch. `touch` makes a touch-only context (isMobile). */

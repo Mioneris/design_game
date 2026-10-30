@@ -45,7 +45,6 @@ export const KEYS = {
   surfaceSwapMs: ['Кроссфейд', 'named'],
   resultSwapMs: ['Кроссфейд', 'named'],
   backdropFadeMs: ['Кроссфейд', 'analog'],
-  resultBubbleMs: ['Кроссфейд', 'analog'],
   cameraTravelMs: ['Сдвиг камеры или элемента', 'named'],
   themeLidFlyMs: ['Сдвиг камеры или элемента', 'named'],
   flyMs: ['Сдвиг камеры или элемента', 'named'],
@@ -58,7 +57,6 @@ export const KEYS = {
   parcelBubbleOpenMs: ['Автораскрытие посылки', 'analog'],
   resultStarMs: ['Элемент награды', 'named'],
   resultCoinMs: ['Элемент награды', 'named'],
-  resultEmptyStarMs: ['Элемент награды', 'analog'],
   resultRingMs: ['Элемент награды', 'analog'],
   resultSparkMs: ['Элемент награды', 'analog'],
   giftRevealMs: ['Элемент награды', 'analog'],
@@ -91,7 +89,6 @@ export const KEYS = {
   swayAngle: ['Качание, градусы', 'named'],
   themeSwayDeg: ['Качание, градусы', 'named'],
   resultRaysSwayDeg: ['Качание, градусы', 'analog'],
-  resultStarWobbleDeg: ['Качание, градусы', 'analog'],
   themeHopPx: ['Подскок, px', 'named'],
   themeFloatPx: ['Подскок, px', 'named'],
   themeDriftPx: ['Подскок, px', 'analog'],
@@ -105,6 +102,26 @@ export const KEYS = {
   stainThreshold: ['Порог завершения', 'named'],
   peelThreshold: ['Порог завершения', 'named'],
   parcelBubbleShare: ['Доля пузырей', 'named'],
+};
+
+/**
+ * Values fixed by an approved reference (the HQ's etalon, approved by Ильяс): they are checked against the
+ * etalon, not moved into a FEEL.md row "by analogy" (FEEL.md, rule 1: a reason to stay outside). The
+ * result screen, art/STYLE.md §18.4 (approved 29.10.2026): an empty star is a quiet beat, shorter than a
+ * reward on purpose; the wobble is a one-shot damped shake, not a background loop.
+ * @type {Record<string, { value: number, source: string }>}
+ */
+export const ETALON = {
+  resultBubbleMs: { value: 200, source: 'STYLE §18.4: перекрёстное проявление пузыря 200 мс' },
+  resultEmptyStarMs: { value: 220, source: 'STYLE §18.4: пустая звезда 220 мс' },
+  resultStarWobbleDeg: {
+    value: 6,
+    source: 'STYLE §18.4: затухающее покачивание ±6° (разовое, не фоновое)',
+  },
+  resultRibbonMs: { value: 340, source: 'STYLE §18.4: лента 80–420 мс' },
+  resultRaysMs: { value: 260, source: 'STYLE §18.4: лучи +150…410 мс' },
+  resultHopMs: { value: 260, source: 'STYLE §18.4: портрет подпрыгивает 260 мс' },
+  resultConfettiMs: { value: 850, source: 'STYLE §18.4: конфетти 850 мс каждое' },
 };
 
 /** Keys with no row in FEEL.md: why. Anything not here and not in KEYS is reported as "нет строки". */
@@ -122,6 +139,8 @@ export const NO_ROW = {
 export function classify(key, value) {
   if (typeof value === 'boolean') return { kind: 'boolean' };
   if (typeof value !== 'number') return { kind: 'skip' };
+  const etalon = ETALON[key];
+  if (etalon) return { kind: 'etalon', ...etalon, inside: value === etalon.value };
   const entry = KEYS[key];
   if (!entry) return { kind: 'norow' };
   const [row, how] = entry;

@@ -21,6 +21,11 @@ export function rangeTable(feel) {
     const c = classify(key, value);
     if (c.kind === 'boolean' || c.kind === 'skip') {
       lines.push(`| \`${key}\` | ${fmt(value)} | — | — | флаг, не число |`);
+    } else if (c.kind === 'etalon') {
+      lines.push(
+        `| \`${key}\` | ${fmt(value)} | эталон (${c.value}) — ${c.source} | эталон | ${c.inside ? 'по эталону' : '**не по эталону**'} |`,
+      );
+      if (!c.inside) outside.push(`${key} = ${value} (эталон ${c.value}: ${c.source})`);
     } else if (c.kind === 'norow') {
       withoutRow.push(key);
       lines.push(`| \`${key}\` | ${fmt(value)} | нет строки | — | не в таблице |`);

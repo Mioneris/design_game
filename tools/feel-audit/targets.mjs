@@ -4,7 +4,7 @@ import { listTargets, topAt, VIEWPORT } from './browser.mjs';
 export const MIN_TARGET = 44;
 export const MIN_MAIN = 48;
 export const MIN_GAP = 8;
-const MAIN = /btn-(primary|done|start|next|big)/;
+const MAIN = /btn-(primary|done|start|next|big|gold)/;
 /** Surfaces that take any touch (the camera's zone, panels, veils): not buttons. */
 const isSurface = (t) => t.w >= 300 && t.h >= 300;
 
@@ -71,7 +71,7 @@ export async function auditTargets(game, state, { modal = false } = {}) {
       if (contained(a, c) || contained(c, a)) continue;
       // A gesture surface (a parcel's area) is not a button: its gap to buttons is not judged.
       if (targets[i].type === 'Zone' || targets[j].type === 'Zone') continue;
-      if (gap < MIN_GAP - 0.5 && !(gx < 0 && gy < 0 && false)) {
+      if (gap < MIN_GAP - 0.5) {
         const kind =
           gap < 0
             ? `пересекаются на ${(-gap).toFixed(0)} px`

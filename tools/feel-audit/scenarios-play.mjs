@@ -92,33 +92,19 @@ export async function playKitchen(browser, url, { touch, feel, full }) {
   await S.cleanAll(game);
   await sleep(4500);
 
-  // 5. Parcels of a gift: bubble wrap (taps), and a box.
-  for (const kind of full ? ['bubble', 'box'] : ['bubble']) {
+  // 5. Parcels of a gift: bubble wrap (taps), a box and a long box (the kitchen's floor; no crate here:
+  // the crate is the bed, bath and sink of the other rooms). A kind that fails is reported, not fatal.
+  for (const kind of full ? ['bubble', 'box', 'long'] : ['bubble']) {
     const zone = await game.page.evaluate(P.zoneOfKind, kind);
     if (!zone) {
       out.parcels.push({ input, kind, result: 'в комнате нет зоны с такой упаковкой' });
       continue;
     }
-    await P.selectZone(game, zone);
-    await sleep(1500);
-    await P.bringGiftParcel(game);
-    const states = await game.page.evaluate(P.parcelStates);
-    const area = await P.parcelArea(game);
-    const bubbles = states.find((s) => s.kind === kind)?.bubbles ?? 0;
-    if (area && (area.w < 44 || area.h < 44))
-      fail(`посылка ${kind} ${area.w.toFixed(0)}×${area.h.toFixed(0)} < 44`);
-    const taps = await P.tapOpen(game, 14);
-    out.parcels.push({
-      input,
-      kind,
-      zone,
-      bubbles,
-      area: area ? `${area.w.toFixed(0)}×${area.h.toFixed(0)}` : null,
-      taps,
-    });
-    if (kind === 'bubble' && (taps === null || taps > 11))
-      fail(`пупырка раскрылась за ${taps ?? '> 14'} тапов (нужно ≤ 11)`);
-    await sleep(1500);
+    try {
+      await openGiftParcel(game, out, { input, kind, zone, fail });
+    } catch (error) {
+      fail(`посылка ${kind} (${zone}) не проверена: ${error.message ?? error}`);
+    }
   }
   await auditUi(game, out, input);
 
@@ -132,6 +118,32 @@ export async function playKitchen(browser, url, { touch, feel, full }) {
   out.probes.push(await game.page.evaluate(readProbe));
   await game.context.close();
   return out;
+}
+
+/** The golden parcel of an ad on `zone`: its tap area and how many taps open it. */
+async function openGiftParcel(game, out, { input, kind, zone, fail }) {
+  await P.selectZone(game, zone);
+  await sleep(1500);
+  await P.bringGiftParcel(game);
+  const states = await game.page.evaluate(P.parcelStates);
+  const area = await P.parcelArea(game);
+  const bubbles = states.find((s) => s.kind === kind)?.bubbles ?? 0;
+  if (area && (area.w < 44 || area.h < 44))
+    fail(`посылка ${kind} ${area.w.toFixed(0)}×${area.h.toFixed(0)} < 44`);
+  const taps = await P.tapOpen(game, 14);
+  out.parcels.push({
+    input,
+    kind,
+    zone,
+    bubbles,
+    area: area ? `${area.w.toFixed(0)}×${area.h.toFixed(0)}` : null,
+    taps,
+  });
+  if (kind === 'bubble' && (taps === null || taps > 11))
+    fail(`пупырка раскрылась за ${taps ?? '> 14'} тапов (нужно ≤ 11)`);
+  else if (kind !== 'bubble' && taps !== 1)
+    fail(`посылка ${kind} раскрылась за ${taps ?? '> 14'} тапов (нужен 1)`);
+  await sleep(1500);
 }
 
 async function auditUi(game, out, input) {
