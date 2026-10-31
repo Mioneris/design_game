@@ -48,10 +48,13 @@ export async function auditAutoClean(browser, url) {
     await S.enterRoomFromHub(game);
     await S.waitScene(game, 'Room', { settleMs: 2500 });
 
-    check(!(await game.page.evaluate(state)).visible, 'в начале уборки кнопки нет');
-    await game.page.evaluate(wait, feel - 1000);
-    await sleep(300);
-    check(!(await game.page.evaluate(state)).visible, 'за секунду до времени показа кнопки нет');
+    // With a delay the button waits for it; at 0 (decided by Ильяс 31.10.2026) it is there at once.
+    if (feel > 1000) {
+      check(!(await game.page.evaluate(state)).visible, 'в начале уборки кнопки нет');
+      await game.page.evaluate(wait, feel - 1000);
+      await sleep(300);
+      check(!(await game.page.evaluate(state)).visible, 'за секунду до времени показа кнопки нет');
+    }
     await game.page.evaluate(wait, feel + 500);
     await sleep(500);
     check((await game.page.evaluate(state)).visible, `через ${feel} мс уборки кнопка есть`);

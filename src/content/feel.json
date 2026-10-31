@@ -125,7 +125,7 @@
   "giftRevealBursts": 3,
   "surfaceSwapMs": 350,
   "adNoticeMs": 2400,
-  "autoCleanShowMs": 20000,
+  "autoCleanShowMs": 0,
   "autoCleanPopMs": 220,
   "autoCleanPulseMs": 6000,
   "autoCleanWaveMs": 1500,
