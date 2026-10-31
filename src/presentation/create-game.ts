@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { guardGame } from './freeze-guard';
 import type { GameContext } from './game-context';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './layout';
 import { PageBackdrop } from './page-backdrop';
@@ -40,6 +41,9 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
       new RoomScene(context),
     ],
   });
+
+  // One broken frame must not stop the loop for good; a lost GPU context reloads with the save.
+  guardGame(game, { save: () => context.session.saveNow(), showErrors: __DEV_PANEL__ });
 
   // firstFrameReady: the first frame has actually been rendered.
   game.events.once(Phaser.Core.Events.POST_RENDER, () => context.platform.firstFrameReady());
