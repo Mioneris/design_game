@@ -213,3 +213,31 @@
 ## 8. Что проверяет штаб после Р2b
 
 `npm run check` зелёный; в `audio/` нет сгенерированных файлов; `tools/gen-*.mjs` удалены; у каждого файла в `CREDITS.md` есть адрес страницы, автор и CC0; таблица «звук, файл, лицензия, центроид, пик» совпадает с этим файлом; вес звуков вырос не больше чем на 1 МБ (Aurora 2,0 МБ mp3 → Ogg q5 оценка штаба около 1 МБ против 0,25 МБ у `calm-music.ogg`: сама музыка почти исчерпывает лимит +1 МБ, Р2b считает вес до и после и при превышении снижает качество до q3).
+
+## 9. Р2c: утверждённые звуки (01.11.2026)
+
+**Решение Ильяса 01.11.2026** (прослушал по ссылкам: «мне всё нравится»): музыка и звуки группы «вещи» заменяются файлами ниже; источник — Pixabay (Pixabay Content License: бесплатно, коммерческое использование, без указания автора; не CC0). Звуки автора `freesound_community` — перенесённые на Pixabay записи с Freesound. Это **отменяет для этих ключей** таблицы 5.1 и 5.2 (Kenney Interface, RPG, rubberduck) и музыку Aurora (п. 4).
+
+Музыка: **«Playful Piano» — Universfield**, https://pixabay.com/music/solo-piano-playful-piano-145694/ (соло-фортепиано, 1:01, без Content ID).
+
+Эффекты. Правило использования A и B (решено штабом): у ключей с несколькими вариантами (`place.*` — 3, `bubblePop` — 3) A и B — два варианта, третий — вырезка другого удара из A или B (если в файле один удар — A со сдвигом высоты ±1–2 полутона в обработке); у ключей с одним файлом — A основной, B запасной, если A не проходит `check-audio` или в файле нет пригодного удара.
+
+| Ключ | Событие | A (основной) | B |
+|---|---|---|---|
+| `place.soft` | мягкая мебель (диван, кровать, ковёр) | [Pillow Hit — SoundReality](https://pixabay.com/sound-effects/film-special-effects-pillow-hit-154187/) | [book dropped onto carpet — freesound_community](https://pixabay.com/sound-effects/household-book-dropped-onto-carpet-101474/) |
+| `place.lamp` | лампа | [Light Switch Sound — Alex_Jauk](https://pixabay.com/sound-effects/film-special-effects-light-switch-sound-198508/) | [20170101 Light Switch ON — freesound_community](https://pixabay.com/sound-effects/film-special-effects-20170101-light-switch-on-80675/) |
+| `place.clay` | растения, горшки | [Placing pot on table — OxidVideos](https://pixabay.com/sound-effects/household-placing-pot-on-table-551277/) | [Pickup and put down Mug on a dish — freesound_community](https://pixabay.com/sound-effects/household-pickup-and-put-down-mug-on-a-dish-98270/) |
+| `place.cloth` | шторы | [Curtain — freesound_community](https://pixabay.com/sound-effects/household-curtain-82308/) | [heavy cloth rustle — freesound_community](https://pixabay.com/sound-effects/film-special-effects-heavy-cloth-rustle-106346/) |
+| `place.pattern` | пол, стены, шкафы, стол, ванна, раковина | [Thick Book Placed on a Classroom Desk — arunangshubanerjee](https://pixabay.com/sound-effects/film-special-effects-thick-book-placed-on-a-classroom-desk-330037/) | [wood falling on carpet — elviszorrilla](https://pixabay.com/sound-effects/film-special-effects-wood-falling-on-carpet-326940/) |
+| `parcelFall` | посылка падает (свист) | [Soft luxury air whoosh #7 — Sdanezis](https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-7-592507/) | [Minimalist Light Whoosh FX — Chrysalyn](https://pixabay.com/sound-effects/film-special-effects-minimalist-light-whoosh-fx-547374/) |
+| `parcelThud` | посылка ударилась об пол | [Dropping cardboard box — OxidVideos](https://pixabay.com/sound-effects/dropping-cardboard-box-453026/) | [Box Falling Down — freesound_community](https://pixabay.com/sound-effects/household-box-falling-down-97295/) |
+| `boxOpen` | коробка открылась | [Open package box parcel — freesound_community](https://pixabay.com/sound-effects/film-special-effects-open-package-box-parcel-100334/) | [Cardboard Box Open — OxidVideos](https://pixabay.com/sound-effects/film-special-effects-cardboard-box-open-182560/) |
+| `crateOpen` | ящик на паллете, доски падают | [Boards Fall 3 — AleXZavesa](https://pixabay.com/sound-effects/boards-fall-3-468369/) | [Large Wood Plank Falls Down — Alex_Jauk](https://pixabay.com/sound-effects/film-special-effects-large-wood-plank-falls-down-230892/) |
+| `tapeRip` | скотч сорван | [tearing-packing-tape — freesound_community](https://pixabay.com/sound-effects/film-special-effects-tearing-packing-tape-103901/) | [Free Tape Ripping Sound — freesound_community](https://pixabay.com/sound-effects/household-free-tape-ripping-sound-44540/) |
+| `bubblePop` | пузырь лопнул (3 варианта) | [Bubble Wrap Pop — freesound_community](https://pixabay.com/sound-effects/film-special-effects-bubble-wrap-pop-87928/) | [Popping Bubble Wrap — freesound_community](https://pixabay.com/sound-effects/film-special-effects-popping-bubble-wrap-73088/) |
+| `giftOpen` | золотой подарок за ролик открылся | [Unwrapping a Christmas Present — DRAGON-STUDIO](https://pixabay.com/sound-effects/film-special-effects-unwrapping-a-christmas-present-451854/) | [Box sfx — Kave_msri](https://pixabay.com/sound-effects/film-special-effects-box-sfx-323776/) |
+| `stowed` | вещь «въехала» в каталог | [Soft luxury air whoosh #5 — Sdanezis](https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-5-592509/) | [Thin Swoosh — Universfield](https://pixabay.com/sound-effects/film-special-effects-thin-swoosh-352756/) |
+
+`buy` (покупка в каталоге) не меняется: Kenney RPG `handleCoins2` — запись настоящих монет (решение Ильяса 01.11.2026). UI, уборка и остальные ключи — как после Р2b.
+
+Обработка как в Р2b (`audio/process.json`): вырезать один удар или фразу, обрезка тишины, fade 5–10 мс, нормализация пика до −3 дБ, моно; для `place.*` ≤ 250 мс и центроид < 1,2 кГц (low-pass только если без него не проходит). Громкость по RMS так, чтобы уровень события остался как в Р2b.
