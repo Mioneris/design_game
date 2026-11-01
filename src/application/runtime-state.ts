@@ -25,7 +25,6 @@ export class RuntimeState {
 
   constructor(
     private readonly platform: PlatformSdk,
-    private readonly browserLanguage: string | null,
     private settings: Settings = DEFAULT_SETTINGS,
   ) {
     this.platformAudio = platform.isAudioEnabled();
@@ -65,8 +64,7 @@ export class RuntimeState {
     return {
       paused: this.paused,
       audioEnabled: this.platformAudio && this.settings.sound,
-      language:
-        this.settings.language ?? resolveLanguage(this.platformLanguage, this.browserLanguage),
+      language: this.settings.language ?? resolveLanguage(this.platformLanguage),
     };
   }
 

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { BROKEN_FRAMES, MAX_RELOADS, mayReload } from './freeze-rules';
+import type { ReloadLedger } from '../ports';
+import { BROKEN_FRAMES, claimReload, MAX_RELOADS } from './freeze-rules';
 
 /**
  * Freeze guard (30.10.2026, Ильяс: «игра зависает, звук тапа есть, ничего не происходит»).
@@ -11,17 +12,23 @@ import { BROKEN_FRAMES, MAX_RELOADS, mayReload } from './freeze-rules';
  * - errors on many frames in a row, or a lost WebGL context (the browser took the video memory),
  *   mean the game cannot go on: the progress is saved and the page reloaded, at most twice a minute.
  * The last errors are kept (dev: shown in a red line over the game) so a freeze can be reported.
+ *
+ * Release builds write nothing to the browser's own storage (platform rule 3.2.1, R7): the reload
+ * history goes through the `ReloadLedger` port (the platform storage), the error list stays in memory.
  */
 
 /** A lost context waits this long to come back before the page is reloaded. */
 const CONTEXT_WAIT_MS = 1500;
-const RELOADS_KEY = 'roomflip.reloads';
 const ERRORS_KEY = 'roomflip.errors';
 const KEEP_ERRORS = 10;
+/** The errors of this page, always; dev and preview keep them in localStorage as well. */
+let errors: GuardRecord[] = [];
 
 export interface GuardDeps {
-  /** Writes the game now (the autosave may be behind). */
-  readonly save: () => void;
+  /** Writes the game now (the autosave may be behind); the reload waits for it. */
+  readonly save: () => void | Promise<void>;
+  /** Where the times of the reloads are kept across the reloads themselves. */
+  readonly reloads: ReloadLedger;
   /** Dev and preview: show the error over the game. */
   readonly showErrors: boolean;
 }
@@ -36,39 +43,34 @@ export function guardGame(game: Phaser.Game, deps: GuardDeps): void {
   const banner = deps.showErrors ? makeBanner() : null;
   let failedInRow = 0;
   let gaveUp = false;
+  let restarting = false;
 
   const record = (kind: GuardRecord['kind'], message: string): void => {
     const entry: GuardRecord = { at: new Date().toISOString(), kind, message };
     console.error(`[freeze-guard] ${kind}: ${message}`);
-    const list = [...readErrors(), entry].slice(-KEEP_ERRORS);
-    store(ERRORS_KEY, JSON.stringify(list));
+    keepErrors([...readErrors(), entry].slice(-KEEP_ERRORS));
     if (banner) {
       banner.textContent = `${kind === 'context' ? 'WebGL context lost' : 'Error'}: ${message}`;
       banner.style.display = 'block';
     }
   };
 
-  const restart = (why: string): void => {
-    if (gaveUp) return;
-    let earlier: number[] = [];
-    try {
-      earlier = JSON.parse(sessionStorage.getItem(RELOADS_KEY) ?? '[]') as number[];
-    } catch {
-      /* private mode: no history, one reload is still fine */
-    }
-    const { allowed, kept } = mayReload(earlier, Date.now());
-    if (!allowed) {
+  const restart = async (why: string): Promise<void> => {
+    if (gaveUp || restarting) return;
+    restarting = true;
+    const claim = await claimReload(deps.reloads, Date.now());
+    if (claim !== 'granted') {
       gaveUp = true;
-      record('frame', `${why}; not reloading again (${MAX_RELOADS} reloads in a minute)`);
+      record(
+        'frame',
+        claim === 'limit'
+          ? `${why}; not reloading again (${MAX_RELOADS} reloads in a minute)`
+          : `${why}; not reloading, the reload history cannot be written`,
+      );
       return;
     }
     try {
-      sessionStorage.setItem(RELOADS_KEY, JSON.stringify([...kept, Date.now()]));
-    } catch {
-      /* nothing to do */
-    }
-    try {
-      deps.save();
+      await deps.save();
     } catch (error) {
       console.error('[freeze-guard] save before reload failed', error);
     }
@@ -85,7 +87,7 @@ export function guardGame(game: Phaser.Game, deps: GuardDeps): void {
     } catch (error) {
       failedInRow++;
       if (failedInRow === 1) record('frame', describe(error));
-      if (failedInRow >= BROKEN_FRAMES) restart(`${BROKEN_FRAMES} broken frames in a row`);
+      if (failedInRow >= BROKEN_FRAMES) void restart(`${BROKEN_FRAMES} broken frames in a row`);
     }
   };
 
@@ -95,22 +97,37 @@ export function guardGame(game: Phaser.Game, deps: GuardDeps): void {
     let timer: number | null = null;
     canvas.addEventListener('webglcontextlost', () => {
       record('context', 'the browser dropped the WebGL context');
-      timer ??= window.setTimeout(() => restart('WebGL context lost'), CONTEXT_WAIT_MS);
+      timer ??= window.setTimeout(() => void restart('WebGL context lost'), CONTEXT_WAIT_MS);
     });
     canvas.addEventListener('webglcontextrestored', () => {
       // Textures do not survive a lost context: a reload is still the clean way back.
       record('context', 'context restored, reloading to rebuild the textures');
-      restart('WebGL context restored');
+      void restart('WebGL context restored');
     });
   });
 }
 
 /** The errors kept by the guard (last first is at the end); for the dev panel and reports. */
 export function readErrors(): GuardRecord[] {
-  try {
-    return JSON.parse(localStorage.getItem(ERRORS_KEY) ?? '[]') as GuardRecord[];
-  } catch {
-    return [];
+  if (__DEV_PANEL__) {
+    try {
+      return JSON.parse(localStorage.getItem(ERRORS_KEY) ?? '[]') as GuardRecord[];
+    } catch {
+      /* blocked: the list in memory is what there is */
+    }
+  }
+  return errors;
+}
+
+/** In memory always; in dev and preview also in localStorage, to survive the guard's own reload. */
+function keepErrors(list: GuardRecord[]): void {
+  errors = list;
+  if (__DEV_PANEL__) {
+    try {
+      localStorage.setItem(ERRORS_KEY, JSON.stringify(list));
+    } catch {
+      /* storage blocked: the console still has it */
+    }
   }
 }
 
@@ -124,14 +141,6 @@ function describe(error: unknown): string {
     return `${error.message}${where ? ` @ ${where.trim()}` : ''}`;
   }
   return String(error);
-}
-
-function store(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* storage blocked: the console still has it */
-  }
 }
 
 function makeBanner(): HTMLDivElement {

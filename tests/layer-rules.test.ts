@@ -22,6 +22,12 @@ describe('layer import rules (T1)', { timeout: 30_000 }, () => {
     ['src/ports/x.ts', "import { A } from '../infrastructure/a';", 'infrastructure'],
     ['src/infrastructure/x.ts', "import { A } from '../presentation/a';", 'presentation'],
     ['src/presentation/x.ts', "import { A } from '../infrastructure/a';", 'infrastructure'],
+    // Playgama Bridge is the business of infrastructure alone (R2).
+    ['src/domain/x.ts', "import bridge from '@playgama/bridge';", '@playgama/bridge'],
+    ['src/application/x.ts', "import bridge from '@playgama/bridge';", '@playgama/bridge'],
+    ['src/ports/x.ts', "import bridge from '@playgama/bridge';", '@playgama/bridge'],
+    ['src/presentation/x.ts', "import bridge from '@playgama/bridge';", '@playgama/bridge'],
+    ['src/presentation/x.ts', "import c from '@playgama/bridge/constants';", '@playgama/bridge'],
   ];
 
   it.each(forbidden)('%s: %s is rejected', async (file, code, layer) => {
@@ -38,5 +44,8 @@ describe('layer import rules (T1)', { timeout: 30_000 }, () => {
       [],
     );
     expect(await violations('src/presentation/x.ts', "import Phaser from 'phaser';")).toEqual([]);
+    expect(
+      await violations('src/infrastructure/bridge/x.ts', "import bridge from '@playgama/bridge';"),
+    ).toEqual([]);
   });
 });

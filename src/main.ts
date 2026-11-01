@@ -12,9 +12,8 @@ import {
 } from './content';
 import en from './content/i18n/en.json';
 import ru from './content/i18n/ru.json';
-import { DevAds } from './infrastructure/dev/dev-ads';
-import { DevPlatform } from './infrastructure/dev/dev-platform';
-import { LocalStorageSaveStore } from './infrastructure/local-storage-save-store';
+import type { Adapters } from './infrastructure/adapters';
+import type { DevAdapters } from './infrastructure/dev/dev-adapters';
 import { fetchManifest } from './presentation/art-manifest';
 import { AudioService } from './presentation/audio';
 import { createGame } from './presentation/create-game';
@@ -26,13 +25,16 @@ import { SoundDirector } from './presentation/sound-director';
 // Composition root: the only place that knows concrete adapters.
 const dictionaries: Dictionaries = { en, ru };
 
-const saveStore = new LocalStorageSaveStore();
-const platform = new DevPlatform(saveStore);
-const devAds = new DevAds();
+// Release talks to Playgama Bridge, dev and preview to the Dev* stand-ins (R2). The branch is a build
+// constant, so each build carries one side only; Bridge starts first, before the save is read.
+const adapters: Adapters = __DEV_PANEL__
+  ? (await import('./infrastructure/dev/dev-adapters')).createDevAdapters()
+  : await (await import('./infrastructure/bridge')).createBridgeAdapters();
+const { saveStore, platform } = adapters;
 const content = loadGameContent();
 const feel = new FeelSettings(loadFeelDefaults());
 const session = await GameSession.create({ content, store: saveStore });
-const runtime = new RuntimeState(platform, navigator.language, session.settings);
+const runtime = new RuntimeState(platform, session.settings);
 // The settings panel writes to the session; the runtime state is what the scenes follow.
 session.subscribe((event) => {
   if (event.type === 'SettingsChanged') runtime.applySettings(event.settings);
@@ -45,16 +47,17 @@ await loadGameFont();
 const sounds = new SoundBank(loadSounds());
 const audio = new AudioService(sounds, root);
 new SoundDirector(session, audio);
-const ads = new SilencedAds(devAds, audio);
+const ads = new SilencedAds(adapters.ads, audio);
 
 /** The game is built after the dev panel; the panel reads its textures through this. */
 const handle: { game?: ReturnType<typeof createGame> } = {};
 
 if (__DEV_PANEL__) {
   const { mountDevPanel } = await import('./infrastructure/dev/dev-panel');
+  const dev = adapters as DevAdapters;
   mountDevPanel({
-    platform,
-    ads: devAds,
+    platform: dev.platform,
+    ads: dev.ads,
     session,
     feel,
     sounds,
@@ -62,13 +65,17 @@ if (__DEV_PANEL__) {
     texturesMb: () => (handle.game ? textureMegabytes(handle.game.textures) : null),
   });
   // Handle for poking the running game from the browser console and for scripted checks.
-  Object.assign(window, { roomFlip: { session, runtime, sounds, audio, platform, ads: devAds } });
+  Object.assign(window, {
+    roomFlip: { session, runtime, sounds, audio, platform: dev.platform, ads: dev.ads },
+  });
 }
 
 const game = createGame('game', {
   platform,
   ads,
   runtime,
+  reloads: adapters.reloads,
+  flushSave: adapters.flushSave,
   session,
   content,
   feel,

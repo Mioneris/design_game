@@ -5,7 +5,12 @@ import prettier from 'eslint-config-prettier';
 
 const layerMessage = (from, to) => `Layer rule (T1): ${from} must not import ${to}.`;
 
-/** Builds a no-restricted-imports rule from layer names a layer must not depend on. */
+const BRIDGE = '@playgama/bridge';
+
+/**
+ * Builds a no-restricted-imports rule from what a layer must not depend on: layer names, `phaser`,
+ * and Playgama Bridge (infrastructure alone may import it, R2).
+ */
 const forbid = (from, targets) => ({
   'no-restricted-imports': [
     'error',
@@ -15,7 +20,11 @@ const forbid = (from, targets) => ({
         : [],
       patterns: targets
         .filter((t) => t !== 'phaser')
-        .map((t) => ({ group: [`**/${t}`, `**/${t}/**`], message: layerMessage(from, t) })),
+        .map((t) =>
+          t === BRIDGE
+            ? { group: ['@playgama/*'], message: layerMessage(from, BRIDGE) }
+            : { group: [`**/${t}`, `**/${t}/**`], message: layerMessage(from, t) },
+        ),
     },
   ],
 });
@@ -33,15 +42,22 @@ export default tseslint.config(
   // Direction: domain <- application <- infrastructure <- presentation. Ports sit beside domain.
   {
     files: ['src/domain/**/*.ts'],
-    rules: forbid('domain', ['phaser', 'application', 'ports', 'infrastructure', 'presentation']),
+    rules: forbid('domain', [
+      'phaser',
+      '@playgama/bridge',
+      'application',
+      'ports',
+      'infrastructure',
+      'presentation',
+    ]),
   },
   {
     files: ['src/application/**/*.ts'],
-    rules: forbid('application', ['phaser', 'infrastructure', 'presentation']),
+    rules: forbid('application', ['phaser', '@playgama/bridge', 'infrastructure', 'presentation']),
   },
   {
     files: ['src/ports/**/*.ts'],
-    rules: forbid('ports', ['phaser', 'infrastructure', 'presentation']),
+    rules: forbid('ports', ['phaser', '@playgama/bridge', 'infrastructure', 'presentation']),
   },
   {
     files: ['src/infrastructure/**/*.ts'],
@@ -49,7 +65,7 @@ export default tseslint.config(
   },
   {
     files: ['src/presentation/**/*.ts'],
-    rules: forbid('presentation', ['infrastructure']),
+    rules: forbid('presentation', ['@playgama/bridge', 'infrastructure']),
   },
   prettier,
 );

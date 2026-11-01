@@ -5,6 +5,8 @@
 export type AdResult = 'watched' | 'closed' | 'error' | 'unavailable';
 
 export interface Ads {
+  /** Whether the platform can show rewarded ads at all; the reward buttons are hidden when not. */
+  isRewardedSupported(): boolean;
   showInterstitial(): Promise<AdResult>;
   showRewarded(): Promise<AdResult>;
 }

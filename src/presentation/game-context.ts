@@ -5,7 +5,7 @@ import type { GameSession } from '../application/game-session';
 import type { Translate } from '../application/i18n';
 import type { RuntimeState } from '../application/runtime-state';
 import type { GameContent } from '../domain/content';
-import type { Ads, PlatformSdk } from '../ports';
+import type { Ads, PlatformSdk, ReloadLedger } from '../ports';
 import type { ArtManifest } from './art-manifest';
 import type { AudioService } from './audio';
 
@@ -14,6 +14,10 @@ export interface GameContext {
   readonly platform: PlatformSdk;
   readonly ads: Ads;
   readonly runtime: RuntimeState;
+  /** Reload history of the freeze guard; lives wherever the host keeps its data. */
+  readonly reloads: ReloadLedger;
+  /** Writes the save now, past any batching of the store. */
+  readonly flushSave: () => Promise<void>;
   /** Use cases and state of the game; scenes call its commands and listen to its events. */
   readonly session: GameSession;
   readonly content: GameContent;

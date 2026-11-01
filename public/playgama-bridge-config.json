@@ -1,0 +1,7 @@
+{
+  "sendAnalyticsEvents": false,
+  "device": {
+    "useBuiltInOrientationPopup": true,
+    "supportedOrientations": ["portrait"]
+  }
+}

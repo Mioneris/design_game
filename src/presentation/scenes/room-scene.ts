@@ -2,7 +2,12 @@ import { showAd, verdictOf } from '../../application/ad-outcome';
 import { keyOf, type TranslationKey } from '../../application/i18n';
 import Phaser from 'phaser';
 import { ClientFace } from '../../application/client-face';
-import { nextEmptyZone, type OptionView, type RoomView } from '../../application/room-view';
+import {
+  nextEmptyZone,
+  type OptionView,
+  type RoomView,
+  type ZoneView,
+} from '../../application/room-view';
 import type { GameEvent } from '../../application/game-events';
 import { DomainError } from '../../domain/errors';
 import type { OrderResult } from '../../domain/order-session';
@@ -538,7 +543,7 @@ export class RoomScene extends Phaser.Scene {
     const { session } = this.context;
     const view = session.roomView(this.slot);
     const t = this.context.translate();
-    const zone = view.zones.find((z) => z.zoneId === this.activeZone);
+    const zone = this.withoutRewardedCard(view.zones.find((z) => z.zoneId === this.activeZone));
     this.world.sync(view, this.activeZone);
     this.roomCamera.setMode(view.cameraMode);
     this.showFace(view, react);
@@ -707,6 +712,12 @@ export class RoomScene extends Phaser.Scene {
     );
   }
 
+  /** The premium card is an ad: where the platform cannot show one, the card is not offered. */
+  private withoutRewardedCard(zone: ZoneView | undefined): ZoneView | undefined {
+    if (!zone || this.context.ads.isRewardedSupported()) return zone;
+    return { ...zone, options: zone.options.filter((o) => o.kind !== 'premium-ad') };
+  }
+
   private pick(option: OptionView): void {
     this.skipParcels();
     if (option.kind === 'locked') {
@@ -766,7 +777,11 @@ export class RoomScene extends Phaser.Scene {
    * (the rule is `autoCleanVisible`); the first time in an order it carries a caption.
    */
   private syncAutoClean(view: RoomView): void {
-    const { session, feel } = this.context;
+    const { session, feel, ads } = this.context;
+    if (!ads.isRewardedSupported()) {
+      this.autoClean.hide();
+      return;
+    }
     const showMs = feel.get('autoCleanShowMs');
     const state = {
       tutorial: session.tutorialActive,
@@ -997,7 +1012,7 @@ export class RoomScene extends Phaser.Scene {
       portrait: this.portrait,
       view,
       balanceBefore,
-      bonusOffer: session.rewardOffer?.bonus ?? null,
+      bonusOffer: ads.isRewardedSupported() ? (session.rewardOffer?.bonus ?? null) : null,
       offerLabel: session.styleOffer
         ? t('result.buyStyle', {
             style: t(keyOf(`style.${session.styleOffer.styleId}`)),

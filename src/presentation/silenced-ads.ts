@@ -8,6 +8,10 @@ export class SilencedAds implements Ads {
     private readonly audio: AudioService,
   ) {}
 
+  isRewardedSupported(): boolean {
+    return this.inner.isRewardedSupported();
+  }
+
   showInterstitial(): Promise<AdResult> {
     return this.silence(() => this.inner.showInterstitial());
   }

@@ -9,16 +9,18 @@ const memoryStore: SaveStore = {
   clear: () => Promise.resolve(),
 };
 
-function setup(browserLanguage: string | null = 'en-US') {
+function setup(sdkLanguage: string | null = null) {
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   const platform = new DevPlatform(memoryStore);
-  return { platform, runtime: new RuntimeState(platform, browserLanguage) };
+  platform.setLanguage(sdkLanguage);
+  return { platform, runtime: new RuntimeState(platform) };
 }
 
 describe('RuntimeState', () => {
   it('starts from the platform state', () => {
     const { runtime } = setup('ru');
     expect(runtime.current).toEqual({ paused: false, audioEnabled: true, language: 'ru' });
+    expect(setup().runtime.current.language).toBe('en');
   });
 
   it('follows pause, resume and audio events and notifies listeners', () => {
@@ -43,19 +45,19 @@ describe('RuntimeState', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('resolves language: SDK, then browser, then en', () => {
+  it('resolves language: SDK, then en (the browser is never asked, R3)', () => {
     const { platform, runtime } = setup('ru-RU');
     expect(runtime.current.language).toBe('ru');
     platform.setLanguage('en');
     expect(runtime.current.language).toBe('en');
     platform.setLanguage(null);
-    expect(runtime.current.language).toBe('ru');
+    expect(runtime.current.language).toBe('en');
   });
 
   describe('with the settings of the player', () => {
     it('sound is on only when the platform and the player both allow it', () => {
       const { platform } = setup();
-      const runtime = new RuntimeState(platform, 'en', { sound: false, language: null });
+      const runtime = new RuntimeState(platform, { sound: false, language: null });
       expect(runtime.current.audioEnabled).toBe(false);
       runtime.applySettings({ sound: true, language: null });
       expect(runtime.current.audioEnabled).toBe(true);
@@ -65,9 +67,9 @@ describe('RuntimeState', () => {
       expect(runtime.current.audioEnabled).toBe(true);
     });
 
-    it('a language picked by hand wins over the platform and the browser, null gives it back', () => {
+    it('a language picked by hand wins over the platform, null gives it back', () => {
       const { platform } = setup('ru');
-      const runtime = new RuntimeState(platform, 'ru', { sound: true, language: 'en' });
+      const runtime = new RuntimeState(platform, { sound: true, language: 'en' });
       expect(runtime.current.language).toBe('en');
       platform.setLanguage('ru');
       expect(runtime.current.language).toBe('en');

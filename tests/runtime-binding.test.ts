@@ -22,7 +22,7 @@ function setup(runningScenes: string[]) {
     sound: { setMute: vi.fn(), pauseAll: vi.fn(), resumeAll: vi.fn() },
   };
   const platform = new DevPlatform(memoryStore);
-  const runtime = new RuntimeState(platform, 'en');
+  const runtime = new RuntimeState(platform);
   bindRuntimeToGame(game as unknown as Phaser.Game, runtime);
   return { game, platform };
 }

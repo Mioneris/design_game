@@ -23,12 +23,9 @@ function toSupported(tag: string | null | undefined): Language | null {
   return SUPPORTED_LANGUAGES.find((lang) => lang === base) ?? null;
 }
 
-/** Language priority (T10): platform SDK -> browser -> default. */
-export function resolveLanguage(
-  sdkLanguage: string | null | undefined,
-  browserLanguage: string | null | undefined,
-): Language {
-  return toSupported(sdkLanguage) ?? toSupported(browserLanguage) ?? DEFAULT_LANGUAGE;
+/** Language priority (R3, platform rule 3.4.2): platform SDK -> default. The browser is not asked. */
+export function resolveLanguage(sdkLanguage: string | null | undefined): Language {
+  return toSupported(sdkLanguage) ?? DEFAULT_LANGUAGE;
 }
 
 export function createTranslator(dictionaries: Dictionaries, language: Language): Translate {

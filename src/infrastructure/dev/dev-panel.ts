@@ -91,6 +91,16 @@ export function mountDevPanel({
   const audioLabel = document.createElement('label');
   audioLabel.append(audioToggle, ' sound');
 
+  // Hides the reward buttons the next time a scene is built (the platform answers this once).
+  const rewardedToggle = document.createElement('input');
+  rewardedToggle.type = 'checkbox';
+  rewardedToggle.checked = ads.rewardedSupported;
+  rewardedToggle.addEventListener('change', () => {
+    ads.rewardedSupported = rewardedToggle.checked;
+  });
+  const rewardedLabel = document.createElement('label');
+  rewardedLabel.append(rewardedToggle, ' rewarded supported (next scene)');
+
   const languageSelect = document.createElement('select');
   for (const value of ['(none)', ...SUPPORTED_LANGUAGES]) {
     const option = document.createElement('option');
@@ -259,6 +269,7 @@ export function mountDevPanel({
       button('rewarded', () => runAd('rewarded')),
     ),
     row('ad result', resultSelect),
+    row(rewardedLabel),
     row('ad ms', delayInput),
     row(advanceLabel, highlightLabel, snapshotLabel),
     row(parcelOrderLabel, parcelCatalogLabel),

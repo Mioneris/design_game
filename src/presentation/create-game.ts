@@ -43,7 +43,14 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
   });
 
   // One broken frame must not stop the loop for good; a lost GPU context reloads with the save.
-  guardGame(game, { save: () => context.session.saveNow(), showErrors: __DEV_PANEL__ });
+  guardGame(game, {
+    save: () => {
+      context.session.saveNow();
+      return context.flushSave();
+    },
+    reloads: context.reloads,
+    showErrors: __DEV_PANEL__,
+  });
 
   // firstFrameReady: the first frame has actually been rendered.
   game.events.once(Phaser.Core.Events.POST_RENDER, () => context.platform.firstFrameReady());

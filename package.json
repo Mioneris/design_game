@@ -24,6 +24,7 @@
     "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls && npm run check-audio"
   },
   "dependencies": {
+    "@playgama/bridge": "2.4.0",
     "phaser": "^4.2.1"
   },
   "devDependencies": {

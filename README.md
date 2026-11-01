@@ -81,20 +81,24 @@ npm run pack     # production-сборка и room-flip.zip
 - Фоновый трек (12.12): `node tools/gen-music.mjs` рисует его синтезом в `audio/src/generated/calm-music.ogg` (петля 76,8 с, 75 BPM). Длина петли записана в `sounds.json` (`loopSeconds`): Phaser ставит следующий круг на аудио-часах ровно через неё, а не по концу файла, который кодеки дополняют тишиной. Звуки постановки: `node tools/gen-sfx.mjs place-soft-1 …`. `npm run check-audio` измеряет музыку и `place.*` по критериям (центроид, длительность, атака, пик, стык петли) и печатает таблицу.
 - Подбор на слух: `DEV` → секция звука внизу списка: шины `sfx` и `music`, выбор звука, ползунки громкости, сдвига высоты и разброса, кнопка ▶; «dump tuned» печатает изменённые значения для `sounds.json`.
 
+## Playgama Bridge
+
+Production-сборка (`npm run build`, `npm run pack`) работает на Playgama Bridge: сохранения, реклама, пауза, звук и язык идут через него (`src/infrastructure/bridge/`). `dev` и `build:preview` Bridge не грузят: там `Dev*`-адаптеры и dev-панель. Посмотреть production-сборку у себя: `npm run build && npx vite preview --host` (адрес — строка `Network` в выводе). Вне платформы Bridge работает на mock-платформе: реклама «не поддерживается», кнопки за рекламу скрыты, сейв лежит в `localStorage` самого Bridge.
+
 ## Команды
 
-| Команда                    | Что делает                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                        |
-| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                              |
-| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                            |
-| `npm run test`             | Vitest                                                                                    |
-| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                       |
-| `npm run format`           | Prettier `--write`                                                                        |
-| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                    |
-| `npm run check-urls`       | падает на внешних URL в `dist/`                                                           |
-| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)         |
-| `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`) |
-| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)  |
-| `npm run pack`             | `build`, затем `room-flip.zip`; отказывается упаковывать dev-панель и gallery             |
-| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                   |
+| Команда                    | Что делает                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                                          |
+| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                                                |
+| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                                              |
+| `npm run test`             | Vitest                                                                                                      |
+| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                                         |
+| `npm run format`           | Prettier `--write`                                                                                          |
+| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                                      |
+| `npm run check-urls`       | падает на внешних URL в `dist/`                                                                             |
+| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)                           |
+| `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`)                   |
+| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)                    |
+| `npm run pack`             | `build`, затем `room-flip.zip` (с Bridge); отказывается упаковывать dev-панель, gallery и сборку без Bridge |
+| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                                     |

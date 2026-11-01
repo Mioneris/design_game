@@ -10,6 +10,12 @@ export class DevAds implements Ads {
   nextResult: AdResult = 'watched';
   /** How long the simulated ad runs: a longer one shows the game waiting behind it. */
   delayMs = SIMULATED_AD_MS;
+  /** What `isRewardedSupported` answers: switch it off to see the game without reward buttons. */
+  rewardedSupported = true;
+
+  isRewardedSupported(): boolean {
+    return this.rewardedSupported;
+  }
 
   showInterstitial(): Promise<AdResult> {
     return this.simulate('interstitial');

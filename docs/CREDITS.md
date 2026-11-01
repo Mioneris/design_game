@@ -68,3 +68,14 @@ Rubik, © The Rubik Project Authors (https://github.com/googlefonts/rubik), ли
 Подключение: `src/assets/fonts/fonts.css` (`@font-face` с `unicode-range`), загрузка до старта Phaser —
 `src/presentation/font.ts`. Шрифт попадает в `dist/assets/` при сборке; обращений к CDN и Google Fonts нет
 (`npm run check-urls`). В игре используются начертания 400 и 700 (один файл покрывает оба).
+
+## Playgama Bridge (Р1)
+
+SDK платформы, встроенный в production-сборку (требование 1.1 Playgama). Не наш код, правок нет.
+
+| Что | Источник | Файлы в игре |
+| --- | --- | --- |
+| Playgama Bridge 2.4.0, лицензия LGPL-3.0-or-later (`node_modules/@playgama/bridge/LICENSE`) | npm-пакет [@playgama/bridge](https://www.npmjs.com/package/@playgama/bridge) 2.4.0, исходники — https://github.com/Playgama/bridge | `dist/playgama-bridge.js` (копия файла пакета, Vite-плагин в режиме `local`), `dist/assets/playgama-bridge.esm-*.js` (обёртка пакета, 7 КБ) |
+
+`playgama-bridge.js` подключается отдельным файлом, а не вшивается в наш бандл: его можно заменить версией пакета без пересборки игры (условие LGPL).
+`npm run check-urls` пропускает этот файл по имени (внутри адреса загрузчиков чужих платформ, `docs/PLAYABLES.md` В.1) и падает, если он отличается от файла пакета.

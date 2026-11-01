@@ -1,11 +1,18 @@
 import { resolve } from 'node:path';
+import playgamaBridge from '@playgama/bridge/vite';
 import { defineConfig } from 'vitest/config';
 import { artPlugin } from './tools/vite-plugin-art.mjs';
 import { audioPlugin } from './tools/vite-plugin-audio.mjs';
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [artPlugin(), audioPlugin()],
+  plugins: [
+    artPlugin(),
+    audioPlugin(),
+    // Release only (R1): the Bridge script is copied into dist and put first in <head>, no CDN.
+    // Dev and preview run on the Dev* adapters and do not load it.
+    ...(mode === 'production' ? [playgamaBridge({ mode: 'local' })] : []),
+  ],
   define: {
     // Dev panel ships in dev server and preview builds only (T17).
     __DEV_PANEL__: JSON.stringify(mode !== 'production'),

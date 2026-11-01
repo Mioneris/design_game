@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_RELOADS, mayReload, RELOAD_WINDOW_MS } from '../src/presentation/freeze-rules';
+import type { ReloadLedger } from '../src/ports';
+import {
+  claimReload,
+  MAX_RELOADS,
+  mayReload,
+  RELOAD_WINDOW_MS,
+} from '../src/presentation/freeze-rules';
 
 describe('mayReload', () => {
   it('lets the first reloads through', () => {
@@ -19,5 +25,41 @@ describe('mayReload', () => {
     const result = mayReload(old, now);
     expect(result.allowed).toBe(true);
     expect(result.kept).toEqual([]);
+  });
+});
+
+describe('claimReload', () => {
+  function ledger(initial: number[], fail: 'read' | 'write' | null = null) {
+    const state = { times: initial };
+    const port: ReloadLedger = {
+      read: () => (fail === 'read' ? Promise.reject(new Error('r')) : Promise.resolve(state.times)),
+      write: (times) => {
+        if (fail === 'write') return Promise.reject(new Error('w'));
+        state.times = [...times];
+        return Promise.resolve();
+      },
+    };
+    return { state, port };
+  }
+
+  it('grants a reload and writes it down', async () => {
+    const { state, port } = ledger([]);
+    expect(await claimReload(port, 1000)).toBe('granted');
+    expect(state.times).toEqual([1000]);
+  });
+
+  it('stops a reload loop across reloads: the ledger remembers what the page cannot', async () => {
+    const { port } = ledger([]);
+    const results = [];
+    for (let i = 0; i < MAX_RELOADS + 2; i++) results.push(await claimReload(port, 1000 + i));
+    expect(results).toEqual([...Array(MAX_RELOADS).fill('granted'), 'limit', 'limit']);
+  });
+
+  it('a ledger that cannot be read is an empty one', async () => {
+    expect(await claimReload(ledger([], 'read').port, 1000)).toBe('granted');
+  });
+
+  it('a ledger that cannot be written refuses the reload', async () => {
+    expect(await claimReload(ledger([], 'write').port, 1000)).toBe('unwritable');
   });
 });

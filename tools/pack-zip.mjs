@@ -23,6 +23,13 @@ const devLeak = files.find(
 if (devLeak)
   fail(`${devLeak.path} contains the dev panel; pack a production build (npm run build)`);
 
+// A release build carries Bridge: its runtime and its config, both beside index.html (S1, S2).
+for (const required of ['index.html', 'playgama-bridge.js', 'playgama-bridge-config.json']) {
+  if (!files.some((f) => f.path === required)) {
+    fail(`${required} is missing in ${DIST_DIR}/; pack a production build (npm run build)`);
+  }
+}
+
 const entries = Object.fromEntries(
   files.map((f) => [f.path, readFileSync(join(DIST_DIR, f.path))]),
 );

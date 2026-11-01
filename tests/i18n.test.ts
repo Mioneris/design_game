@@ -6,22 +6,19 @@ import ru from '../src/content/i18n/ru.json';
 const dictionaries: Dictionaries = { en, ru };
 
 describe('resolveLanguage', () => {
-  it('prefers the SDK language', () => {
-    expect(resolveLanguage('ru', 'en-US')).toBe('ru');
+  it('takes the SDK language', () => {
+    expect(resolveLanguage('ru')).toBe('ru');
   });
 
-  it('falls back to the browser language when the SDK gives none or an unsupported one', () => {
-    expect(resolveLanguage(null, 'ru-RU')).toBe('ru');
-    expect(resolveLanguage('de', 'ru')).toBe('ru');
-  });
-
-  it('falls back to en when nothing is supported', () => {
-    expect(resolveLanguage(null, 'de-DE')).toBe('en');
-    expect(resolveLanguage(undefined, null)).toBe('en');
+  it('falls back to en when the SDK gives none or an unsupported one (R3: no browser step)', () => {
+    expect(resolveLanguage(null)).toBe('en');
+    expect(resolveLanguage(undefined)).toBe('en');
+    expect(resolveLanguage('de')).toBe('en');
   });
 
   it('normalizes case and region separators', () => {
-    expect(resolveLanguage('RU_ru', null)).toBe('ru');
+    expect(resolveLanguage('RU_ru')).toBe('ru');
+    expect(resolveLanguage('en-US')).toBe('en');
   });
 });
 

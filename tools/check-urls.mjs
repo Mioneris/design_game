@@ -19,11 +19,23 @@ const ALLOWED = [
   { prefix: 'https://www.youtube.com/game_api/', why: 'YouTube Playables SDK' },
 ];
 
+// Playgama Bridge (R1, docs/PLAYABLES.md В.1): the runtime holds the loaders of other platforms'
+// SDKs, each run only on its own platform. The file is third-party code taken as it is, so it is
+// skipped by exact name, and only while it is byte for byte the file of the installed package:
+// the skip must not hide an edit of ours.
+const BRIDGE_FILE = 'playgama-bridge.js';
+const BRIDGE_SOURCE = 'node_modules/@playgama/bridge/dist/playgama-bridge.js';
+
 if (!existsSync(DIST_DIR)) fail(`${DIST_DIR}/ not found, run the build first`);
+
+const bridgeInDist = join(DIST_DIR, BRIDGE_FILE);
+if (existsSync(bridgeInDist) && !readFileSync(bridgeInDist).equals(readFileSync(BRIDGE_SOURCE))) {
+  fail(`${BRIDGE_FILE} in ${DIST_DIR}/ differs from ${BRIDGE_SOURCE}`);
+}
 
 const violations = [];
 for (const file of listFiles(DIST_DIR)) {
-  if (!TEXT_EXTENSIONS.test(file.path)) continue;
+  if (!TEXT_EXTENSIONS.test(file.path) || file.path === BRIDGE_FILE) continue;
   const text = readFileSync(join(DIST_DIR, file.path), 'utf8');
   const found = text.match(URL_PATTERN) ?? [];
   if (MARKUP.test(file.path)) found.push(...(text.match(PROTOCOL_RELATIVE) ?? []));
