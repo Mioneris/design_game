@@ -1,14 +1,26 @@
-// Measures the soft sounds of 12.12 against the criteria of the brief: `npm run check-audio`.
-// Reads the bank (src/content/sounds.json), decodes the Ogg sources with ffmpeg and checks
-//   music: 60-90 s, centroid < 2 kHz, peak <= -6 dBFS, peak-to-rms in 50 ms windows <= 12 dB,
-//          a seam without a jump, quieter than the placement sounds as played;
+// Measures the sounds against the criteria of the brief: `npm run check-audio`.
+// Reads the bank (src/content/sounds.json), decodes the files as they are published (the Ogg after
+// the processing of audio/process.json, the M4A of the music too) with ffmpeg and checks
+//   music: 60-90 s, centroid < 2 kHz, peak <= -6 dBFS, peak-to-rms in 50 ms windows <= 14 dB
+//          (recorded music; 12 dB was written for synthesis, R2b, docs/audio-plan.md item 4),
+//          a seam without a jump (Ogg and M4A), quieter than the placement sounds as played;
+//   the brush loop (scrub): a seam without a jump;
+//   the folder audio/src: no file the bank does not use, and the sounds kept by the plan are there;
 //   place.*: 120-250 ms, attack >= 8 ms, centroid < 1.5 kHz, almost nothing above 4 kHz,
 //          no ringing peak above 1 kHz, pitch spread 5% (85 cents), quieter than parcelThud.
 // Prints the table "sound, centroid, duration, peak" (for the report); exits 1 on a miss.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import {
+  AUDIO_SRC_DIR,
+  CACHE_DIR,
+  fileOf,
+  nameOf,
+  publishedOgg,
+  usedSources,
+} from './build-audio.mjs';
 
 const { path: FFMPEG } = createRequire(import.meta.url)('@ffmpeg-installer/ffmpeg');
 const SAMPLE_RATE = 44100;
@@ -165,7 +177,7 @@ function ringing(power, size) {
 }
 
 const bank = JSON.parse(readFileSync(join('src', 'content', 'sounds.json'), 'utf8'));
-const sourceOf = (url) => join('audio', 'src', url.replace(/^audio\//, ''));
+const sourceOf = (url) => publishedOgg(url);
 const failures = [];
 const rows = [];
 const check = (name, ok, text) => {
@@ -193,10 +205,11 @@ const music = decode(sourceOf(musicOgg)).subarray(
   check('music', seconds >= 60 && seconds <= 90, `duration ${seconds.toFixed(1)} s`);
   check('music', centroid < 2000, `centroid ${centroid.toFixed(0)} Hz`);
   check('music', peak <= -6, `peak ${peak.toFixed(1)} dB`);
-  check('music', crest <= 12, `peak - rms in 50 ms ${crest.toFixed(1)} dB`);
+  check('music', crest <= 14, `peak - rms in 50 ms ${crest.toFixed(1)} dB`);
   check('music', jump <= usual, `seam jump ${jump.toFixed(4)} > usual step ${usual.toFixed(4)}`);
   rows.push({
-    name: 'music',
+    key: 'music',
+    name: nameOf(musicOgg),
     centroid,
     seconds,
     peak,
@@ -229,7 +242,7 @@ for (const key of placeKeys) {
     const high = shareAbove(power, size, 4000);
     const ring = ringing(power, size);
     const peak = db(peakOf(x));
-    const name = ogg.replace(/^audio\/generated\//, '').replace('.ogg', '');
+    const name = nameOf(ogg);
     check(
       name,
       length <= 0.26 && seconds >= 0.12 && seconds <= 0.25,
@@ -240,6 +253,7 @@ for (const key of placeKeys) {
     check(name, high < 0.01, `${(high * 100).toFixed(2)}% above 4 kHz`);
     check(name, ring <= 12, `ringing peak ${ring.toFixed(1)} dB over its octave`);
     rows.push({
+      key,
       name,
       centroid,
       seconds,
@@ -258,11 +272,125 @@ for (const [key, level] of Object.entries(levels)) {
   );
 }
 
-console.log('| sound | centroid, Hz | duration, s | peak, dBFS | other |');
-console.log('| --- | --- | --- | --- | --- |');
+// The music as iOS plays it: the M4A. Same seam and length criteria on the decoded copy.
+{
+  const [, m4a] = musicSpec.variants[0];
+  mkdirSync(join(CACHE_DIR, 'check'), { recursive: true });
+  const copy = join(CACHE_DIR, 'check', 'music.m4a');
+  writeFileSync(copy, fileOf(m4a));
+  const whole = decode(copy);
+  const x = whole.subarray(0, Math.round(musicSpec.loopSeconds * SAMPLE_RATE));
+  const { jump, usual } = seam(x);
+  const tail = whole.length / SAMPLE_RATE - musicSpec.loopSeconds;
+  check(
+    'music m4a',
+    tail >= 0 && tail < 0.2,
+    `file is ${tail.toFixed(3)} s longer than loopSeconds`,
+  );
+  check(
+    'music m4a',
+    jump <= usual,
+    `seam jump ${jump.toFixed(4)} > usual step ${usual.toFixed(4)}`,
+  );
+  rows.push({
+    key: 'music (m4a)',
+    name: nameOf(m4a),
+    centroid: centroidOf(spectrum(x, 4096), 4096),
+    seconds: x.length / SAMPLE_RATE,
+    peak: db(peakOf(x)),
+    extra: `seam ${jump.toFixed(4)} (step ${usual.toFixed(4)}), file ${tail.toFixed(3)} s past the loop`,
+  });
+}
+
+// The brush loop: a seam without a jump.
+{
+  const x = decode(sourceOf(bank.sounds.scrub.variants[0][0]));
+  const { jump, usual } = seam(x);
+  check('scrub', jump <= usual, `seam jump ${jump.toFixed(4)} > usual step ${usual.toFixed(4)}`);
+  check(
+    'scrub',
+    Math.abs(x.length / SAMPLE_RATE - 1) < 0.1,
+    `loop ${(x.length / SAMPLE_RATE).toFixed(2)} s, not 1.0`,
+  );
+}
+
+// Every other sound: only measured, for the table.
+for (const [key, spec] of Object.entries(bank.sounds)) {
+  if (key === 'music' || key.startsWith('place.')) continue;
+  for (const [ogg] of spec.variants) {
+    const x = decode(sourceOf(ogg));
+    const size = 8192;
+    const padded = new Float32Array(size);
+    padded.set(x.subarray(0, size));
+    rows.push({
+      key,
+      name: nameOf(ogg),
+      centroid: centroidOf(spectrum(padded, size), size),
+      seconds: effectiveSeconds(x),
+      peak: db(peakOf(x)),
+      extra: `volume ${spec.volume}`,
+    });
+  }
+}
+
+// audio/src holds no file the bank does not use; the sounds the plan keeps (item 6) are in the bank.
+{
+  const used = usedSources();
+  const files = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+    );
+  for (const file of files(AUDIO_SRC_DIR)) {
+    if (/\.(ogg|mp3)$/.test(file) && !used.has(file))
+      check('audio/src', false, `${file} is used by no sound`);
+  }
+  const KEPT = {
+    pick: ['kenney-interface-sounds/drop_002', 'kenney-interface-sounds/drop_003'],
+    fling: ['kenney-interface-sounds/minimize_008'],
+    tap: ['kenney-interface-sounds/select_002'],
+    confirm: ['kenney-interface-sounds/select_004'],
+    nope: ['kenney-interface-sounds/error_008'],
+    'react.unhappy': ['kenney-interface-sounds/error_006'],
+    'react.doubt': ['kenney-interface-sounds/question_004'],
+    tutorialStep: ['kenney-interface-sounds/confirmation_001'],
+    put: [
+      'kenney-impact-sounds/impactSoft_medium_001',
+      'kenney-impact-sounds/impactSoft_medium_003',
+    ],
+    coinEnd: ['kenney-rpg-audio/handleCoins2'],
+    buy: ['kenney-rpg-audio/handleCoins2'],
+    zoomClick: ['kenney-ui-audio/click1'],
+    roomClean: ['kenney-music-jingles/jingles_PIZZI02'],
+    houseDone: ['kenney-music-jingles/jingles_STEEL02'],
+    tileBreak: [
+      'oga-breaking-sfx/bfh1_glass_breaking_02',
+      'oga-breaking-sfx/bfh1_glass_breaking_05',
+      'oga-breaking-sfx/bfh1_rock_breaking_03',
+    ],
+    boardSnap: [
+      'oga-breaking-sfx/bfh1_wood_breaking_01',
+      'oga-breaking-sfx/bfh1_wood_breaking_02',
+      'oga-breaking-sfx/bfh1_wood_breaking_04',
+    ],
+    paperTear: ['oga-paper-sounds/paper_ripped_1'],
+  };
+  for (const [key, names] of Object.entries(KEPT)) {
+    const urls = bank.sounds[key].variants.map(([ogg]) => nameOf(ogg));
+    check(
+      key,
+      names.join() === urls.join(),
+      `bank has ${urls.join(', ')}, the plan keeps ${names.join(', ')}`,
+    );
+    for (const name of names)
+      check(key, existsSync(join(AUDIO_SRC_DIR, `${name}.ogg`)), `${name}.ogg is not in the repo`);
+  }
+}
+
+console.log('| key | file | centroid, Hz | duration, s | peak, dBFS | other |');
+console.log('| --- | --- | --- | --- | --- | --- |');
 for (const r of rows) {
   console.log(
-    `| ${r.name} | ${r.centroid.toFixed(0)} | ${r.seconds.toFixed(3)} | ${r.peak.toFixed(1)} | ${r.extra} |`,
+    `| ${r.key ?? ''} | ${r.name} | ${r.centroid.toFixed(0)} | ${r.seconds.toFixed(3)} | ${r.peak.toFixed(1)} | ${r.extra} |`,
   );
 }
 console.log(

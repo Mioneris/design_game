@@ -1,0 +1,156 @@
+{
+  "todo": "Processing of the recorded sources at build time (tools/build-audio.mjs; sources in audio/src are never edited). Key = published name without extension (<pack>/<file>); a file with no entry is published as it is. Fields: source (default = key; a source may be .ogg or .mp3), sources + crossfade (glue several sources, seconds), duration (cut to, seconds), fadeIn / fadeOut (seconds), peakDb (default -3), quality (Ogg q, default 5), aacBitrate (M4A, default 96k), channels (default 1: effects are mono; the music keeps 2), lowpass (Hz), pad (loops: pad with silence to duration), trimSilence (default true), loopSeconds is not here: it lives in sounds.json and check-audio verifies it against the file.",
+  "defaults": {
+    "peakDb": -3,
+    "quality": 5
+  },
+  "files": {
+    "kenney-interface-sounds/switch_006": {},
+    "oga-sfx-100/paper_01": {},
+    "oga-sfx-100/paper_04": {},
+    "kenney-rpg-audio/scrub-loop": {
+      "sources": ["kenney-rpg-audio/cloth1", "kenney-rpg-audio/cloth3"],
+      "crossfade": 0.08,
+      "duration": 1.0,
+      "fadeIn": 0.015,
+      "fadeOut": 0.015,
+      "pad": true
+    },
+    "kenney-interface-sounds/maximize_006": {},
+    "kenney-interface-sounds/scroll_003": {
+      "fadeIn": 0.12
+    },
+    "kenney-interface-sounds/glass_001": {},
+    "kenney-interface-sounds/pluck_002": {},
+    "kenney-interface-sounds/select_005": {},
+    "kenney-interface-sounds/scratch_004": {},
+    "oga-sfx-100/wooded_box_open": {},
+    "oga-sfx-100/slam_03": {
+      "duration": 0.45,
+      "fadeOut": 0.03
+    },
+    "oga-sfx-100/plop_01": {},
+    "oga-sfx-100/plop_02": {},
+    "kenney-interface-sounds/drop_004": {},
+    "kenney-interface-sounds/minimize_006": {},
+    "oga-sfx-100/weird_04": {
+      "duration": 0.35,
+      "fadeOut": 0.03
+    },
+    "oga-sfx-100/bell_01": {
+      "duration": 1.1,
+      "fadeOut": 0.03
+    },
+    "kenney-interface-sounds/confirmation_004": {},
+    "kenney-interface-sounds/glass_003": {},
+    "kenney-interface-sounds/confirmation_002": {},
+    "kenney-interface-sounds/maximize_005": {},
+    "kenney-interface-sounds/maximize_004": {},
+    "kenney-rpg-audio/dropLeather": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 2500
+    },
+    "kenney-rpg-audio/bookPlace2": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3000
+    },
+    "oga-sfx-100/hit_04": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "kenney-interface-sounds/switch_006-place": {
+      "source": "kenney-interface-sounds/switch_006",
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3500
+    },
+    "kenney-interface-sounds/switch_007": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "oga-sfx-100/metal_07": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "oga-sfx-100/wooden_01": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "oga-sfx-100/hit_03": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "oga-sfx-100/pot_01": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "kenney-rpg-audio/cloth1": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3000
+    },
+    "kenney-rpg-audio/cloth2": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3000
+    },
+    "kenney-rpg-audio/cloth3": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3000
+    },
+    "oga-sfx-100/plop_02-place": {
+      "source": "oga-sfx-100/plop_02",
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false,
+      "lowpass": 3500
+    },
+    "kenney-interface-sounds/maximize_009": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "kenney-interface-sounds/minimize_009": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07,
+      "trimSilence": false
+    },
+    "oga-music-aurora/aurora": {
+      "peakDb": -6.5,
+      "trimSilence": false,
+      "channels": 2,
+      "quality": 3,
+      "aacBitrate": "64k"
+    }
+  }
+}

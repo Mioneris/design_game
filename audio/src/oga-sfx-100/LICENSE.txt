@@ -1,0 +1,4 @@
+Sound effects by rubberduck, "100 CC0 SFX" (OpenGameArt).
+https://opengameart.org/content/100-cc0-sfx
+CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Files are the originals of the pack (13 of 100); the game processes them at build time (audio/process.json), the sources are not edited.

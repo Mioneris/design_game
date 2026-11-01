@@ -1,0 +1,5 @@
+Music "Aurora" by Cal McEachern (OpenGameArt account Dani_Swordfish).
+https://opengameart.org/content/aurora-0
+CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+The file is the original aurora.mp3; the game re-encodes it at build time (audio/process.json), the source is not edited.
+The author asks to mention what is done with his work; this is not required.

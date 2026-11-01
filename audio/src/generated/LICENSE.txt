@@ -1,2 +1,0 @@
-Synthesised by tools/gen-sfx.mjs (this repository): noise and sine recipes, no samples from anywhere.
-Dedicated to the public domain under CC0 1.0 like the rest of the bank.
