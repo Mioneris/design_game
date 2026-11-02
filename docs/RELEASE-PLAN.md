@@ -301,7 +301,7 @@
 ```text
 Фаза Р2d «Монеты, звёзды, шторка». Прочитай CLAUDE.md, docs/RELEASE-PLAN.md (Р2d), docs/audio-plan.md §10 (источник правды), reports/R2c.md, docs/CREDITS.md, src/content/sounds.json, audio/process.json, tools/build-audio.mjs, tools/check-audio.mjs.
 Сначала план и «ок». Не коммить. В конце «Что открыть» (T21) в чат и в reports/R2d.md; сообщение feat(r2): игровые звуки монет, звёзд и шторки.
-1) Скачай три файла со страниц из §10 (Pixabay, MP3) в audio/src/pixabay-sfx/ (имена латиницей [a-z0-9-]); если Pixabay не отдаёт без браузера — стоп, попроси Ильяса скачать в audio/src/pixabay-sfx/incoming/.
+1) Ильяс уже скачал три файла: они лежат в /home/mioneris/Downloads (MP3 с Pixabay, имена по названиям из §10: coin-collect, achievement-badge-pop, movement-swipe-whoosh). Найди их там (ls, по названию и дате), скопируй в audio/src/pixabay-sfx/ с именами латиницей [a-z0-9-]; оригиналы в Downloads не трогай. Не нашёл какой-то — стоп, спроси Ильяса.
 2) Замени: coin и coinEnd → Coin Collect (3); star → Achievement Badge Pop Sound #1 (ноты 0/300/600 центов оставь как есть); curtain → Movement Swipe Whoosh 2. buy не трогай. Обработка в audio/process.json: обрезка, fade 5–10 мс, пик −3 дБ, моно; громкость по RMS, чтобы уровень события остался прежним. Ключи, события, minGapMs, pitchSpread и логику не меняй; проверь, что серия coin не режет слух по check-audio.
 3) Удали из репо файлы, которые больше не используются (scroll_003, glass_001, pluck_002 и др., если не нужны другим ключам), и их строки в docs/CREDITS.md; новые три файла — с адресом страницы, автором и «Pixabay Content License».
 4) npm run check зелёный; на странице /gallery/ «Звуки» три ключа помечены «новый»; таблица «ключ, файл, центроид, пик, длительность» в отчёт.
