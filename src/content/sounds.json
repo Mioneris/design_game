@@ -232,11 +232,11 @@
       "bus": "sfx",
       "variants": [
         [
-          "audio/kenney-interface-sounds/scroll_003.ogg",
-          "audio/kenney-interface-sounds/scroll_003.m4a"
+          "audio/pixabay-sfx/movement-swipe-whoosh-2.ogg",
+          "audio/pixabay-sfx/movement-swipe-whoosh-2.m4a"
         ]
       ],
-      "volume": 0.795,
+      "volume": 0.349,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.1,
@@ -248,11 +248,11 @@
       "bus": "sfx",
       "variants": [
         [
-          "audio/kenney-interface-sounds/glass_001.ogg",
-          "audio/kenney-interface-sounds/glass_001.m4a"
+          "audio/pixabay-sfx/achievement-badge-pop-sound-1.ogg",
+          "audio/pixabay-sfx/achievement-badge-pop-sound-1.m4a"
         ]
       ],
-      "volume": 0.759,
+      "volume": 0.707,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.1,
@@ -263,12 +263,9 @@
     "coin": {
       "bus": "sfx",
       "variants": [
-        [
-          "audio/kenney-interface-sounds/pluck_002.ogg",
-          "audio/kenney-interface-sounds/pluck_002.m4a"
-        ]
+        ["audio/pixabay-sfx/coin-collect-3-hit.ogg", "audio/pixabay-sfx/coin-collect-3-hit.m4a"]
       ],
-      "volume": 0.588,
+      "volume": 0.553,
       "detune": 0,
       "pitchSpread": 40,
       "volumeSpread": 0.1,
@@ -279,9 +276,9 @@
     "coinEnd": {
       "bus": "sfx",
       "variants": [
-        ["audio/kenney-rpg-audio/handleCoins2.ogg", "audio/kenney-rpg-audio/handleCoins2.m4a"]
+        ["audio/pixabay-sfx/coin-collect-3.ogg", "audio/pixabay-sfx/coin-collect-3.m4a"]
       ],
-      "volume": 1,
+      "volume": 0.553,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.1,

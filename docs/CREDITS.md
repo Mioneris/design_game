@@ -7,12 +7,13 @@
 Банк — `src/content/sounds.json`, исходники — `audio/src/<пак>/` (записи, не правятся); рядом с файлами лежит `License.txt` пака
 (у Kenney) или `LICENSE.txt` (остальные). Лицензий две:
 - **CC0 1.0** (Creative Commons Zero, общественное достояние, ссылка на автора не требуется): Kenney и OpenGameArt ниже;
-- **Pixabay Content License** (https://pixabay.com/service/license-summary/: бесплатно, коммерческое использование, без указания автора; это не CC0): музыка и эффекты группы «вещи» из Pixabay (раздел ниже). Записи `freesound_community` — перенесённые на Pixabay записи с Freesound, лицензия на Pixabay та же.
+- **Pixabay Content License** (https://pixabay.com/service/license-summary/: бесплатно, коммерческое использование, без указания автора; это не CC0): музыка, эффекты группы «вещи», монеты, звезда и шторка итога из Pixabay (раздел ниже). Записи `freesound_community` — перенесённые на Pixabay записи с Freesound, лицензия на Pixabay та же.
 
 Скачано: Kenney Interface, Impact, UI, Music Jingles, RPG (`handleCoins2`) — 26.10.2026; OpenGameArt breaking и paper — 28.10.2026;
 Р2b, 01.11.2026: новые файлы из паков Interface Sounds, RPG и 100 CC0 SFX с OpenGameArt (`https://opengameart.org/sites/default/files/…`);
 у `drop_002`, `drop_003`, `error_006`, `error_008`, `select_002`, `select_004`, `question_004`, `confirmation_001`, `minimize_008` и `handleCoins2` md5 совпал с файлами из этого скачивания.
 **Р2c, 02.11.2026**: музыка и 17 эффектов из Pixabay (файлы скачал Ильяс вручную: Pixabay не отдаёт файлы без браузера).
+**Р2d, 02.11.2026**: ещё 3 эффекта из Pixabay — монеты, звезда и шторка итога (скачал Ильяс вручную).
 Обработка при сборке (`audio/process.json`: вырезка удара, сдвиг высоты, обрезка, fade, пик −3 дБ, склейка петли `scrub`, low-pass у `place.lamp` и `place.clay`) делает из записи новый файл в `dist/audio/`, исходник не меняется.
 Синтез кодом в игре не используется (требование Playgama 3.3.2): прежние файлы `audio/src/generated/` и `tools/gen-*.mjs` удалены в Р2b.
 
@@ -40,6 +41,9 @@
 | Bubble Wrap Pop | freesound_community | https://pixabay.com/sound-effects/film-special-effects-bubble-wrap-pop-87928/ | `bubble-wrap-pop.mp3` | пузырь лопнул, три хлопка из одного файла (`bubblePop`) |
 | Unwrapping a Christmas Present | DRAGON-STUDIO | https://pixabay.com/sound-effects/film-special-effects-unwrapping-a-christmas-present-451854/ | `unwrapping-a-christmas-present.mp3` | золотая посылка открылась (`giftOpen`) |
 | Soft luxury air whoosh #5 | Sdanezis | https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-5-592509/ | `soft-luxury-air-whoosh-5.mp3` | вещь «въехала» в каталог (`stowed`) |
+| Coin Collect (3) | Yodguard | https://pixabay.com/sound-effects/film-special-effects-coin-collect-3-540190/ | `coin-collect-3.mp3` | монета летит в счётчик, первый удар (`coin`); последняя монета легла, вся фраза (`coinEnd`) |
+| Achievement Badge Pop Sound #1 | Vadim_Makes_Sound | https://pixabay.com/sound-effects/film-special-effects-achievement-badge-pop-sound-1-547860/ | `achievement-badge-pop-sound-1.mp3` | зажжённая звезда итога, ноты 0 / 300 / 600 центов (`star`) |
+| Movement Swipe Whoosh 2 | floraphonic | https://pixabay.com/sound-effects/film-special-effects-movement-swipe-whoosh-2-186576/ | `movement-swipe-whoosh-2.mp3` | шторка «до/после» (`curtain`) |
 
 ### Kenney ([kenney.nl](https://kenney.nl), CC0)
 
@@ -55,16 +59,13 @@
 | | | `confirmation_001` | шаг обучения выполнен (`tutorialStep`) |
 | | | `switch_006` | палец вошёл в область сдачи (`magnet`) |
 | | | `maximize_006` | пролёт камеры хаба (`zoom`) |
-| | | `scroll_003` | шторка итога (`curtain`) |
-| | | `glass_001` | зажжённая звезда итога (`star`) |
-| | | `pluck_002` | монета летит в счётчик (`coin`) |
 | | | `select_005` | «Готово» стало активной (`ready`) |
 | | | `glass_003` | пятно смыто, искра (`stainDone`) |
 | | | `confirmation_002` | клиент рад (`react.happy`) |
 | | | `maximize_005` | клиент в восторге (`react.delight`) |
 | | | `maximize_004` | ×2 за рекламу, премиум получен (`bonus`) |
 | Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_001`, `_003` | мусор положен (`put`) |
-| RPG Audio (= 50 RPG sound effects) | https://kenney.nl/assets/rpg-audio (также https://opengameart.org/content/50-rpg-sound-effects) | `handleCoins2` | последняя монета легла в счётчик (`coinEnd`); покупка в каталоге, ниже на 150 центов (`buy`) |
+| RPG Audio (= 50 RPG sound effects) | https://kenney.nl/assets/rpg-audio (также https://opengameart.org/content/50-rpg-sound-effects) | `handleCoins2` | покупка в каталоге, ниже на 150 центов (`buy`) |
 | | | `cloth1`, `cloth3` | петля кисти на пятне, склейка двух записей (`scrub`) |
 | UI Audio | https://kenney.nl/assets/ui-audio | `click1` | кнопки «+» и «−» камеры (`zoomClick`) |
 | Music Jingles | https://kenney.nl/assets/music-jingles | `jingles_PIZZI02` | комната убрана, фанфара (`roomClean`) |

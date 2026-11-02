@@ -65,7 +65,7 @@ interface ViewState extends HubGalleryView {
   forms: 1 | 2;
   /** Tab "Дома": base seed of the street. */
   housesSeed: number;
-  /** Tab "Звуки": all keys, only the new ones (R2c) or only the old. */
+  /** Tab "Звуки": all keys, only the new ones (current phase, R2d) or only the old. */
   soundFilter: SoundFilter;
 }
 

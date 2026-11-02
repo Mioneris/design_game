@@ -8,7 +8,8 @@
 //   the brush loop (scrub): a seam without a jump;
 //   the folder audio/src: no file the bank does not use, and the sounds kept by the plan are there;
 //   place.*: 120-250 ms, attack >= 8 ms, centroid < 1.2 kHz (R2c), almost nothing above 4 kHz,
-//          no ringing peak above 1 kHz, pitch spread 5% (85 cents), quieter than parcelThud.
+//          no ringing peak above 1 kHz, pitch spread 5% (85 cents), quieter than parcelThud;
+//   the coin series of the result (R2d): no clipping, the loudest 50 ms under the lit star.
 // Prints the table "sound, centroid, duration, peak" (for the report); exits 1 on a miss.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -315,6 +316,64 @@ for (const [key, level] of Object.entries(levels)) {
   );
 }
 
+// The coin series of the result screen (R2d), as result-view plays it: `resultMaxCoins` coins
+// `resultCoinStepMs` apart (none dropped by minGapMs), each one 40 cents higher up to the 9th, plus
+// the top of pitchSpread and of volumeSpread (the worst case). The mix must not clip and its loudest
+// 50 ms must stay under the lit star, the loudest beat of the screen.
+{
+  const feel = JSON.parse(readFileSync(join('src', 'content', 'feel.json'), 'utf8'));
+  const spec = bank.sounds.coin;
+  const count = feel.resultMaxCoins;
+  const stepMs = feel.resultCoinStepMs;
+  const gain = Math.min(1, spec.volume * (1 + spec.volumeSpread)) * (bank.mixer?.[spec.bus] ?? 1);
+  const takes = spec.variants.map(([ogg]) => decode(sourceOf(ogg)));
+  const step = Math.round((stepMs / 1000) * SAMPLE_RATE);
+  const longest = Math.max(...takes.map((x) => x.length));
+  const mix = new Float32Array(step * (count - 1) + longest + 1);
+  for (let i = 0; i < count; i++) {
+    const x = takes[i % takes.length];
+    const rate = 2 ** ((spec.detune + Math.min(i, 8) * 40 + spec.pitchSpread) / 1200);
+    for (let n = 0; n * rate < x.length - 1; n++) {
+      const at = n * rate;
+      const k = Math.floor(at);
+      mix[i * step + n] += gain * (x[k] + (x[k + 1] - x[k]) * (at - k));
+    }
+  }
+  const window = Math.round(0.05 * SAMPLE_RATE);
+  let loudest = 0;
+  for (let start = 0; start + window <= mix.length; start += window / 2)
+    loudest = Math.max(loudest, rmsOf(mix.subarray(start, start + window)));
+  const starOgg = bank.sounds.star.variants[0][0];
+  const star = decode(sourceOf(starOgg));
+  let starLoudest = 0;
+  for (let start = 0; start + window <= star.length; start += window / 2)
+    starLoudest = Math.max(starLoudest, rmsOf(star.subarray(start, start + window)));
+  const starDb =
+    db(starLoudest) + db(bank.sounds.star.volume * (1 + bank.sounds.star.volumeSpread));
+  const peak = db(peakOf(mix));
+  const size = 8192;
+  const power = spectrum(mix, size);
+  check(
+    'coin series',
+    spec.minGapMs <= stepMs,
+    `minGapMs ${spec.minGapMs} drops coins ${stepMs} ms apart`,
+  );
+  check('coin series', peak <= -1, `peak of ${count} coins ${peak.toFixed(1)} dBFS (clips)`);
+  check(
+    'coin series',
+    db(loudest) < starDb,
+    `loudest 50 ms ${db(loudest).toFixed(1)} dB, lit star ${starDb.toFixed(1)} dB`,
+  );
+  rows.push({
+    key: 'coin series',
+    name: `${count} x ${nameOf(spec.variants[0][0])}, ${stepMs} ms`,
+    centroid: centroidOf(power, size),
+    seconds: mix.length / SAMPLE_RATE,
+    peak,
+    extra: `as played, loudest 50 ms ${db(loudest).toFixed(1)} dB (star ${starDb.toFixed(1)}), >4k ${(shareAbove(power, size, 4000) * 100).toFixed(1)}%`,
+  });
+}
+
 // Every other sound: only measured, for the table.
 for (const [key, spec] of Object.entries(bank.sounds)) {
   if (key === 'music' || key.startsWith('place.')) continue;
@@ -358,7 +417,6 @@ for (const [key, spec] of Object.entries(bank.sounds)) {
       'kenney-impact-sounds/impactSoft_medium_001',
       'kenney-impact-sounds/impactSoft_medium_003',
     ],
-    coinEnd: ['kenney-rpg-audio/handleCoins2'],
     buy: ['kenney-rpg-audio/handleCoins2'],
     zoomClick: ['kenney-ui-audio/click1'],
     roomClean: ['kenney-music-jingles/jingles_PIZZI02'],

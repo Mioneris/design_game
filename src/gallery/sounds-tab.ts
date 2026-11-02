@@ -1,11 +1,19 @@
 import type { SoundSpec, SoundsConfig } from '../application/sound-bank';
 
-/** Folders of the files that came with R2c (Pixabay): the sounds the owner listens to and answers on. */
-const NEW_PREFIXES = ['audio/pixabay-'];
+/**
+ * Published files of the current sound phase (R2d: coins, star, curtain of the result), the ones the
+ * owner listens to and answers on; earlier phases are already heard. A cut of one source counts too
+ * (`coin-collect-3-hit` comes from `coin-collect-3`).
+ */
+const NEW_FILES = [
+  'audio/pixabay-sfx/coin-collect-3',
+  'audio/pixabay-sfx/achievement-badge-pop-sound-1',
+  'audio/pixabay-sfx/movement-swipe-whoosh-2',
+];
 
-/** A sound is "new" when any of its takes comes from an R2c folder; the rest are as after R2b. */
+/** A sound is "new" when any of its takes is one of the files of the current phase. */
 export function isNewSound(spec: Pick<SoundSpec, 'variants'>): boolean {
-  return spec.variants.some(([ogg]) => NEW_PREFIXES.some((prefix) => ogg?.startsWith(prefix)));
+  return spec.variants.some(([ogg]) => NEW_FILES.some((file) => ogg?.startsWith(file)));
 }
 
 export type SoundFilter = 'all' | 'new' | 'old';
@@ -38,7 +46,7 @@ function urlFor(root: URL, take: readonly string[]): string {
 }
 
 /**
- * Tab "Звуки": every key of the bank with a play button per take, marked new (R2c) or old. A take
+ * Tab "Звуки": every key of the bank with a play button per take, marked new (current phase, R2d) or old. A take
  * plays at the volume the game gives it (volume x bus), so the levels can be compared by ear. One
  * sound at a time; a second press on the playing take stops it. The press is the user gesture
  * that opens the audio on a phone, so this works over plain http on the dev server.

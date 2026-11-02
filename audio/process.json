@@ -17,11 +17,6 @@
       "pad": true
     },
     "kenney-interface-sounds/maximize_006": {},
-    "kenney-interface-sounds/scroll_003": {
-      "fadeIn": 0.12
-    },
-    "kenney-interface-sounds/glass_001": {},
-    "kenney-interface-sounds/pluck_002": {},
     "kenney-interface-sounds/select_005": {},
     "kenney-interface-sounds/glass_003": {},
     "kenney-interface-sounds/confirmation_002": {},
@@ -197,6 +192,26 @@
       "trimSilence": false,
       "channels": 2,
       "duration": 60.5
+    },
+    "pixabay-sfx/coin-collect-3-hit": {
+      "source": "pixabay-sfx/coin-collect-3",
+      "duration": 0.13,
+      "fadeIn": 0.005,
+      "fadeOut": 0.01
+    },
+    "pixabay-sfx/coin-collect-3": {
+      "duration": 1,
+      "fadeIn": 0.005,
+      "fadeOut": 0.01
+    },
+    "pixabay-sfx/achievement-badge-pop-sound-1": {
+      "duration": 0.7,
+      "fadeIn": 0.005,
+      "fadeOut": 0.01
+    },
+    "pixabay-sfx/movement-swipe-whoosh-2": {
+      "fadeIn": 0.005,
+      "fadeOut": 0.01
     }
   }
 }
