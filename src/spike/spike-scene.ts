@@ -177,7 +177,7 @@ export class SpikeScene extends Phaser.Scene {
       .strokeCircle(100, top + 48, 8);
     g.lineStyle(2, 0x2f1f4d, 1).strokeRect(130, top + 34, 40, 28);
     this.add
-      .text(180, top + 30, 'Room Flip 12px', {
+      .text(180, top + 30, 'Scrub & Style 12px', {
         fontFamily: 'sans-serif',
         fontSize: '12px',
         color: '#2f1f4d',
