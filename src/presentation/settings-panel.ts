@@ -1,13 +1,22 @@
 import type Phaser from 'phaser';
-import { SUPPORTED_LANGUAGES, keyOf, type Language, type Translate } from '../application/i18n';
+import {
+  LANGUAGE_NAMES,
+  SUPPORTED_LANGUAGES,
+  keyOf,
+  type Language,
+  type Translate,
+} from '../application/i18n';
 import type { Settings } from '../application/settings';
 import type { AudioService } from './audio';
 import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
-const PANEL = { x: BASE_WIDTH / 2, y: 290, w: 280, h: 240 };
-const ROWS = { title: 204, sound: 254, language: 310, close: 366 };
+const PANEL = { x: BASE_WIDTH / 2, y: 300, w: 280, h: 270 };
+/** The language has a row of its own under its label: the names are long (3.4.4, Р3). */
+const ROWS = { title: 199, sound: 249, language: 295, languages: 333, close: 391 };
+/** Each language as a button with its own name, side by side, 6 px apart. */
+const LANGUAGE_BUTTON = { w: 112, gap: 6 };
 const LABEL_X = 52;
 const DIM_ALPHA = 0.55;
 const FADE_MS = 150;
@@ -25,9 +34,10 @@ export interface SettingsPanelDeps {
 }
 
 /**
- * The settings of the hub (TZ, «UI/UX → Хаб»): sound on or off, language EN or RU. A modal over
- * the hub: the dimmed screen takes the touches, so nothing under the panel can be pressed. The
- * only place where the language is changed by hand.
+ * The settings (TZ, «UI/UX → Хаб»): sound on or off, the language by its own name. Opened by the
+ * gear of the hub and of the room (rule 3.3.3: the sound switch is reachable while playing). A
+ * modal: the dimmed screen takes the touches, so nothing under the panel can be pressed. The only
+ * place where the language is changed by hand.
  */
 export class SettingsPanel {
   readonly root: Phaser.GameObjects.Container;
@@ -117,11 +127,18 @@ export class SettingsPanel {
         this.change({ sound: !soundOn }),
       ),
       label(ROWS.language, t('settings.language')),
-      ...SUPPORTED_LANGUAGES.map((lang, i) =>
-        choice(196 + i * 56, ROWS.language, 50, lang.toUpperCase(), lang === current, () =>
-          lang === current ? undefined : this.change({ language: lang }),
-        ),
-      ),
+      ...SUPPORTED_LANGUAGES.map((lang, i) => {
+        const { w, gap } = LANGUAGE_BUTTON;
+        const left = PANEL.x - (SUPPORTED_LANGUAGES.length * (w + gap) - gap) / 2;
+        return choice(
+          left + w / 2 + i * (w + gap),
+          ROWS.languages,
+          w,
+          LANGUAGE_NAMES[lang],
+          lang === current,
+          () => (lang === current ? undefined : this.change({ language: lang })),
+        );
+      }),
       choice(PANEL.x, ROWS.close, 120, t(keyOf('settings.close')), true, () => this.close()),
     ]);
   }

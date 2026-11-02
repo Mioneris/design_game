@@ -26,7 +26,7 @@ describe('real content (src/content)', () => {
     expect(economy.catalog.stylePrices).toEqual({ loft: 600, boho: 1200 });
     expect(economy.catalog.variantPrice).toBe(60);
     expect(economy.rewarded.payoutMultiplier).toBe(2);
-    expect(economy.ads.interstitialEveryOrders).toBe(2);
+    expect(economy.ads.interstitialEveryOrders).toBe(1);
     expect(economy.scoring.premium).toBe(1.25);
     const raw = JSON.parse(
       readFileSync(new URL('../src/content/economy.json', import.meta.url), 'utf8'),

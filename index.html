@@ -6,7 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>Room Flip</title>
+    <!-- No icon file yet (Р4b): an empty one keeps /favicon.ico from a 404 in the console. -->
+    <link rel="icon" href="data:," />
+    <!-- The name of the game: the i18n key game.title, put in by vite.config.ts. -->
+    <title>%GAME_TITLE%</title>
     <style>
       html,
       body {
@@ -18,11 +21,16 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      /* A block, not inline: an inline canvas leaves a line gap under it and the page grows a few px
+         taller than the window (platform rule 1.5.2, Р3 release-audit). */
       canvas {
+        display: block;
         touch-action: none;
       }
       /* The canvas lies over the colour blocks that the game paints around its frame. */
       #game {
+        /* Its own formatting context: the margin Phaser centres the canvas with stays inside. */
+        display: flow-root;
         position: relative;
         z-index: 1;
         width: 100%;
@@ -74,7 +82,7 @@
   <body>
     <div id="game"></div>
     <div id="splash">
-      <div>Room Flip</div>
+      <div>%GAME_TITLE%</div>
       <div class="bar"><i></i></div>
     </div>
     <script type="module" src="/src/main.ts"></script>

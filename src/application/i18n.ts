@@ -4,9 +4,27 @@ export const SUPPORTED_LANGUAGES = ['en', 'ru'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = 'en';
 
+/**
+ * Each language under its own name (platform rule 3.4.4: the selector is found without knowing the
+ * language on screen). The same in every language by definition, so not an i18n key.
+ */
+export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { en: 'English', ru: 'Русский' };
+
 export type TranslationKey = keyof typeof en;
+
+/**
+ * Keys written in EN only and shown as they are in every language. The name of the game must be the
+ * one of the store listing (platform rule 3.5.1), so renaming the game is one edit of `en.json`.
+ */
+export const UNTRANSLATED_KEYS = ['game.title'] as const;
+type UntranslatedKey = (typeof UNTRANSLATED_KEYS)[number];
+
 export type Dictionary = Readonly<Record<TranslationKey, string>>;
-export type Dictionaries = Readonly<Record<Language, Dictionary>>;
+/** A language other than EN: everything but the untranslated keys, which come from EN. */
+export type LocalDictionary = Readonly<Record<Exclude<TranslationKey, UntranslatedKey>, string>>;
+export type Dictionaries = Readonly<
+  { en: Dictionary } & Record<Exclude<Language, 'en'>, LocalDictionary>
+>;
 export type TranslationParams = Readonly<Record<string, string | number>>;
 
 /**
@@ -29,9 +47,9 @@ export function resolveLanguage(sdkLanguage: string | null | undefined): Languag
 }
 
 export function createTranslator(dictionaries: Dictionaries, language: Language): Translate {
-  const dictionary = dictionaries[language];
+  const dictionary: Partial<Dictionary> = dictionaries[language];
   return (key, params) => {
-    const template = dictionary[key];
+    const template = dictionary[key] ?? dictionaries.en[key];
     if (params === undefined) return template;
     return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
       const value = params[name];

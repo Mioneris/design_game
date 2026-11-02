@@ -59,6 +59,7 @@ import { TutorialHint } from '../tutorial-hint';
 import { mechanicOf } from '../../application/dirt-mechanics';
 import { gestureStep, tutorialStep, type TutorialStep } from '../../application/tutorial';
 import { UiKit } from '../ui-kit';
+import { SettingsPanel } from '../settings-panel';
 import { ZoneStrip } from '../zone-strip';
 import { ZoomButtons } from '../zoom-buttons';
 import { AutoCleanButton } from '../auto-clean-button';
@@ -130,6 +131,8 @@ export class RoomScene extends Phaser.Scene {
   private stage!: Phaser.GameObjects.Container;
   private result: ResultView | null = null;
   private catalogSheet: CatalogSheet | null = null;
+  /** The settings over the room (Р3, rule 3.3.3); a new language restarts the scene, which closes it. */
+  private settingsPanel: SettingsPanel | null = null;
   /** The choice of a gift (an ad was watched); null while none is open. */
   private giftSheet: GiftSheet | null = null;
   /** Looks just chosen from a gift: their first arrival in the zone comes as a golden parcel. */
@@ -165,6 +168,7 @@ export class RoomScene extends Phaser.Scene {
     this.result = null;
     this.catalogSheet = null;
     this.giftSheet = null;
+    this.settingsPanel = null;
     this.giftArrivals.clear();
     this.hint = null;
     this.lastCanFinish = null;
@@ -259,6 +263,7 @@ export class RoomScene extends Phaser.Scene {
         feel,
         onDone: () => this.finish(),
         onBack: () => this.leaveToHub(),
+        onSettings: () => this.openSettings(),
       },
       t,
     );
@@ -307,6 +312,7 @@ export class RoomScene extends Phaser.Scene {
       unsubscribeSaveAlert();
       this.catalogSheet?.destroy();
       this.giftSheet?.destroy();
+      this.settingsPanel?.destroy();
       this.note.destroy();
       this.advance?.remove();
       this.faceTimer?.remove();
@@ -413,6 +419,26 @@ export class RoomScene extends Phaser.Scene {
   }
 
   /** The back button: the veil comes over the room, then the hub's camera comes out of the window. */
+  private openSettings(): void {
+    if (this.leaving || this.finished || this.adBusy) return;
+    if (this.settingsPanel || this.catalogSheet || this.giftSheet) return;
+    const { audio, session, runtime } = this.context;
+    audio.play('tap');
+    this.settingsPanel = new SettingsPanel({
+      scene: this,
+      kit: new UiKit(this, this.context.manifest),
+      t: this.context.translate(),
+      audio,
+      settings: () => session.settings,
+      language: () => runtime.current.language,
+      onChange: (patch) => session.updateSettings(patch),
+      onClose: () => {
+        this.settingsPanel?.destroy();
+        this.settingsPanel = null;
+      },
+    });
+  }
+
   private leaveToHub(): void {
     if (this.leaving || this.finished || this.adBusy) return;
     this.skipParcels();

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTranslator, resolveLanguage, type Dictionaries } from '../src/application/i18n';
+import {
+  createTranslator,
+  resolveLanguage,
+  UNTRANSLATED_KEYS,
+  type Dictionaries,
+} from '../src/application/i18n';
 import en from '../src/content/i18n/en.json';
 import ru from '../src/content/i18n/ru.json';
 
@@ -35,7 +40,17 @@ describe('createTranslator', () => {
 });
 
 describe('dictionaries', () => {
-  it('en and ru have the same keys', () => {
-    expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort());
+  it('en and ru have the same keys, but for the untranslated ones (EN only)', () => {
+    const untranslated = new Set<string>(UNTRANSLATED_KEYS);
+    expect(Object.keys(ru).sort()).toEqual(
+      Object.keys(en)
+        .filter((key) => !untranslated.has(key))
+        .sort(),
+    );
+  });
+
+  it('the name of the game is one EN key, shown as it is in every language (3.5.1)', () => {
+    expect(UNTRANSLATED_KEYS).toContain('game.title');
+    expect(createTranslator(dictionaries, 'ru')('game.title')).toBe(en['game.title']);
   });
 });

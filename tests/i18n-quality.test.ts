@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../src/content/i18n/en.json';
 import ru from '../src/content/i18n/ru.json';
+import { UNTRANSLATED_KEYS } from '../src/application/i18n';
 
 const dictionaries = { en, ru } as Record<string, Record<string, string>>;
 
@@ -47,7 +48,8 @@ describe('i18n quality (EN + RU)', () => {
   }
 
   it('en and ru use the same placeholders in every string', () => {
-    for (const key of Object.keys(en)) {
+    const untranslated = new Set<string>(UNTRANSLATED_KEYS);
+    for (const key of Object.keys(en).filter((k) => !untranslated.has(k))) {
       expect(placeholders(ru[key as keyof typeof ru]), key).toEqual(
         placeholders(en[key as keyof typeof en]),
       );
@@ -68,7 +70,10 @@ describe('i18n quality (EN + RU)', () => {
       const text = readFileSync(file, 'utf8');
       for (const m of text.matchAll(/\bt\(\s*(?:keyOf\(\s*)?'([a-zA-Z][\w.]*)'/g)) used.add(m[1]!);
     }
-    const missing = [...used].filter((key) => !(key in en) || !(key in ru));
+    const untranslated = new Set<string>(UNTRANSLATED_KEYS);
+    const missing = [...used].filter(
+      (key) => !(key in en) || (!(key in ru) && !untranslated.has(key)),
+    );
     expect(missing).toEqual([]);
   });
 });

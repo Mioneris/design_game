@@ -46,7 +46,7 @@ export async function auditScreens(browser, url) {
   await S.tapLabel(game, /btn-done/, 0);
   await sleep(7000);
   await check('итог');
-  // "Next" → the hub (the interstitial after every second order is the dev ad: it passes by itself).
+  // "Next" → the hub (the interstitial after every order is the dev ad: it passes by itself).
   await S.tapLabel(game, /btn-primary/, 0);
   await S.waitScene(game, 'Hub', { settleMs: 4000 });
   await check('хаб');

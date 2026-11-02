@@ -29,6 +29,11 @@ export const CANVAS_HEIGHT = BASE_HEIGHT * RENDER_ZOOM;
  */
 export const SCREEN = {
   back: { x: 30, y: 29 },
+  /**
+   * The gear of the settings at the right end of the top bar (Р3, rule 3.3.3: the sound switch is
+   * reachable from the room); where the hub has its gear, its touch area a finger wide.
+   */
+  settings: { x: 338, y: 26, hit: 44 },
   /** Room tabs: left edge of the first, gap, centre line. */
   roomTabs: { left: 58, gap: 8, y: 30, widthOn: 84, widthOff: 72 },
   portrait: { x: 44, y: 79, scale: 0.62 },

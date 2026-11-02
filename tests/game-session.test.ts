@@ -126,13 +126,14 @@ describe('GameSession: rewarded ×2 and interstitial', () => {
     expect(tiny.game.rewardOffer).toBeNull();
   });
 
-  it('an interstitial is due after every second order, and not at the start', async () => {
+  // R3 (Ильяс, 01.11.2026): an interstitial after every order, Bridge decides whether it shows (S7).
+  it('an interstitial is due after every order, and not at the start', async () => {
     const { game } = await start();
     expect(game.interstitialDue).toBe(false);
     game.startOrder();
     playOrder(game, 'b');
     game.finishOrder();
-    expect(game.interstitialDue).toBe(false);
+    expect(game.interstitialDue).toBe(true);
     game.startOrder();
     playOrder(game, 'a');
     game.finishOrder();
@@ -296,6 +297,33 @@ describe('GameSession: autosave through SaveStore', () => {
     expect(again.snapshot()).toEqual(game.snapshot());
     expect(again.activeOrder?.rooms[0]?.tasks[0]?.done).toBe(true);
     expect(again.startupNotices).toEqual([]);
+  });
+
+  // Р3: a store that batches (Bridge) resolves a save only once written; the session must not queue
+  // its later saves behind that, or a burst ends seconds late and a reload loses the tail.
+  it('hands every save to the store at once, without waiting for the previous write', async () => {
+    const { game, store } = await start();
+    game.startOrder();
+    await game.flush();
+    const held: (() => void)[] = [];
+    const saved: string[] = [];
+    store.save = (raw) =>
+      new Promise<void>((resolve) => {
+        saved.push(raw);
+        held.push(resolve);
+      });
+    const room = game.activeOrder!.rooms[0]!;
+    for (const task of room.tasks) game.reportCleaning(SL('h1/r1'), task.id, 1);
+    await Promise.resolve();
+    expect(saved.length).toBe(room.tasks.length);
+    let flushed = false;
+    void game.flush().then(() => (flushed = true));
+    held.slice(0, -1).forEach((resolve) => resolve());
+    await Promise.resolve();
+    expect(flushed).toBe(false);
+    held.at(-1)!();
+    await game.flush();
+    expect(JSON.parse(saved.at(-1)!)).toEqual(JSON.parse(JSON.stringify(game.snapshot())));
   });
 
   it('does not write for every frame of cleaning progress', async () => {

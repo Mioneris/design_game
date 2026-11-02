@@ -78,6 +78,7 @@ try {
       rooms: 0,
       trials: 0,
       houses: 0,
+      interstitials: 0,
       unwinnable: 0,
       manualOutOfOrder: 0,
       rows: [],
@@ -126,6 +127,8 @@ try {
       stats.payout += result.payout;
       stats.trials += trial ? 1 : 0;
       stats.houses += opened;
+      // R3: asked after every order (economy.json → ads); whether one shows is Bridge's call (S7).
+      if (game.interstitialDue) stats.interstitials++;
       // Policy shared by all bots: buy a closed style once its trial is spent and the wallet allows.
       // The offer event fires once, so the bot keeps buying later too, like a player would.
       for (const id of content.styles.keys()) {
@@ -172,6 +175,7 @@ try {
     out(
       `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
+        ` | interstitials asked ${stats.interstitials}/${played}` +
         ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}` +
         ` | themes: ${stats.themes.join(', ') || 'none'} | catalog exhausted: ${stats.exhaustedAt === null ? 'no' : `order ${stats.exhaustedAt}`}`,
     );

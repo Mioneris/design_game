@@ -47,7 +47,7 @@ export class PreloadScene extends Phaser.Scene {
       .centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2)
       .setBackgroundColor(LOADING.color);
     this.add
-      .text(BASE_WIDTH / 2, TITLE_Y, 'Room Flip', {
+      .text(BASE_WIDTH / 2, TITLE_Y, this.context.translate()('game.title'), {
         fontFamily: FONT_FAMILY,
         fontSize: '30px',
         fontStyle: 'bold',

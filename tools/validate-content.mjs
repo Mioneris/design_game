@@ -952,10 +952,16 @@ function crossChecks(c, artDir) {
     err('economy.json: closedStyleChance is set but every style is unlocked');
   }
 
-  // i18n: both languages carry the same keys, and every key the content points at exists.
+  // i18n: both languages carry the same keys, and every key the content points at exists. The
+  // untranslated keys are EN only (the name of the game, rule 3.5.1): UNTRANSLATED_KEYS in i18n.ts.
+  const untranslated = new Set(['game.title']);
   const en = Object.keys(c['i18n.en']);
   const ru = new Set(Object.keys(c['i18n.ru']));
-  for (const key of en) if (!ru.has(key)) err(`i18n/ru.json: missing key "${key}"`);
+  for (const key of en) {
+    if (untranslated.has(key)) {
+      if (ru.has(key)) err(`i18n/ru.json: "${key}" is EN only (the name of the game), remove it`);
+    } else if (!ru.has(key)) err(`i18n/ru.json: missing key "${key}"`);
+  }
   for (const key of ru) if (!(key in c['i18n.en'])) err(`i18n/en.json: missing key "${key}"`);
   const needKeys = [
     ...c.styles.map((s) => `style.${s.id}`),

@@ -18,10 +18,12 @@ export interface HudDeps {
   readonly onDone: () => void;
   /** Back to the hub: the order stays in progress. */
   readonly onBack: () => void;
+  /** The gear: the settings over the room (sound, language). */
+  readonly onSettings: () => void;
 }
 
 /**
- * The fixed parts of the screen: back button, room tabs, the counter of the cleaning while the room
+ * The fixed parts of the screen: back button, room tabs, the gear of the settings, the counter of the cleaning while the room
  * is dirty, and, once it is clean, the "N of M" zone counter and "Done" (`bottom`, which the scene
  * slides in together with the tray).
  */
@@ -47,6 +49,14 @@ export class HudView {
     growHit(back, { minW: 48, minH: 48 });
     onTap(back, deps.onBack);
     this.root.add(back);
+
+    // The picture is 30 px; the touch area is a finger wide, as the hub's gear.
+    const { settings } = SCREEN;
+    const gearHit = scene.add
+      .zone(settings.x, settings.y, settings.hit, settings.hit)
+      .setInteractive({ useHandCursor: true });
+    onTap(gearHit, deps.onSettings);
+    this.root.add([kit.image('gear', settings.x, settings.y), gearHit]);
 
     const tabs = SCREEN.roomTabs;
     let left = tabs.left;

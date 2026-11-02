@@ -518,10 +518,16 @@ export class GameSession {
     if (this.unsaved) this.persist();
   }
 
+  /**
+   * Hands the save to the store at once, not after the previous write: a store that batches its
+   * writes (Bridge, R4) resolves a save only once it is written, so waiting for it here put every
+   * save of a burst seconds behind the one before, and a reload lost the tail (Р3, release-audit).
+   * The store keeps the order of the calls; `flush()` waits for all of them.
+   */
   private persist(): void {
     this.unsaved = false;
     const data = this.snapshot();
-    this.saving = this.saving
+    const write = Promise.resolve()
       .then(() => this.saves.save(data))
       .then(() => {
         this.saveFailing = false;
@@ -536,6 +542,7 @@ export class GameSession {
           message: error instanceof Error ? error.message : String(error),
         });
       });
+    this.saving = Promise.all([this.saving, write]).then(() => undefined);
   }
 
   private publish(event: GameEvent): void {

@@ -1,8 +1,10 @@
-// Packs a production build into room-flip.zip. Refuses dev panel or gallery content in dist.
+// Packs a production build into room-flip.zip. Refuses dev panel or gallery content in dist, then
+// reads the archive back and checks what the Playgama console checks (R6, tools/zip-rules.mjs).
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { zipSync } from 'fflate';
+import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { DIST_DIR, MB, fail, formatMb, listFiles } from './lib.mjs';
+import { MAX_FILES, zipProblems } from './zip-rules.mjs';
 
 const OUT_FILE = 'room-flip.zip';
 const ZIP_LIMIT = 200 * MB;
@@ -23,18 +25,24 @@ const devLeak = files.find(
 if (devLeak)
   fail(`${devLeak.path} contains the dev panel; pack a production build (npm run build)`);
 
-// A release build carries Bridge: its runtime and its config, both beside index.html (S1, S2).
-for (const required of ['index.html', 'playgama-bridge.js', 'playgama-bridge-config.json']) {
-  if (!files.some((f) => f.path === required)) {
-    fail(`${required} is missing in ${DIST_DIR}/; pack a production build (npm run build)`);
-  }
-}
-
 const entries = Object.fromEntries(
   files.map((f) => [f.path, readFileSync(join(DIST_DIR, f.path))]),
 );
 writeFileSync(OUT_FILE, zipSync(entries, { level: 9 }));
 
+// The archive as written, not the folder: what the console will open.
+const packed = unzipSync(readFileSync(OUT_FILE));
+const names = Object.keys(packed).filter((name) => !name.endsWith('/'));
+const config = packed['playgama-bridge-config.json'];
+const problems = zipProblems(names, config ? strFromU8(config) : undefined);
 const size = statSync(OUT_FILE).size;
-console.log(`${OUT_FILE}: ${formatMb(size)} (${files.length} files, limit ${formatMb(ZIP_LIMIT)})`);
-if (size > ZIP_LIMIT) fail(`ZIP exceeds ${formatMb(ZIP_LIMIT)}`);
+const unpacked = names.reduce((sum, name) => sum + packed[name].length, 0);
+console.log(
+  `${OUT_FILE}: ${size} bytes (${formatMb(size)}, limit ${formatMb(ZIP_LIMIT)}); ` +
+    `${names.length} files (limit ${MAX_FILES}), ${unpacked} bytes unpacked`,
+);
+if (size > ZIP_LIMIT) problems.push(`ZIP exceeds ${formatMb(ZIP_LIMIT)}`);
+if (problems.length > 0) fail(`the ZIP breaks the platform rules:\n  - ${problems.join('\n  - ')}`);
+console.log(
+  'zip rules: ok (index.html at the root, names [A-Za-z0-9._-], no system files, config)',
+);
