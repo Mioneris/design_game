@@ -105,7 +105,7 @@ describe('content/sounds.json', () => {
 
   it('the music loop is scheduled on its exact length, not on the end of the file', () => {
     expect(sounds.music.loop).toBe(true);
-    expect(sounds.music.loopSeconds).toBeCloseTo(80, 2);
+    expect(sounds.music.loopSeconds).toBeCloseTo(60.5, 2);
   });
 
   it('every placing sound has three takes and a pitch spread of 5% (85 cents), under the parcel thud', () => {

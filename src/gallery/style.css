@@ -117,3 +117,53 @@ td {
   color: var(--accent);
   white-space: pre-wrap;
 }
+
+.sounds-filter {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.sounds-filter button,
+.sound-row .play {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+.sounds-filter button[aria-pressed='true'],
+.sound-row .play[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sound-key {
+  min-width: 8em;
+  font-weight: 600;
+}
+.sound-tag {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.sound-tag.new {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sound-takes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

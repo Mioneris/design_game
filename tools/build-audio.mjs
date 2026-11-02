@@ -2,8 +2,9 @@
 // Vorbis plus a copy in M4A (AAC), which iOS Safari plays and Ogg it does not.
 // Sources (recordings, never edited) live in audio/src/<pack>/*.ogg|mp3; the bank names the published
 // URLs, `audio/<pack>/<file>.ogg`. A file listed in audio/process.json is processed on the way
-// (cut silence, cut to length, fades, peak normalised, glued for loops) with ffmpeg filters
-// atrim / afade / volume / acrossfade; a file not listed is published as it is.
+// (cut a hit out of a longer file, shift pitch, cut silence, cut to length, fades, peak normalised,
+// glued for loops) with ffmpeg filters atrim / asetrate / afade / volume / acrossfade; a file not
+// listed is published as it is.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
@@ -17,7 +18,7 @@ export const CACHE_DIR = join('.cache', 'audio');
 const AAC_BITRATE = '96k';
 const RATE = 44100;
 /** Bump when the processing steps change, so the cache is not reused. */
-const PIPELINE_VERSION = 7;
+const PIPELINE_VERSION = 8;
 /** Published URL prefix (relative to the site root); the files of a build hang under it. */
 export const PUBLISHED_PREFIX = 'audio/';
 
@@ -125,6 +126,11 @@ function stepA(spec, wav) {
   const filter = [];
   spec.sources.forEach((_, i) => {
     const chain = [`aresample=${RATE}`];
+    // `start`: the moment (s) the wanted hit or phrase begins in a longer recording.
+    if (spec.start) chain.push(`atrim=start=${spec.start}`, `asetpts=N/${RATE}/TB`);
+    // `pitch`: semitones, by playing the samples at another rate (speed follows, as with a tape).
+    if (spec.pitch)
+      chain.push(`asetrate=${Math.round(RATE * 2 ** (spec.pitch / 12))}`, `aresample=${RATE}`);
     if (spec.trimSilence !== false) chain.push(TRIM_SILENCE);
     filter.push(`[${i}:a]${chain.join(',')}[s${i}]`);
   });
@@ -211,7 +217,8 @@ export function processedOgg(name, table = processTable()) {
   const ogg = join(CACHE_DIR, `${key}.ogg`);
   if (existsSync(ogg)) return ogg;
 
-  const wav = join(CACHE_DIR, `${key}.a.wav`);
+  // The process id in the temp names: two builds at once (dev server and a check) must not share a file.
+  const wav = join(CACHE_DIR, `${key}.${process.pid}.a.wav`);
   stepA(spec, wav);
   const seconds = wavSeconds(wav);
   const fades = [];
@@ -223,7 +230,7 @@ export function processedOgg(name, table = processTable()) {
   // Optional low-pass (Hz, 2 poles): takes the hiss off a recording that is too bright for its class.
   if (spec.lowpass) fades.push(`lowpass=f=${spec.lowpass}:p=2`);
   const faded = fades.length > 0 ? `${fades.join(',')},` : '';
-  const tmp = join(CACHE_DIR, `${key}.tmp.ogg`);
+  const tmp = join(CACHE_DIR, `${key}.${process.pid}.tmp.ogg`);
   let gain = spec.peakDb - peakDb(wav, faded);
   // The encoder overshoots a little (recordings re-encoded more): measure the Ogg and correct once.
   for (let attempt = 0; attempt < 2; attempt++) {

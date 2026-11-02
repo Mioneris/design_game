@@ -1,12 +1,13 @@
 // Measures the sounds against the criteria of the brief: `npm run check-audio`.
 // Reads the bank (src/content/sounds.json), decodes the files as they are published (the Ogg after
 // the processing of audio/process.json, the M4A of the music too) with ffmpeg and checks
-//   music: 60-90 s, centroid < 2 kHz, peak <= -6 dBFS, peak-to-rms in 50 ms windows <= 14 dB
-//          (recorded music; 12 dB was written for synthesis, R2b, docs/audio-plan.md item 4),
+//   music: 60-90 s, centroid < 2 kHz, peak <= -6 dBFS, peak-to-rms in 50 ms windows <= 18.5 dB
+//          (recorded solo piano; 12 dB was written for synthesis, 14 dB for the recorded music of R2b,
+//          18.5 dB for Playful Piano: quiet passages with a single note, R2c, owner's decision 2026-11-02),
 //          a seam without a jump (Ogg and M4A), quieter than the placement sounds as played;
 //   the brush loop (scrub): a seam without a jump;
 //   the folder audio/src: no file the bank does not use, and the sounds kept by the plan are there;
-//   place.*: 120-250 ms, attack >= 8 ms, centroid < 1.5 kHz, almost nothing above 4 kHz,
+//   place.*: 120-250 ms, attack >= 8 ms, centroid < 1.2 kHz (R2c), almost nothing above 4 kHz,
 //          no ringing peak above 1 kHz, pitch spread 5% (85 cents), quieter than parcelThud.
 // Prints the table "sound, centroid, duration, peak" (for the report); exits 1 on a miss.
 import { spawnSync } from 'node:child_process';
@@ -205,7 +206,7 @@ const music = decode(sourceOf(musicOgg)).subarray(
   check('music', seconds >= 60 && seconds <= 90, `duration ${seconds.toFixed(1)} s`);
   check('music', centroid < 2000, `centroid ${centroid.toFixed(0)} Hz`);
   check('music', peak <= -6, `peak ${peak.toFixed(1)} dB`);
-  check('music', crest <= 14, `peak - rms in 50 ms ${crest.toFixed(1)} dB`);
+  check('music', crest <= 18.5, `peak - rms in 50 ms ${crest.toFixed(1)} dB`);
   check('music', jump <= usual, `seam jump ${jump.toFixed(4)} > usual step ${usual.toFixed(4)}`);
   rows.push({
     key: 'music',
@@ -249,7 +250,7 @@ for (const key of placeKeys) {
       `length ${length.toFixed(3)} / effective ${seconds.toFixed(3)} s`,
     );
     check(name, attack >= 0.008, `attack ${(attack * 1000).toFixed(1)} ms`);
-    check(name, centroid < 1500, `centroid ${centroid.toFixed(0)} Hz`);
+    check(name, centroid < 1200, `centroid ${centroid.toFixed(0)} Hz`);
     check(name, high < 0.01, `${(high * 100).toFixed(2)}% above 4 kHz`);
     check(name, ring <= 12, `ringing peak ${ring.toFixed(1)} dB over its octave`);
     rows.push({

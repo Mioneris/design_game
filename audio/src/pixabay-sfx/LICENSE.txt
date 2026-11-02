@@ -1,0 +1,23 @@
+Sound effects from Pixabay (https://pixabay.com/sound-effects/), downloaded on 2026-11-02 by the owner from the pages below.
+Licence: Pixabay Content License (https://pixabay.com/service/license-summary/): free for commercial and non-commercial use,
+no attribution required; not CC0. The files of freesound_community are recordings moved from Freesound to Pixabay
+under the same Pixabay Content License. The game processes them at build time (audio/process.json); the sources are not edited.
+
+file in this folder | file name as downloaded | title, author, page
+pillow-hit.mp3 | soundreality-pillow-hit-154187.mp3 | Pillow Hit, SoundReality, https://pixabay.com/sound-effects/film-special-effects-pillow-hit-154187/
+book-dropped-onto-carpet.mp3 | freesound_community-book-dropped-onto-carpet-101474.mp3 | book dropped onto carpet, freesound_community, https://pixabay.com/sound-effects/household-book-dropped-onto-carpet-101474/
+light-switch-sound.mp3 | alex_jauk-light-switch-sound-198508.mp3 | Light Switch Sound, Alex_Jauk, https://pixabay.com/sound-effects/film-special-effects-light-switch-sound-198508/
+placing-pot-on-table.mp3 | oxidvideos-placing-pot-on-table-551277.mp3 | Placing pot on table, OxidVideos, https://pixabay.com/sound-effects/household-placing-pot-on-table-551277/
+pickup-and-put-down-mug-on-a-dish.mp3 | freesound_community-pickup-and-put-down-mug-on-a-dish-98270.mp3 | Pickup and put down Mug on a dish, freesound_community, https://pixabay.com/sound-effects/household-pickup-and-put-down-mug-on-a-dish-98270/
+curtain.mp3 | freesound_community-curtain-82308.mp3 | Curtain, freesound_community, https://pixabay.com/sound-effects/household-curtain-82308/
+heavy-cloth-rustle.mp3 | freesound_community-heavy-cloth-rustle-106346.mp3 | heavy cloth rustle, freesound_community, https://pixabay.com/sound-effects/film-special-effects-heavy-cloth-rustle-106346/
+thick-book-placed-on-a-classroom-desk.mp3 | arunangshubanerjee-thick-book-placed-on-a-classroom-desk-330037.mp3 | Thick Book Placed on a Classroom Desk, arunangshubanerjee, https://pixabay.com/sound-effects/film-special-effects-thick-book-placed-on-a-classroom-desk-330037/
+wood-falling-on-carpet.mp3 | elviszorrilla-wood-falling-on-carpet-326940.mp3 | wood falling on carpet, elviszorrilla, https://pixabay.com/sound-effects/film-special-effects-wood-falling-on-carpet-326940/
+soft-luxury-air-whoosh-7.mp3 | sdanezis-soft-luxury-air-whoosh-7-592507.mp3 | Soft luxury air whoosh #7, Sdanezis, https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-7-592507/
+dropping-cardboard-box.mp3 | oxidvideos-dropping-cardboard-box-453026.mp3 | Dropping cardboard box, OxidVideos, https://pixabay.com/sound-effects/dropping-cardboard-box-453026/
+open-package-box-parcel.mp3 | freesound_community-open-package-box-parcel-100334.mp3 | Open package box parcel, freesound_community, https://pixabay.com/sound-effects/film-special-effects-open-package-box-parcel-100334/
+boards-fall-3.mp3 | alexzavesa-boards-fall-3-468369.mp3 | Boards Fall 3, AleXZavesa, https://pixabay.com/sound-effects/boards-fall-3-468369/
+tearing-packing-tape.mp3 | freesound_community-tearing-packing-tape-103901.mp3 | tearing-packing-tape, freesound_community, https://pixabay.com/sound-effects/film-special-effects-tearing-packing-tape-103901/
+bubble-wrap-pop.mp3 | freesound_community-bubble-wrap-pop-87928.mp3 | Bubble Wrap Pop, freesound_community, https://pixabay.com/sound-effects/film-special-effects-bubble-wrap-pop-87928/
+unwrapping-a-christmas-present.mp3 | dragon-studio-unwrapping-a-christmas-present-451854.mp3 | Unwrapping a Christmas Present, DRAGON-STUDIO, https://pixabay.com/sound-effects/film-special-effects-unwrapping-a-christmas-present-451854/
+soft-luxury-air-whoosh-5.mp3 | sdanezis-soft-luxury-air-whoosh-5-592509.mp3 | Soft luxury air whoosh #5, Sdanezis, https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-5-592509/

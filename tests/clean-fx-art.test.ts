@@ -45,13 +45,13 @@ describe('the sounds of the tearing (Ф10.7b)', () => {
   });
 
   it('every file of the new packs says its licence', () => {
-    for (const pack of [
-      'oga-breaking-sfx',
-      'oga-paper-sounds',
-      'oga-sfx-100',
-      'oga-music-aurora',
-    ]) {
+    for (const pack of ['oga-breaking-sfx', 'oga-paper-sounds', 'oga-sfx-100']) {
       expect(readFileSync(`audio/src/${pack}/LICENSE.txt`, 'utf8')).toContain('CC0');
+    }
+    for (const pack of ['pixabay-sfx', 'pixabay-music']) {
+      expect(readFileSync(`audio/src/${pack}/LICENSE.txt`, 'utf8')).toContain(
+        'Pixabay Content License',
+      );
     }
   });
 });

@@ -1,5 +1,5 @@
 {
-  "todo": "Processing of the recorded sources at build time (tools/build-audio.mjs; sources in audio/src are never edited). Key = published name without extension (<pack>/<file>); a file with no entry is published as it is. Fields: source (default = key; a source may be .ogg or .mp3), sources + crossfade (glue several sources, seconds), duration (cut to, seconds), fadeIn / fadeOut (seconds), peakDb (default -3), quality (Ogg q, default 5), aacBitrate (M4A, default 96k), channels (default 1: effects are mono; the music keeps 2), lowpass (Hz), pad (loops: pad with silence to duration), trimSilence (default true), loopSeconds is not here: it lives in sounds.json and check-audio verifies it against the file.",
+  "todo": "Processing of the recorded sources at build time (tools/build-audio.mjs; sources in audio/src are never edited). Key = published name without extension (<pack>/<file>); a file with no entry is published as it is. Fields: source (default = key; a source may be .ogg or .mp3), start (s, where the wanted hit begins), pitch (semitones), sources + crossfade (glue several sources, seconds), duration (cut to, seconds), fadeIn / fadeOut (seconds), peakDb (default -3), quality (Ogg q, default 5), aacBitrate (M4A, default 96k), channels (default 1: effects are mono; the music keeps 2), lowpass (Hz), pad (loops: pad with silence to duration), trimSilence (default true), loopSeconds is not here: it lives in sounds.json and check-audio verifies it against the file.",
   "defaults": {
     "peakDb": -3,
     "quality": 5
@@ -11,7 +11,7 @@
     "kenney-rpg-audio/scrub-loop": {
       "sources": ["kenney-rpg-audio/cloth1", "kenney-rpg-audio/cloth3"],
       "crossfade": 0.08,
-      "duration": 1.0,
+      "duration": 1,
       "fadeIn": 0.015,
       "fadeOut": 0.015,
       "pad": true
@@ -23,134 +23,180 @@
     "kenney-interface-sounds/glass_001": {},
     "kenney-interface-sounds/pluck_002": {},
     "kenney-interface-sounds/select_005": {},
-    "kenney-interface-sounds/scratch_004": {},
-    "oga-sfx-100/wooded_box_open": {},
-    "oga-sfx-100/slam_03": {
-      "duration": 0.45,
-      "fadeOut": 0.03
-    },
-    "oga-sfx-100/plop_01": {},
-    "oga-sfx-100/plop_02": {},
-    "kenney-interface-sounds/drop_004": {},
-    "kenney-interface-sounds/minimize_006": {},
-    "oga-sfx-100/weird_04": {
-      "duration": 0.35,
-      "fadeOut": 0.03
-    },
-    "oga-sfx-100/bell_01": {
-      "duration": 1.1,
-      "fadeOut": 0.03
-    },
-    "kenney-interface-sounds/confirmation_004": {},
     "kenney-interface-sounds/glass_003": {},
     "kenney-interface-sounds/confirmation_002": {},
     "kenney-interface-sounds/maximize_005": {},
     "kenney-interface-sounds/maximize_004": {},
-    "kenney-rpg-audio/dropLeather": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 2500
+    "pixabay-sfx/soft-luxury-air-whoosh-7": {
+      "duration": 0.8,
+      "fadeIn": 0.02,
+      "fadeOut": 0.25
     },
-    "kenney-rpg-audio/bookPlace2": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3000
+    "pixabay-sfx/dropping-cardboard-box": {
+      "start": 0.42,
+      "duration": 0.4,
+      "fadeIn": 0.003,
+      "fadeOut": 0.1
     },
-    "oga-sfx-100/hit_04": {
-      "duration": 0.23,
+    "pixabay-sfx/open-package-box-parcel": {
+      "start": 0.18,
+      "duration": 0.5,
+      "fadeIn": 0.005,
+      "fadeOut": 0.15
+    },
+    "pixabay-sfx/boards-fall-3": {
+      "start": 0.32,
+      "duration": 0.6,
+      "fadeIn": 0.005,
+      "fadeOut": 0.15,
+      "peakDb": -0.9
+    },
+    "pixabay-sfx/tearing-packing-tape": {
+      "start": 0.48,
+      "duration": 0.4,
+      "fadeIn": 0.005,
+      "fadeOut": 0.08
+    },
+    "pixabay-sfx/unwrapping-a-christmas-present": {
+      "start": 1.75,
+      "duration": 1.3,
       "fadeIn": 0.01,
-      "fadeOut": 0.07,
+      "fadeOut": 0.1
+    },
+    "pixabay-sfx/soft-luxury-air-whoosh-5": {
+      "duration": 0.75,
+      "fadeIn": 0.02,
+      "fadeOut": 0.25
+    },
+    "pixabay-sfx/bubble-wrap-pop-1": {
+      "source": "pixabay-sfx/bubble-wrap-pop",
+      "start": 0.13,
+      "duration": 0.14,
+      "fadeIn": 0.003,
+      "fadeOut": 0.05,
       "trimSilence": false
     },
-    "kenney-interface-sounds/switch_006-place": {
-      "source": "kenney-interface-sounds/switch_006",
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3500
-    },
-    "kenney-interface-sounds/switch_007": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
+    "pixabay-sfx/bubble-wrap-pop-2": {
+      "source": "pixabay-sfx/bubble-wrap-pop",
+      "start": 3.08,
+      "duration": 0.14,
+      "fadeIn": 0.003,
+      "fadeOut": 0.05,
       "trimSilence": false
     },
-    "oga-sfx-100/metal_07": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
+    "pixabay-sfx/bubble-wrap-pop-3": {
+      "source": "pixabay-sfx/bubble-wrap-pop",
+      "start": 1.59,
+      "duration": 0.14,
+      "fadeIn": 0.003,
+      "fadeOut": 0.05,
       "trimSilence": false
     },
-    "oga-sfx-100/wooden_01": {
+    "pixabay-sfx/pillow-hit": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/book-dropped-onto-carpet": {
+      "start": 4.93,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/book-dropped-onto-carpet-2": {
+      "source": "pixabay-sfx/book-dropped-onto-carpet",
+      "start": 6.75,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/light-switch-sound": {
+      "start": 0.46,
       "duration": 0.23,
       "fadeIn": 0.01,
       "fadeOut": 0.07,
-      "trimSilence": false
+      "lowpass": 1600
     },
-    "oga-sfx-100/hit_03": {
+    "pixabay-sfx/light-switch-sound-2": {
+      "source": "pixabay-sfx/light-switch-sound",
+      "start": 0.46,
       "duration": 0.23,
       "fadeIn": 0.01,
       "fadeOut": 0.07,
-      "trimSilence": false
+      "pitch": -2,
+      "lowpass": 1600
     },
-    "oga-sfx-100/pot_01": {
+    "pixabay-sfx/light-switch-sound-3": {
+      "source": "pixabay-sfx/light-switch-sound",
+      "start": 0.46,
       "duration": 0.23,
       "fadeIn": 0.01,
       "fadeOut": 0.07,
-      "trimSilence": false
+      "pitch": -4,
+      "lowpass": 1600
     },
-    "kenney-rpg-audio/cloth1": {
+    "pixabay-sfx/placing-pot-on-table": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/pickup-and-put-down-mug-on-a-dish": {
+      "start": 3.28,
+      "duration": 0.23,
+      "fadeIn": 0.02,
+      "fadeOut": 0.07,
+      "lowpass": 1000
+    },
+    "pixabay-sfx/placing-pot-on-table-2": {
+      "source": "pixabay-sfx/placing-pot-on-table",
+      "duration": 0.23,
+      "fadeIn": 0.02,
+      "fadeOut": 0.07,
+      "pitch": -2
+    },
+    "pixabay-sfx/curtain": {
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/heavy-cloth-rustle": {
+      "start": 0.8,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/heavy-cloth-rustle-2": {
+      "source": "pixabay-sfx/heavy-cloth-rustle",
+      "start": 0,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/thick-book-placed-on-a-classroom-desk": {
+      "start": 0.55,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/wood-falling-on-carpet": {
+      "start": 0.45,
+      "duration": 0.23,
+      "fadeIn": 0.01,
+      "fadeOut": 0.07
+    },
+    "pixabay-sfx/thick-book-placed-on-a-classroom-desk-2": {
+      "source": "pixabay-sfx/thick-book-placed-on-a-classroom-desk",
+      "start": 0.55,
       "duration": 0.23,
       "fadeIn": 0.01,
       "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3000
+      "pitch": -2
     },
-    "kenney-rpg-audio/cloth2": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3000
-    },
-    "kenney-rpg-audio/cloth3": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3000
-    },
-    "oga-sfx-100/plop_02-place": {
-      "source": "oga-sfx-100/plop_02",
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false,
-      "lowpass": 3500
-    },
-    "kenney-interface-sounds/maximize_009": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false
-    },
-    "kenney-interface-sounds/minimize_009": {
-      "duration": 0.23,
-      "fadeIn": 0.01,
-      "fadeOut": 0.07,
-      "trimSilence": false
-    },
-    "oga-music-aurora/aurora": {
+    "pixabay-music/playful-piano": {
       "peakDb": -6.5,
       "trimSilence": false,
       "channels": 2,
-      "quality": 3,
-      "aacBitrate": "64k"
+      "duration": 60.5
     }
   }
 }

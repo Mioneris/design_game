@@ -7,7 +7,7 @@ import {
   type ArtAtlas,
   type ArtManifest,
 } from '../presentation/art-manifest';
-import { loadGameContent, loadHubLayout } from '../content';
+import { loadGameContent, loadHubLayout, loadSounds } from '../content';
 import en from '../content/i18n/en.json';
 import ru from '../content/i18n/ru.json';
 import { styleId, type Emotion, type StyleId } from '../domain/ids';
@@ -29,18 +29,20 @@ import {
 } from './premium-recipes';
 import { housesTab } from './houses-tab';
 import { recipesTab } from './recipes-tab';
+import { soundsTab, type SoundFilter } from './sounds-tab';
 import './style.css';
 
 /** STYLE §8: bottom-to-top draw order of layers. */
 const LAYERS = ['slab', 'floor', 'wall', 'wall-decor', 'floor-decal', 'object', 'fx'] as const;
 
-type Tab = 'assets' | 'recipes' | 'clients' | 'hub' | 'houses';
+type Tab = 'assets' | 'recipes' | 'clients' | 'hub' | 'houses' | 'sounds';
 const TABS: { value: Tab; text: string }[] = [
   { value: 'assets', text: 'Ассеты' },
   { value: 'recipes', text: 'Рецепты' },
   { value: 'clients', text: 'Клиенты' },
   { value: 'hub', text: 'Хаб' },
   { value: 'houses', text: 'Дома' },
+  { value: 'sounds', text: 'Звуки' },
 ];
 
 interface ViewState extends HubGalleryView {
@@ -63,6 +65,8 @@ interface ViewState extends HubGalleryView {
   forms: 1 | 2;
   /** Tab "Дома": base seed of the street. */
   housesSeed: number;
+  /** Tab "Звуки": all keys, only the new ones (R2c) or only the old. */
+  soundFilter: SoundFilter;
 }
 
 /** The gallery lives at /gallery/, one level below the site root. */
@@ -92,6 +96,7 @@ function readState(manifest: ArtManifest): ViewState {
     premiumRecipe: q.get('pr') === 'pb' ? 'pb' : 'pa',
     recipe: q.get('rc') === 'b' ? 'b' : 'a',
     forms: q.get('fm') === '2' ? 2 : 1,
+    soundFilter: q.get('snd') === 'new' ? 'new' : q.get('snd') === 'old' ? 'old' : 'all',
     housesSeed:
       Number.isInteger(Number(q.get('hs'))) && q.get('hs')
         ? Number(q.get('hs')) >>> 0
@@ -134,6 +139,7 @@ function writeState(view: ViewState): void {
     rc: view.recipe,
     fm: String(view.forms),
     hs: String(view.housesSeed),
+    snd: view.soundFilter,
     hp: view.hubPalette,
     hw: view.hubWindows.join(','),
     hf: view.hubFlowers ? '1' : '0',
@@ -200,6 +206,7 @@ async function main(): Promise<void> {
   // colours), not the gallery atlas.
   const gameContent = loadGameContent();
   const hubLayout = loadHubLayout();
+  const soundBank = loadSounds();
   const names = { en: en as Record<string, string>, ru: ru as Record<string, string> };
   // The premium recipes have an atlas per palette (~85 MB of textures each): only the one on show is loaded.
   const atlasFrames = new Map<string, ReturnType<typeof loadFrames>>();
@@ -246,6 +253,15 @@ async function main(): Promise<void> {
     document.documentElement.dataset.bg = view.dark ? 'dark' : 'light';
     bar.replaceChildren(...barGroups());
     if (view.tab === 'assets') return renderAssets(mine);
+    if (view.tab === 'sounds') {
+      content.replaceChildren(
+        ...soundsTab(el, soundBank, ROOT, view.soundFilter, (filter) => {
+          view.soundFilter = filter;
+          refresh();
+        }),
+      );
+      return;
+    }
     const frameSource = await source();
     if (mine !== renderId) return; // a newer click already replaced this render
     content.replaceChildren(

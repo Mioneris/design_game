@@ -1,0 +1,6 @@
+Music "Playful Piano" by Universfield (Pixabay), downloaded on 2026-11-02 by the owner.
+https://pixabay.com/music/solo-piano-playful-piano-145694/
+Licence: Pixabay Content License (https://pixabay.com/service/license-summary/): free for commercial and non-commercial use,
+no attribution required; not CC0. The page carries no Content ID mark (checked by the staff on 2026-11-01).
+File: universfield-playful-piano-145694.mp3, kept here as playful-piano.mp3. The game processes it at build time
+(audio/process.json: peak, Ogg and M4A); the source is not edited.

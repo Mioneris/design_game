@@ -356,11 +356,17 @@
     "place.soft": {
       "bus": "sfx",
       "variants": [
-        ["audio/kenney-rpg-audio/dropLeather.ogg", "audio/kenney-rpg-audio/dropLeather.m4a"],
-        ["audio/kenney-rpg-audio/bookPlace2.ogg", "audio/kenney-rpg-audio/bookPlace2.m4a"],
-        ["audio/oga-sfx-100/hit_04.ogg", "audio/oga-sfx-100/hit_04.m4a"]
+        ["audio/pixabay-sfx/pillow-hit.ogg", "audio/pixabay-sfx/pillow-hit.m4a"],
+        [
+          "audio/pixabay-sfx/book-dropped-onto-carpet.ogg",
+          "audio/pixabay-sfx/book-dropped-onto-carpet.m4a"
+        ],
+        [
+          "audio/pixabay-sfx/book-dropped-onto-carpet-2.ogg",
+          "audio/pixabay-sfx/book-dropped-onto-carpet-2.m4a"
+        ]
       ],
-      "volume": 0.264,
+      "volume": 0.235,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -371,17 +377,14 @@
     "place.lamp": {
       "bus": "sfx",
       "variants": [
+        ["audio/pixabay-sfx/light-switch-sound.ogg", "audio/pixabay-sfx/light-switch-sound.m4a"],
         [
-          "audio/kenney-interface-sounds/switch_006-place.ogg",
-          "audio/kenney-interface-sounds/switch_006-place.m4a"
+          "audio/pixabay-sfx/light-switch-sound-2.ogg",
+          "audio/pixabay-sfx/light-switch-sound-2.m4a"
         ],
-        [
-          "audio/kenney-interface-sounds/switch_007.ogg",
-          "audio/kenney-interface-sounds/switch_007.m4a"
-        ],
-        ["audio/oga-sfx-100/metal_07.ogg", "audio/oga-sfx-100/metal_07.m4a"]
+        ["audio/pixabay-sfx/light-switch-sound-3.ogg", "audio/pixabay-sfx/light-switch-sound-3.m4a"]
       ],
-      "volume": 0.537,
+      "volume": 0.365,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -392,11 +395,20 @@
     "place.clay": {
       "bus": "sfx",
       "variants": [
-        ["audio/oga-sfx-100/wooden_01.ogg", "audio/oga-sfx-100/wooden_01.m4a"],
-        ["audio/oga-sfx-100/hit_03.ogg", "audio/oga-sfx-100/hit_03.m4a"],
-        ["audio/oga-sfx-100/pot_01.ogg", "audio/oga-sfx-100/pot_01.m4a"]
+        [
+          "audio/pixabay-sfx/placing-pot-on-table.ogg",
+          "audio/pixabay-sfx/placing-pot-on-table.m4a"
+        ],
+        [
+          "audio/pixabay-sfx/pickup-and-put-down-mug-on-a-dish.ogg",
+          "audio/pixabay-sfx/pickup-and-put-down-mug-on-a-dish.m4a"
+        ],
+        [
+          "audio/pixabay-sfx/placing-pot-on-table-2.ogg",
+          "audio/pixabay-sfx/placing-pot-on-table-2.m4a"
+        ]
       ],
-      "volume": 0.251,
+      "volume": 0.228,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -407,11 +419,11 @@
     "place.cloth": {
       "bus": "sfx",
       "variants": [
-        ["audio/kenney-rpg-audio/cloth1.ogg", "audio/kenney-rpg-audio/cloth1.m4a"],
-        ["audio/kenney-rpg-audio/cloth2.ogg", "audio/kenney-rpg-audio/cloth2.m4a"],
-        ["audio/kenney-rpg-audio/cloth3.ogg", "audio/kenney-rpg-audio/cloth3.m4a"]
+        ["audio/pixabay-sfx/curtain.ogg", "audio/pixabay-sfx/curtain.m4a"],
+        ["audio/pixabay-sfx/heavy-cloth-rustle.ogg", "audio/pixabay-sfx/heavy-cloth-rustle.m4a"],
+        ["audio/pixabay-sfx/heavy-cloth-rustle-2.ogg", "audio/pixabay-sfx/heavy-cloth-rustle-2.m4a"]
       ],
-      "volume": 0.388,
+      "volume": 0.19,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -422,17 +434,20 @@
     "place.pattern": {
       "bus": "sfx",
       "variants": [
-        ["audio/oga-sfx-100/plop_02-place.ogg", "audio/oga-sfx-100/plop_02-place.m4a"],
         [
-          "audio/kenney-interface-sounds/maximize_009.ogg",
-          "audio/kenney-interface-sounds/maximize_009.m4a"
+          "audio/pixabay-sfx/thick-book-placed-on-a-classroom-desk.ogg",
+          "audio/pixabay-sfx/thick-book-placed-on-a-classroom-desk.m4a"
         ],
         [
-          "audio/kenney-interface-sounds/minimize_009.ogg",
-          "audio/kenney-interface-sounds/minimize_009.m4a"
+          "audio/pixabay-sfx/wood-falling-on-carpet.ogg",
+          "audio/pixabay-sfx/wood-falling-on-carpet.m4a"
+        ],
+        [
+          "audio/pixabay-sfx/thick-book-placed-on-a-classroom-desk-2.ogg",
+          "audio/pixabay-sfx/thick-book-placed-on-a-classroom-desk-2.m4a"
         ]
       ],
-      "volume": 0.163,
+      "volume": 0.243,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.1,
@@ -565,15 +580,17 @@
     },
     "music": {
       "bus": "music",
-      "variants": [["audio/oga-music-aurora/aurora.ogg", "audio/oga-music-aurora/aurora.m4a"]],
-      "volume": 0.289,
+      "variants": [
+        ["audio/pixabay-music/playful-piano.ogg", "audio/pixabay-music/playful-piano.m4a"]
+      ],
+      "volume": 0.247,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0,
       "minGapMs": 0,
       "duckMs": 0,
       "loop": true,
-      "loopSeconds": 80
+      "loopSeconds": 60.5
     },
     "buy": {
       "bus": "sfx",
@@ -592,11 +609,11 @@
       "bus": "sfx",
       "variants": [
         [
-          "audio/kenney-interface-sounds/minimize_006.ogg",
-          "audio/kenney-interface-sounds/minimize_006.m4a"
+          "audio/pixabay-sfx/soft-luxury-air-whoosh-7.ogg",
+          "audio/pixabay-sfx/soft-luxury-air-whoosh-7.m4a"
         ]
       ],
-      "volume": 0.293,
+      "volume": 0.285,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.1,
@@ -606,8 +623,13 @@
     },
     "parcelThud": {
       "bus": "sfx",
-      "variants": [["audio/oga-sfx-100/weird_04.ogg", "audio/oga-sfx-100/weird_04.m4a"]],
-      "volume": 0.492,
+      "variants": [
+        [
+          "audio/pixabay-sfx/dropping-cardboard-box.ogg",
+          "audio/pixabay-sfx/dropping-cardboard-box.m4a"
+        ]
+      ],
+      "volume": 0.568,
       "detune": 0,
       "pitchSpread": 60,
       "volumeSpread": 0.1,
@@ -618,12 +640,9 @@
     "tapeRip": {
       "bus": "sfx",
       "variants": [
-        [
-          "audio/kenney-interface-sounds/scratch_004.ogg",
-          "audio/kenney-interface-sounds/scratch_004.m4a"
-        ]
+        ["audio/pixabay-sfx/tearing-packing-tape.ogg", "audio/pixabay-sfx/tearing-packing-tape.m4a"]
       ],
-      "volume": 0.593,
+      "volume": 0.675,
       "detune": 0,
       "pitchSpread": 60,
       "volumeSpread": 0.1,
@@ -633,8 +652,13 @@
     },
     "giftOpen": {
       "bus": "sfx",
-      "variants": [["audio/oga-sfx-100/bell_01.ogg", "audio/oga-sfx-100/bell_01.m4a"]],
-      "volume": 1,
+      "variants": [
+        [
+          "audio/pixabay-sfx/unwrapping-a-christmas-present.ogg",
+          "audio/pixabay-sfx/unwrapping-a-christmas-present.m4a"
+        ]
+      ],
+      "volume": 0.46,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.05,
@@ -645,9 +669,12 @@
     "boxOpen": {
       "bus": "sfx",
       "variants": [
-        ["audio/oga-sfx-100/wooded_box_open.ogg", "audio/oga-sfx-100/wooded_box_open.m4a"]
+        [
+          "audio/pixabay-sfx/open-package-box-parcel.ogg",
+          "audio/pixabay-sfx/open-package-box-parcel.m4a"
+        ]
       ],
-      "volume": 0.64,
+      "volume": 0.617,
       "detune": 0,
       "pitchSpread": 50,
       "volumeSpread": 0.1,
@@ -657,8 +684,8 @@
     },
     "crateOpen": {
       "bus": "sfx",
-      "variants": [["audio/oga-sfx-100/slam_03.ogg", "audio/oga-sfx-100/slam_03.m4a"]],
-      "volume": 0.695,
+      "variants": [["audio/pixabay-sfx/boards-fall-3.ogg", "audio/pixabay-sfx/boards-fall-3.m4a"]],
+      "volume": 1,
       "detune": 0,
       "pitchSpread": 40,
       "volumeSpread": 0.1,
@@ -669,11 +696,11 @@
     "bubblePop": {
       "bus": "sfx",
       "variants": [
-        ["audio/oga-sfx-100/plop_01.ogg", "audio/oga-sfx-100/plop_01.m4a"],
-        ["audio/oga-sfx-100/plop_02.ogg", "audio/oga-sfx-100/plop_02.m4a"],
-        ["audio/kenney-interface-sounds/drop_004.ogg", "audio/kenney-interface-sounds/drop_004.m4a"]
+        ["audio/pixabay-sfx/bubble-wrap-pop-1.ogg", "audio/pixabay-sfx/bubble-wrap-pop-1.m4a"],
+        ["audio/pixabay-sfx/bubble-wrap-pop-2.ogg", "audio/pixabay-sfx/bubble-wrap-pop-2.m4a"],
+        ["audio/pixabay-sfx/bubble-wrap-pop-3.ogg", "audio/pixabay-sfx/bubble-wrap-pop-3.m4a"]
       ],
-      "volume": 0.472,
+      "volume": 0.825,
       "detune": 0,
       "pitchSpread": 85,
       "volumeSpread": 0.15,
@@ -685,11 +712,11 @@
       "bus": "sfx",
       "variants": [
         [
-          "audio/kenney-interface-sounds/confirmation_004.ogg",
-          "audio/kenney-interface-sounds/confirmation_004.m4a"
+          "audio/pixabay-sfx/soft-luxury-air-whoosh-5.ogg",
+          "audio/pixabay-sfx/soft-luxury-air-whoosh-5.m4a"
         ]
       ],
-      "volume": 0.217,
+      "volume": 0.381,
       "detune": 0,
       "pitchSpread": 0,
       "volumeSpread": 0.1,
