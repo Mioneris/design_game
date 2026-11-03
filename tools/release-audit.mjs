@@ -4,11 +4,10 @@
 // 1280×720, 1920×1080, 2560×1080. Report and screenshots in .cache/release-audit/.
 // `npm run release-audit` builds first; `--orders N` sets the long session (default 20), `--only a,b`
 // runs some scenarios (phone, muted, ads, desktop, tutorial, long).
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DIST_DIR, fail } from './lib.mjs';
 import { row } from './release-audit/checks.mjs';
-import { launch } from './release-audit/harness.mjs';
+import { launch, startPreview } from './release-audit/harness.mjs';
 import {
   adsOverGame,
   desktop,
@@ -42,33 +41,6 @@ for (const file of ['index.html', 'playgama-bridge.js', 'playgama-bridge-config.
 }
 if (existsSync(`${DIST_DIR}/gallery`)) fail(`${DIST_DIR} is a preview build: run npm run build`);
 
-async function startServer() {
-  const child = spawn(
-    process.execPath,
-    [
-      'node_modules/vite/bin/vite.js',
-      'preview',
-      '--port',
-      String(PORT),
-      '--strictPort',
-      '--host',
-      '127.0.0.1',
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  const url = `http://127.0.0.1:${PORT}/`;
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(url)).ok) return { url, stop: () => child.kill() };
-    } catch {
-      /* not yet */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
-  child.kill();
-  throw new Error('vite preview did not come up');
-}
-
 /** What the build says about itself, without a browser: the Bridge config (S1, 1.4.1.3). */
 function configRows() {
   const config = JSON.parse(readFileSync(`${DIST_DIR}/playgama-bridge-config.json`, 'utf8'));
@@ -88,7 +60,7 @@ function configRows() {
 
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(SHOT_DIR, { recursive: true });
-const server = await startServer();
+const server = await startPreview(PORT);
 const browser = await launch();
 const rows = [...configRows()];
 const shots = [];

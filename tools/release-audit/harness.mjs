@@ -2,11 +2,40 @@
 // The page gets two scripts of the audit: page-probes.js (counters, the sound tap, the game) before
 // anything else, and mock-bridge.js instead of playgama-bridge.js. The feel-audit helpers work on
 // it, because the audit puts the captured game where they look for it (`window.roomFlip`).
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { loadPlaywright, sleep } from '../feel-audit/browser.mjs';
 
 const PROBES = readFileSync(new URL('./page-probes.js', import.meta.url), 'utf8');
 const MOCK_BRIDGE = readFileSync(new URL('./mock-bridge.js', import.meta.url), 'utf8');
+
+/** `vite preview` of dist/ on 127.0.0.1:`port`; resolves with its address once it answers. */
+export async function startPreview(port) {
+  const child = spawn(
+    process.execPath,
+    [
+      'node_modules/vite/bin/vite.js',
+      'preview',
+      '--port',
+      String(port),
+      '--strictPort',
+      '--host',
+      '127.0.0.1',
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  const url = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(url)).ok) return { url, stop: () => child.kill() };
+    } catch {
+      /* not yet */
+    }
+    await sleep(300);
+  }
+  child.kill();
+  throw new Error('vite preview did not come up');
+}
 
 export async function launch() {
   const { chromium } = loadPlaywright();

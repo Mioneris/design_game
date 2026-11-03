@@ -169,6 +169,7 @@ npm run build-art      атласы из art/src в .cache/art/out (--gallery, -
 npm run sim            20 заказов тремя ботами (--orders N, --seed N): звёзды, оплата, пробники, дома
 npm run feel-audit     аудит ощущения в headless Chromium 360 × 640 (docs/FEEL.md): цели нажатия, жесты, длительности, блокировка ввода; --table — только feel.json против диапазонов; отчёт в .cache/feel-audit/report.md
 npm run release-audit  build + проверка правил платформы на production-сборке (R5): headless Chromium, мок Bridge вместо playgama-bridge.js; 360×640, 412×915, десктопы 1280×720, 1920×1080, 2560×1080; game_ready, звук, пауза, сворачивание, поворот, реклама, перезагрузка, хранилище, сеть, console.error, боковины, обучение, длинная сессия (--orders N, по умолчанию 20; --only phone,muted,ads,desktop,tutorial,long); отчёт и скриншоты в .cache/release-audit/
-npm run pack           build + room-flip.zip (отказ, если в dist есть dev-панель или gallery) + правила ZIP (R6): index.html в корне, имена [A-Za-z0-9._-], ≤ 8000 файлов, нет системных файлов, playgama-bridge-config.json валиден; размер в байтах
+npm run store-shots    build + заказ по сценарию на production-сборке (мок Bridge): скриншоты 1080×1920, 1920×1080, 800×800 в store/screenshots/, три обложки (кадр + название из docs/store/store-listing.md шрифтом Rubik) в store/covers/; падает на неверном размере, весе > 10 МБ, < 3 кадров на формат (--layout A|B|C, --previews <папка>)
+npm run pack           build + scrub-and-style.zip (отказ, если в dist есть dev-панель или gallery) + правила ZIP (R6): index.html в корне, имена [A-Za-z0-9._-], ≤ 8000 файлов, нет системных файлов, playgama-bridge-config.json валиден; размер в байтах
 npm run check          lint + test + build + check-size + check-urls
 ```

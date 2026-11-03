@@ -1,5 +1,5 @@
 {
-  "name": "room-flip",
+  "name": "scrub-and-style",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -22,6 +22,7 @@
     "sim": "node tools/sim.mjs",
     "feel-audit": "node tools/feel-audit.mjs",
     "release-audit": "npm run build && node tools/release-audit.mjs",
+    "store-shots": "npm run build && node tools/store-shots.mjs",
     "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls && npm run check-audio"
   },
   "dependencies": {

@@ -7,3 +7,4 @@ prototypes
 package-lock.json
 tests/lint-fixtures
 CLAUDE.md
+store

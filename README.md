@@ -10,7 +10,7 @@ HTML5-тайкун о дизайнере интерьеров для YouTube Pla
 npm install
 npm run dev      # dev-сервер, доступен по сети
 npm run check    # lint + test + build + size + urls
-npm run pack     # production-сборка и room-flip.zip
+npm run pack     # production-сборка и scrub-and-style.zip
 ```
 
 ## Как открыть на телефоне и отлаживать
@@ -86,18 +86,19 @@ Production-сборка (`npm run build`, `npm run pack`) работает на 
 
 ## Команды
 
-| Команда                    | Что делает                                                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                                          |
-| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                                                |
-| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                                              |
-| `npm run test`             | Vitest                                                                                                      |
-| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                                         |
-| `npm run format`           | Prettier `--write`                                                                                          |
-| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                                      |
-| `npm run check-urls`       | падает на внешних URL в `dist/`                                                                             |
-| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)                           |
-| `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`)                   |
-| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)                    |
-| `npm run pack`             | `build`, затем `room-flip.zip` (с Bridge); отказывается упаковывать dev-панель, gallery и сборку без Bridge |
-| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                                     |
+| Команда                    | Что делает                                                                                                                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`              | Vite dev-сервер на всех интерфейсах (`vite --host`), с dev-панелью                                                                                                                                                                                                         |
+| `npm run build`            | `tsc --noEmit` и production-сборка в `dist/`, без dev-панели                                                                                                                                                                                                               |
+| `npm run build:preview`    | то же, но с dev-панелью (для Cloudflare Pages)                                                                                                                                                                                                                             |
+| `npm run test`             | Vitest                                                                                                                                                                                                                                                                     |
+| `npm run lint`             | ESLint (включая границы слоёв) и Prettier `--check`                                                                                                                                                                                                                        |
+| `npm run format`           | Prettier `--write`                                                                                                                                                                                                                                                         |
+| `npm run check-size`       | падает, если стартовая загрузка в `dist/` больше 15 МБ                                                                                                                                                                                                                     |
+| `npm run check-urls`       | падает на внешних URL в `dist/`                                                                                                                                                                                                                                            |
+| `npm run validate-content` | проверяет `src/content/*.json`: формы, ссылки, полноту вариантов (идёт в `build`)                                                                                                                                                                                          |
+| `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`)                                                                                                                                                                                  |
+| `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)                                                                                                                                                                                   |
+| `npm run store-shots`      | `build`, затем скриншоты заявки (`store/screenshots/`, 1080×1920, 1920×1080, 800×800) и три обложки (`store/covers/`) из настоящего заказа на production-сборке с мок-Bridge; падает на неверном размере или весе > 10 МБ (`-- --layout A\|B\|C`, `-- --previews <папка>`) |
+| `npm run pack`             | `build`, затем `scrub-and-style.zip` (с Bridge); отказывается упаковывать dev-панель, gallery и сборку без Bridge                                                                                                                                                          |
+| `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                                                                                                                                                                                                    |

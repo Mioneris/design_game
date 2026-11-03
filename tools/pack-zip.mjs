@@ -1,4 +1,4 @@
-// Packs a production build into room-flip.zip. Refuses dev panel or gallery content in dist, then
+// Packs a production build into scrub-and-style.zip. Refuses dev panel or gallery content in dist, then
 // reads the archive back and checks what the Playgama console checks (R6, tools/zip-rules.mjs).
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +6,7 @@ import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { DIST_DIR, MB, fail, formatMb, listFiles } from './lib.mjs';
 import { MAX_FILES, zipProblems } from './zip-rules.mjs';
 
-const OUT_FILE = 'room-flip.zip';
+const OUT_FILE = 'scrub-and-style.zip';
 const ZIP_LIMIT = 200 * MB;
 const DEV_MARKER = 'dev-panel';
 
