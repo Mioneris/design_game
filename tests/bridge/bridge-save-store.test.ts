@@ -79,6 +79,55 @@ describe('BridgeSaveStore', () => {
       expect(bridge.setCalls.map(([, values]) => values[0])).toEqual(['1', '3']);
     });
 
+    it('small changes are written once per interval, not every few seconds', async () => {
+      const { bridge, store } = setup();
+      await store.save('0');
+      expect(SAVE_MIN_INTERVAL_MS).toBe(15_000);
+      // A save every 2 s for a minute: the platform sees the first one and then one per interval.
+      for (let t = 2; t <= 60; t += 2) {
+        void store.save(String(t));
+        await vi.advanceTimersByTimeAsync(2000);
+      }
+      const writes = bridge.setCalls.length;
+      expect(writes).toBeLessThanOrEqual(1 + Math.ceil(60_000 / SAVE_MIN_INTERVAL_MS));
+      expect(writes).toBeGreaterThan(1);
+      expect(bridge.stored.get(BRIDGE_SAVE_KEY)).toBe('60');
+    });
+
+    it('holds a small change back until the interval is over', async () => {
+      const { bridge, store } = setup();
+      await store.save('1');
+      const waiting = store.save('2', 'lazy');
+      await vi.advanceTimersByTimeAsync(SAVE_MIN_INTERVAL_MS - 1);
+      expect(bridge.setCalls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await waiting;
+      expect(bridge.setCalls).toHaveLength(2);
+    });
+
+    it('a key moment is written at once, inside the interval, and takes the held change with it', async () => {
+      const { bridge, store } = setup();
+      await store.save('1');
+      const held = store.save('2', 'lazy');
+      await store.save('3', 'now');
+      await held;
+      expect(bridge.setCalls.map(([, values]) => values[0])).toEqual(['1', '3']);
+      // The timer of the held change is gone: nothing is written again later.
+      await vi.advanceTimersByTimeAsync(SAVE_MIN_INTERVAL_MS * 2);
+      expect(bridge.setCalls).toHaveLength(2);
+    });
+
+    it('after a key moment the small changes wait for a full interval again', async () => {
+      const { bridge, store } = setup();
+      await store.save('1', 'now');
+      const waiting = store.save('2');
+      await vi.advanceTimersByTimeAsync(SAVE_MIN_INTERVAL_MS - 1);
+      expect(bridge.setCalls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await waiting;
+      expect(bridge.setCalls).toHaveLength(2);
+    });
+
     it('flush() writes what waits, now', async () => {
       const { bridge, store } = setup();
       await store.save('1');

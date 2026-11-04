@@ -1,10 +1,16 @@
-import type { SaveStore, Unsubscribe } from '../../ports';
+import type { SaveStore, SaveUrgency, Unsubscribe } from '../../ports';
 import type { BridgeLike } from './bridge-like';
 
 /** The one key of the save under `bridge.storage` (R4); the value is the JSON string of application. */
 export const BRIDGE_SAVE_KEY = 'room-flip.save';
-/** Writes to the platform are batched: at most one per this long, the latest save wins (R4, S4). */
-export const SAVE_MIN_INTERVAL_MS = 2000;
+/**
+ * Small changes (a chosen variant, sound, cleaning progress) are written to the platform at most
+ * once per this long, the latest save wins (R4, S4). Key moments (`urgency: 'now'`), the page going
+ * away, a platform pause and ads skip the wait. 2 s was reported by the Playgama self-check as a
+ * storage written too often (Р5-fix).
+ * TODO(gate): re-check against the self-check and the QA Tool log after the sandbox run.
+ */
+export const SAVE_MIN_INTERVAL_MS = 15_000;
 
 /** What the store needs to know about the page going away; replaced in tests. */
 export interface PageLifecycle {
@@ -46,9 +52,9 @@ interface Waiter {
 }
 
 /**
- * SaveStore over `bridge.storage`. Reads once; writes are coalesced so a burst of commands is one
- * call, and written at once when the page is leaving or `flush()` asks (before an ad, before a
- * reload). The string of the save goes through untouched (`tryParseJson` off): format and
+ * SaveStore over `bridge.storage`. Reads once; `lazy` writes are coalesced so a burst of commands
+ * is one call per `SAVE_MIN_INTERVAL_MS`; `now` writes, a page that is leaving and `flush()` (before
+ * and after an ad, on pause, before a reload) go out at once. The string of the save goes through untouched (`tryParseJson` off): format and
  * migrations stay in application (T3).
  */
 export class BridgeSaveStore implements SaveStore {
@@ -74,12 +80,12 @@ export class BridgeSaveStore implements SaveStore {
     }
   }
 
-  save(raw: string): Promise<void> {
+  save(raw: string, urgency: SaveUrgency = 'lazy'): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const waiters = [...(this.pending?.waiters ?? []), { resolve, reject }];
       this.pending = { raw, waiters };
       const wait = this.lastWriteAt + this.minIntervalMs - Date.now();
-      if (this.lifecycle.isLeaving() || wait <= 0) {
+      if (urgency === 'now' || this.lifecycle.isLeaving() || wait <= 0) {
         this.flush().catch(() => undefined);
       } else if (this.timer === null) {
         this.timer = setTimeout(() => void this.flush().catch(() => undefined), wait);

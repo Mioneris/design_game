@@ -12,7 +12,7 @@ import { rewardBonus } from '../domain/rules';
 import { settleOrder } from '../domain/settlement';
 import { Street } from '../domain/street';
 import { Wallet } from '../domain/wallet';
-import type { SaveStore, Unsubscribe } from '../ports';
+import type { SaveStore, SaveUrgency, Unsubscribe } from '../ports';
 import { shouldShowInterstitial } from './ads-policy';
 import type { GameEvent, GameEventListener } from './game-events';
 import { describeCatalog, type CatalogView } from './catalog-view';
@@ -20,6 +20,7 @@ import { describeGoal, type GoalView } from './goal';
 import { describeHub, type HubView } from './hub-view';
 import { describeRoom, type RoomView } from './room-view';
 import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
+import { isKeyMoment } from './save/save-urgency';
 import { SaveService, type LoadOutcome } from './save/save-service';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { Mechanic } from './dirt-mechanics';
@@ -359,6 +360,7 @@ export class GameSession {
     this.wallet.credit(offer.bonus);
     this.commit(this.wallet);
     this.publish({ type: 'PayoutDoubled', orderId: offer.orderId, bonus: offer.bonus });
+    this.persist('now'); // the rewarded ad paid out: not a moment to lose
     return offer.bonus;
   }
 
@@ -367,7 +369,7 @@ export class GameSession {
     if (next.sound === this.prefs.sound && next.language === this.prefs.language) return;
     this.prefs = next;
     this.publish({ type: 'SettingsChanged', settings: next });
-    this.persist();
+    this.persist('lazy');
   }
 
   purchaseStyle(id: StyleId): void {
@@ -444,7 +446,9 @@ export class GameSession {
 
   /** Resolves when every save queued so far has been written (or has failed and been reported). */
   flush(): Promise<void> {
-    return this.saving;
+    // A batching store holds lazy saves back; ask it to write them now.
+    const stored = this.saves.flush().catch(() => undefined);
+    return Promise.all([stored, this.saving]).then(() => undefined);
   }
 
   snapshot(): SaveData {
@@ -483,7 +487,10 @@ export class GameSession {
     return this.active;
   }
 
-  /** Publishes what the aggregates recorded; saves unless it was only cleaning progress. */
+  /**
+   * Publishes what the aggregates recorded. Key moments are written at once, other changes are
+   * handed over lazily, cleaning progress alone only marks the save dirty (written on `saveNow`).
+   */
   private commit(...sources: EventSource[]): void {
     const events = drainEvents(...sources);
     for (const event of events) {
@@ -494,7 +501,8 @@ export class GameSession {
 
       this.publish(event);
     }
-    if (events.some((e) => e.type !== 'CleaningProgressed')) this.persist();
+    if (events.some(isKeyMoment)) this.persist('now');
+    else if (events.some((e) => e.type !== 'CleaningProgressed')) this.persist('lazy');
     else if (events.length > 0) this.unsaved = true;
   }
 
@@ -515,7 +523,7 @@ export class GameSession {
    * the browser may not come back to it: call it then.
    */
   saveNow(): void {
-    if (this.unsaved) this.persist();
+    if (this.unsaved) this.persist('now');
   }
 
   /**
@@ -524,11 +532,17 @@ export class GameSession {
    * save of a burst seconds behind the one before, and a reload lost the tail (Р3, release-audit).
    * The store keeps the order of the calls; `flush()` waits for all of them.
    */
-  private persist(): void {
+  private persist(urgency: SaveUrgency): void {
     this.unsaved = false;
     const data = this.snapshot();
-    const write = Promise.resolve()
-      .then(() => this.saves.save(data))
+    // Handed over in this very tick: `flush()` right after must find the save in the store.
+    let handed: Promise<void>;
+    try {
+      handed = this.saves.save(data, urgency);
+    } catch (error) {
+      handed = Promise.reject(error);
+    }
+    const write = handed
       .then(() => {
         this.saveFailing = false;
       })

@@ -1,4 +1,4 @@
-import type { SaveStore } from '../../ports';
+import type { SaveStore, SaveUrgency } from '../../ports';
 import { migrate } from './migrations';
 import { CURRENT_SAVE_VERSION, parseSave, SaveFormatError, type SaveData } from './save-data';
 
@@ -31,8 +31,13 @@ export class SaveService {
     }
   }
 
-  save(data: SaveData): Promise<void> {
-    return this.store.save(JSON.stringify(data));
+  save(data: SaveData, urgency: SaveUrgency = 'lazy'): Promise<void> {
+    return this.store.save(JSON.stringify(data), urgency);
+  }
+
+  /** Asks a batching store to write what it holds back; a store that writes at once has nothing. */
+  flush(): Promise<void> {
+    return this.store.flush?.() ?? Promise.resolve();
   }
 
   clear(): Promise<void> {

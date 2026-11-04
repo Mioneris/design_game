@@ -776,3 +776,75 @@ describe('GameSession: the street of houses', () => {
     expect(game.tutorialActive).toBe(false);
   });
 });
+
+// Р5-fix: which changes the store must write at once and which it may hold back.
+describe('GameSession: urgency of saves', () => {
+  async function recording() {
+    const { game, store } = await start();
+    const urgencies: (string | undefined)[] = [];
+    const save = store.save.bind(store);
+    store.save = (raw: string, urgency?: 'now' | 'lazy') => (urgencies.push(urgency), save(raw));
+    return { game, store, urgencies };
+  }
+
+  it('a finished order is written at once', async () => {
+    const { game, urgencies } = await recording();
+    game.startOrder();
+    playOrder(game, 'b');
+    urgencies.length = 0;
+    game.finishOrder();
+    expect(urgencies).toContain('now');
+  });
+
+  it('the payout of a rewarded ad is written at once', async () => {
+    const { game, urgencies } = await recording();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    urgencies.length = 0;
+    game.doubleLastPayout();
+    expect(urgencies.at(-1)).toBe('now');
+  });
+
+  it('buying and changing the theme are written at once', async () => {
+    const { game, urgencies } = await recording();
+    game.grantCoins(500);
+    urgencies.length = 0;
+    game.purchaseTheme('dusk');
+    expect(urgencies).toEqual(['now']);
+    game.selectTheme('day');
+    urgencies.length = 0;
+    game.selectTheme('dusk');
+    expect(urgencies).toEqual(['now']);
+  });
+
+  it('a chosen variant and the sound switch only ask for a lazy write', async () => {
+    const { game, urgencies } = await recording();
+    game.startOrder();
+    const room = game.activeOrder!.rooms[0]!;
+    for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+    urgencies.length = 0;
+    game.selectVariant(room.slotId, V(`${room.roomType.id}/${room.roomType.zones[0]!.id}_b`));
+    game.updateSettings({ sound: false });
+    expect(urgencies).toEqual(['lazy', 'lazy']);
+  });
+
+  it('cleaning progress writes nothing until the page asks (saveNow), and then at once', async () => {
+    const { game, urgencies } = await recording();
+    game.startOrder();
+    urgencies.length = 0;
+    const task = game.activeOrder!.rooms[0]!.tasks.find((t) => t.kind === 'stain')!;
+    game.reportCleaning(SL('h1/r1'), task.id, 0.4);
+    expect(urgencies).toEqual([]);
+    game.saveNow();
+    expect(urgencies).toEqual(['now']);
+  });
+
+  it('flush() asks a batching store to write what it holds back', async () => {
+    const { game, store } = await start();
+    let asked = 0;
+    (store as { flush?: () => Promise<void> }).flush = () => (asked++, Promise.resolve());
+    await game.flush();
+    expect(asked).toBe(1);
+  });
+});

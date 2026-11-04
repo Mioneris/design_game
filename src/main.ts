@@ -2,6 +2,7 @@ import { FeelSettings } from './application/feel';
 import { GameSession } from './application/game-session';
 import { createTranslator, type Dictionaries } from './application/i18n';
 import { RuntimeState } from './application/runtime-state';
+import { SavingAds } from './application/saving-ads';
 import { SoundBank } from './application/sound-bank';
 import {
   loadFeelDefaults,
@@ -47,7 +48,13 @@ await loadGameFont();
 const sounds = new SoundBank(loadSounds());
 const audio = new AudioService(sounds, root);
 new SoundDirector(session, audio);
-const ads = new SilencedAds(adapters.ads, audio);
+// Everything the game still holds back is written: on a platform pause and around every ad.
+const saveEverything = (): Promise<void> => {
+  session.saveNow();
+  return adapters.flushSave();
+};
+platform.onPause(() => void saveEverything().catch(() => undefined));
+const ads = new SilencedAds(new SavingAds(adapters.ads, saveEverything), audio);
 
 /** The game is built after the dev panel; the panel reads its textures through this. */
 const handle: { game?: ReturnType<typeof createGame> } = {};

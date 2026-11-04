@@ -253,6 +253,16 @@ export async function phoneLifecycle(browser, url, shotDir) {
   const midPath = `${shotDir}/reload-before.png`;
   await game.page.screenshot({ path: midPath });
   rows.push(...(await pageRows(game, '360×640 до перезагрузки')));
+  // Small changes wait for the storage interval (Р5-fix, 15 s). A tab reload hides the page first,
+  // while it is still alive, and that is when the held save goes out: a write issued during the
+  // unload itself does not reach the platform in this mock (nor, so far, is it proven to on the real
+  // one), so the audit reloads the way the browser does.
+  await game.page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await sleep(500);
   await reloadRelease(game);
   await S.waitScene(game, 'Room', { settleMs: 3000 });
   const restored = await progress(game);
