@@ -116,6 +116,8 @@ export class RoomScene extends Phaser.Scene {
   /** Scene clock when this room's cleaning began: the button waits `autoCleanShowMs` from it. */
   private cleaningFrom = 0;
   private autoCleanTimer: Phaser.Time.TimerEvent | null = null;
+  /** False until the room's first drawn frame (`armAutoClean`): `syncAutoClean` waits for it. */
+  private autoCleanArmed = false;
   private portrait!: PortraitView;
   private strip!: ZoneStrip;
   private tray!: TrayView;
@@ -289,9 +291,9 @@ export class RoomScene extends Phaser.Scene {
       { feel, onTap: () => void this.watchForAutoClean() },
       t('room.autoClean'),
     );
-    this.cleaningFrom = this.time.now;
+    // Its clock starts after the room's first drawn frame (`armAutoClean`): loading must not eat the caption's time.
     this.autoCleanTimer = null;
-    this.syncAutoClean(view);
+    this.autoCleanArmed = false;
     const unsubscribeCamera = this.roomCamera.onChange((state) => this.zoom.update(state));
     this.zoom.update(this.roomCamera.state);
 
@@ -382,8 +384,25 @@ export class RoomScene extends Phaser.Scene {
     this.ready = true;
     this.snapshot.capture(view);
     this.refresh(false);
-    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.context.platform.gameReady());
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+      this.context.platform.gameReady();
+      // From the hub the veil is still over the room: the clock waits for it to clear (`uncover`).
+      if (!(this.veil && this.from === 'hub')) this.armAutoClean();
+    });
     this.uncover();
+  }
+
+  /**
+   * The auto-clean button's clock starts once the room is on screen: after its first drawn frame (the
+   * textures go to the GPU in it) and after the hub's veil has cleared; a caption timed from earlier
+   * would run out behind the loading.
+   */
+  private armAutoClean(): void {
+    if (this.autoCleanArmed || this.finished || !this.scene.isActive()) return;
+    if (!this.ready || !this.context.session.activeOrder) return;
+    this.autoCleanArmed = true;
+    this.cleaningFrom = this.time.now;
+    this.syncAutoClean(this.context.session.roomView(this.slot));
   }
 
   /** The colour of the lit window of the world theme the hub is in (hub.json for the day). */
@@ -414,6 +433,7 @@ export class RoomScene extends Phaser.Scene {
       onComplete: () => {
         veil.destroy();
         if (this.veil === veil) this.veil = null;
+        this.armAutoClean();
       },
     });
   }
@@ -662,9 +682,11 @@ export class RoomScene extends Phaser.Scene {
     this.faceTimer = null;
     const left = this.face.remainingMs(now);
     if (left <= 0) return;
-    this.faceTimer = this.time.delayedCall(left, () =>
-      this.showFace(this.context.session.roomView(this.slot), false),
-    );
+    this.faceTimer = this.time.delayedCall(left, () => {
+      // The order may have been finished from outside the scene (a script, the dev panel).
+      if (this.context.session.activeOrder)
+        this.showFace(this.context.session.roomView(this.slot), false);
+    });
   }
 
   /** The world point the camera rides to for a zone: the middle of its item (the highlight ring's). */
@@ -705,6 +727,8 @@ export class RoomScene extends Phaser.Scene {
     this.advance = this.time.delayedCall(feel.get('autoAdvanceDelayMs'), () => {
       // The player went to another zone meanwhile: leave them there.
       if (this.activeZone !== from || this.finished) return;
+      // The order was finished from outside the scene (a script, the dev panel): no room to move to.
+      if (!this.context.session.activeOrder) return;
       this.activeZone = target;
       this.moveCameraTo(target);
       this.refresh(false);
@@ -803,6 +827,7 @@ export class RoomScene extends Phaser.Scene {
    * (the rule is `autoCleanVisible`); the first time in an order it carries a caption.
    */
   private syncAutoClean(view: RoomView): void {
+    if (!this.autoCleanArmed) return;
     const { session, feel, ads } = this.context;
     if (!ads.isRewardedSupported()) {
       this.autoClean.hide();

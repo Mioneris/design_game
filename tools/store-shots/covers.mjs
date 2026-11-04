@@ -10,10 +10,10 @@ export const COVER_SIZES = [
 ];
 
 /**
- * The composition of the covers is HQ's to choose (reports/R4.md, «Вопросы в штаб»): A, B or C. A
- * until then, the simplest. `--layout B` builds another one.
+ * The composition of the covers: B, «before and after» (Ilyas's decision, 03.11.2026). `--layout A|C`
+ * builds the other ones for comparison.
  */
-export const DEFAULT_LAYOUT = 'A';
+export const DEFAULT_LAYOUT = 'B';
 
 const LISTING = 'docs/store/store-listing.md';
 const FONT_DIR = 'src/assets/fonts';
@@ -55,7 +55,7 @@ function plate(title, { size, unit, style = '' }) {
 }
 
 /** Where on the portrait frame (1080 × 1920, 3 px per base px) the room's overview lies. */
-const ROOM_CROP = { x: 30, y: 354, w: 1020, h: 840 };
+export const ROOM_CROP = { x: 40, y: 372, w: 1000, h: 1044 };
 /** One frame of the room's overview, cropped from the portrait shot, placed at (x, y) and scaled by k. */
 function room(moment, { x, y, k, clip = '' }) {
   const { w, h } = ROOM_CROP;
@@ -82,16 +82,18 @@ const LAYOUTS = {
       const k = height / h;
       const x = (width - w * k) / 2;
       const half = `clip-path:inset(0 0 0 ${(w * k) / 2}px)`;
-      return `${room('before', { x, y: 0, k })}${room('after', { x, y: 0, k, clip: half })}${plate(title, { size: 92, unit: 3 * k, style: `position:absolute;left:50%;top:${0.04 * height}px;transform:translateX(-50%)` })}`;
+      return `${room('before', { x, y: 0, k })}${room('after', { x, y: 0, k, clip: half })}${plate(title, { size: 92, unit: 3 * k, style: `position:absolute;left:50%;bottom:${0.03 * height}px;transform:translateX(-50%)` })}`;
     }
     if (width > height) {
       const k = width / 2 / w;
       const y = (height - h * k) / 2;
-      return `${room('before', { x: 0, y, k })}${room('after', { x: width / 2, y, k })}${plate(title, { size: 120, unit: 3 * k, style: `position:absolute;left:50%;top:${0.05 * height}px;transform:translateX(-50%)` })}`;
+      return `${room('before', { x: 0, y, k })}${room('after', { x: width / 2, y, k })}${plate(title, { size: 120, unit: 3 * k, style: `position:absolute;left:50%;bottom:${0.03 * height}px;transform:translateX(-50%)` })}`;
     }
-    const k = width / w;
+    // Tall: one room over the other with the title between; the rooms are fitted to the height.
+    const k = Math.min(width / w, (height - 320) / (2 * h));
+    const x = (width - w * k) / 2;
     const gap = (height - 2 * h * k) / 2;
-    return `${room('before', { x: 0, y: gap / 2, k })}${room('after', { x: 0, y: gap / 2 + h * k + gap, k })}${plate(title, { size: 130, unit: 3, style: `position:absolute;left:50%;top:${gap / 2 + h * k + gap / 2}px;transform:translate(-50%,-50%)` })}`;
+    return `${room('before', { x, y: gap / 2, k })}${room('after', { x, y: gap / 2 + h * k + gap, k })}${plate(title, { size: 130, unit: 3, style: `position:absolute;left:50%;top:${gap / 2 + h * k + gap / 2}px;transform:translate(-50%,-50%)` })}`;
   },
   C({ width, height }, title) {
     // Wide: the window right of the middle, the title left of it. Square and tall: the title on top.

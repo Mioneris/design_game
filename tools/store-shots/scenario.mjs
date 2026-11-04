@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { sleep } from '../feel-audit/browser.mjs';
 import * as S from '../feel-audit/states.mjs';
 import { frame, frameProblems, sideProblems, tapBase, tapUntil } from '../release-audit/checks.mjs';
+import { ROOM_CROP } from './covers.mjs';
 import { openRelease, reloadRelease } from '../release-audit/harness.mjs';
 
 /** Store formats: the page is this size and the screenshot is the page (deviceScaleFactor 1). */
@@ -110,6 +111,90 @@ async function sideStrip(png, f) {
 async function assertNoDevPanel(game) {
   const found = await game.page.evaluate(() => document.getElementById('dev-panel') !== null);
   if (found) throw new Error('the dev panel is on the page: build with npm run build');
+}
+
+/**
+ * Hides everything of the Room scene but the room itself (its `stage` container): the HUD, the tray,
+ * the client's bubble, the hints, the buttons. In the stage the highlight ring (the only Graphics
+ * there) goes too. Returns what stays visible, to check; `restore` puts the scene back.
+ */
+function hideUi(game) {
+  return game.page.evaluate(() => {
+    const room = window.__audit.game.scene.getScene('Room');
+    const hidden = [];
+    const hide = (o) => {
+      if (!o.visible) return;
+      o.setVisible(false);
+      hidden.push(o);
+    };
+    for (const o of room.children.list) if (o !== room.stage) hide(o);
+    for (const o of room.stage.list) if (o.type === 'Graphics') hide(o);
+    window.__auditHidden = hidden;
+    const left = room.children.list.filter((o) => o.visible && o !== room.stage);
+    return left.map((o) => `${o.type}:${o.name || '-'}`);
+  });
+}
+
+function showUi(game) {
+  return game.page.evaluate(() => {
+    for (const o of window.__auditHidden ?? []) o.setVisible(true);
+    window.__auditHidden = [];
+  });
+}
+
+/**
+ * The bare frame has nothing of the UI: outside the room's crop of the cover, and on a ring of this
+ * width inside it, the frame is one flat colour (the yard); the same places of the frame with the UI
+ * are not (the check can see UI). Returns the problems.
+ */
+const RING = 8;
+async function bareProblems(bare, withUi) {
+  const flat = async (png) => {
+    const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+    const { x, y, w, h } = ROOM_CROP;
+    const inner = { x: x + RING, y: y + RING, w: w - 2 * RING, h: h - 2 * RING };
+    const yard = [data[0], data[1], data[2]];
+    let off = 0;
+    for (let py = 0; py < info.height; py++) {
+      for (let px = 0; px < info.width; px++) {
+        const inside =
+          px >= inner.x && px < inner.x + inner.w && py >= inner.y && py < inner.y + inner.h;
+        if (inside) continue;
+        const i = (py * info.width + px) * info.channels;
+        if (data[i] !== yard[0] || data[i + 1] !== yard[1] || data[i + 2] !== yard[2]) off++;
+      }
+    }
+    return off;
+  };
+  const problems = [];
+  const bareOff = await flat(bare);
+  if (bareOff > 0)
+    problems.push(
+      `${bareOff} px outside the room's crop (or on its ${RING}-px ring) are not the yard's colour`,
+    );
+  if ((await flat(withUi)) === 0)
+    problems.push('the check is blind: the frame with the UI is flat too');
+  return problems;
+}
+
+/** A moment for the covers only: the room alone, no UI, in the portrait format (the covers cut it from there). */
+async function captureBare(game, moment, frames) {
+  await assertNoDevPanel(game);
+  const withUi = await showAs(game, HOME);
+  const left = await hideUi(game);
+  try {
+    if (left.length) throw new Error(`${moment}: the UI is still there: ${left.join(', ')}`);
+    await sleep(500);
+    const png = await showAs(game, HOME);
+    const problems = await bareProblems(png, withUi);
+    if (problems.length) {
+      await sharp(png).toFile(`.cache/store-shots-bare-${moment}.png`);
+      throw new Error(`${moment}: ${problems.join('; ')}`);
+    }
+    frames.push({ moment, format: HOME, png });
+  } finally {
+    await showUi(game);
+  }
 }
 
 /** One moment in every format; the page goes back to the home format for the next taps. */
@@ -240,7 +325,7 @@ export async function playAndShoot(browser, url) {
       const v = s.roomView(s.activeOrder.activeSlot);
       return `${v.clientNameKey}, ${v.roomTypeId}, стиль ${v.wishStyleId}, seed ${v.orderSeed}`;
     });
-    await capture(game, 'before', frames);
+    await captureBare(game, 'before', frames);
     const missing = await clean(game, SCENARIO.cleanedForShot);
     if (missing) throw new Error(missing);
     await sleep(3000);
@@ -255,7 +340,7 @@ export async function playAndShoot(browser, url) {
 
     await furnish(game, 99);
     await zoomOutFully(game);
-    await capture(game, 'after', frames);
+    await captureBare(game, 'after', frames);
 
     await tapUntil(
       () => S.tapLabel(game, /btn-done/, 0),
