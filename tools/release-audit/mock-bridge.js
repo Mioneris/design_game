@@ -11,6 +11,14 @@
       interstitialSupported: true,
       /** How long an ad is on screen, ms: long enough to measure the silence on a busy machine. */
       adMs: 5000,
+      /**
+       * Р6a: 'closed-first' sends `closed` and then, `lateRewardMs` later, `rewarded`, as Playgama
+       * may; Bridge 2.4.0 then pauses again on `rewarded` and keeps it. `pauseLiftMs` after the
+       * close the platform lifts the pause (null: never, as when the window gets no focus back).
+       */
+      rewardedOrder: 'rewarded-first',
+      lateRewardMs: 1200,
+      pauseLiftMs: 0,
     },
     window.__AUDIT_BRIDGE__ || {},
   );
@@ -48,7 +56,11 @@
       return state.paused;
     },
     sendMessage(message) {
-      audit.bridge.messages.push({ message, ...(audit.snapshot ? audit.snapshot() : {}) });
+      audit.bridge.messages.push({
+        message,
+        at: performance.now(),
+        ...(audit.snapshot ? audit.snapshot() : {}),
+      });
       return Promise.resolve();
     },
     on: platformEvents.on,
@@ -89,7 +101,14 @@
   /** An ad as the platform shows one: loading, opened (the game paused), [rewarded], closed. */
   const show = (kind) => {
     const event = kind === 'rewarded' ? 'rewarded_state_changed' : 'interstitial_state_changed';
-    const record = { kind, requestedAt: performance.now(), openedAt: null, closedAt: null };
+    const record = {
+      kind,
+      requestedAt: performance.now(),
+      openedAt: null,
+      rewardedAt: null,
+      closedAt: null,
+      liftedAt: null,
+    };
     audit.bridge.ads.push(record);
     const step = (ms, run) => setTimeout(run, ms);
     adEvents.emit(event, 'loading');
@@ -98,10 +117,27 @@
       setPaused(true);
       adEvents.emit(event, 'opened');
       step(options.adMs, () => {
-        if (kind === 'rewarded') adEvents.emit(event, 'rewarded');
+        const closedFirst = kind === 'rewarded' && options.rewardedOrder === 'closed-first';
+        if (kind === 'rewarded' && !closedFirst) {
+          record.rewardedAt = performance.now();
+          adEvents.emit(event, 'rewarded');
+        }
         record.closedAt = performance.now();
         adEvents.emit(event, 'closed');
-        setPaused(false);
+        if (closedFirst) {
+          step(options.lateRewardMs, () => {
+            record.rewardedAt = performance.now();
+            setPaused(true);
+            adEvents.emit(event, 'rewarded');
+          });
+        }
+        const lift = () => {
+          record.liftedAt = performance.now();
+          setPaused(false);
+        };
+        if (options.pauseLiftMs === null) return;
+        if (options.pauseLiftMs > 0) step(options.pauseLiftMs, lift);
+        else lift();
       });
     });
   };

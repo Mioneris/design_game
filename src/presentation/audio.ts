@@ -56,7 +56,7 @@ export class AudioService implements SoundPlayer {
     this.ducker = new Ducker(() => bank.mixer);
   }
 
-  /** Queues every take of every sound on the loader of the preload scene; the game is learnt from it. */
+  /** Queues every take of every sound on the loader of the sound scene; the game is learnt from it. */
   queue(loader: Phaser.Loader.LoaderPlugin): void {
     this.game = loader.systems.game;
     this.game.events.on(Phaser.Core.Events.PRE_STEP, this.tick, this);

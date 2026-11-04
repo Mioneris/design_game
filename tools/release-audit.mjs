@@ -3,7 +3,7 @@
 // Bridge, against the platform rules of docs/PLAYABLES.md. Phones 360×640 and 412×915, desktops
 // 1280×720, 1920×1080, 2560×1080. Report and screenshots in .cache/release-audit/.
 // `npm run release-audit` builds first; `--orders N` sets the long session (default 20), `--only a,b`
-// runs some scenarios (phone, muted, ads, desktop, tutorial, long).
+// runs some scenarios (phone, muted, ads, adorder, desktop, tutorial, long).
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DIST_DIR, fail } from './lib.mjs';
 import { row } from './release-audit/checks.mjs';
@@ -11,6 +11,7 @@ import { launch, startPreview } from './release-audit/harness.mjs';
 import {
   adsOverGame,
   desktop,
+  lateReward,
   longSession,
   mutedStart,
   phoneLifecycle,
@@ -80,6 +81,11 @@ const scenarios = [
     'ads',
     'реклама поверх игры: rewarded ×2 и interstitial',
     () => adsOverGame(browser, server.url, SHOT_DIR),
+  ],
+  [
+    'adorder',
+    'rewarded: closed раньше rewarded, пауза платформы снимается поздно',
+    () => lateReward(browser, server.url, SHOT_DIR),
   ],
   ['desktop', 'десктопы', () => desktop(browser, server.url, SHOT_DIR, DESKTOPS)],
   ['tutorial', 'обучение жестами', () => tutorial(browser, server.url, SHOT_DIR)],

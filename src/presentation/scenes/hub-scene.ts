@@ -26,6 +26,7 @@ import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { OrderCard } from '../order-card';
 import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
+import { markLoad } from '../load-marks';
 import { SceneKey } from '../scene-keys';
 import { CatalogSheet } from '../catalog-sheet';
 import { catalogParcels } from '../parcel-art';
@@ -124,6 +125,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   create(): void {
+    markLoad('hub');
     const { session, manifest, feel, runtime, hubLayout, platform } = this.context;
     const camera = this.cameras.main;
     camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
@@ -450,6 +452,7 @@ export class HubScene extends Phaser.Scene {
 
   /** Rides into the window; `withUi` says whether there is a card to fade out. */
   private zoomIn(withUi: boolean): void {
+    markLoad('hub-zoom');
     const { feel } = this.context;
     const target = this.windowTransform();
     this.busy = true;

@@ -28,10 +28,40 @@ function gameTitlePlugin(): Plugin {
   };
 }
 
+/**
+ * Р6a: the font files are asked for by the page at once; the game's script would ask for them
+ * only after it has come in (Fast 3G: seconds later). Build only: dev serves them as they come.
+ */
+function fontPreloadPlugin(): Plugin {
+  return {
+    name: 'room-flip-font-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        return Object.keys(ctx.bundle ?? {})
+          .filter((file) => file.endsWith('.woff2'))
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `./${file}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: 'anonymous',
+            },
+            injectTo: 'head' as const,
+          }));
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     gameTitlePlugin(),
+    fontPreloadPlugin(),
     artPlugin(),
     audioPlugin(),
     // Release only (R1): the Bridge script is copied into dist and put first in <head>, no CDN.
@@ -52,8 +82,11 @@ export default defineConfig(({ mode }) => ({
           ? { gallery: resolve(import.meta.dirname, 'gallery/index.html') }
           : {}),
       },
+      // Release: the Bridge adapters, behind a dynamic import (the dev build has its own), come in
+      // the one script: two more requests in a row cost a second on Fast 3G (Р6a, load-audit).
+      ...(mode === 'production' ? { output: { codeSplitting: false } } : {}),
     },
-    chunkSizeWarningLimit: 1600,
+    chunkSizeWarningLimit: 1800,
   },
   test: {
     environment: 'node',

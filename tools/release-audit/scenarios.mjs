@@ -549,6 +549,91 @@ export async function adsOverGame(browser, url, shotDir) {
   return { rows, shots };
 }
 
+/**
+ * Р6a: a rewarded ad whose `closed` comes before `rewarded`, and a platform that lifts its pause
+ * late (Bridge 2.4.0 even pauses again on that `rewarded`). The ×2 of the result must be paid and
+ * the game must run again with its sound, with no tap after the one that asked for the ad.
+ */
+export async function lateReward(browser, url, shotDir) {
+  const rows = [];
+  const shots = [];
+  const LATE_MS = 1200;
+  const LIFT_MS = 3000;
+  const game = await openRelease(browser, url, {
+    bridge: { rewardedOrder: 'closed-first', lateRewardMs: LATE_MS, pauseLiftMs: LIFT_MS },
+  });
+  await S.waitOrder(game);
+  await sleep(3000);
+  await playToResult(game);
+  await waitResultButtons(game);
+  const coins = await game.page.evaluate(() => window.roomFlip.session.balance);
+  const offer = await game.page.evaluate(() => window.roomFlip.session.rewardOffer?.bonus ?? null);
+  await tapUntil(
+    () => S.tapLabel(game, /btn-gold/, 0),
+    async () => (await adsAsked(game, 'rewarded')) > 0,
+    '×2',
+  );
+  await waitAdClosed(game, 'rewarded', 15000);
+  // From here on: no input at all.
+  let paidAt = null;
+  for (let i = 0; i < 80 && paidAt === null; i++) {
+    const now = await game.page.evaluate(() => ({
+      balance: window.roomFlip.session.balance,
+      at: performance.now(),
+    }));
+    if (offer !== null && now.balance === coins + offer) paidAt = now.at;
+    else await sleep(100);
+  }
+  const ad = await game.page.evaluate(() =>
+    window.__audit.bridge.ads.filter((a) => a.kind === 'rewarded').at(-1),
+  );
+  const stillPaused = await game.page.evaluate(() => window.__audit.control.isPaused());
+  const scenes = await sceneStates(game);
+  const frameA = await game.page.evaluate(() => window.__audit.game.loop.frame);
+  await sleep(500);
+  const frameB = await game.page.evaluate(() => window.__audit.game.loop.frame);
+  const back = await waitSound(game, 6000);
+  const fromClose = paidAt === null ? null : Math.round(paidAt - ad.closedAt);
+  const beforeLift = paidAt !== null && (ad.liftedAt === null || paidAt < ad.liftedAt);
+  rows.push(
+    row(
+      '2.2.5 награда (Р6a)',
+      `closed раньше rewarded (+${LATE_MS} мс), пауза платформы снимается через ${LIFT_MS} мс: ×2 начислен без касаний`,
+      paidAt !== null,
+      paidAt === null
+        ? `не начислено за 8 с: было ${coins}, бонус ${offer}`
+        : `начислено через ${fromClose} мс после closed${beforeLift ? ', раньше снятия паузы платформой' : ''}`,
+    ),
+  );
+  rows.push(
+    row(
+      '2.1.6 после рекламы (Р6a)',
+      'после ролика игра идёт без касания: сцены не на паузе, кадры идут, звук вернулся',
+      scenes.every((s) => !s.paused) && frameB > frameA && back >= SOUND,
+      `${stillPaused ? 'мок ещё держит паузу; ' : ''}сцены ${scenes.map((s) => `${s.key}${s.paused ? ' пауза' : ' идёт'}`).join(', ')}; кадров за 0,5 с: ${frameB - frameA}; RMS ${back.toExponential(1)}`,
+    ),
+  );
+  const story = game.adTrace.map((line) => line.replace(/^\[bridge-ads\] \d+ ms( \+\d+)? /, ''));
+  const closedIdx = story.indexOf('rewarded: state closed');
+  const rewardedIdx = story.indexOf('rewarded: state rewarded');
+  rows.push(
+    row(
+      'журнал [bridge-ads] (Р6a)',
+      'в консоли последовательность состояний рекламы, пауза платформы и итог',
+      closedIdx >= 0 &&
+        rewardedIdx > closedIdx &&
+        story.some((l) => l.startsWith('platform pause')),
+      story.join(' → '),
+    ),
+  );
+  const path = `${shotDir}/late-reward.png`;
+  await game.page.screenshot({ path });
+  shots.push({ path, caption: 'итог после ролика с поздней наградой: ×2 начислен без касания' });
+  rows.push(...(await pageRows(game, 'поздняя награда')));
+  await game.context.close();
+  return { rows, shots };
+}
+
 /** Wide screens: the field up to the top and bottom, not wider than 1:2, painted sides. */
 export async function desktop(browser, url, shotDir, sizes) {
   const rows = [];

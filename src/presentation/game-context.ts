@@ -33,4 +33,6 @@ export interface GameContext {
   readonly root: URL;
   /** Translator for the language active right now; call again after a language change. */
   readonly translate: () => Translate;
+  /** Resolves once `game_ready` has been sent: the sound is loaded after it (Р6a). */
+  readonly gameReady: Promise<void>;
 }

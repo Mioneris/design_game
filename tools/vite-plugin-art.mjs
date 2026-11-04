@@ -54,6 +54,15 @@ export function artPlugin() {
       }
     },
 
+    // Р6a: the art manifest is asked for by the page itself, before the game's script has come.
+    transformIndexHtml: {
+      order: 'post',
+      handler() {
+        if (serving || !current) return undefined;
+        return startupHints(current.files);
+      },
+    },
+
     async configureServer(server) {
       await build(server.config.logger);
 
@@ -91,4 +100,20 @@ export function artPlugin() {
       });
     },
   };
+}
+
+/**
+ * `<link rel=preload>` for the art manifest. Only the manifest: the game fetches it with `fetch`,
+ * which the preload cache answers. The atlases are not hinted: Phaser's XHR does not take them
+ * from that cache and they came twice (load-audit, Р6a).
+ */
+export function startupHints(files) {
+  if (!files.some((file) => file.path === 'art/manifest.json')) return [];
+  return [
+    {
+      tag: 'link',
+      attrs: { rel: 'preload', href: './art/manifest.json', as: 'fetch', crossorigin: 'anonymous' },
+      injectTo: 'head',
+    },
+  ];
 }

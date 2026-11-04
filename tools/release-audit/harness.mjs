@@ -107,8 +107,10 @@ export async function openRelease(browser, url, options = {}) {
   await context.addInitScript({ content: PROBES });
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  const adTrace = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
+    if (message.text().startsWith('[bridge-ads]')) adTrace.push(message.text());
   });
   const game = {
     context,
@@ -116,6 +118,8 @@ export async function openRelease(browser, url, options = {}) {
     cdp: touch ? await context.newCDPSession(page) : null,
     touch,
     errors,
+    /** The game's ad journal (`[bridge-ads]` lines of the console, Р6a). */
+    adTrace,
     outside,
     storage,
     viewport,

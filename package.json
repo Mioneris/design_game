@@ -1,6 +1,6 @@
 {
   "name": "scrub-and-style",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -23,7 +23,8 @@
     "feel-audit": "node tools/feel-audit.mjs",
     "release-audit": "npm run build && node tools/release-audit.mjs",
     "store-shots": "npm run build && node tools/store-shots.mjs",
-    "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls && npm run check-audio"
+    "check": "npm run lint && npm run test && npm run build && npm run check-size && npm run check-urls && npm run check-audio",
+    "load-audit": "npm run build && node tools/load-audit.mjs"
   },
   "dependencies": {
     "@playgama/bridge": "2.4.0",

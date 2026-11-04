@@ -1,24 +1,35 @@
 import Phaser from 'phaser';
+import { atlasFor, type ArtAtlas, type ArtManifest } from '../art-manifest';
 import { queueAtlas, startupAtlases } from '../asset-loader';
+import { FX_ATLAS_ROOMS } from '../clean-fx';
+import { PACKAGING_ROOM } from '../parcel-art';
 import type { GameContext } from '../game-context';
 import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM } from '../layout';
+import { markLoad } from '../load-marks';
 import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 
 const BAR = { x: BASE_WIDTH / 2, y: BASE_HEIGHT / 2 + 34, w: 160, h: 10 };
 const TITLE_Y = BASE_HEIGHT / 2 - 14;
 
-/** Loads the atlases of the startup rooms (ui, living, portraits, hub) and the sounds; lazy atlases come on demand. */
+/**
+ * Loads the atlases of the startup rooms (ui, living, portraits, hub); lazy atlases come on demand,
+ * the sound after `game_ready` (SoundScene, Р6a).
+ */
 export class PreloadScene extends Phaser.Scene {
   constructor(private readonly context: GameContext) {
     super(SceneKey.Preload);
   }
 
   preload(): void {
+    markLoad('preload-start');
     this.showProgress();
-    const { manifest, root, audio } = this.context;
+    const { manifest, root, session } = this.context;
     for (const atlas of startupAtlases(manifest)) queueAtlas(this.load, atlas, root);
-    audio.queue(this.load);
+    // The first scene leads into a room (see `create`): what every room opens with comes now.
+    if (session.activeOrder || session.ordersCompleted === 0) {
+      for (const atlas of roomOpeningAtlases(manifest)) queueAtlas(this.load, atlas, root);
+    }
   }
 
   /**
@@ -26,8 +37,8 @@ export class PreloadScene extends Phaser.Scene {
    * needed), an order in progress goes on in its room, anything else starts on the hub.
    */
   create(): void {
-    const { session, audio } = this.context;
-    audio.startMusic();
+    markLoad('preload-done');
+    const { session } = this.context;
     if (session.activeOrder) {
       const data: RoomSceneData = { from: 'cold', fromLoading: true };
       this.scene.start(SceneKey.Room, data);
@@ -73,4 +84,16 @@ export class PreloadScene extends Phaser.Scene {
       document.getElementById('splash')?.remove();
     });
   }
+}
+
+/**
+ * The lazy atlases every room asks for when it opens: the drawn effects of the cleaning and the
+ * packaging of the parcels. When the game opens straight into a room (the first launch flies there,
+ * an order in progress goes on), the preload takes them too: the room is then ready the moment the
+ * flight ends, not a round trip later (Р6a).
+ */
+function roomOpeningAtlases(manifest: ArtManifest): ArtAtlas[] {
+  return [...FX_ATLAS_ROOMS, PACKAGING_ROOM].flatMap(
+    (room) => atlasFor(manifest, room, manifest.defaultPalette) ?? [],
+  );
 }

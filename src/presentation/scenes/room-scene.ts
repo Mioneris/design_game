@@ -54,6 +54,7 @@ import { RoomWorld } from '../room-world';
 import { themeColors } from '../hub-plan';
 import { SceneKey } from '../scene-keys';
 import { untilSceneRuns } from '../scene-running';
+import { markLoad } from '../load-marks';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { TrayView } from '../tray-view';
 import { TutorialHint } from '../tutorial-hint';
@@ -158,6 +159,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   create(): void {
+    markLoad('room-create');
     const { session, manifest, root, feel, runtime } = this.context;
     this.finished = false;
     this.leaving = false;
@@ -363,6 +365,7 @@ export class RoomScene extends Phaser.Scene {
   /** The first frame needs the lazy atlas too when a premium variant was already chosen (a saved order). */
   private async begin(view: RoomView): Promise<void> {
     const { manifest, content } = this.context;
+    markLoad('room');
     const keys = atlasKeysOf([
       ...planRoom(manifest, content, view).map((i) => i.plan),
       ...planBefore(manifest, view, true).map((i) => i.plan),
@@ -382,6 +385,7 @@ export class RoomScene extends Phaser.Scene {
     } catch (error) {
       console.error(error);
     }
+    markLoad('room-assets');
     this.ready = true;
     this.snapshot.capture(view);
     this.refresh(false);
