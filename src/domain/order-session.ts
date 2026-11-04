@@ -1,4 +1,4 @@
-import { layoutDirt } from './cleaning';
+import { layoutDirt, type LayoutOptions } from './cleaning';
 import type { VariantAccess } from './catalog';
 import {
   PREMIUM_PALETTE,
@@ -93,6 +93,7 @@ export class OrderSession extends EventSource {
       if (!roomType) throw new DomainError('UNKNOWN_REF', `Room type ${slot.roomTypeId}`);
       const tasks = layoutDirt(roomType, deriveSeed(order.seed, index), content.economy.cleaning, {
         tutorial,
+        ...fixedCleaningOf(order, content),
       });
       return new RoomState(slot.id, roomType, tasks);
     });
@@ -477,4 +478,10 @@ export class OrderSession extends EventSource {
       throw new DomainError('ROOM_LOCKED', `Room ${slot} is not the active room`);
     }
   }
+}
+
+/** The fixed set of cleaning of a manual order (Р6a); generated orders (`gen_*`) have none. */
+function fixedCleaningOf(order: Order, content: GameContent): Pick<LayoutOptions, 'fixed'> {
+  const fixed = content.manualOrders.find((m) => m.id === order.id)?.cleaning;
+  return fixed ? { fixed } : {};
 }

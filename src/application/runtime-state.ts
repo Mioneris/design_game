@@ -21,7 +21,10 @@ export class RuntimeState {
   private platformAudio: boolean;
   private platformLanguage: string | null;
   private readonly listeners = new Set<Listener>();
+  private readonly wakeListeners = new Set<() => void>();
   private readonly subscriptions: Unsubscribe[] = [];
+  /** The platform's sound when the running ad began; null when no ad runs. */
+  private audioBeforeAd: boolean | null = null;
 
   constructor(
     private readonly platform: PlatformSdk,
@@ -49,6 +52,33 @@ export class RuntimeState {
     this.update(() => (this.settings = settings));
   }
 
+  /** An ad goes on screen: the platform's sound as it is now is what the game goes back to after it. */
+  beginAd(): void {
+    this.audioBeforeAd = this.platformAudio;
+  }
+
+  /**
+   * The ad is over and the page is in view: the game runs again, whether or not the platform has
+   * lifted the pause and the mute it put on for the ad. Bridge 2.4.0 can hold both after an ad (it
+   * lifts its pause only when the window gets the focus back, a tap; a `rewarded` after `closed`
+   * pauses again), and the game must not wait for a tap (Р6a). A later pause of the platform
+   * pauses the game as usual. The `onWake` listeners restart the loop and the sound.
+   */
+  wakeAfterAd(): void {
+    const audio = this.audioBeforeAd ?? this.platformAudio;
+    this.audioBeforeAd = null;
+    this.update(() => {
+      this.paused = false;
+      this.platformAudio = audio;
+    });
+    this.wakeListeners.forEach((listener) => listener());
+  }
+
+  onWake(listener: () => void): Unsubscribe {
+    this.wakeListeners.add(listener);
+    return () => this.wakeListeners.delete(listener);
+  }
+
   subscribe(listener: Listener): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -58,6 +88,7 @@ export class RuntimeState {
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
     this.subscriptions.length = 0;
     this.listeners.clear();
+    this.wakeListeners.clear();
   }
 
   private compute(): RuntimeSnapshot {

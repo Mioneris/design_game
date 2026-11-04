@@ -15,7 +15,8 @@
     "wishStyleId": "loft",
     "basePayout": 120,
     "seed": 1002,
-    "wishKey": "order.slice_2.wish"
+    "wishKey": "order.slice_2.wish",
+    "cleaning": { "furniture": "all", "wallpaper": ["L"], "floor": false }
   },
   {
     "id": "slice_3",
@@ -24,6 +25,7 @@
     "wishStyleId": "boho",
     "basePayout": 150,
     "seed": 1003,
-    "wishKey": "order.slice_3.wish"
+    "wishKey": "order.slice_3.wish",
+    "cleaning": { "furniture": "all", "wallpaper": ["L"], "floor": true }
   }
 ]

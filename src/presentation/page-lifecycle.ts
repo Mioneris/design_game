@@ -17,3 +17,16 @@ export function bindPageLifecycle(session: GameSession): () => void {
     window.removeEventListener('pagehide', onPageHide);
   };
 }
+
+/** Resolves at once when the page is in view, otherwise when it comes back into view. */
+export function whenPageVisible(): Promise<void> {
+  if (document.visibilityState !== 'hidden') return Promise.resolve();
+  return new Promise((resolve) => {
+    const onChange = (): void => {
+      if (document.visibilityState === 'hidden') return;
+      document.removeEventListener('visibilitychange', onChange);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', onChange);
+  });
+}

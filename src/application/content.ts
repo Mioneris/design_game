@@ -111,6 +111,7 @@ export interface RawContent {
     wishKey?: string | undefined;
     basePayout: number;
     seed: number;
+    cleaning?: { furniture: string; wallpaper: readonly string[]; floor: boolean } | undefined;
   }[];
   readonly houses: readonly {
     id: string;
@@ -206,6 +207,16 @@ export function buildContent(raw: RawContent): GameContent {
       ...(o.wishKey === undefined ? {} : { wishKey: o.wishKey }),
       basePayout: o.basePayout,
       seed: o.seed,
+      // The shape is checked by tools/validate-content, as the walls of the rooms are.
+      ...(o.cleaning === undefined
+        ? {}
+        : {
+            cleaning: {
+              furniture: 'all',
+              wallpaper: o.cleaning.wallpaper as WallPlane[],
+              floor: o.cleaning.floor,
+            },
+          }),
     })),
     houses: checkUnique(
       raw.houses.map((h): House => ({

@@ -53,6 +53,7 @@ import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { themeColors } from '../hub-plan';
 import { SceneKey } from '../scene-keys';
+import { untilSceneRuns } from '../scene-running';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 import { TrayView } from '../tray-view';
 import { TutorialHint } from '../tutorial-hint';
@@ -807,7 +808,7 @@ export class RoomScene extends Phaser.Scene {
       const { session, ads, feel } = this.context;
       const zone = this.activeZone;
       const result = await showAd(() => ads.showRewarded());
-      if (this.finished || !this.scene.isActive()) return;
+      if (this.finished || !(await untilSceneRuns(this)) || this.finished) return;
       const verdict = verdictOf(result);
       if (!verdict.rewarded || zone === null) {
         if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));
@@ -869,7 +870,7 @@ export class RoomScene extends Phaser.Scene {
     const { session, ads, feel } = this.context;
     try {
       const result = await showAd(() => ads.showRewarded());
-      if (this.finished || !this.scene.isActive()) return;
+      if (this.finished || !(await untilSceneRuns(this)) || this.finished) return;
       const verdict = verdictOf(result);
       if (!verdict.rewarded) {
         if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));
@@ -1073,7 +1074,7 @@ export class RoomScene extends Phaser.Scene {
       onOffer: () => this.openCatalog(session.styleOffer?.styleId),
       onDouble: async () => {
         const shown = await showAd(() => ads.showRewarded());
-        if (!alive()) return null;
+        if (!(await untilSceneRuns(this))) return null;
         const verdict = verdictOf(shown);
         if (!verdict.rewarded) {
           if (verdict.noticeKey) this.notice(verdict.noticeKey, feel.get('adNoticeMs'));

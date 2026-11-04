@@ -1,6 +1,7 @@
 import { FeelSettings } from './application/feel';
 import { GameSession } from './application/game-session';
 import { createTranslator, type Dictionaries } from './application/i18n';
+import { ResumingAds } from './application/resuming-ads';
 import { RuntimeState } from './application/runtime-state';
 import { SavingAds } from './application/saving-ads';
 import { SoundBank } from './application/sound-bank';
@@ -19,6 +20,7 @@ import { fetchManifest } from './presentation/art-manifest';
 import { AudioService } from './presentation/audio';
 import { createGame } from './presentation/create-game';
 import { loadGameFont } from './presentation/font';
+import { whenPageVisible } from './presentation/page-lifecycle';
 import { textureMegabytes } from './presentation/texture-budget';
 import { SilencedAds } from './presentation/silenced-ads';
 import { SoundDirector } from './presentation/sound-director';
@@ -54,7 +56,12 @@ const saveEverything = (): Promise<void> => {
   return adapters.flushSave();
 };
 platform.onPause(() => void saveEverything().catch(() => undefined));
-const ads = new SilencedAds(new SavingAds(adapters.ads, saveEverything), audio);
+// After every ad the game runs again with no tap, and only then hears the result (Р6a).
+const ads = new ResumingAds(
+  new SilencedAds(new SavingAds(adapters.ads, saveEverything), audio),
+  runtime,
+  { whenPageVisible, trace: adapters.adTrace },
+);
 
 /** The game is built after the dev panel; the panel reads its textures through this. */
 const handle: { game?: ReturnType<typeof createGame> } = {};
@@ -65,6 +72,7 @@ if (__DEV_PANEL__) {
   mountDevPanel({
     platform: dev.platform,
     ads: dev.ads,
+    adTrace: adapters.adTrace,
     session,
     feel,
     sounds,

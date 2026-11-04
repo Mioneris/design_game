@@ -1,3 +1,4 @@
+import type { AdTrace } from '../../application/ad-trace';
 import { FEEL_RANGES, type FeelSettings, type NumericFeelKey } from '../../application/feel';
 import type { GameSession } from '../../application/game-session';
 import { SUPPORTED_LANGUAGES } from '../../application/i18n';
@@ -8,7 +9,7 @@ import { soundSection } from './dev-sound-panel';
 import type { DevPlatform } from './dev-platform';
 
 const AD_RESULTS: readonly AdResult[] = ['watched', 'closed', 'error', 'unavailable'];
-const LOG_LINES = 6;
+const LOG_LINES = 10;
 const FPS_WINDOW_MS = 500;
 
 const PANEL_CSS = `
@@ -41,6 +42,8 @@ function row(...children: (HTMLElement | string)[]): HTMLDivElement {
 export interface DevPanelDeps {
   readonly platform: DevPlatform;
   readonly ads: DevAds;
+  /** The journal of ads: its lines are copied into the log of the panel. */
+  readonly adTrace?: AdTrace;
   readonly session: GameSession;
   readonly feel: FeelSettings;
   readonly sounds: SoundBank;
@@ -53,6 +56,7 @@ export interface DevPanelDeps {
 export function mountDevPanel({
   platform,
   ads,
+  adTrace,
   session,
   feel,
   sounds,
@@ -83,6 +87,7 @@ export function mountDevPanel({
     logElement.textContent = logLines.join('\n');
   };
   platform.onLog(writeLog);
+  adTrace?.onLine((line) => writeLog(line.replace(/^\[bridge-ads\] /, 'ads ')));
 
   const audioToggle = document.createElement('input');
   audioToggle.type = 'checkbox';

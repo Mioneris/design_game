@@ -174,6 +174,14 @@ const schemas = {
       wishKey: z.string().min(1).optional(),
       basePayout: z.number().int().min(1),
       seed: UINT32,
+      // Р6a: a fixed set of cleaning instead of the seed's part of the pool.
+      cleaning: z
+        .strictObject({
+          furniture: z.literal('all'),
+          wallpaper: z.array(z.enum(['L', 'R'])).max(2),
+          floor: z.boolean(),
+        })
+        .optional(),
     }),
   ),
   houses: z
@@ -921,6 +929,20 @@ function crossChecks(c, artDir) {
       err(`orders.manual.json: ${o.id}: wishStyleId must be the favorite style of "${o.clientId}"`);
     for (const r of o.roomTypeIds)
       if (!roomIds.has(r)) err(`orders.manual.json: ${o.id}: unknown room "${r}"`);
+    if (o.cleaning) {
+      if (o === c.manualOrders[0])
+        err(
+          `orders.manual.json: ${o.id}: the tutorial order cleans trash and stains only, no cleaning`,
+        );
+      if (new Set(o.cleaning.wallpaper).size !== o.cleaning.wallpaper.length)
+        err(`orders.manual.json: ${o.id}: cleaning.wallpaper repeats a wall`);
+      for (const r of o.roomTypeIds) {
+        const room = c.rooms.find((x) => x.id === r);
+        for (const plane of o.cleaning.wallpaper)
+          if (room && !room.removals.wallPlanes.includes(plane))
+            err(`orders.manual.json: ${o.id}: room "${r}" has no wall "${plane}" to strip`);
+      }
+    }
   }
   for (const h of c.houses) {
     for (const s of h.slots)

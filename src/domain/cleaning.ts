@@ -1,4 +1,12 @@
-import type { DirtKind, Economy, Range, RoomType, SpotKind, WallPlane } from './content';
+import type {
+  DirtKind,
+  Economy,
+  FixedCleaning,
+  Range,
+  RoomType,
+  SpotKind,
+  WallPlane,
+} from './content';
 import { DomainError } from './errors';
 import type { Seed } from './ids';
 import { deriveSeed, Rng } from './rng';
@@ -139,6 +147,8 @@ export function furnitureCountFor(
 export interface LayoutOptions {
   /** The tutorial order: only trash and stains, in the counts of `rules.tutorialCounts`. */
   readonly tutorial?: boolean;
+  /** A manual order's fixed set (Р6a): furniture, walls and floor as given, not drawn by the seed. */
+  readonly fixed?: FixedCleaning;
 }
 
 const SPOT_KINDS: readonly SpotKind[] = ['trash', 'stain'];
@@ -149,7 +159,9 @@ const SPOT_KINDS: readonly SpotKind[] = ['trash', 'stain'];
  * it. Spots are shuffled once and handed out to trash first, then stains, so two tasks never
  * share a cell. Furniture, wallpaper and the floor come after, from the same stream: the draws of
  * trash and stains, and so their layout, do not depend on whether those tasks exist. The tutorial
- * order has trash and stains only, in the tutorial counts.
+ * order has trash and stains only, in the tutorial counts. A manual order with a fixed set
+ * (`options.fixed`) has all the furniture and the given walls and floor; its trash and stains are
+ * the same as without it.
  */
 export function layoutDirt(
   roomType: RoomType,
@@ -179,17 +191,28 @@ export function layoutDirt(
   }
   if (options.tutorial) return tasks;
   const { removals, grid } = roomType;
-  const furnitureWanted = furnitureCountFor(removals.furniture.length, rules, rng);
-  for (const piece of rng.shuffle(removals.furniture).slice(0, furnitureWanted)) {
+  const { fixed } = options;
+  // The order of the draws is that of the orders before Р6a: the generated layouts stay the same.
+  let furniture = removals.furniture;
+  if (!fixed) {
+    const wanted = furnitureCountFor(removals.furniture.length, rules, rng);
+    furniture = rng.shuffle(removals.furniture).slice(0, wanted);
+  }
+  for (const piece of furniture) {
     tasks.push(CleaningTask.create(furnitureTaskId(piece.id), 'furniture', piece.u, piece.v, 1));
   }
-  const wallsWanted = rng.int(removals.wallpaperCount.min, removals.wallpaperCount.max);
-  for (const plane of rng.shuffle(removals.wallPlanes).slice(0, wallsWanted)) {
+  let walls = removals.wallPlanes.filter((plane) => fixed?.wallpaper.includes(plane));
+  if (!fixed) {
+    const wanted = rng.int(removals.wallpaperCount.min, removals.wallpaperCount.max);
+    walls = rng.shuffle(removals.wallPlanes).slice(0, wanted);
+  }
+  for (const plane of walls) {
     const u = plane === 'L' ? 0 : grid.width / 2;
     const v = plane === 'L' ? grid.height / 2 : 0;
     tasks.push(CleaningTask.create(wallpaperTaskId(plane), 'wallpaper', u, v, 1));
   }
-  if (floorNeedsStripping(seed, rules.floorDamagedChance)) {
+  const floor = fixed ? fixed.floor : floorNeedsStripping(seed, rules.floorDamagedChance);
+  if (floor) {
     tasks.push(CleaningTask.create(FLOOR_TASK_ID, 'floor', grid.width / 2, grid.height / 2, 1));
   }
   return tasks;

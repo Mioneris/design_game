@@ -1,3 +1,4 @@
+import { AdTrace } from '../../application/ad-trace';
 import type { AdResult, Ads } from '../../ports';
 
 const SIMULATED_AD_MS = 800;
@@ -13,6 +14,8 @@ export class DevAds implements Ads {
   /** What `isRewardedSupported` answers: switch it off to see the game without reward buttons. */
   rewardedSupported = true;
 
+  constructor(private readonly trace: AdTrace = new AdTrace()) {}
+
   isRewardedSupported(): boolean {
     return this.rewardedSupported;
   }
@@ -27,7 +30,12 @@ export class DevAds implements Ads {
 
   private simulate(kind: string): Promise<AdResult> {
     const result = this.nextResult;
-    console.info(`[DevAds] ${kind} -> ${result}`);
-    return new Promise((resolve) => setTimeout(() => resolve(result), this.delayMs));
+    this.trace.begin(`${kind}: show (dev, ${this.delayMs} ms)`);
+    return new Promise((resolve) =>
+      setTimeout(() => {
+        this.trace.end(`${kind}: result ${result}`);
+        resolve(result);
+      }, this.delayMs),
+    );
   }
 }

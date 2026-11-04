@@ -163,6 +163,17 @@ export interface OrderTemplate {
   readonly weight: number;
 }
 
+/**
+ * A fixed set of cleaning for a manual order (Р6a, «витрина»): instead of the part of the pool the
+ * seed picks, the room has all its old furniture, exactly these walls and a floor as given. Trash
+ * and stains still come by the room's usual ranges.
+ */
+export interface FixedCleaning {
+  readonly furniture: 'all';
+  readonly wallpaper: readonly WallPlane[];
+  readonly floor: boolean;
+}
+
 export interface ManualOrder {
   readonly id: OrderId;
   readonly clientId: ClientId;
@@ -172,6 +183,8 @@ export interface ManualOrder {
   readonly wishKey?: string;
   readonly basePayout: Coins;
   readonly seed: Seed;
+  /** Fixed set of cleaning; without it the seed picks from the pool as for any order. */
+  readonly cleaning?: FixedCleaning;
 }
 
 export interface RoomSlot {

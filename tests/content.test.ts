@@ -218,6 +218,30 @@ describe('tools/validate-content catches broken content', () => {
       /missing key "order.nope.wish"/,
     ],
     [
+      'fixed cleaning with an unknown field',
+      'orders.manual.json',
+      (j: Json) => (j[1].cleaning = { furniture: 'all', wallpaper: ['L'], floor: false, pool: 1 }),
+      /cleaning/,
+    ],
+    [
+      'fixed cleaning with a wall that is not there',
+      'orders.manual.json',
+      (j: Json) => (j[1].cleaning = { furniture: 'all', wallpaper: ['X'], floor: false }),
+      /wallpaper/,
+    ],
+    [
+      'fixed cleaning naming one wall twice',
+      'orders.manual.json',
+      (j: Json) => (j[1].cleaning = { furniture: 'all', wallpaper: ['L', 'L'], floor: false }),
+      /repeats a wall/,
+    ],
+    [
+      'fixed cleaning on the tutorial order',
+      'orders.manual.json',
+      (j: Json) => (j[0].cleaning = { furniture: 'all', wallpaper: [], floor: false }),
+      /tutorial order/,
+    ],
+    [
       'duplicate room slot',
       'houses.json',
       (j: Json) => (j[0].slots[1].id = j[0].slots[0].id),
