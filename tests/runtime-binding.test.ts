@@ -59,6 +59,7 @@ describe('wakeGame (Р6a)', () => {
   it('after an ad the runtime wakes the game: focus for the loop and the sound, a slept loop woken', async () => {
     const { wakeGame } = await import('../src/presentation/runtime-binding');
     const game = {
+      hasFocus: false,
       events: { emit: vi.fn() },
       loop: { started: true, running: false, wake: vi.fn() },
     };
@@ -69,5 +70,21 @@ describe('wakeGame (Р6a)', () => {
     expect(game.events.emit).toHaveBeenCalledWith('focus');
     expect(game.loop.wake).toHaveBeenCalledTimes(1);
     expect(focus).toHaveBeenCalled();
+  });
+});
+
+describe('wakeGame with the focus still there', () => {
+  it('sends no focus: the clock is not restarted for nothing', async () => {
+    const { wakeGame } = await import('../src/presentation/runtime-binding');
+    const game = {
+      hasFocus: true,
+      events: { emit: vi.fn() },
+      loop: { started: true, running: true, wake: vi.fn() },
+    };
+    vi.stubGlobal('window', { focus: vi.fn() });
+    wakeGame(game as unknown as Phaser.Game);
+    vi.unstubAllGlobals();
+    expect(game.events.emit).not.toHaveBeenCalled();
+    expect(game.loop.wake).not.toHaveBeenCalled();
   });
 });
