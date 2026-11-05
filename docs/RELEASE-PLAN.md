@@ -82,7 +82,7 @@
 | R5 | Новая проверка `npm run release-audit` (Playwright, production-сборка с мок-Bridge): нет вызовов localStorage, sessionStorage, IndexedDB, `document.cookie`; нет сетевых запросов за пределы своего origin; нет `console.error`; `game_ready` ровно один раз и не раньше первого кадра; старт без звука при `isAudioEnabled = false`; пауза и возобновление; поворот и сворачивание не теряют прогресс | Требования платформы проверяются каждой сборкой, как вес и URL |
 | R6 | `npm run pack` дополнительно проверяет состав ZIP: `index.html` в корне, имена файлов `[A-Za-z0-9._-]`, не больше 8000 файлов, нет системных файлов, размер, `playgama-bridge-config.json` на месте; печатает размер в байтах | Те же проверки делает Playgama; ловим дома |
 | R7 | В продакшене ничего не пишется в хранилище браузера: `freeze-guard` в production не пишет ошибки в `localStorage`, а защиту от цикла перезагрузок строит без `sessionStorage` (в памяти плюс флаг в сейве Bridge); способ — решает Claude Code, итог в отчёте | Пункт 3.2.1 |
-| R8 | Bridge-аналитику в первом релизе не подключаем: у YouTube Playables нет внешних вызовов, включая встроенную аналитику. Р0: Playgama аналитику не требует (`analytics.send` — для своих событий), YouTube запрещает любые внешние вызовы; но Bridge сам шлёт события (сессия, реклама, `game_ready`), флаг `sendAnalyticsEvents` в конфиге без описания: Р1 выясняет, что он делает, Р5 смотрит запросы на YouTube | `docs/tz.md`: сторонняя аналитика запрещена |
+| R8 | **Изменено 05.11.2026, решение Ильяса:** свои события шлём через `bridge.analytics.send` (Р6c). `sendAnalyticsEvents: false` в конфиге оставляем: по коду Bridge 2.4.0 при этом значении аналитика работает только на платформе Playgama, а на остальных (YouTube и партнёры) выключена целиком. Прежнее решение: «в первом релизе не подключаем» | YouTube запрещает внешние вызовы, включая встроенную аналитику; Playgama просит события прогресса, а данных дальше 60 с нет |
 
 ## Решения для Ильяса (методом штаба)
 
@@ -114,6 +114,7 @@
 | Р5 | 🏛 + Ильяс | Загрузка, QA-инструменты, заявка, песочница | 🟩 04.11.2026 |
 | Р5-fix | ⚙️ | Запись в хранилище реже, до модерации | 🟩 04.11.2026 |
 | Р6a | ⚙️ | Реклама с наградой, быстрее до `game_ready`, «витрина» ручных заказов 2 и 3 | 🟩 04.11.2026 |
+| Р6c | ⚙️ | Аналитика Playgama: события этапов и `performance_sample` | ⬜ |
 | Р6 | Ильяс + 🏛 | Модерация, YouTube, выплаты, обновления | ⬜ |
 
 Порядок: Р0 → (Р1 ∥ Р2a ∥ Р4a) → Р2b → Р3 → Р4b → Р5 → Р6. Р1 и Р2b трогают разные файлы (`src/infrastructure`, `src/main.ts` и `audio/`, `src/content/sounds.json`), поэтому могут идти по очереди в любом порядке; Р3 — после обеих.
@@ -480,6 +481,51 @@ tools/store-shots.mjs: Playwright против production-сборки (мок-B
 ```
 
 **Дальше:** Ильяс собирает и присылает ZIP, штаб заливает архив и обновляет песочницу после «ок». `updateNote`: быстрее старт, награда за ролик выдаётся надёжнее, новые виды уборки в заказах 2 и 3.
+
+---
+
+## Р6c ⚙️: аналитика Playgama
+
+**Зачем:** цель песочницы — среднее время 7:00, сейчас 3:42, а событий дальше 60 с нет: не видно, где игроки уходят. Решение Ильяса 05.11.2026 (`docs/TZ.md`, R8). Игроку ничего не меняем. Доработка начала игры — после этой фазы, идея у Ильяса.
+
+**Вопросы, на которые должны ответить данные:** сколько игроков заканчивают первый заказ и начинают второй; на каком этапе заказа обрыв; сколько длится каждый этап; на каком шаге загрузки уходят до `game_ready`; какие рекламные места падают; как игра идёт на слабых устройствах.
+
+**Вход:** `main` с Р6a, `docs/PLAYABLES.md` В.2.
+
+**Выход:** порт и адаптеры аналитики, `ProgressTracker`, `performance_sample`, сборка 0.1.3, `reports/R6c.md`.
+
+**Ты делаешь:** `git pull`, новая сессия Claude Code, промт ниже → коммит и пуш → в штаб «Р6c запушен» с размером ZIP в байтах.
+
+**Штаб проверяет:** отчёт и diff; заливает архив, публикует в песочницу после «ок» Ильяса; через 2–3 часа трафика читает `get_game_telemetry_analytics` и подтверждает, что свои события приходят с `game_version` 0.1.3; через 1–2 дня приносит воронку после 60 с.
+
+Промт Р6c (Claude Code):
+```text
+Фаза Р6c «Аналитика Playgama». Прочитай CLAUDE.md, docs/RELEASE-PLAN.md (R8, Р6c), docs/PLAYABLES.md (В.2, Б.7), docs/TZ.md (решение 05.11.2026), reports/R6a.md, src/ports/*, src/infrastructure/adapters.ts, src/infrastructure/bridge/* (bridge-like, offline-bridge, index), src/infrastructure/dev/*, src/main.ts, src/application/game-session.ts, game-events.ts, tutorial.ts, src/domain/events.ts, src/presentation/load-marks.ts, scenes room-scene, hub-scene, preload-scene, tools/release-audit/.
+Сначала короткий план, затем делай, не останавливаясь. Поведение игры, экономику, сейв и playgama-bridge-config.json не меняй: sendAnalyticsEvents: false остаётся намеренно (В.2).
+
+1. Порт и адаптеры. Порт Analytics: track(name, data), data — плоский объект string | number | boolean. BridgeAnalytics вызывает bridge.analytics.send и глотает любые ошибки: аналитика никогда не ломает игру. Dev-адаптер пишет в журнал dev-панели и console.info с префиксом [analytics], в сеть не ходит. BridgeLike и offline-bridge дополни. Версию из package.json передай в bridge.gameVersion сразу после initialize. package.json: version 0.1.3.
+
+2. ProgressTracker в application (без Phaser): подписан на session.subscribe, время берёт из инжектируемых часов, переводит события в аналитику. Для того, что знает только сцена, — явные методы, сцены только вызывают их. Имена стабильны, переменные значения только в data (order_key: id ручного заказа или строка generated; room: тип комнаты; никаких seed, id игрока и текста). Общие поля заказа: order_key, order_index (какой по счёту заказ у игрока), session_order_index (какой за эту сессию), is_tutorial.
+- load_stage { stage, ms }: этапы после Bridge из markLoad — session, atlases, hub_or_flyin_started, ready. ms от начала навигации. Позволяет увидеть, где уходят до game_ready.
+- tutorial_step { step }: один раз на шаг drag, erase, pick, done.
+- order_started { общие, rooms, resumed }.
+- room_cleaned { общие, room, tasks, auto, duration_sec } — старт уборки до чистой комнаты.
+- room_closed { общие, room, zones, duration_sec } — чистая комната до «Готово».
+- order_finished { общие, stars, duration_sec }.
+- hub_opened { source: result | back | start }.
+- next_order_tapped { order_index } — игрок сам начал следующий заказ из хаба.
+- catalog_opened { source } и item_bought { kind: style | variant | theme, price }.
+- ad_finished { placement: interstitial | double_payout | premium | auto_clean, result: watched | closed | error | unavailable }. Сами показы Bridge считает, здесь нужно только место и исход. Обёртка над портом Ads, не в сценах.
+duration_sec — активное время: без паузы платформы, рекламы и скрытой страницы; округлять до секунды. CleaningProgressed и VariantSelected не отправлять. На один заказ не больше 15 событий без ad_finished и performance_sample; покрой тестом.
+
+3. performance_sample (контракт get_game_telemetry_guide 1.1.2). Отдельный модуль в presentation: кадры считает только во время активной видимой игры, исключает загрузку, паузу, рекламу и скрытую страницу (разрыв фона — не зависший кадр). Одно событие примерно раз в 30 с, не на кадр. Поля: target_fps, window_ms, active_ms, frame_count, fps_avg, fps_p10, frame_time_p50_ms, frame_time_p95_ms, frame_time_p99_ms, frame_time_max_ms, frames_over_50ms, frames_over_100ms, frames_over_250ms, frames_over_500ms, frames_over_1000ms, game_version. Необязательные, только если измерены точно: webgl_context_loss_count, js_error_count, unhandled_rejection_count. Счётчики за окно, не за всё время. Без текстов ошибок, URL и стеков. Измерение не должно заметно нагружать кадр и не должно выделять память на каждый кадр.
+
+4. Тесты: перевод событий трекера, возобновлённый заказ, активное время с паузой, один шаг обучения один раз, сбой send не роняет игру, окно performance_sample с паузой и скрытой страницей, имена из закрытого списка и плоские данные. release-audit: мок Bridge собирает analytics.send; один заказ даёт ожидаемую последовательность; ни одного запроса за пределы origin; запись в хранилище не участилась.
+
+5. Проверь: npm run check, npm run release-audit, npm run feel-audit, npm run load-audit (game_ready не хуже Р6a, вес +0), npm run pack (версия 0.1.3 в имени ZIP).
+
+Отчёт reports/R6c.md по шаблону: таблица «событие → где срабатывает → поля», размер ZIP в байтах, «Что открыть»: как увидеть события в dev-панели по адресу http://<IP>:5173/. Сообщение коммита feat(r6c): аналитика Playgama.
+```
 
 ---
 
