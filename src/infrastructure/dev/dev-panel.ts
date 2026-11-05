@@ -5,11 +5,14 @@ import { SUPPORTED_LANGUAGES } from '../../application/i18n';
 import type { SoundBank, SoundPlayer } from '../../application/sound-bank';
 import type { AdResult } from '../../ports';
 import type { DevAds } from './dev-ads';
+import type { DevAnalytics } from './dev-analytics';
 import { soundSection } from './dev-sound-panel';
 import type { DevPlatform } from './dev-platform';
 
 const AD_RESULTS: readonly AdResult[] = ['watched', 'closed', 'error', 'unavailable'];
 const LOG_LINES = 10;
+/** Lines of the analytics journal shown (Р6c); the whole event is in the console. */
+const ANALYTICS_LINES = 12;
 const FPS_WINDOW_MS = 500;
 
 const PANEL_CSS = `
@@ -23,6 +26,7 @@ const PANEL_CSS = `
 #dev-panel .feel input[type=range]{width:70px}
 #dev-panel select{max-width:130px}
 #dev-panel .log{white-space:pre-wrap;color:#9f9;min-height:6em}
+#dev-panel .log.analytics{color:#9cf;min-height:2em;word-break:break-all}
 `;
 
 function button(label: string, onClick: () => void): HTMLButtonElement {
@@ -44,6 +48,8 @@ export interface DevPanelDeps {
   readonly ads: DevAds;
   /** The journal of ads: its lines are copied into the log of the panel. */
   readonly adTrace?: AdTrace;
+  /** The analytics journal (Р6c): its events are shown in a log of their own. */
+  readonly analytics?: DevAnalytics;
   readonly session: GameSession;
   readonly feel: FeelSettings;
   readonly sounds: SoundBank;
@@ -57,6 +63,7 @@ export function mountDevPanel({
   platform,
   ads,
   adTrace,
+  analytics,
   session,
   feel,
   sounds,
@@ -88,6 +95,19 @@ export function mountDevPanel({
   };
   platform.onLog(writeLog);
   adTrace?.onLine((line) => writeLog(line.replace(/^\[bridge-ads\] /, 'ads ')));
+
+  // Analytics events (Р6c): `an <name> {data}`, the latest at the bottom; earlier ones are kept.
+  const analyticsElement = document.createElement('div');
+  analyticsElement.className = 'log analytics';
+  const showAnalytics = (): void => {
+    const lines = (analytics?.lines ?? []).slice(-ANALYTICS_LINES);
+    analyticsElement.textContent = [
+      'analytics:',
+      ...lines.map((line) => line.replace(/^\[analytics\] /, 'an ')),
+    ].join('\n');
+  };
+  showAnalytics();
+  analytics?.onLine(showAnalytics);
 
   const audioToggle = document.createElement('input');
   audioToggle.type = 'checkbox';
@@ -322,6 +342,7 @@ export function mountDevPanel({
       }),
     ),
     logElement,
+    analyticsElement,
   );
   root.append(toggle, body);
   document.body.append(root);

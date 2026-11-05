@@ -28,7 +28,7 @@ import {
 
 const roomFinished = (game) =>
   game.page.evaluate(() => window.__audit.game.scene.getScene('Room').finished === true);
-const adsAsked = (game, kind) =>
+export const adsAsked = (game, kind) =>
   game.page.evaluate((k) => window.__audit.bridge.ads.filter((a) => a.kind === k).length, kind);
 const panelOpen = (game, key) =>
   game.page.evaluate((k) => Boolean(window.__audit.game.scene.getScene(k).settingsPanel), key);
@@ -395,7 +395,7 @@ export async function mutedStart(browser, url, shotDir) {
 }
 
 /** Plays the order of the room on screen to its result: the cleaning and looks by the session, "Done" by a tap. */
-async function playToResult(game) {
+export async function playToResult(game) {
   for (let room = 0; room < 3; room++) {
     await S.cleanAll(game);
     await sleep(1500);
@@ -418,7 +418,7 @@ async function playToResult(game) {
 }
 
 /** Waits for the result screen to offer its buttons (the sequence of stars and coins is over). */
-async function waitResultButtons(game) {
+export async function waitResultButtons(game) {
   for (let i = 0; i < 40; i++) {
     if ((await S.findTargets(game, /btn-primary/)).length > 0) return;
     await sleep(500);
@@ -447,7 +447,7 @@ async function adRow(game, kind, item, label) {
 }
 
 /** From the hub into the room of the next order: a tap on the order's mark, checked. */
-async function enterRoom(game) {
+export async function enterRoom(game) {
   await S.waitScene(game, 'Hub', { settleMs: 2500 });
   // The mark is looked up again before every tap: the hub's camera may still be moving to it.
   const markAt = () =>

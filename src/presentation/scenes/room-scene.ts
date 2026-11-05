@@ -391,6 +391,8 @@ export class RoomScene extends Phaser.Scene {
     this.refresh(false);
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
       this.context.platform.gameReady();
+      // The room is on screen: its cleaning (or choosing) is timed from here (Р6c).
+      if (this.scene.isActive() && !this.finished) this.context.progress.roomShown();
       // From the hub the veil is still over the room: the clock waits for it to clear (`uncover`).
       if (!(this.veil && this.from === 'hub')) this.armAutoClean();
     });
@@ -605,6 +607,8 @@ export class RoomScene extends Phaser.Scene {
     this.syncTray(view);
     this.syncAutoClean(view);
     this.cueProgress(view);
+    // The funnel of the tutorial (Р6c): the step the hint shows; the tracker sends each once.
+    if (session.tutorialActive) this.context.progress.tutorialStep(tutorialStep(view));
     this.hint?.set(
       this.hintStep(view),
       {
@@ -741,9 +745,10 @@ export class RoomScene extends Phaser.Scene {
   }
 
   /** The catalog over the room (a lock of the tray, the offer of the result). Buying applies at once. */
-  private openCatalog(focus?: StyleId): void {
+  private openCatalog(source: 'tray_lock' | 'result_offer', focus?: StyleId): void {
     if (this.catalogSheet) return;
     const { session, audio, manifest } = this.context;
+    this.context.progress.catalogOpened(source);
     this.catalogSheet = new CatalogSheet(
       {
         scene: this,
@@ -777,7 +782,7 @@ export class RoomScene extends Phaser.Scene {
     this.skipParcels();
     if (option.kind === 'locked') {
       this.context.audio.play('nope');
-      this.openCatalog(option.styleId ?? undefined);
+      this.openCatalog('tray_lock', option.styleId ?? undefined);
       return;
     }
     if (option.kind === 'premium-ad') {
@@ -811,7 +816,7 @@ export class RoomScene extends Phaser.Scene {
     try {
       const { session, ads, feel } = this.context;
       const zone = this.activeZone;
-      const result = await showAd(() => ads.showRewarded());
+      const result = await showAd(() => ads.showRewarded('premium'));
       if (this.finished || !(await untilSceneRuns(this)) || this.finished) return;
       const verdict = verdictOf(result);
       if (!verdict.rewarded || zone === null) {
@@ -873,7 +878,7 @@ export class RoomScene extends Phaser.Scene {
     this.context.audio.play('tap');
     const { session, ads, feel } = this.context;
     try {
-      const result = await showAd(() => ads.showRewarded());
+      const result = await showAd(() => ads.showRewarded('auto_clean'));
       if (this.finished || !(await untilSceneRuns(this)) || this.finished) return;
       const verdict = verdictOf(result);
       if (!verdict.rewarded) {
@@ -1075,9 +1080,9 @@ export class RoomScene extends Phaser.Scene {
             price: session.styleOffer.price,
           })
         : null,
-      onOffer: () => this.openCatalog(session.styleOffer?.styleId),
+      onOffer: () => this.openCatalog('result_offer', session.styleOffer?.styleId),
       onDouble: async () => {
-        const shown = await showAd(() => ads.showRewarded());
+        const shown = await showAd(() => ads.showRewarded('double_payout'));
         if (!(await untilSceneRuns(this))) return null;
         const verdict = verdictOf(shown);
         if (!verdict.rewarded) {

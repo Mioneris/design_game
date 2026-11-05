@@ -24,10 +24,15 @@ export class FakeBridge implements BridgeLike {
   onShowInterstitial: () => void = () => undefined;
   onShowRewarded: () => void = () => undefined;
   readonly shown: string[] = [];
+  /** What `analytics.send` got, in order; `failAnalytics` makes it throw. */
+  readonly sent: [string, Record<string, unknown> | undefined][] = [];
+  failAnalytics = false;
+  gameVersion: string | null = null;
 
   readonly platform: BridgeLike['platform'];
   readonly storage: BridgeLike['storage'];
   readonly advertisement: BridgeLike['advertisement'];
+  readonly analytics: BridgeLike['analytics'];
 
   private readonly listeners = new Map<string, Set<Listener>>();
 
@@ -92,6 +97,12 @@ export class FakeBridge implements BridgeLike {
       },
       on: (event, listener) => self.add(event, listener),
       off: (event, listener) => self.remove(event, listener),
+    };
+    this.analytics = {
+      send: (name, data) => {
+        if (self.failAnalytics) throw new Error('analytics down');
+        self.sent.push([name, data]);
+      },
     };
   }
 

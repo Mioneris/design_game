@@ -2,17 +2,22 @@ import type { FeelSettings } from '../application/feel';
 import type { HubLayout } from '../application/hub-layout';
 import type { ParcelsConfig } from '../application/parcel-kind';
 import type { GameSession } from '../application/game-session';
+import type { ProgressTracker } from '../application/progress-tracker';
+import type { GameAds } from '../application/tracked-ads';
 import type { Translate } from '../application/i18n';
 import type { RuntimeState } from '../application/runtime-state';
 import type { GameContent } from '../domain/content';
-import type { Ads, PlatformSdk, ReloadLedger } from '../ports';
+import type { PlatformSdk, ReloadLedger } from '../ports';
 import type { ArtManifest } from './art-manifest';
 import type { AudioService } from './audio';
 
 /** Dependencies handed to every scene by constructor (scenes create nothing themselves). */
 export interface GameContext {
   readonly platform: PlatformSdk;
-  readonly ads: Ads;
+  /** Ads with the place they are shown at (Р6c). */
+  readonly ads: GameAds;
+  /** Analytics of progress: the scenes report what only they know (Р6c). */
+  readonly progress: ProgressTracker;
   readonly runtime: RuntimeState;
   /** Reload history of the freeze guard; lives wherever the host keeps its data. */
   readonly reloads: ReloadLedger;

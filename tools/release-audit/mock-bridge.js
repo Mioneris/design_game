@@ -23,7 +23,15 @@
     window.__AUDIT_BRIDGE__ || {},
   );
   const audit = (window.__audit = window.__audit || {});
-  audit.bridge = { messages: [], ads: [], storage: { get: 0, set: 0, delete: 0 } };
+  audit.bridge = {
+    messages: [],
+    ads: [],
+    storage: { get: 0, set: 0, delete: 0 },
+    /** Р6c: every `analytics.send`, with the storage writes so far; the version the game set. */
+    analytics: [],
+    gameVersion: null,
+    gameVersionAt: null,
+  };
 
   const emitter = () => {
     const listeners = new Map();
@@ -155,6 +163,18 @@
     off: adEvents.off,
   };
 
+  // Bridge 2.4.0 queues custom events and sends them in batches itself; the mock only keeps them.
+  const analytics = {
+    send(eventName, data) {
+      audit.bridge.analytics.push({
+        name: eventName,
+        data: data === undefined ? null : JSON.parse(JSON.stringify(data)),
+        at: performance.now(),
+        storageSets: audit.bridge.storage.set,
+      });
+    },
+  };
+
   // What the audit does from outside: the platform pausing the game, switching the sound.
   audit.control = { setPaused, setAudio, isPaused: () => state.paused };
 
@@ -167,5 +187,10 @@
     platform,
     storage,
     advertisement,
+    analytics,
+    set gameVersion(value) {
+      audit.bridge.gameVersion = value;
+      audit.bridge.gameVersionAt = performance.now();
+    },
   };
 })();

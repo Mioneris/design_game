@@ -10,7 +10,7 @@ HTML5-тайкун о дизайнере интерьеров для YouTube Pla
 npm install
 npm run dev      # dev-сервер, доступен по сети
 npm run check    # lint + test + build + size + urls
-npm run pack     # production-сборка и scrub-and-style.zip
+npm run pack     # production-сборка и scrub-and-style-<версия>.zip
 ```
 
 ## Как открыть на телефоне и отлаживать
@@ -84,6 +84,8 @@ npm run pack     # production-сборка и scrub-and-style.zip
 
 Production-сборка (`npm run build`, `npm run pack`) работает на Playgama Bridge: сохранения, реклама, пауза, звук и язык идут через него (`src/infrastructure/bridge/`). `dev` и `build:preview` Bridge не грузят: там `Dev*`-адаптеры и dev-панель. Посмотреть production-сборку у себя: `npm run build && npx vite preview --host` (адрес — строка `Network` в выводе). Вне платформы Bridge работает на mock-платформе: реклама «не поддерживается», кнопки за рекламу скрыты, сейв лежит в `localStorage` самого Bridge.
 
+Аналитика (Р6c): игра шлёт свои события через `bridge.analytics.send` (порт `Analytics`, `src/application/progress-tracker.ts`, `src/presentation/performance-sampler.ts`); Bridge отправляет их сам и только на платформе Playgama. В `dev` и `build:preview` события никуда не уходят: они видны в консоли (фильтр `[analytics]`) и внизу dev-панели (`DEV` → блок `analytics:`, строки `an <событие> {данные}`).
+
 ## Команды
 
 | Команда                    | Что делает                                                                                                                                                                                                                                                                 |
@@ -100,5 +102,5 @@ Production-сборка (`npm run build`, `npm run pack`) работает на 
 | `npm run build-art`        | собирает атласы из `art/src` вне Vite и печатает вес (`-- --gallery`, `-- --out <папка>`)                                                                                                                                                                                  |
 | `npm run sim`              | 20 заказов тремя ботами: звёзды, оплата, пробники, дома (флаги `--orders N`, `--seed N`)                                                                                                                                                                                   |
 | `npm run store-shots`      | `build`, затем скриншоты заявки (`store/screenshots/`, 1080×1920, 1920×1080, 800×800) и три обложки (`store/covers/`) из настоящего заказа на production-сборке с мок-Bridge; падает на неверном размере или весе > 10 МБ (`-- --layout A\|B\|C`, `-- --previews <папка>`) |
-| `npm run pack`             | `build`, затем `scrub-and-style.zip` (с Bridge); отказывается упаковывать dev-панель, gallery и сборку без Bridge                                                                                                                                                          |
+| `npm run pack`             | `build`, затем `scrub-and-style-<версия>.zip` (с Bridge); отказывается упаковывать dev-панель, gallery и сборку без Bridge                                                                                                                                                 |
 | `npm run check`            | `lint` + `test` + `build` + `check-size` + `check-urls`                                                                                                                                                                                                                    |
