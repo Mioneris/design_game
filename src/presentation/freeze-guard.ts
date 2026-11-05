@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { ReloadLedger } from '../ports';
-import { BROKEN_FRAMES, claimReload, MAX_RELOADS } from './freeze-rules';
+import { BROKEN_FRAMES, claimReload, MAX_RELOADS, reportFrameError } from './freeze-rules';
 
 /**
  * Freeze guard (30.10.2026, Ильяс: «игра зависает, звук тапа есть, ничего не происходит»).
@@ -86,6 +86,7 @@ export function guardGame(game: Phaser.Game, deps: GuardDeps): void {
       failedInRow = 0;
     } catch (error) {
       failedInRow++;
+      reportFrameError();
       if (failedInRow === 1) record('frame', describe(error));
       if (failedInRow >= BROKEN_FRAMES) void restart(`${BROKEN_FRAMES} broken frames in a row`);
     }

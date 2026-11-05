@@ -6,6 +6,13 @@ import { defineConfig } from 'vitest/config';
 import { artPlugin } from './tools/vite-plugin-art.mjs';
 import { audioPlugin } from './tools/vite-plugin-audio.mjs';
 
+/** The build's version (package.json), shipped as `__GAME_VERSION__` for analytics (Р6c). */
+const GAME_VERSION = (
+  JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
+
 /**
  * The page shows the name of the game before any script runs (`<title>`, the splash): it is taken
  * from the one i18n key the game uses (`game.title`, EN only), so a rename is one edit (rule 3.5.1).
@@ -71,6 +78,8 @@ export default defineConfig(({ mode }) => ({
   define: {
     // Dev panel ships in dev server and preview builds only (T17).
     __DEV_PANEL__: JSON.stringify(mode !== 'production'),
+    // The version of the build for analytics (Р6c): one source, package.json.
+    __GAME_VERSION__: JSON.stringify(GAME_VERSION),
   },
   build: {
     target: 'es2022',

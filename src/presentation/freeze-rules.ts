@@ -40,3 +40,16 @@ export async function claimReload(ledger: ReloadLedger, now: number): Promise<Re
   }
   return 'granted';
 }
+
+/** Told of every frame the guard caught failing (the `js_error_count` of `performance_sample`). */
+const frameErrorListeners = new Set<() => void>();
+
+/** Listens to the frames that threw: the guard catches them, so the window never hears of them. */
+export function onFrameError(listener: () => void): () => void {
+  frameErrorListeners.add(listener);
+  return () => frameErrorListeners.delete(listener);
+}
+
+export function reportFrameError(): void {
+  frameErrorListeners.forEach((listener) => listener());
+}

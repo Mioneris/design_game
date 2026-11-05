@@ -30,3 +30,11 @@ export function whenPageVisible(): Promise<void> {
     document.addEventListener('visibilitychange', onChange);
   });
 }
+
+/** Tells whether the page is hidden now and on every change of its visibility. */
+export function watchPageHidden(listener: (hidden: boolean) => void): () => void {
+  const onChange = (): void => listener(document.visibilityState === 'hidden');
+  onChange();
+  document.addEventListener('visibilitychange', onChange);
+  return () => document.removeEventListener('visibilitychange', onChange);
+}

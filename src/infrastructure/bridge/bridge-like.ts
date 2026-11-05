@@ -37,6 +37,12 @@ export interface BridgeLike {
     on(event: string, listener: (state: BridgeAdState) => void): void;
     off(event: string, listener: (state: BridgeAdState) => void): void;
   };
+  /** Custom events (Bridge 2.3.0+): queued by Bridge and sent in batches, on Playgama only (В.2). */
+  readonly analytics: {
+    send(eventName: string, data?: Record<string, unknown>): void;
+  };
+  /** Goes into `meta.game_version` of every analytics batch (Bridge 2.1.0+; a setter only). */
+  gameVersion: string | null;
 }
 
 /** The global `bridge` object: the adapters' view plus the one call that starts it. */

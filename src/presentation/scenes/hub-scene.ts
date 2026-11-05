@@ -197,6 +197,7 @@ export class HubScene extends Phaser.Scene {
 
     this.enter(shown, next !== null);
     if (this.reopenSettings) this.openSettings();
+    this.reportOpened();
     // Same as the room: the platform learns the game can be tapped once the first frame is drawn.
     // The first launch flies on into the room, which says it itself.
     if (this.arrival !== 'intro') {
@@ -580,8 +581,18 @@ export class HubScene extends Phaser.Scene {
 
   // --- commands and bits ---
 
+  /** Analytics (Р6c): the hub as a step of the funnel; restarts and the street's moves are not. */
+  private reportOpened(): void {
+    const { progress } = this.context;
+    if (this.arrival === 'result') progress.hubOpened('result');
+    else if (this.arrival === 'room') progress.hubOpened('back');
+    else if (this.fromLoading) progress.hubOpened('start');
+  }
+
   private start(): void {
     if (this.busy) return;
+    // Before the order starts: the tracker reports a new order, not the one in progress.
+    this.context.progress.nextOrderTapped();
     const order = this.context.session.startOrder();
     if (!order) return;
     this.zoomIn(true);
@@ -610,6 +621,7 @@ export class HubScene extends Phaser.Scene {
     if (this.busy || this.settingsPanel || this.catalogSheet) return;
     const { audio, session } = this.context;
     audio.play('tap');
+    this.context.progress.catalogOpened('hub');
     this.catalogSheet = new CatalogSheet({
       scene: this,
       kit: new UiKit(this, this.context.manifest),

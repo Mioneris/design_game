@@ -3,7 +3,7 @@ import type { BridgeLike } from './bridge-like';
 /**
  * Stand-in for a Bridge that did not start: the game plays on without the platform. Sound is on,
  * there is no language, ads are unavailable, and the save lives in memory only (nothing is written
- * to the browser: release builds do not touch Web Storage).
+ * to the browser: release builds do not touch Web Storage). Analytics go nowhere.
  */
 export function createOfflineBridge(): BridgeLike {
   const stored = new Map<string, unknown>();
@@ -35,5 +35,9 @@ export function createOfflineBridge(): BridgeLike {
       on: () => undefined,
       off: () => undefined,
     },
+    analytics: {
+      send: () => undefined,
+    },
+    gameVersion: null,
   };
 }
