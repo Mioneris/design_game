@@ -13,7 +13,7 @@ import type {
   VariantId,
   ZoneId,
 } from '../domain/ids';
-import { wishKeyOf } from '../domain/order';
+import { isStyleMixed, wishKeyOf } from '../domain/order';
 import type { OrderSession } from '../domain/order-session';
 
 /**
@@ -36,8 +36,9 @@ export interface OptionView {
 }
 
 /**
- * What the room camera may do. `fixed`: the overview and nothing else, no zoom buttons and no
- * drag; the finger is for the cleaning. `free`: zoom levels, auto-approach to a zone and the drag.
+ * What the room camera may do. `fixed`: the overview and nothing else, no pinch and no drag; the
+ * finger is for the cleaning. `free`: the pinch and the drag (Р7: no auto-approach to a zone and no
+ * zoom buttons; the zone is shown by its golden silhouette).
  */
 export type CameraMode = 'fixed' | 'free';
 
@@ -76,12 +77,18 @@ export interface RoomView {
   readonly roomTypeId: string;
   /** The walls and the floor are tile: it is broken, not torn off. */
   readonly tiled: boolean;
-  /** Room types of the whole order, in order: the wish names all of them. */
+  /** Room types of the whole order, in order. */
   readonly orderRoomTypeIds: readonly string[];
+  /**
+   * Room types the wish line names: the whole order, or only this room when the rooms want
+   * different styles (Р7: the line is about this room's style).
+   */
+  readonly wishRoomTypeIds: readonly string[];
   /** Seed of the order: the look of each item (recipe A or B, form of a slot) comes from it. */
   readonly orderSeed: Seed;
   readonly clientNameKey: string;
   readonly portrait: Appearance;
+  /** The style the client wants in this room (Р7: the rooms of a pair may differ). */
   readonly wishStyleId: StyleId;
   readonly wishKey: string;
   /** Resting mood of the client from the current choices (neutral before the first). */
@@ -90,12 +97,20 @@ export interface RoomView {
   readonly cameraMode: CameraMode;
   /** The tray is shown (the room is clean); until then only the cleaning counter is. */
   readonly trayVisible: boolean;
+  /** The rooms of the order want different styles (Р7). */
+  readonly styleMixed: boolean;
   /** The dirt of the room, in the domain's order (all done once `isCleaned`). */
   readonly tasks: readonly TaskView[];
   /** Tasks done and all tasks: the "N of M" counter of the cleaning. */
   readonly tasksDone: number;
   readonly tasksTotal: number;
+  /** The zones the player chooses for, in room order (tray, tabs, counter). */
   readonly zones: readonly ZoneView[];
+  /**
+   * Zones that stand furnished from the start (a manual order's `presetZones`, Р7): drawn in the
+   * room, not offered in the tray and not scored.
+   */
+  readonly presetZones: readonly ZoneView[];
   /** Zones with a variant, and all zones: the "N of M" counter. */
   readonly chosen: number;
   readonly total: number;
@@ -153,7 +168,7 @@ function premiumOptionOf(
       selected: granted.id === selected,
     };
   }
-  if (premiumLooks(content, roomTypeId, zone, session.order.wishStyleId).length === 0) return null;
+  if (premiumLooks(content, roomTypeId, zone, session.wishStyleOf(slot)).length === 0) return null;
   if (session.giftOf(slot, zone)) {
     return { variantId: null, palette: null, styleId: null, kind: 'premium-gift', selected: false };
   }
@@ -171,7 +186,8 @@ export function describeRoom(
   const variants = [...content.variants.values()].filter(
     (v): v is StandardVariant => v.tier === 'standard' && v.roomTypeId === room.roomType.id,
   );
-  const zones = room.roomType.zones.map((zone): ZoneView => {
+  const preset = new Set(session.presetZones);
+  const all = room.roomType.zones.map((zone): ZoneView => {
     const selected = room.selection(zone.id);
     const standard = variants.filter((v) => v.zoneId === zone.id);
     const premium = premiumOptionOf(session, slot, content, room.roomType.id, zone.id, selected);
@@ -184,15 +200,19 @@ export function describeRoom(
       ],
     };
   });
+  const zones = all.filter((z) => !preset.has(z.zoneId));
+  const mixed = isStyleMixed(session.order);
   return {
     slotId: slot,
     roomTypeId: room.roomType.id,
     tiled: room.roomType.tiled,
     orderRoomTypeIds: session.order.rooms.map((r) => r.roomTypeId),
+    wishRoomTypeIds: mixed ? [room.roomType.id] : session.order.rooms.map((r) => r.roomTypeId),
     orderSeed: session.order.seed,
     clientNameKey: client.nameKey,
     portrait: client.portrait,
-    wishStyleId: session.order.wishStyleId,
+    wishStyleId: session.wishStyleOf(slot),
+    styleMixed: mixed,
     wishKey: wishKeyOf(session.order, content),
     mood: session.moodOf(slot),
     isCleaned: room.isCleaned,
@@ -210,6 +230,7 @@ export function describeRoom(
     tasksDone: room.tasks.filter((t) => t.done).length,
     tasksTotal: room.tasks.length,
     zones,
+    presetZones: all.filter((z) => preset.has(z.zoneId)),
     chosen: zones.filter((z) => z.selectedVariantId !== null).length,
     total: zones.length,
     canFinish: session.canFinishRoom(slot),

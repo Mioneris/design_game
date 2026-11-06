@@ -174,14 +174,19 @@ const schemas = {
       wishKey: z.string().min(1).optional(),
       basePayout: z.number().int().min(1),
       seed: UINT32,
-      // Р6a: a fixed set of cleaning instead of the seed's part of the pool.
+      // Р6a: a fixed set of cleaning instead of the seed's part of the pool; Р7: no furniture, and
+      // fixed counts of trash and stains (the first order).
       cleaning: z
         .strictObject({
-          furniture: z.literal('all'),
+          furniture: z.enum(['all', 'none']),
           wallpaper: z.array(z.enum(['L', 'R'])).max(2),
           floor: z.boolean(),
+          trash: z.number().int().min(0).optional(),
+          stain: z.number().int().min(0).optional(),
         })
         .optional(),
+      // Р7: zones that stand furnished in the client's style and are not scored.
+      presetZones: z.array(ID).optional(),
     }),
   ),
   houses: z
@@ -293,7 +298,6 @@ const schemas = {
         recentMemory: z.number().int().min(0),
       }),
     }),
-    ads: z.strictObject({ interstitialEveryOrders: z.number().int().min(0) }),
     cleaning: z.strictObject({
       todo: TODO,
       stainDoneThreshold: z.number().gt(0).max(1),
@@ -302,7 +306,6 @@ const schemas = {
         .strictObject({ min: z.number().gt(0).max(1), max: z.number().gt(0).max(1) })
         .refine((s) => s.min <= s.max, 'furnitureShare: min > max'),
       furnitureMin: z.number().int().min(0),
-      tutorialCounts: z.strictObject({ trash: range, stain: range }),
     }),
     generator: z.strictObject({
       todo: TODO,
@@ -311,6 +314,26 @@ const schemas = {
       namedClientChance: z.number().min(0).max(1),
       twoRoomChance: z.number().min(0).max(1),
       twoRoomBonus: z.number().min(1),
+      mixedRoomsChance: z.number().min(0).max(1),
+      maxSameStyleInRow: z.number().int().min(0),
+    }),
+    // Р7: the boost of a style just bought, the streak of a run, the parcel of every n-th order.
+    styleBoost: z.strictObject({
+      todo: TODO,
+      orders: z.number().int().min(0),
+      weight: z.number().min(0).max(1),
+    }),
+    streak: z.strictObject({
+      todo: TODO,
+      multipliers: z.array(z.number().min(1)).min(1),
+    }),
+    sessionGift: z.strictObject({
+      todo: TODO,
+      every: z.number().int().min(0),
+      variantWeight: z.number().min(0),
+      coins: z
+        .array(z.strictObject({ amount: z.number().int().min(1), weight: z.number().positive() }))
+        .min(1),
     }),
     catalog: z.strictObject({
       todo: TODO,
@@ -336,6 +359,10 @@ const schemas = {
     reactDurationMs: z.number().min(60).max(1000),
     reactScale: z.number().min(1).max(1.5),
     highlightPulseMs: z.number().min(200).max(2000),
+    zoneSilhouette: z.boolean(),
+    silhouettePulseMs: z.number().min(600).max(6000),
+    silhouetteAlphaMin: z.number().min(0).max(1),
+    silhouetteAlphaMax: z.number().min(0).max(1),
     itemAppearMs: z.number().min(0).max(800),
     glowPulseMs: z.number().min(800).max(8000),
     swayPeriodMs: z.number().min(1500).max(10000),
@@ -930,10 +957,6 @@ function crossChecks(c, artDir) {
     for (const r of o.roomTypeIds)
       if (!roomIds.has(r)) err(`orders.manual.json: ${o.id}: unknown room "${r}"`);
     if (o.cleaning) {
-      if (o === c.manualOrders[0])
-        err(
-          `orders.manual.json: ${o.id}: the tutorial order cleans trash and stains only, no cleaning`,
-        );
       if (new Set(o.cleaning.wallpaper).size !== o.cleaning.wallpaper.length)
         err(`orders.manual.json: ${o.id}: cleaning.wallpaper repeats a wall`);
       for (const r of o.roomTypeIds) {
@@ -941,7 +964,37 @@ function crossChecks(c, artDir) {
         for (const plane of o.cleaning.wallpaper)
           if (room && !room.removals.wallPlanes.includes(plane))
             err(`orders.manual.json: ${o.id}: room "${r}" has no wall "${plane}" to strip`);
+        for (const kind of ['trash', 'stain']) {
+          const wanted = o.cleaning[kind];
+          const spots = room ? room.dirtSpots.filter((s) => s.kinds.includes(kind)).length : 0;
+          if (wanted !== undefined && wanted > spots)
+            err(
+              `orders.manual.json: ${o.id}: room "${r}" has ${spots} spots for ${wanted} ${kind}`,
+            );
+        }
       }
+    }
+    // Р7: preset zones are zones of every room of the order, each with a variant in its style.
+    const preset = o.presetZones ?? [];
+    if (new Set(preset).size !== preset.length)
+      err(`orders.manual.json: ${o.id}: presetZones repeats a zone`);
+    for (const r of o.roomTypeIds) {
+      const room = c.rooms.find((x) => x.id === r);
+      for (const zone of preset) {
+        if (room && !room.zones.some((z) => z.id === zone))
+          err(`orders.manual.json: ${o.id}: room "${r}" has no zone "${zone}" to preset`);
+        const variant = c.variants.find(
+          (v) =>
+            v.roomTypeId === r &&
+            v.zoneId === zone &&
+            v.styleId === o.wishStyleId &&
+            v.tier !== 'premium',
+        );
+        if (room && !variant)
+          err(`orders.manual.json: ${o.id}: no ${o.wishStyleId} variant for preset zone "${zone}"`);
+      }
+      if (room && preset.length >= room.zones.length)
+        err(`orders.manual.json: ${o.id}: presetZones leaves nothing to choose in "${r}"`);
     }
   }
   for (const h of c.houses) {

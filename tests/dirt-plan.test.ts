@@ -41,8 +41,13 @@ function dirtyView(seed = 1, clean = 0): RoomView {
       id: orderId('o'),
       clientId: clientId('anna'),
       guestSeed: null,
-      rooms: [{ id: slot, roomTypeId: roomTypeId('living') }],
-      wishStyleId: content.styles.get('scandi' as never)!.id,
+      rooms: [
+        {
+          id: slot,
+          roomTypeId: roomTypeId('living'),
+          wishStyleId: content.styles.get('scandi' as never)!.id,
+        },
+      ],
       basePayout: 100,
       trialStyleId: null,
       seed,

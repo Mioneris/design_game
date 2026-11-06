@@ -1,5 +1,7 @@
 // F4.8/F4.9: plays N orders headless with three bot strategies and prints the economy trace.
-// Loads the TypeScript sources through Vite SSR, so the sim runs the exact game code.
+// Loads the TypeScript sources through Vite SSR, so the sim runs the exact game code. Р7: one run of
+// the game (the streak and the parcel of every 3rd order count), each room with its own style, and
+// the sequence of styles for 30 orders before and after a purchase.
 import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
@@ -79,12 +81,16 @@ try {
       trials: 0,
       houses: 0,
       interstitials: 0,
+      streakBonus: 0,
+      gifts: [],
       unwinnable: 0,
       manualOutOfOrder: 0,
       rows: [],
     };
 
     for (let n = 1; n <= ORDERS; n++) {
+      // Р7: asked when the next order is started (not before the first); Bridge decides (S7).
+      if (game.interstitialDue) stats.interstitials++;
       const order = game.startOrder();
       if (!order) {
         out(`  (street finished after ${n - 1} orders)`);
@@ -92,9 +98,11 @@ try {
       }
       events.length = 0;
       const session = game.activeOrder;
+      const preset = new Set(session.presetZones);
       for (const room of session.rooms) {
         for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
-        for (const [zoneIndex, zone] of room.roomType.zones.entries()) {
+        const zones = room.roomType.zones.filter((z) => !preset.has(z.id));
+        for (const [zoneIndex, zone] of zones.entries()) {
           const options = [...content.variants.values()].filter(
             (v) =>
               v.roomTypeId === room.roomType.id &&
@@ -108,7 +116,7 @@ try {
             game.chooseGift(room.slotId, zone.id, gift.options[0]);
             continue;
           }
-          const variant = choose({ wish: order.wishStyleId, options, rng });
+          const variant = choose({ wish: session.wishStyleOf(room.slotId), options, rng });
           game.selectVariant(room.slotId, variant.id);
         }
         // A room that is not the last is closed with "Done" before the next one opens.
@@ -117,18 +125,22 @@ try {
       // F8a: the hand-written orders of the slice come first, in the order of orders.manual.json.
       const manual = content.manualOrders[n - 1];
       if (manual && order.id !== manual.id) stats.manualOutOfOrder++;
+      // F4.9: an order is winnable when the style of each room is open or carries the trial.
+      const winnable = order.rooms.every(
+        (r) => game.catalog.isStyleUnlocked(r.wishStyleId) || r.wishStyleId === order.trialStyleId,
+      );
       const result = game.finishOrder();
       stats.rooms += session.rooms.length;
       const trial = order.trialStyleId !== null;
-      // F4.9: an order is winnable when its style is open or carries the trial.
-      if (!game.catalog.isStyleUnlocked(order.wishStyleId) && !trial) stats.unwinnable++;
+      if (!winnable) stats.unwinnable++;
+      stats.streakBonus += result.streakBonus;
+      const gift = game.takeSessionGift();
+      if (gift) stats.gifts.push(gift.kind === 'coins' ? `+${gift.amount}@#${n}` : `variant@#${n}`);
       const opened = events.filter((e) => e.type === 'HouseOpened').length;
       stats.stars[result.stars]++;
       stats.payout += result.payout;
       stats.trials += trial ? 1 : 0;
       stats.houses += opened;
-      // R3: asked after every order (economy.json → ads); whether one shows is Bridge's call (S7).
-      if (game.interstitialDue) stats.interstitials++;
       // Policy shared by all bots: buy a closed style once its trial is spent and the wallet allows.
       // The offer event fires once, so the bot keeps buying later too, like a player would.
       for (const id of content.styles.keys()) {
@@ -161,7 +173,7 @@ try {
         stats.exhaustedAt = n;
       }
       stats.rows.push(
-        `  ${pad(n, 3)}${pad(order.id, 10)}${pad(order.clientId, 10)}${pad(order.wishStyleId, 8)}` +
+        `  ${pad(n, 3)}${pad(order.id, 15)}${pad(order.clientId, 10)}${pad(order.rooms.map((r) => r.wishStyleId).join('+'), 13)}` +
           `${pad(trial ? 'trial' : '-', 6)}${pad(`${result.matched}/${result.total}`, 6)}${pad(result.partial, 5)}` +
           `${pad('★'.repeat(result.stars) || '0', 5)}${pad(`+${result.payout}`, 6)}` +
           `${pad(game.balance, 7)}${opened ? 'house opened' : ''}`,
@@ -169,13 +181,14 @@ try {
     }
 
     out(`## Bot "${name}" — ${ORDERS} orders, bot seed ${BOT_SEED}`);
-    out('  #  order     client    wish    trial fav   2nd  stars pay   coins');
+    out('  #  order          client    wish         trial fav   2nd  stars pay   coins');
     lines.push(...stats.rows);
     const played = stats.stars.reduce((a, b) => a + b, 0);
     out(
       `  stars 0/1/2/3: ${stats.stars.join('/')} | avg payout ${(stats.payout / played).toFixed(1)}` +
         ` | coins now ${game.balance} | trials ${stats.trials} | houses opened ${stats.houses}` +
         ` | interstitials asked ${stats.interstitials}/${played}` +
+        ` | streak bonus ${stats.streakBonus} | parcels: ${stats.gifts.join(', ') || 'none'}` +
         ` | unwinnable orders ${stats.unwinnable} | manual out of order ${stats.manualOutOfOrder} | bought: ${stats.bought.join(', ') || 'none'}` +
         ` | themes: ${stats.themes.join(', ') || 'none'} | catalog exhausted: ${stats.exhaustedAt === null ? 'no' : `order ${stats.exhaustedAt}`}`,
     );
@@ -200,6 +213,53 @@ try {
     }
     out();
   }
+  // Р7: the sequence of the main styles for 30 orders, without buying and right after a purchase.
+  out('## Styles of 30 generated orders (Р7), bot "perfect"');
+  for (const buys of [false, true]) {
+    const game = await GameSession.create({ content, store: memoryStore() });
+    const seq = [];
+    let boughtAt = null;
+    for (let n = 1; seq.length < 30 && n <= 200; n++) {
+      const order = game.startOrder();
+      if (!order) break;
+      const session = game.activeOrder;
+      const preset = new Set(session.presetZones);
+      for (const room of session.rooms) {
+        for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+        for (const zone of room.roomType.zones.filter((z) => !preset.has(z.id))) {
+          const wish = session.wishStyleOf(room.slotId);
+          const options = [...content.variants.values()].filter(
+            (v) =>
+              v.roomTypeId === room.roomType.id &&
+              v.zoneId === zone.id &&
+              v.tier === 'standard' &&
+              session.isSelectable(v, game.catalog),
+          );
+          const variant = options.find((v) => v.styleId === wish) ?? options[0];
+          game.selectVariant(room.slotId, variant.id);
+        }
+        if (!session.isOnLastRoom) game.finishRoom();
+      }
+      game.finishOrder();
+      // The manual orders spend the trials of loft and boho; then loft is bought (or not).
+      if (n < content.manualOrders.length) continue;
+      if (n === content.manualOrders.length) {
+        if (buys) {
+          game.grantCoins(game.catalog.stylePrice('loft'));
+          game.purchaseStyle('loft');
+          boughtAt = n;
+        }
+        continue;
+      }
+      seq.push(order.rooms.map((r) => r.wishStyleId).join('+'));
+    }
+    out(
+      buys
+        ? `  after loft is bought (after order ${boughtAt}): ${seq.join(' ')}`
+        : `  no purchase (after the manual orders): ${seq.join(' ')}`,
+    );
+  }
+  out();
   console.log(lines.join('\n'));
   if (warnings.length > 0) {
     console.log(`PACE / GOAL:\n${warnings.map((w) => `  - ${w}`).join('\n')}`);

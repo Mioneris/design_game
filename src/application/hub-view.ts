@@ -2,7 +2,7 @@ import type { Appearance } from '../domain/appearance';
 import type { GameContent, House, HouseShape } from '../domain/content';
 import { clientOf } from '../domain/guest';
 import type { Coins, HouseId, OrderId, StyleId, ThemeId } from '../domain/ids';
-import { wishKeyOf, type Order } from '../domain/order';
+import { isStyleMixed, mainStyleOf, wishKeyOf, type Order } from '../domain/order';
 import type { Street } from '../domain/street';
 import type { RoomTabState } from './room-view';
 
@@ -20,7 +20,10 @@ export interface HubCard {
   readonly orderId: OrderId;
   readonly clientNameKey: string;
   readonly portrait: Appearance;
+  /** The style of the room to be played now (Р7: the rooms of a pair may want different styles). */
   readonly wishStyleId: StyleId;
+  /** Room types the wish line names: all of them, or the room to be played when the styles differ. */
+  readonly wishRoomTypeIds: readonly string[];
   /** Translation key of the client's wish line (`{style}`). */
   readonly wishKey: string;
   /** The wished style is closed and this order may use it once for free. */
@@ -100,13 +103,21 @@ export function describeHub(state: HubState, focus?: HouseId): HubView {
   let card: HubCard | null = null;
   if (order) {
     const client = clientOf(order, content);
+    // The room to be played: the first one not closed yet.
+    const current = order.rooms.find((r) => state.closed?.[r.id] === undefined);
+    const mixed = isStyleMixed(order);
     card = {
       orderId: order.id,
       clientNameKey: client.nameKey,
       portrait: client.portrait,
-      wishStyleId: order.wishStyleId,
+      wishStyleId: current?.wishStyleId ?? mainStyleOf(order),
+      wishRoomTypeIds:
+        mixed && current ? [current.roomTypeId] : order.rooms.map((r) => r.roomTypeId),
       wishKey: wishKeyOf(order, content),
-      trial: order.trialStyleId !== null,
+      // The badge goes with the style the card names: a pair in two styles has its trial in one room.
+      trial:
+        order.trialStyleId !== null &&
+        (current?.wishStyleId ?? mainStyleOf(order)) === order.trialStyleId,
       roomTypeIds: order.rooms.map((r) => r.roomTypeId),
       roomStates: order.rooms.map((r): RoomTabState => {
         if (state.closed?.[r.id] !== undefined || street.isSlotDone(r.id)) return 'done';

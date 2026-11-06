@@ -1,5 +1,6 @@
 import type { GameContent } from '../domain/content';
 import type { OrderId, SlotId } from '../domain/ids';
+import { isStyleMixed } from '../domain/order';
 import type { OrderSession } from '../domain/order-session';
 import type { AdResult, Analytics, AnalyticsData, Unsubscribe } from '../ports';
 import type { GameEvent } from './game-events';
@@ -23,6 +24,8 @@ export const ANALYTICS_EVENTS = [
   'item_bought',
   'ad_finished',
   'performance_sample',
+  'gift_opened',
+  'result_next',
 ] as const;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
 
@@ -34,23 +37,34 @@ export type HubSource = 'result' | 'back' | 'start';
 export type CatalogSource = 'hub' | 'tray_lock' | 'result_offer';
 /** Where an ad was asked for. */
 export type AdPlacement = 'interstitial' | 'double_payout' | 'premium' | 'auto_clean';
+/** The way the player left the result screen (Р7): straight to the next order, or to the hub. */
+export type ResultChoice = 'next_order' | 'hub';
 
-/** The steps of the tutorial the funnel shows; the others (`pull`, `break`) are later gestures. */
-const TRACKED_STEPS: ReadonlySet<TutorialStep> = new Set(['drag', 'erase', 'pick', 'done']);
+/** The steps of the first order the funnel shows (Р7: `break` too); `pull` is a later gesture. */
+const TRACKED_STEPS: ReadonlySet<TutorialStep> = new Set([
+  'drag',
+  'erase',
+  'break',
+  'pick',
+  'done',
+]);
 
 /**
  * At most this many events per order (from its `order_started` to the next one), not counting
- * `ad_finished` and `performance_sample`. The progress of an order takes at most 10 (2 rooms, or
- * the tutorial with its 4 steps and the `ready` of the start); what the player does around it
- * (hub, catalog, purchases) takes the rest and is dropped beyond it.
+ * `ad_finished` and `performance_sample`. The progress of an order takes at most 12 (2 rooms, or
+ * the first order with its 5 steps and the `ready` of the start, the parcel and the way on); what
+ * the player does around it (hub, catalog) takes the rest and is dropped beyond it.
  */
 export const ORDER_EVENT_LIMIT = 15;
-const AROUND_ORDER_LIMIT = 5;
+/**
+ * Р7: the progress takes up to 12 (the first order with `break`, the way on and the next tap), so
+ * the screens opened around it get 3. A purchase is not capped by it (it counts in the 15).
+ */
+const AROUND_ORDER_LIMIT = 3;
 const UNCOUNTED: ReadonlySet<AnalyticsEventName> = new Set(['ad_finished', 'performance_sample']);
-const AROUND_ORDER: ReadonlySet<AnalyticsEventName> = new Set([
+const AROUND_ORDER: ReadonlySet<AnalyticsEventName> = new Set<AnalyticsEventName>([
   'hub_opened',
   'catalog_opened',
-  'item_bought',
 ]);
 
 /** Active play time in ms (`ActiveClock`): durations leave out pauses, ads and a hidden page. */
@@ -116,11 +130,11 @@ export class ProgressTracker {
     });
   }
 
-  /** The step the hint shows in the tutorial order; each tracked step goes once. */
+  /** The step the player's first order is at; each tracked step goes once. */
   tutorialStep(step: TutorialStep | null): void {
     this.safely(() => {
       if (!step || !TRACKED_STEPS.has(step) || this.steps.has(step)) return;
-      if (!this.session.tutorialActive) return;
+      if (!this.session.firstOrderActive) return;
       this.steps.add(step);
       this.send('tutorial_step', { step });
     });
@@ -160,6 +174,11 @@ export class ProgressTracker {
     });
   }
 
+  /** The player left the result screen: straight to the next order, or to the hub (Р7). */
+  resultNext(choice: ResultChoice): void {
+    this.safely(() => this.send('result_next', { choice }));
+  }
+
   catalogOpened(source: CatalogSource): void {
     this.safely(() => this.send('catalog_opened', { source }));
   }
@@ -194,10 +213,13 @@ export class ProgressTracker {
         this.send('order_finished', {
           ...order.common,
           stars: event.stars,
+          streak: event.streak,
           duration_sec: this.secondsSince(order.startedAt),
         });
         return;
       }
+      case 'SessionGiftGranted':
+        return this.send('gift_opened', { kind: event.gift.kind });
       case 'StylePurchased':
         return this.send('item_bought', { kind: 'style', price: event.price });
       case 'VariantPurchased':
@@ -215,7 +237,7 @@ export class ProgressTracker {
       order_key: this.content.manualOrders.some((m) => m.id === order.id) ? order.id : 'generated',
       order_index: this.session.ordersCompleted + 1,
       session_order_index: this.sessionOrders,
-      is_tutorial: this.session.tutorialActive,
+      is_tutorial: this.session.firstOrderActive,
     };
     const rooms = new Map<SlotId, RoomTrack>();
     for (const room of active.rooms) {
@@ -237,7 +259,12 @@ export class ProgressTracker {
     };
     this.spanCount = 0;
     this.aroundCount = 0;
-    this.send('order_started', { ...common, rooms: order.rooms.length, resumed });
+    this.send('order_started', {
+      ...common,
+      rooms: order.rooms.length,
+      resumed,
+      style_mixed: isStyleMixed(order),
+    });
   }
 
   private roomCleaned(slot: SlotId): void {

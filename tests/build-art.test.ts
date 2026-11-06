@@ -175,15 +175,17 @@ describe('build-art: atlas plan', () => {
 
   it('splits zone palettes and fixed items', () => {
     const plan = planAtlases('living', assets, palettes, 'scandi');
-    const [main] = plan;
-    expect(plan).toHaveLength(1);
-    expect(main?.lazy).toBe(false);
-    expect(names(main!)).toEqual([
-      'living/cat@scandi',
-      'living/old@scandi',
-      'living/sofa@loft',
-      'living/sofa@scandi',
-    ]);
+    const [main, loft] = plan;
+    // Р7: a room of the house keeps its default palette; each other style is a lazy atlas of its own.
+    expect(plan.map((p) => p.key)).toEqual(['living', 'living-loft']);
+    // Р7: no room of the house is a startup atlas; the preload takes the one the game opens into.
+    expect(main?.lazy).toBe(true);
+    expect(loft?.lazy).toBe(true);
+    expect(planAtlases('ui', [], palettes, 'scandi').every((a: { lazy: boolean }) => !a.lazy)).toBe(
+      true,
+    );
+    expect(names(main!)).toEqual(['living/cat@scandi', 'living/old@scandi', 'living/sofa@scandi']);
+    expect(names(loft!)).toEqual(['living/sofa@loft']);
   });
 
   it('builds a part in the palette of its own style only, a companion in every palette', () => {
@@ -192,13 +194,10 @@ describe('build-art: atlas plan', () => {
       asset('pouf', 'sofa', 'after'),
     ];
     const plan = planAtlases('living', parts, palettes, 'scandi');
-    const [main] = plan;
-    expect(names(main!)).toEqual([
-      'living/legs-loft@loft',
-      'living/pouf@loft',
-      'living/pouf@scandi',
-    ]);
-    expect(plan).toHaveLength(1);
+    const [main, loft] = plan;
+    expect(names(main!)).toEqual(['living/pouf@scandi']);
+    expect(names(loft!)).toEqual(['living/legs-loft@loft', 'living/pouf@loft']);
+    expect(plan).toHaveLength(2);
   });
 
   describe('premium recipe parts (STYLE §13.8)', () => {
@@ -227,6 +226,7 @@ describe('build-art: atlas plan', () => {
       const plan = planAtlases('kitchen', parts, withRecipes, 'scandi');
       expect(plan.map((p) => p.key)).toEqual([
         'kitchen',
+        'kitchen-loft',
         'kitchen-premium-gold-light',
         'kitchen-premium-gold-sofa',
         'kitchen-premium-rose-light',
@@ -256,7 +256,7 @@ describe('build-art: atlas plan', () => {
     it('gives a room without recipes its room atlas only', () => {
       const plain = parts.filter((p) => !(p.meta as { premium?: boolean }).premium);
       const plan = planAtlases('kitchen', plain, withRecipes, 'scandi');
-      expect(plan.map((p) => p.key)).toEqual(['kitchen']);
+      expect(plan.map((p) => p.key)).toEqual(['kitchen', 'kitchen-loft']);
     });
 
     it('keeps premium parts out of the gallery atlas', () => {

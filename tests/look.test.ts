@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lookOf } from '../src/domain/look';
 import { offerGift, premiumLooks } from '../src/domain/premium';
 import { S, SL, Z, premiumId, testContent } from './helpers/content';
-import { roomTypeId, type VariantId } from '../src/domain/ids';
+import { roomTypeId, type StyleId, type VariantId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 
 /** Every recipe of the zone z1 has a second form of its slot "main". */
@@ -66,7 +66,7 @@ describe('lookOf: recipe A or B and the form of a slot, from the order', () => {
 });
 
 describe('offerGift: the looks a watched ad offers', () => {
-  const order = (seed: number, style = 'a'): Pick<Order, 'seed' | 'wishStyleId'> => ({
+  const order = (seed: number, style = 'a'): Pick<Order, 'seed'> & { wishStyleId: StyleId } => ({
     seed,
     wishStyleId: S(style),
   });

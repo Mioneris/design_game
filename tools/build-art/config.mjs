@@ -67,9 +67,11 @@ export const PALETTE_ORDER = [
  * Rooms with palettes of their own whose palettes are not all needed at once: the room atlas holds
  * the default palette, every other palette is an atlas of its own (`<room>-<palette>`, lazy) that
  * the game loads when a house in that palette comes up. The hub: six facade palettes, one house
- * on show at a time (STYLE §14.7).
+ * on show at a time (STYLE §14.7). The rooms of the house (Р7): the loft and boho looks are loaded
+ * when an order shows them (open, trial or chosen); a closed card is a lock without a picture, so the
+ * first order (scandi) starts with the scandi part of its room only.
  */
-export const PALETTE_ATLAS_ROOMS = ['hub'];
+export const PALETTE_ATLAS_ROOMS = ['hub', 'living', 'kitchen', 'bedroom', 'bathroom'];
 
 /**
  * World themes (STYLE §17): `art/src/<room>/themes/<theme>/<facade>.json` plus `decor-*.svg`. A
@@ -81,8 +83,12 @@ export const THEMES_DIR = 'themes';
 /** Hub pieces a theme does not recolour (STYLE §17.1: interface icons): they stay in the startup atlas. */
 export const THEME_UNTHEMED = ['icon-house', 'order-mark'];
 
-/** Rooms whose atlas is needed before the first order; every other room is lazy (dist/lazy/). */
-export const STARTUP_ROOMS = ['ui', 'living', 'portraits', 'hub'];
+/**
+ * Rooms whose atlas is needed on every start; every other room is lazy (dist/lazy/). Р7: no room of
+ * the house is here: the preload takes the one room the game opens into (the bathroom of the first
+ * order, or the room of the order in progress), a start on the hub takes none.
+ */
+export const STARTUP_ROOMS = ['ui', 'portraits', 'hub'];
 
 /**
  * Hair colours (STYLE §12): portrait parts that use the `hairc` material are built once per

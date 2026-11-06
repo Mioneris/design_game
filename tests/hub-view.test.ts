@@ -11,8 +11,7 @@ const order = (over: Partial<Order> = {}): Order => ({
   id: orderId('o1'),
   clientId: C('bob'),
   guestSeed: null,
-  rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
-  wishStyleId: S('b'),
+  rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') }],
   basePayout: 120,
   trialStyleId: S('b'),
   seed: 1,
@@ -72,7 +71,9 @@ describe('describeHub', () => {
   it('a finished room shows its curtains; the badge moves to the next room of the order', () => {
     const street = Street.initial(content);
     street.completeSlots([SL('h1/r1')], { 'h1/r1': paletteId('loft') });
-    const next = order({ rooms: [{ id: SL('h1/r2'), roomTypeId: roomTypeId('r2') }] });
+    const next = order({
+      rooms: [{ id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') }],
+    });
     const view = describeHub(state({ street, order: next }));
     expect(view.windows).toEqual([
       { state: 'done', look: 'loft' },
@@ -91,8 +92,8 @@ describe('describeHub', () => {
   it('a two-room order opens both windows and marks the first', () => {
     const both = order({
       rooms: [
-        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
-        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') },
       ],
     });
     const view = describeHub(state({ order: both }));
@@ -111,8 +112,8 @@ describe('describeHub', () => {
   it('a room closed with "Done" shows its window before the order is over; the badge moves on', () => {
     const both = order({
       rooms: [
-        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
-        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') },
       ],
     });
     const view = describeHub(state({ order: both, resume: true, closed: { 'h1/r1': 'loft' } }));
@@ -129,8 +130,8 @@ describe('describeHub', () => {
   it('a closed room without curtains is done with no look', () => {
     const both = order({
       rooms: [
-        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1') },
-        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2') },
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') },
       ],
     });
     const view = describeHub(state({ order: both, closed: { 'h1/r1': null } }));
@@ -140,7 +141,9 @@ describe('describeHub', () => {
   it('can show the house the street has left behind, with all of its rooms done', () => {
     const street = Street.initial(content);
     street.completeSlots([SL('h1/r1'), SL('h1/r2')], { 'h1/r1': paletteId('boho') });
-    const next = order({ rooms: [{ id: SL('h2/r1'), roomTypeId: roomTypeId('r1') }] });
+    const next = order({
+      rooms: [{ id: SL('h2/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') }],
+    });
     const now = describeHub(state({ street, order: next }));
     expect(now).toMatchObject({
       houseId: 'h2',
@@ -187,5 +190,32 @@ describe('describeHub: the progress of the house', () => {
       roomsDone: 0,
       roomsTotal: 1,
     });
+  });
+
+  it('a pair of rooms in two styles names the style and the room to be played now (Р7)', () => {
+    const mixed = order({
+      rooms: [
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('a') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') },
+      ],
+    });
+    const first = describeHub(state({ order: mixed })).card;
+    expect(first?.wishStyleId).toBe('a');
+    expect(first?.wishRoomTypeIds).toEqual(['r1']);
+    const second = describeHub(
+      state({ order: mixed, resume: true, closed: { 'h1/r1': null } }),
+    ).card;
+    expect(second?.wishStyleId).toBe('b');
+    expect(second?.wishRoomTypeIds).toEqual(['r2']);
+  });
+
+  it('a pair in one style names both rooms', () => {
+    const both = order({
+      rooms: [
+        { id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') },
+        { id: SL('h1/r2'), roomTypeId: roomTypeId('r2'), wishStyleId: S('b') },
+      ],
+    });
+    expect(describeHub(state({ order: both })).card?.wishRoomTypeIds).toEqual(['r1', 'r2']);
   });
 });

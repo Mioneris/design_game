@@ -434,7 +434,7 @@ describe('v7 -> v8 (world themes)', () => {
     expect(migrate({ version: 7 }, 8)).toEqual({ version: 8 });
   });
 
-  it('every older save reaches v8 through every step and the parser accepts it', () => {
+  it('every older save reaches v8 through every step', () => {
     const v8 = migrate(fixtureV7(), 8);
     for (const old of [
       fixtureV1(),
@@ -446,7 +446,7 @@ describe('v7 -> v8 (world themes)', () => {
     ]) {
       expect(migrate(old, 8)).toEqual(v8);
     }
-    const parsed = parseSave(v8);
+    const parsed = parseSave(migrate(v8, CURRENT_SAVE_VERSION));
     expect(parsed.catalog.unlockedThemes).toEqual([]);
     expect(parsed.catalog.theme).toBe('day');
   });
@@ -458,5 +458,76 @@ describe('v7 -> v8 (world themes)', () => {
     const parsed = parseSave(data);
     expect(parsed.catalog.unlockedThemes).toEqual(['night']);
     expect(parsed.catalog.theme).toBe('night');
+  });
+});
+
+describe('v8 -> v9 (each room wants its own style; the memory of styles, Р7)', () => {
+  const fixtureV8 = (): Json =>
+    JSON.parse(readFileSync(new URL('./fixtures/save-v8.json', import.meta.url), 'utf8'));
+
+  it('gives every room of the order the style of the order, and remembers nothing yet', () => {
+    const v8 = fixtureV8();
+    const v9 = migrate(v8, 9) as Json;
+    expect(v9['version']).toBe(9);
+    expect(v9['styles']).toEqual({ history: [], boost: null });
+    expect(v9['activeOrder'].order.wishStyleId).toBeUndefined();
+    expect(v9['activeOrder'].order.rooms).toEqual(
+      v8['activeOrder'].order.rooms.map((r: Json) => ({ ...r, wishStyleId: 'boho' })),
+    );
+    const order = { ...v8['activeOrder'].order };
+    delete order.wishStyleId;
+    expect({ ...v9, version: 8, styles: undefined }).toEqual({
+      ...v8,
+      styles: undefined,
+      activeOrder: {
+        ...v8['activeOrder'],
+        order: { ...order, rooms: v9['activeOrder'].order.rooms },
+      },
+    });
+  });
+
+  it('does not mutate its input and passes a save without an active order', () => {
+    const v8 = fixtureV8();
+    migrate(v8, 9);
+    expect(v8).toEqual(fixtureV8());
+    const idle = migrate({ ...fixtureV8(), activeOrder: null }, 9) as Json;
+    expect(idle['activeOrder']).toBeNull();
+    expect(idle['styles']).toEqual({ history: [], boost: null });
+  });
+
+  it('every older save reaches v9 through every step and the parser accepts it', () => {
+    const v9 = migrate(fixtureV8(), 9);
+    for (const old of [fixtureV1(), fixtureV2(), fixtureV3(), fixtureV4(), fixtureV5()]) {
+      expect(migrate(old, 9)).toEqual(v9);
+    }
+    const parsed = parseSave(v9);
+    expect(parsed.activeOrder?.order.rooms.map((r) => r.wishStyleId)).toEqual(['boho']);
+    expect(parsed.styles).toEqual({ history: [], boost: null });
+  });
+
+  it('keeps the history and the boost of a purchase', () => {
+    const data = fixture() as Json;
+    data['styles'] = {
+      history: ['scandi', 'loft'],
+      boost: { styleId: 'loft', guaranteed: false, left: 2 },
+    };
+    expect(parseSave(data).styles).toEqual(data['styles']);
+  });
+
+  it.each([
+    ['styles missing', (d: Json) => delete d['styles']],
+    ['a history that is not a list', (d: Json) => (d['styles'] = { history: 'a', boost: null })],
+    [
+      'a boost without its flag',
+      (d: Json) => (d['styles'] = { history: [], boost: { styleId: 'loft', left: 1 } }),
+    ],
+    [
+      'a room of the order without its style',
+      (d: Json) => delete d['activeOrder'].order.rooms[0].wishStyleId,
+    ],
+  ])('rejects %s', (_label, breakIt) => {
+    const data = fixture() as Json;
+    breakIt(data);
+    expect(() => parseSave(data)).toThrow(SaveFormatError);
   });
 });

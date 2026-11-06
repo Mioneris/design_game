@@ -18,6 +18,11 @@ export interface HubSceneData {
   readonly arrival: HubArrival;
   /** For `result`: the house the player has just worked in (the street may already have left it). */
   readonly finishedHouse?: HouseId;
+  /**
+   * For `result`: "Next order" was tapped on the result (Р7; its interstitial is already over): the
+   * finished window shows, then the camera rides on into the window of the next order.
+   */
+  readonly nextOrder?: boolean;
   /** For `between`: the room just closed (its window changes its look in the flight). */
   readonly closedSlot?: SlotId;
   /** The settings panel is open (the language was changed on it and the hub started over). */

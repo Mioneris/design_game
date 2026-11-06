@@ -14,6 +14,7 @@ import {
   lookKeyOf,
   planRoom,
   planVariant,
+  roomAtlasKeys,
   unionBox,
   zoneBox,
 } from '../src/presentation/room-plan';
@@ -44,8 +45,13 @@ function viewWith(picks: string[], premium: string[] = []): RoomView {
       id: orderId('o'),
       clientId: clientId('anna'),
       guestSeed: null,
-      rooms: [{ id: slot, roomTypeId: roomTypeId('living') }],
-      wishStyleId: content.styles.get('scandi' as never)!.id,
+      rooms: [
+        {
+          id: slot,
+          roomTypeId: roomTypeId('living'),
+          wishStyleId: content.styles.get('scandi' as never)!.id,
+        },
+      ],
       basePayout: 100,
       trialStyleId: null,
       seed: 1,
@@ -243,5 +249,50 @@ describe('UI atlas', () => {
     ]) {
       expect(ui[id]!.nineSlice, id).not.toBeNull();
     }
+  });
+});
+
+describe('roomAtlasKeys (Р7: each style of a room is an atlas of its own)', () => {
+  function bathroomView(trial: string | null, open: string[] = ['scandi']): RoomView {
+    const session = OrderSession.start(
+      {
+        id: orderId('first_bathroom'),
+        clientId: clientId('anna'),
+        guestSeed: null,
+        rooms: [
+          {
+            id: slotId('house_01/bathroom'),
+            roomTypeId: roomTypeId('bathroom'),
+            wishStyleId: (trial ?? 'scandi') as never,
+          },
+        ],
+        basePayout: 100,
+        trialStyleId: trial as never,
+        seed: 1001,
+      },
+      content,
+    );
+    const catalog = Catalog.restore(content, {
+      unlockedStyles: open as never[],
+      unlockedVariants: [],
+      usedTrials: [],
+      unlockedThemes: [],
+      theme: 'day',
+    });
+    return describeRoom(session, slotId('house_01/bathroom'), catalog, content);
+  }
+
+  it('the first order (scandi, other styles closed) draws from the scandi atlas of its room only', () => {
+    const keys = [...roomAtlasKeys(manifest, content, bathroomView(null))];
+    expect(keys).toContain('bathroom');
+    expect(keys.filter((k) => /^bathroom-(loft|boho)$/.test(k))).toEqual([]);
+    expect(keys.every((k) => manifest.atlases.some((a) => a.key === k))).toBe(true);
+  });
+
+  it('a trial or an open style brings its atlas: the tray shows its pictures', () => {
+    expect(roomAtlasKeys(manifest, content, bathroomView('loft'))).toContain('bathroom-loft');
+    const all = roomAtlasKeys(manifest, content, bathroomView(null, ['scandi', 'loft', 'boho']));
+    expect(all).toContain('bathroom-loft');
+    expect(all).toContain('bathroom-boho');
   });
 });

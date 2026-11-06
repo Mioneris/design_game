@@ -50,6 +50,20 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof catalog !== 'object' || catalog === null || Array.isArray(catalog)) return data;
     return { ...data, catalog: { ...catalog, unlockedThemes: [], theme: 'day' } };
   },
+  // v8 -> v9: each room of the order wants its own style; the order saved so far wanted its one
+  // style in every room. The generator remembers nothing yet: no history, no boost (Р7).
+  8: (data) => {
+    const next: Json = { ...data, styles: { history: [], boost: null } };
+    const active = data['activeOrder'];
+    if (typeof active !== 'object' || active === null || Array.isArray(active)) return next;
+    const { order } = active as Json;
+    if (typeof order !== 'object' || order === null || Array.isArray(order)) return next;
+    const { wishStyleId, ...rest } = order as Json;
+    const rooms = (rest['rooms'] as unknown[] | undefined)?.map((room) =>
+      typeof room === 'object' && room !== null ? { ...room, wishStyleId } : room,
+    );
+    return { ...next, activeOrder: { ...active, order: { ...rest, rooms } } };
+  },
 };
 
 export class SaveVersionError extends SaveFormatError {

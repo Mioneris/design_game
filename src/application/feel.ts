@@ -15,6 +15,14 @@ export interface FeelValues {
   readonly reactScale: number;
   /** One beat of the zone highlight. */
   readonly highlightPulseMs: number;
+  /**
+   * The golden silhouette of an empty chosen zone (Р7): the first look of its tray, built from the
+   * same parts, gold and see-through, shimmering between the two alphas over one period.
+   */
+  readonly zoneSilhouette: boolean;
+  readonly silhouettePulseMs: number;
+  readonly silhouetteAlphaMin: number;
+  readonly silhouetteAlphaMax: number;
   /** A new item popping into the room. */
   readonly itemAppearMs: number;
   /** Full period of the lamp glow. */
@@ -293,6 +301,9 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   reactDurationMs: { label: 'portrait pop, ms', min: 60, max: 1000, step: 20 },
   reactScale: { label: 'portrait pop scale', min: 1, max: 1.5, step: 0.01 },
   highlightPulseMs: { label: 'zone highlight beat, ms', min: 200, max: 2000, step: 50 },
+  silhouettePulseMs: { label: 'zone silhouette shimmer, ms', min: 600, max: 6000, step: 100 },
+  silhouetteAlphaMin: { label: 'zone silhouette alpha, low', min: 0, max: 1, step: 0.05 },
+  silhouetteAlphaMax: { label: 'zone silhouette alpha, high', min: 0, max: 1, step: 0.05 },
   itemAppearMs: { label: 'item appear, ms', min: 0, max: 800, step: 20 },
   glowPulseMs: { label: 'lamp glow period, ms', min: 800, max: 8000, step: 100 },
   swayPeriodMs: { label: 'sway period, ms', min: 1500, max: 10000, step: 100 },

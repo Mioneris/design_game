@@ -2,7 +2,7 @@ import { generateAppearance } from './appearance';
 import type { Client, GameContent } from './content';
 import { DomainError } from './errors';
 import { clientId, type ClientId, type Seed, type StyleId } from './ids';
-import type { Order } from './order';
+import { mainStyleOf, type Order } from './order';
 import { Rng } from './rng';
 
 /**
@@ -49,7 +49,7 @@ export const guestId = (index: number): ClientId => clientId(`guest_${index}`);
 /** The client of an order: a named one from content, or the guest its `guestSeed` stands for. */
 export function clientOf(order: Order, content: GameContent): Client {
   if (order.guestSeed !== null) {
-    return generateGuest(order.clientId, order.guestSeed, order.wishStyleId, content);
+    return generateGuest(order.clientId, order.guestSeed, mainStyleOf(order), content);
   }
   const client = content.clients.get(order.clientId);
   if (!client) throw new DomainError('UNKNOWN_REF', `Client ${order.clientId}`);

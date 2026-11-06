@@ -126,34 +126,21 @@ describe('GameSession: rewarded ×2 and interstitial', () => {
     expect(tiny.game.rewardOffer).toBeNull();
   });
 
-  // R3 (Ильяс, 01.11.2026): an interstitial after every order, Bridge decides whether it shows (S7).
-  it('an interstitial is due after every order, and not at the start', async () => {
+  // Р7: the interstitial comes when a new order is started (result or hub), never before the first.
+  it('an interstitial is due before every new order after the first, not for the one in progress', async () => {
     const { game } = await start();
     expect(game.interstitialDue).toBe(false);
     game.startOrder();
+    expect(game.interstitialDue).toBe(false);
     playOrder(game, 'b');
     game.finishOrder();
     expect(game.interstitialDue).toBe(true);
     game.startOrder();
+    expect(game.interstitialDue).toBe(false);
     playOrder(game, 'a');
     game.finishOrder();
     expect(game.ordersCompleted).toBe(2);
     expect(game.interstitialDue).toBe(true);
-  });
-
-  it('every=0 turns interstitials off', async () => {
-    const { game } = await start(
-      new MemorySaveStore(),
-      testContent((raw) => {
-        raw.economy.ads.interstitialEveryOrders = 0;
-      }),
-    );
-    for (let i = 0; i < 2; i++) {
-      game.startOrder();
-      playOrder(game, 'a');
-      game.finishOrder();
-    }
-    expect(game.interstitialDue).toBe(false);
   });
 });
 
@@ -395,19 +382,8 @@ describe('GameSession: autosave through SaveStore', () => {
 });
 
 describe('GameSession: auto-clean', () => {
-  it('is refused in the tutorial order', async () => {
+  it('cleans the room, the first order too (Р7: it is a plain order), once per room', async () => {
     const { game } = await start();
-    game.startOrder();
-    const slot = game.activeOrder!.rooms[0]!.slotId;
-    expect(() => game.autoCleanRoom(slot)).toThrow(DomainError);
-    expect(game.activeOrder!.rooms[0]!.isCleaned).toBe(false);
-  });
-
-  it('cleans the room after the tutorial and is once per room', async () => {
-    const { game } = await start();
-    game.startOrder();
-    playOrder(game, 'b');
-    game.finishOrder();
     game.startOrder();
     const room = game.activeOrder!.rooms[0]!;
     const total = room.tasks.length;
@@ -417,60 +393,228 @@ describe('GameSession: auto-clean', () => {
   });
 });
 
-describe('GameSession: tutorial', () => {
-  it('cleans only trash and stains in the first order; the next orders have the new kinds', async () => {
+describe('GameSession: the first order (Р7)', () => {
+  it('is first_bathroom on the real content: tile, two trash, one stain, four zones to choose', async () => {
     const content = loadGameContent();
     const { game } = await start(new MemorySaveStore(), content);
-    const kindsOf = (): Set<string> =>
-      new Set(game.activeOrder!.rooms.flatMap((r) => r.tasks.map((t) => t.kind)));
+    const order = game.startOrder()!;
+    expect(order.id).toBe('first_bathroom');
+    const room = game.activeOrder!.rooms[0]!;
+    expect(room.roomType.id).toBe('bathroom');
+    expect(room.tasks.map((t) => t.kind).sort()).toEqual(
+      ['floor', 'stain', 'trash', 'trash', 'wallpaper', 'wallpaper'].sort(),
+    );
+    const view = game.roomView(room.slotId);
+    expect(view.zones.map((z) => z.zoneId)).toEqual(['floor', 'walls', 'bath', 'sink']);
+    expect(view.presetZones.map((z) => z.zoneId)).toEqual(['curtains', 'light', 'plants']);
+    expect(view.total).toBe(4);
+    expect(view.chosen).toBe(0);
+  });
+
+  it('scores only the zones the player chose: the preset ones neither help nor hurt', async () => {
+    const content = loadGameContent();
+    const { game } = await start(new MemorySaveStore(), content);
     game.startOrder();
-    expect(kindsOf()).toEqual(new Set(['trash', 'stain']));
-    for (let n = 0; n < 3; n++) {
-      for (const room of game.activeOrder!.rooms) {
-        for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
-        for (const zone of room.roomType.zones) {
-          game.selectVariant(room.slotId, V(`${room.roomType.id}/${zone.id}_scandi`));
-        }
-        if (game.activeOrder!.rooms.length > 1 && !game.activeOrder!.isOnLastRoom)
-          game.finishRoom();
-      }
-      game.finishOrder();
-      game.startOrder();
-      if (n === 0) expect(kindsOf().has('furniture')).toBe(true);
+    const room = game.activeOrder!.rooms[0]!;
+    for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+    for (const zone of ['floor', 'walls', 'bath', 'sink']) {
+      game.selectVariant(room.slotId, V(`bathroom/${zone}_scandi`));
     }
+    const result = game.finishOrder();
+    expect(result).toMatchObject({ matched: 4, total: 4, stars: 3 });
   });
 
-  it('is on for a new player and ends with the first finished order', async () => {
-    const { game, store } = await start();
-    expect(game.tutorialActive).toBe(true);
-    game.startOrder();
-    expect(game.tutorialActive).toBe(true);
-    playOrder(game, 'b');
-    game.finishOrder();
-    expect(game.tutorialActive).toBe(false);
-    await game.flush();
-    expect(JSON.parse(store.raw!).tutorial).toEqual({ done: true });
-  });
-
-  it('stays passed after a restart, and a reset brings it back', async () => {
+  it('marks the first order (analytics) until it is finished, also after a restart', async () => {
     const { game, store, content } = await start();
-    game.startOrder();
-    playOrder(game, 'b');
-    game.finishOrder();
-    await game.flush();
-    const again = await GameSession.create({ content, store });
-    expect(again.tutorialActive).toBe(false);
-    await again.reset();
-    expect(again.tutorialActive).toBe(true);
-  });
-
-  it('survives a restart in the middle of the first order', async () => {
-    const { game, store, content } = await start();
+    expect(game.firstOrderActive).toBe(true);
     game.startOrder();
     await game.flush();
     const again = await GameSession.create({ content, store });
     expect(again.activeOrder).not.toBeNull();
-    expect(again.tutorialActive).toBe(true);
+    expect(again.firstOrderActive).toBe(true);
+    playOrder(again, 'b');
+    again.finishOrder();
+    expect(again.firstOrderActive).toBe(false);
+    await again.flush();
+    expect(JSON.parse(store.raw!).tutorial).toEqual({ done: true });
+    await again.reset();
+    expect(again.firstOrderActive).toBe(true);
+  });
+
+  it('a player past the first order is not shown drag, wipe and pick again', async () => {
+    const { game, store, content } = await start();
+    expect(game.learnedGestures.size).toBe(0);
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect([...again.learnedGestures].sort()).toEqual(['drag', 'erase', 'pick']);
+  });
+});
+
+describe('GameSession: the streak of a run (Р7)', () => {
+  const streaky = () =>
+    testContent((raw) => {
+      raw.economy.streak.multipliers = [1, 1.1, 1.2, 1.3];
+    });
+
+  it('pays every next order of the run more, the last multiplier past the end', async () => {
+    const { game } = await start(new MemorySaveStore(), streaky());
+    const bonuses: number[] = [];
+    const streaks: number[] = [];
+    for (let i = 0; i < 5 && game.peekNextOrder(); i++) {
+      game.startOrder();
+      playOrder(game, 'a');
+      const before = game.balance;
+      const result = game.finishOrder();
+      expect(game.balance - before).toBe(result.payout);
+      bonuses.push(result.streakBonus / (result.payout - result.streakBonus));
+      streaks.push(result.streak);
+    }
+    expect(streaks).toEqual([1, 2, 3, 4, 5].slice(0, streaks.length));
+    expect(bonuses[0]).toBe(0);
+    for (const [i, share] of bonuses.entries()) {
+      const want = [0, 0.1, 0.2, 0.3, 0.3][i]!;
+      expect(share).toBeCloseTo(want, 1);
+    }
+  });
+
+  it('the rewarded ×2 doubles the payout with its streak bonus', async () => {
+    const { game } = await start(new MemorySaveStore(), streaky());
+    for (let i = 0; i < 2; i++) {
+      game.startOrder();
+      playOrder(game, 'a');
+      game.finishOrder();
+    }
+    const last = game.rewardOffer!;
+    game.startOrder();
+    playOrder(game, 'a');
+    const result = game.finishOrder();
+    expect(result.streakBonus).toBeGreaterThan(0);
+    expect(game.rewardOffer!.bonus).toBe(result.payout);
+    expect(last).not.toBeNull();
+  });
+
+  it('is not saved: a restart starts the run over', async () => {
+    const { game, store, content } = await start(new MemorySaveStore(), streaky());
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    expect(game.streak).toBe(1);
+    await game.flush();
+    expect(JSON.parse(store.raw!)).not.toHaveProperty('streak');
+    const again = await GameSession.create({ content, store });
+    expect(again.streak).toBe(0);
+    again.startOrder();
+    playOrder(again, 'a');
+    expect(again.finishOrder()).toMatchObject({ streak: 1, streakBonus: 0 });
+  });
+});
+
+describe('GameSession: the parcel of every 3rd order (Р7)', () => {
+  const gifting = (variantWeight: number) =>
+    testContent((raw) => {
+      raw.economy.sessionGift.every = 3;
+      raw.economy.sessionGift.variantWeight = variantWeight;
+      raw.economy.sessionGift.coins = [{ amount: 70, weight: 1 }];
+    });
+
+  it('comes with the 3rd, 6th… order of the run, and is given at once (saved)', async () => {
+    const { game, store, content, events } = await start(new MemorySaveStore(), gifting(0));
+    const gifts: (string | null)[] = [];
+    for (let i = 0; i < 6 && game.peekNextOrder(); i++) {
+      game.startOrder();
+      playOrder(game, 'a');
+      const before = game.balance;
+      const result = game.finishOrder();
+      const gift = game.takeSessionGift();
+      gifts.push(gift ? gift.kind : null);
+      if (gift?.kind === 'coins') expect(game.balance - before).toBe(result.payout + 70);
+      expect(game.takeSessionGift()).toBeNull();
+    }
+    expect(gifts.slice(0, 3)).toEqual([null, null, 'coins']);
+    expect(events.filter((e) => e.type === 'SessionGiftGranted')).toHaveLength(
+      gifts.filter(Boolean).length,
+    );
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.balance).toBe(game.balance);
+  });
+
+  it('holds a closed variant when there is one, the same for the same progress (T5)', async () => {
+    const play = async () => {
+      const { game } = await start(new MemorySaveStore(), gifting(1000));
+      for (let i = 0; i < 3; i++) {
+        game.startOrder();
+        playOrder(game, 'a');
+        game.finishOrder();
+      }
+      return game;
+    };
+    const game = await play();
+    const gift = game.takeSessionGift();
+    expect(gift?.kind).toBe('variant');
+    if (gift?.kind !== 'variant') return;
+    const variant = testContent().variants.get(gift.variantId)!;
+    expect(variant.tier).toBe('standard');
+    expect(game.catalog.isOwned(variant)).toBe(true);
+    expect(game.catalog.isStyleUnlocked(variant.styleId)).toBe(false);
+    expect((await play()).takeSessionGift()).toEqual(gift);
+  });
+});
+
+describe('GameSession: the ways on from the result (Р7)', () => {
+  it('the first order leads to the hub alone; later ones offer the next order', async () => {
+    const { game } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    expect(game.resultExits(true)).toEqual({ nextOrder: false });
+    game.startOrder();
+    playOrder(game, 'a');
+    game.finishOrder();
+    // m1 took h1/r1; this one took h1/r2 and finished the house: the hub alone again.
+    const houseDone = game.street.currentHouse()?.id === 'h2';
+    expect(game.resultExits(true)).toEqual({ nextOrder: !houseDone });
+  });
+
+  it('a style offer that the result cannot show sends the player to the hub', async () => {
+    const { game } = await start(
+      new MemorySaveStore(),
+      testContent((raw) => {
+        raw.economy.generator.twoRoomChance = 0;
+        raw.economy.generator.closedStyleChance = 1;
+      }),
+    );
+    for (let i = 0; i < 4 && game.peekNextOrder(); i++) {
+      game.startOrder();
+      const trial = game.activeOrder!.order.trialStyleId;
+      playOrder(game, trial ?? 'a');
+      game.finishOrder();
+      if (game.styleOffer && game.resultExits(true).nextOrder) {
+        expect(game.resultExits(false)).toEqual({ nextOrder: false });
+        return;
+      }
+    }
+  });
+});
+
+describe('GameSession: the memory of styles (Р7)', () => {
+  it('a purchase makes the next generated order of that style; the memory is saved', async () => {
+    const { game, store, content } = await start();
+    game.startOrder();
+    playOrder(game, 'b');
+    game.finishOrder();
+    game.grantCoins(1000);
+    game.purchaseStyle(S('c'));
+    expect(game.peekNextOrder()!.rooms[0]!.wishStyleId).toBe('c');
+    game.startOrder();
+    expect(game.styleMemory.boost).toMatchObject({ styleId: 'c', guaranteed: false, left: 3 });
+    expect(game.styleMemory.history).toEqual(['b', 'c']);
+    await game.flush();
+    const again = await GameSession.create({ content, store });
+    expect(again.styleMemory).toEqual(game.styleMemory);
   });
 });
 
@@ -773,7 +917,7 @@ describe('GameSession: the street of houses', () => {
       expect.arrayContaining(['OrderStarted', 'HouseCompleted', 'HouseOpened']),
     );
     expect(game.street.currentHouse()?.id).toBe('h2');
-    expect(game.tutorialActive).toBe(false);
+    expect(game.firstOrderActive).toBe(false);
   });
 });
 

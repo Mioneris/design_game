@@ -145,9 +145,10 @@ export function furnitureCountFor(
 }
 
 export interface LayoutOptions {
-  /** The tutorial order: only trash and stains, in the counts of `rules.tutorialCounts`. */
-  readonly tutorial?: boolean;
-  /** A manual order's fixed set (Р6a): furniture, walls and floor as given, not drawn by the seed. */
+  /**
+   * A manual order's fixed set (Р6a): furniture, walls and floor as given, not drawn by the seed;
+   * trash and stain counts too when it gives them (Р7, the first order).
+   */
   readonly fixed?: FixedCleaning;
 }
 
@@ -158,10 +159,9 @@ const SPOT_KINDS: readonly SpotKind[] = ['trash', 'stain'];
  * room: the dirt spots, all the old furniture, both walls and the floor; an order takes a part of
  * it. Spots are shuffled once and handed out to trash first, then stains, so two tasks never
  * share a cell. Furniture, wallpaper and the floor come after, from the same stream: the draws of
- * trash and stains, and so their layout, do not depend on whether those tasks exist. The tutorial
- * order has trash and stains only, in the tutorial counts. A manual order with a fixed set
- * (`options.fixed`) has all the furniture and the given walls and floor; its trash and stains are
- * the same as without it.
+ * trash and stains, and so their layout, do not depend on whether those tasks exist. A manual
+ * order with a fixed set (`options.fixed`) has all the furniture (or none) and the given walls and
+ * floor; its trash and stains are the same as without it, unless it gives their counts.
  */
 export function layoutDirt(
   roomType: RoomType,
@@ -172,12 +172,12 @@ export function layoutDirt(
   const rng = new Rng(seed);
   const spots = rng.shuffle(roomType.dirtSpots);
   const tasks: CleaningTask[] = [];
-  const counts: Readonly<Record<SpotKind, Range>> = options.tutorial
-    ? rules.tutorialCounts
-    : roomType.dirtCounts;
+  const { fixed } = options;
   for (const kind of SPOT_KINDS) {
-    const range = counts[kind];
-    const wanted = rng.int(range.min, range.max);
+    const range: Range = roomType.dirtCounts[kind];
+    // The draw is spent even when the count is fixed: the stream after it stays the same.
+    const drawn = rng.int(range.min, range.max);
+    const wanted = fixed?.[kind] ?? drawn;
     const completeAt = kind === 'stain' ? rules.stainDoneThreshold : 1;
     let placed = 0;
     for (let i = 0; i < spots.length && placed < wanted; i++) {
@@ -189,11 +189,9 @@ export function layoutDirt(
       tasks.push(CleaningTask.create(`${kind}_${placed}`, kind, spot.u, spot.v, completeAt));
     }
   }
-  if (options.tutorial) return tasks;
   const { removals, grid } = roomType;
-  const { fixed } = options;
   // The order of the draws is that of the orders before Р6a: the generated layouts stay the same.
-  let furniture = removals.furniture;
+  let furniture = fixed?.furniture === 'none' ? [] : removals.furniture;
   if (!fixed) {
     const wanted = furnitureCountFor(removals.furniture.length, rules, rng);
     furniture = rng.shuffle(removals.furniture).slice(0, wanted);

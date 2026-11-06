@@ -61,9 +61,17 @@ function furnishActive(session: GameSession, style: string) {
 function twoRoomContent() {
   const raw = JSON.parse(JSON.stringify(rawTestContent()));
   raw.economy.generator.twoRoomChance = 1;
+  // r2 has only its floor to clean: make it ruined, so that every room has a cleaning to report.
+  raw.economy.cleaning.floorDamagedChance = 1;
   raw.manualOrders = [];
   return buildContent(raw);
 }
+
+/** The test content with every floor ruined: every room has something to clean. */
+const dirtyFloors = () =>
+  testContent((raw) => {
+    raw.economy.cleaning.floorDamagedChance = 1;
+  });
 
 const FLAT = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value);
 
@@ -92,7 +100,12 @@ describe('ProgressTracker: one order', () => {
       session_order_index: 1,
       is_tutorial: true,
     };
-    expect(analytics.of('order_started')[0]).toEqual({ ...common, rooms: 1, resumed: false });
+    expect(analytics.of('order_started')[0]).toEqual({
+      ...common,
+      rooms: 1,
+      resumed: false,
+      style_mixed: false,
+    });
     expect(analytics.of('room_cleaned')[0]).toMatchObject({
       ...common,
       room: 'r1',
@@ -107,12 +120,16 @@ describe('ProgressTracker: one order', () => {
       zones: 3,
       duration_sec: 21,
     });
-    expect(analytics.of('order_finished')[0]).toEqual({ ...common, stars: 3, duration_sec: 35 });
+    expect(analytics.of('order_finished')[0]).toEqual({
+      ...common,
+      stars: 3,
+      streak: 1,
+      duration_sec: 35,
+    });
   });
 
   it('counts the cleaning tasks of the room and marks an auto-cleaned room', async () => {
-    const { session, analytics, tracker } = await setup();
-    // The tutorial order is cleaned by hand: play it first, the next one can be auto-cleaned.
+    const { session, analytics, tracker } = await setup(dirtyFloors());
     session.startOrder();
     cleanActive(session);
     furnishActive(session, 'b');
@@ -185,6 +202,7 @@ describe('ProgressTracker: a resumed order', () => {
         is_tutorial: true,
         rooms: 1,
         resumed: true,
+        style_mixed: false,
       },
     ]);
     // The room was already clean: the choosing is timed from the showing.
@@ -272,8 +290,55 @@ describe('ProgressTracker: active time', () => {
   });
 });
 
+describe('ProgressTracker: Р7 events', () => {
+  it('order_finished carries the streak of the run, order_started whether the styles are mixed', async () => {
+    const content = testContent((raw) => {
+      raw.economy.streak.multipliers = [1, 1.1];
+      raw.economy.cleaning.floorDamagedChance = 1;
+    });
+    const { session, analytics } = await setup(content);
+    for (let i = 0; i < 2; i++) {
+      session.startOrder();
+      cleanActive(session);
+      furnishActive(session, 'a');
+      session.finishOrder();
+    }
+    expect(analytics.of('order_finished').map((d) => d.streak)).toEqual([1, 2]);
+    expect(analytics.of('order_started').every((d) => d.style_mixed === false)).toBe(true);
+  });
+
+  it('style_mixed is true for a pair of rooms in two styles', async () => {
+    const raw = JSON.parse(JSON.stringify(rawTestContent()));
+    raw.economy.generator.twoRoomChance = 1;
+    raw.economy.generator.mixedRoomsChance = 1;
+    raw.manualOrders = [];
+    raw.styles = raw.styles.map((s: { id: string }) => ({ ...s, defaultUnlocked: true }));
+    const { session, analytics } = await setup(buildContent(raw));
+    session.startOrder();
+    expect(analytics.of('order_started')[0]).toMatchObject({ rooms: 2, style_mixed: true });
+  });
+
+  it('gift_opened with the kind of the parcel, result_next with the way on', async () => {
+    const content = testContent((raw) => {
+      raw.economy.sessionGift.every = 1;
+      raw.economy.sessionGift.variantWeight = 0;
+    });
+    const { session, analytics, tracker } = await setup(content);
+    session.startOrder();
+    cleanActive(session);
+    furnishActive(session, 'b');
+    session.finishOrder();
+    tracker.resultNext('hub');
+    tracker.resultNext('next_order');
+    expect(analytics.of('gift_opened')).toEqual([{ kind: 'coins' }]);
+    expect(analytics.of('result_next')).toEqual([{ choice: 'hub' }, { choice: 'next_order' }]);
+    const names = analytics.names();
+    expect(names.indexOf('order_finished')).toBeLessThan(names.indexOf('gift_opened'));
+  });
+});
+
 describe('ProgressTracker: what the scenes report', () => {
-  it('each tracked tutorial step goes once, later gestures and the tutorial after it never', async () => {
+  it('each step of the first order goes once (Р7: break too), pull and later orders never', async () => {
     const { session, analytics, tracker } = await setup();
     session.startOrder();
     for (const step of ['drag', 'drag', 'erase', null, 'pull', 'break', 'erase', 'pick'] as const) {
@@ -284,6 +349,7 @@ describe('ProgressTracker: what the scenes report', () => {
     expect(analytics.of('tutorial_step').map((d) => d.step)).toEqual([
       'drag',
       'erase',
+      'break',
       'pick',
       'done',
     ]);
@@ -343,7 +409,9 @@ describe('ProgressTracker: bounds', () => {
     session.startOrder();
     tracker.roomShown();
     tracker.loadStage('ready', 2);
-    for (const step of ['drag', 'erase', 'pick', 'done'] as const) tracker.tutorialStep(step);
+    for (const step of ['drag', 'erase', 'break', 'pick', 'done'] as const) {
+      tracker.tutorialStep(step);
+    }
     // A player who keeps opening the catalog and the hub
     for (let i = 0; i < 20; i++) {
       tracker.catalogOpened('tray_lock');
@@ -366,7 +434,7 @@ describe('ProgressTracker: bounds', () => {
     for (const name of ['order_started', 'room_cleaned', 'room_closed', 'order_finished']) {
       expect(order).toContain(name);
     }
-    expect(order.filter((n) => n === 'tutorial_step')).toHaveLength(4);
+    expect(order.filter((n) => n === 'tutorial_step')).toHaveLength(5);
     expect(order).toContain('next_order_tapped');
     expect(analytics.of('ad_finished')).toHaveLength(20);
   });

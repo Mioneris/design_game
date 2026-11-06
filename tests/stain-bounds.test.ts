@@ -4,10 +4,20 @@ import { loadGameContent } from '../src/content';
 import { layoutDirt } from '../src/domain/cleaning';
 import { insidePolygon, type Point } from '../src/domain/erase-grid';
 import type { Seed } from '../src/domain/ids';
+import type { FixedCleaning } from '../src/domain/content';
 import type { ArtManifest } from '../src/presentation/art-manifest';
 import { STAIN_EDGE_MARGIN_PX, planDirt } from '../src/presentation/dirt-plan';
 import { GRID_N, project, WALL_HEIGHT } from '../src/presentation/iso';
 import { buildArt } from '../tools/build-art/index.mjs';
+
+/** The fixed set of the first order (Р7): two pieces of trash and one stain. */
+const FIRST_ORDER: FixedCleaning = {
+  furniture: 'none',
+  wallpaper: ['L', 'R'],
+  floor: true,
+  trash: 2,
+  stain: 1,
+};
 
 const content = loadGameContent();
 let manifest: ArtManifest;
@@ -39,13 +49,16 @@ const toView = (t: ReturnType<typeof layoutDirt>[number]): TaskView => ({ ...t.t
 describe('stains stay inside the floor of the room', () => {
   const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
   for (const [id, room] of [...content.roomTypes]) {
-    for (const tutorial of [false, true]) {
-      it(`${id}${tutorial ? ' (tutorial)' : ''}: 200 seeds, mask and hit area within the floor`, () => {
+    for (const fixed of [undefined, FIRST_ORDER]) {
+      it(`${id}${fixed ? ' (first order)' : ''}: 200 seeds, mask and hit area within the floor`, () => {
         let stains = 0;
         for (const seed of seeds) {
-          const tasks = layoutDirt(room, seed as Seed, content.economy.cleaning, { tutorial }).map(
-            toView,
-          );
+          const tasks = layoutDirt(
+            room,
+            seed as Seed,
+            content.economy.cleaning,
+            fixed ? { fixed } : {},
+          ).map(toView);
           for (const item of planDirt(manifest, id, tasks)) {
             if (item.kind !== 'stain' || !item.hit) continue;
             stains++;

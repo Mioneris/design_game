@@ -91,6 +91,15 @@ export class Catalog extends EventSource implements VariantAccess {
     this.record({ type: 'VariantPurchased', variantId: variant.id, price });
   }
 
+  /** A variant given away (the parcel of a run, Р7): owned from now on, nothing is paid. */
+  grantVariant(variant: Variant): void {
+    if (variant.tier === 'premium' || this.isOwned(variant)) {
+      throw new DomainError('ALREADY_UNLOCKED', `Variant ${variant.id}`);
+    }
+    this.unlockedVariants.add(variant.id);
+    this.record({ type: 'VariantGranted', variantId: variant.id });
+  }
+
   /** The theme the hub is shown in. */
   get theme(): ThemeId {
     return this.selected;

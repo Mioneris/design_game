@@ -1,5 +1,5 @@
 {
-  "todo": "TODO(gate): stars, emotion, cleaning and generator are placeholders; catalog, scoring, rewarded and ads were fixed at the slice gate 26.10.2026 (T16).",
+  "todo": "TODO(gate): stars, emotion, cleaning, generator, styleBoost, streak and sessionGift are placeholders; catalog, scoring and rewarded were fixed at the slice gate 26.10.2026 (T16); the interstitial has no counter of its own since Р7 (S7: Bridge decides).",
   "startingCoins": 0,
   "stars": {
     "todo": "TODO(gate)",
@@ -25,9 +25,6 @@
       "recentMemory": 6
     }
   },
-  "ads": {
-    "interstitialEveryOrders": 1
-  },
   "cleaning": {
     "todo": "TODO(gate)",
     "stainDoneThreshold": 0.85,
@@ -36,17 +33,7 @@
       "min": 0.6,
       "max": 1
     },
-    "furnitureMin": 2,
-    "tutorialCounts": {
-      "trash": {
-        "min": 3,
-        "max": 5
-      },
-      "stain": {
-        "min": 1,
-        "max": 2
-      }
-    }
+    "furnitureMin": 2
   },
   "generator": {
     "todo": "TODO(gate)",
@@ -54,7 +41,37 @@
     "closedStyleChance": 0.35,
     "namedClientChance": 0.3,
     "twoRoomChance": 0.3,
-    "twoRoomBonus": 1.25
+    "twoRoomBonus": 1.25,
+    "mixedRoomsChance": 0.5,
+    "maxSameStyleInRow": 2
+  },
+  "styleBoost": {
+    "todo": "TODO(gate): Р7 hypothesis: after a purchase the next order is in the style for sure, then `orders` orders choose it with `weight`",
+    "orders": 3,
+    "weight": 0.6
+  },
+  "streak": {
+    "todo": "TODO(gate): Р7 hypothesis: the n-th order in a row of one run is paid times multipliers[n-1], the last one past the end; not saved",
+    "multipliers": [1, 1.1, 1.2, 1.3]
+  },
+  "sessionGift": {
+    "todo": "TODO(gate): Р7 hypothesis: every 3rd order of a run brings a parcel: a closed variant (variantWeight) or coins (weighted amounts)",
+    "every": 3,
+    "variantWeight": 1,
+    "coins": [
+      {
+        "amount": 50,
+        "weight": 2
+      },
+      {
+        "amount": 100,
+        "weight": 2
+      },
+      {
+        "amount": 200,
+        "weight": 1
+      }
+    ]
   },
   "catalog": {
     "stylePrices": {

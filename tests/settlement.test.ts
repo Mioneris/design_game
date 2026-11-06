@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/domain/catalog';
 import { drainEvents } from '../src/domain/events';
-import { orderId, roomTypeId } from '../src/domain/ids';
+import { orderId, roomTypeId, type StyleId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
 import { OrderSession } from '../src/domain/order-session';
 import { settleOrder } from '../src/domain/settlement';
@@ -12,17 +12,17 @@ import { C, rawTestContent, S, SL, testContent, V, Z } from './helpers/content';
 
 const content = testContent();
 
-function play(patch: Partial<Order>, style: string) {
+function play(patch: Partial<Order> & { readonly wishStyleId?: StyleId }, style: string) {
+  const { wishStyleId = S('b'), ...rest } = patch;
   const order: Order = {
     id: orderId('o1'),
     clientId: C('bob'),
     guestSeed: null,
-    rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
-    wishStyleId: S('b'),
+    rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId }],
     basePayout: 100,
     trialStyleId: null,
     seed: 5,
-    ...patch,
+    ...rest,
   };
   const catalog = Catalog.initial(content);
   const wallet = new Wallet();
@@ -47,8 +47,7 @@ describe('settleOrder: what a room shows from outside', () => {
       id: orderId('o1'),
       clientId: C('bob'),
       guestSeed: null,
-      rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
-      wishStyleId: S('b'),
+      rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1'), wishStyleId: S('b') }],
       basePayout: 100,
       trialStyleId: S('b'),
       seed: 5,

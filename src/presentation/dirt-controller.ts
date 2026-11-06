@@ -88,6 +88,8 @@ export interface DirtControllerDeps {
   readonly zone: DeliveryZone;
   /** Interactive objects that may lie under a press without blocking it (the camera's surface). */
   readonly passThrough: readonly Phaser.GameObjects.GameObject[];
+  /** The first piece of tile or boards has broken (Р7: the finger of breaking has done its job). */
+  readonly onFirstBreak?: () => void;
 }
 
 interface Held {
@@ -544,7 +546,10 @@ export class DirtController {
         () => this.tileFeel(),
         {
           onShare: () => undefined,
-          onBreak: () => audio.play(Zone === BoardZone ? 'boardSnap' : 'tileBreak'),
+          onBreak: () => {
+            audio.play(Zone === BoardZone ? 'boardSnap' : 'tileBreak');
+            this.deps.onFirstBreak?.();
+          },
           onDone: () => {
             // The zone is handed over before the task is reported, or the room would drop it at once.
             if (!world.release(taskId, strip.index)) return;

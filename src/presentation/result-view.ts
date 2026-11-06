@@ -70,8 +70,16 @@ export interface ResultDeps {
   readonly onOffer: () => void;
   /** Shows the ad and pays the bonus: the coins paid, or null when the ad was not watched. */
   readonly onDouble: () => Promise<Coins | null>;
-  /** "Next": the caller shows the interstitial if one is due and leaves for the hub. */
+  /**
+   * The main button. With `nextOrder` it is "Next order" (Р7: the caller shows the interstitial and
+   * starts the next order) and the smaller "Hub" (`onHub`) stands beside it; without, it is "Next"
+   * and leads to the hub.
+   */
   readonly onNext: () => Promise<void>;
+  readonly nextOrder: boolean;
+  readonly onHub: () => Promise<void>;
+  /** The streak line (Р7: which order in a row and what it added); null for the first of a run. */
+  readonly streakLine: string | null;
 }
 
 /** A game object with a rest place and size; the frame moves it from there (`put`). */
@@ -122,7 +130,11 @@ export class ResultView {
   private readonly frames: ((t: number) => void)[] = [];
   private readonly counter: Phaser.GameObjects.Text;
   private readonly next: Slot;
+  /** "Hub" beside "Next order" (Р7); null when the main button itself leads to the hub. */
+  private readonly hub: Slot | null;
   private readonly double: Slot | null;
+  /** The buttons wait for a parcel being unpacked over the screen (Р7). */
+  private held = false;
   private offer: Slot | null;
   private readonly flights: Flight[] = [];
   private readonly counterTarget: { x: number; y: number };
@@ -222,23 +234,40 @@ export class ResultView {
     // The zones line and the payout plaque.
     const withOffer = deps.offerLabel !== null;
     const px = withOffer ? at.payout.xWithOffer : at.payout.x;
+    const zonesY = deps.streakLine ? at.streak.zonesY : at.zones.y;
     const zones = add(
-      kit.text(at.zones.x, at.zones.y, t('result.zones', { n: result.matched, m: result.total }), {
+      kit.text(at.zones.x, zonesY, t('result.zones', { n: result.matched, m: result.total }), {
         fontSize: '12px',
         fontStyle: '500',
         color: LINE_COLOR,
       }),
     );
-    const plaque = add(kit.stretch('payout-plaque', px, at.payout.y, at.payout.w));
-    const plaqueCoin = add(kit.image('coin', px + at.payout.coinDx, at.payout.y - 1));
+    const payoutY = this.payoutY();
+    const plaque = add(kit.stretch('payout-plaque', px, payoutY, at.payout.w));
+    const plaqueCoin = add(kit.image('coin', px + at.payout.coinDx, payoutY - 1));
     const amount = kit
-      .text(px + at.payout.textDx, at.payout.y - 1, t('result.payout', { coins: result.payout }), {
+      .text(px + at.payout.textDx, payoutY - 1, t('result.payout', { coins: result.payout }), {
         fontSize: '18px',
         fontStyle: 'bold',
         color: GOLD_TOP,
       })
       .setOrigin(0, 0.5);
     const amountPart = add(amount);
+    const streak = deps.streakLine
+      ? add(
+          // Beside the offer button the line stands over the plaque, clear of the button's edge.
+          kit.text(
+            deps.offerLabel !== null ? at.payout.xWithOffer : at.streak.x,
+            at.streak.y,
+            deps.streakLine,
+            {
+              fontSize: '11px',
+              fontStyle: 'bold',
+              color: LINE_COLOR,
+            },
+          ),
+        )
+      : null;
     this.frames.push((now) => {
       const u = span(now, settle, feel.get('resultPlaqueMs'));
       const v = easeOutBack(u, 1.6);
@@ -248,22 +277,31 @@ export class ResultView {
       this.put(amountPart, 0, 0, 0.5 + 0.5 * v, 0, o);
       const z = span(now, settle + feel.get('resultZonesDelayMs'), feel.get('resultInfoMs'));
       this.put(zones, 0, (1 - easeOutCubic(z)) * 6, 1, 0, z);
+      if (streak) this.put(streak, 0, (1 - easeOutCubic(z)) * 6, 1, 0, z);
     });
 
-    // The buttons: "Next" always, "×2" and the offer when there are any.
+    // The buttons: "Next order" and "Hub" (or the one "Next" to the hub), "×2" and the offer when
+    // there are any.
     const plain = deps.bonusOffer === null;
+    const pair = at.buttons.pair;
+    const nextAt = deps.nextOrder
+      ? { x: plain ? pair.next.xPlain : pair.next.x, w: plain ? pair.next.wPlain : pair.next.w }
+      : {
+          x: plain ? at.buttons.next.xPlain : at.buttons.next.x,
+          w: plain ? at.buttons.next.wPlain : at.buttons.next.w,
+        };
     this.next = this.slot(
       kit.button({
         id: 'btn-primary',
         x: 0,
         y: 0,
-        width: plain ? at.buttons.next.wPlain : at.buttons.next.w,
-        label: t('result.next'),
-        fontSize: 16,
+        width: nextAt.w,
+        label: t(deps.nextOrder ? 'result.nextOrder' : 'result.next'),
+        fontSize: deps.nextOrder ? 14 : 16,
         shadow: true,
         ledge: 4,
       }),
-      plain ? at.buttons.next.xPlain : at.buttons.next.x,
+      nextAt.x,
       at.buttons.y,
       children,
     );
@@ -272,8 +310,34 @@ export class ResultView {
       () => void this.goNext(),
       sinkOnPress(this.next.button.container),
     );
+    this.hub = null;
+    if (deps.nextOrder) {
+      const hub = this.slot(
+        kit.button({
+          id: 'btn-secondary',
+          x: 0,
+          y: 0,
+          width: plain ? pair.hub.wPlain : pair.hub.w,
+          label: t('result.hub'),
+          fontSize: 13,
+          color: INK,
+          ledge: 4,
+        }),
+        plain ? pair.hub.xPlain : pair.hub.x,
+        at.buttons.y,
+        children,
+      );
+      onTap(hub.button.background, () => void this.goHub(), sinkOnPress(hub.button.container));
+      this.hub = hub;
+    }
     this.double = null;
-    if (deps.bonusOffer !== null) this.double = this.addDouble(deps.bonusOffer, children);
+    if (deps.bonusOffer !== null) {
+      this.double = this.addDouble(
+        deps.bonusOffer,
+        children,
+        deps.nextOrder ? pair.double : at.buttons.double,
+      );
+    }
     this.offer = null;
     if (deps.offerLabel !== null) {
       const offer = this.slot(
@@ -288,7 +352,7 @@ export class ResultView {
           ledge: 4,
         }),
         at.offer.x,
-        at.offer.y,
+        at.offer.y + (payoutY - at.payout.y),
         children,
       );
       onTap(
@@ -312,13 +376,35 @@ export class ResultView {
     };
     this.frames.push((now) => {
       rise(this.next, 0, 14, now);
+      if (this.hub) rise(this.hub, feel.get('resultDoubleDelayMs'), 14, now);
       if (this.offer) rise(this.offer, feel.get('resultOfferDelayMs'), 10, now);
     });
 
     this.addConfetti(children);
     this.root = scene.add.container(0, 0, children);
-    for (const slot of [this.next, this.double, this.offer]) slot?.button.setEnabled(false);
+    for (const slot of this.slots()) slot.button.setEnabled(false);
     this.apply(-1);
+  }
+
+  /**
+   * A parcel is unpacked over the screen (Р7): the buttons wait for it, then come back as they were.
+   * The caller keeps the wait within docs/FEEL.md (no more than 1.2 s of blocked input).
+   */
+  async hold(until: Promise<void>): Promise<void> {
+    this.held = true;
+    this.syncButtons();
+    try {
+      await until;
+    } finally {
+      this.held = false;
+      if (!this.destroyed) this.syncButtons();
+    }
+  }
+
+  /** Coins that came besides the payout (Р7: the parcel of a run) fly from `from` into the counter. */
+  addCoins(amount: Coins, from: { x: number; y: number }): Promise<void> {
+    if (this.destroyed || amount <= 0) return Promise.resolve();
+    return this.launch(amount, from, Math.max(0, this.clock));
   }
 
   /** The catalog was used over the screen: the counter shows the wallet, a bought style drops its offer. */
@@ -399,9 +485,20 @@ export class ResultView {
   /** The third star has ended: the buttons are live at once, while the coins are still flying. */
   private wake(): void {
     this.live = true;
-    this.next.button.setEnabled(true);
-    this.double?.button.setEnabled(true);
-    this.offer?.button.setEnabled(true);
+    this.syncButtons();
+  }
+
+  private slots(): Slot[] {
+    return [this.next, this.hub, this.double, this.offer].filter((s): s is Slot => s !== null);
+  }
+
+  /** Every button as the state says: live once the stars are in, not while busy or held, ×2 once. */
+  private syncButtons(): void {
+    const on = this.live && !this.busy && !this.held;
+    this.next.button.setEnabled(on);
+    this.hub?.button.setEnabled(on);
+    this.double?.button.setEnabled(on && !this.doubleGone);
+    this.offer?.button.setEnabled(this.live && !this.held);
   }
 
   private put(
@@ -431,14 +528,18 @@ export class ResultView {
     return { part: { obj: wrapper, x, y, unit: 1 }, button };
   }
 
-  private addDouble(bonus: Coins, children: Phaser.GameObjects.GameObject[]): Slot {
+  private addDouble(
+    bonus: Coins,
+    children: Phaser.GameObjects.GameObject[],
+    place: { readonly x: number; readonly w: number },
+  ): Slot {
     const { kit, t, feel } = this.deps;
     const at = RESULT_SCREEN;
     const button = kit.button({
       id: 'btn-gold',
       x: 0,
       y: 0,
-      width: at.buttons.double.w,
+      width: place.w,
       label: t('result.double', { coins: bonus }),
       fontSize: 14,
       color: INK,
@@ -452,9 +553,9 @@ export class ResultView {
     icon.setPosition(left + 5, -3);
     button.text.setX(left + icon.displayWidth - 6 + gap + button.text.width / 2);
     button.container.add(icon);
-    const slot = this.slot(button, at.buttons.double.x, at.buttons.y, children);
+    const slot = this.slot(button, place.x, at.buttons.y, children);
     onTap(button.background, () => void this.goDouble(), sinkOnPress(button.container));
-    const glint = kit.image('fx-sparkle', at.buttons.double.x + 50, at.buttons.y - 24);
+    const glint = kit.image('fx-sparkle', place.x + place.w / 2 - 14, at.buttons.y - 24);
     children.push(glint);
     const glintPart: Part = { obj: glint, x: glint.x, y: glint.y, unit: glint.scaleX };
     this.frames.push((now) => {
@@ -630,7 +731,12 @@ export class ResultView {
   private plaqueCoinPoint(): { x: number; y: number } {
     const at = RESULT_SCREEN.payout;
     const px = this.deps.offerLabel !== null ? at.xWithOffer : at.x;
-    return { x: px + at.coinDx, y: at.y - 1 };
+    return { x: px + at.coinDx, y: this.payoutY() - 1 };
+  }
+
+  /** The plaque's row: lower when the streak line takes the place under the zones (Р7). */
+  private payoutY(): number {
+    return this.deps.streakLine ? RESULT_SCREEN.streak.payoutY : RESULT_SCREEN.payout.y;
   }
 
   /** Coins that will fly from `from` into the counter, the first at clock `atMs`; resolves when the last lands. */
@@ -703,21 +809,16 @@ export class ResultView {
 
   private async goDouble(): Promise<void> {
     const double = this.double;
-    if (this.busy || !double || this.doubleGone) return;
+    if (this.busy || this.held || !double || this.doubleGone) return;
     this.busy = true;
-    this.next.button.setEnabled(false);
-    double.button.setEnabled(false);
+    this.syncButtons();
     try {
       const paid = await this.deps.onDouble();
-      if (paid === null) {
-        // The ad was closed or failed: nothing was paid, the offer stays.
-        double.button.setEnabled(true);
-        return;
-      }
+      if (paid === null) return; // closed or failed: nothing was paid, the offer stays
       this.doubleGone = true;
       // Paid and saved: "Next" does not wait for the coins (docs/FEEL.md: no waiting on an animation).
-      this.next.button.setEnabled(true);
       this.busy = false;
+      this.syncButtons();
       this.deps.effects.burst(double.part.x, double.part.y);
       await new Promise<void>((resolve) =>
         this.deps.scene.tweens.add({
@@ -731,26 +832,32 @@ export class ResultView {
       double.part.obj.setVisible(false);
       await this.launch(paid, { x: double.part.x, y: double.part.y }, this.clock);
     } finally {
-      if (!this.destroyed && !this.doubleGone) {
-        this.next.button.setEnabled(true);
+      if (!this.destroyed && this.busy) {
         this.busy = false;
+        this.syncButtons();
       }
     }
   }
 
-  private async goNext(): Promise<void> {
+  private goNext(): Promise<void> {
+    return this.leave(() => this.deps.onNext());
+  }
+
+  private goHub(): Promise<void> {
+    return this.leave(() => this.deps.onHub());
+  }
+
+  private async leave(go: () => Promise<void>): Promise<void> {
     this.deps.audio.play('tap');
-    if (this.busy || !this.live) return;
+    if (this.busy || this.held || !this.live) return;
     this.busy = true;
-    this.next.button.setEnabled(false);
-    this.double?.button.setEnabled(false);
+    this.syncButtons();
     try {
-      await this.deps.onNext();
+      await go();
     } finally {
-      // The scene normally changes under us; if it did not, the button works again.
-      this.next.button.setEnabled(true);
-      this.double?.button.setEnabled(!this.doubleGone);
+      // The scene normally changes under us; if it did not, the buttons work again.
       this.busy = false;
+      if (!this.destroyed) this.syncButtons();
     }
   }
 }

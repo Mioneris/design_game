@@ -13,8 +13,9 @@ const BAR = { x: BASE_WIDTH / 2, y: BASE_HEIGHT / 2 + 34, w: 160, h: 10 };
 const TITLE_Y = BASE_HEIGHT / 2 - 14;
 
 /**
- * Loads the atlases of the startup rooms (ui, living, portraits, hub); lazy atlases come on demand,
- * the sound after `game_ready` (SoundScene, Р6a).
+ * Loads the atlases of the startup rooms (ui, portraits, hub) and, when the game opens into a room,
+ * that room's atlas (Р7: the first launch opens into the bathroom of the first order); other atlases
+ * come on demand, the sound after `game_ready` (SoundScene, Р6a).
  */
 export class PreloadScene extends Phaser.Scene {
   constructor(private readonly context: GameContext) {
@@ -26,9 +27,15 @@ export class PreloadScene extends Phaser.Scene {
     this.showProgress();
     const { manifest, root, session } = this.context;
     for (const atlas of startupAtlases(manifest)) queueAtlas(this.load, atlas, root);
-    // The first scene leads into a room (see `create`): what every room opens with comes now.
-    if (session.activeOrder || session.ordersCompleted === 0) {
-      for (const atlas of roomOpeningAtlases(manifest)) queueAtlas(this.load, atlas, root);
+    // The first scene leads into a room (see `create`): that room and what every room opens with
+    // come now.
+    const room = session.activeOrder
+      ? session.activeOrder.activeRoom.roomType.id
+      : session.ordersCompleted === 0
+        ? (session.peekNextOrder()?.rooms[0]?.roomTypeId ?? null)
+        : null;
+    if (room !== null) {
+      for (const atlas of roomOpeningAtlases(manifest, room)) queueAtlas(this.load, atlas, root);
     }
   }
 
@@ -87,13 +94,14 @@ export class PreloadScene extends Phaser.Scene {
 }
 
 /**
- * The lazy atlases every room asks for when it opens: the drawn effects of the cleaning and the
+ * The lazy atlases a room asks for when it opens: its own, the drawn effects of the cleaning and the
  * packaging of the parcels. When the game opens straight into a room (the first launch flies there,
  * an order in progress goes on), the preload takes them too: the room is then ready the moment the
- * flight ends, not a round trip later (Р6a).
+ * flight ends, not a round trip later (Р6a). Every room atlas is lazy since Р7 (the first order is
+ * in the bathroom, a returning player may open on the hub).
  */
-function roomOpeningAtlases(manifest: ArtManifest): ArtAtlas[] {
-  return [...FX_ATLAS_ROOMS, PACKAGING_ROOM].flatMap(
-    (room) => atlasFor(manifest, room, manifest.defaultPalette) ?? [],
+function roomOpeningAtlases(manifest: ArtManifest, room: string): ArtAtlas[] {
+  return [room, ...FX_ATLAS_ROOMS, PACKAGING_ROOM].flatMap(
+    (key) => atlasFor(manifest, key, manifest.defaultPalette) ?? [],
   );
 }

@@ -60,7 +60,9 @@ export class SpikeScene extends Phaser.Scene {
 
   preload(): void {
     const { manifest, root } = this.params;
-    for (const atlas of manifest.atlases.filter((a) => a.room === ROOM && !a.lazy))
+    for (const atlas of manifest.atlases.filter(
+      (a) => a.room === ROOM && (!a.lazy || a.key === ROOM),
+    ))
       this.loadAtlas(atlas.key, atlas.json, root);
   }
 

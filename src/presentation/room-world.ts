@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { RoomView } from '../application/room-view';
 import type { DirtKind, GameContent } from '../domain/content';
@@ -11,7 +11,7 @@ import { EraseStain, type Erasable } from './erase-stain';
 import { EraseStrip } from './erase-strip';
 import { project } from './iso';
 import { swapAlphas, type HoldMode } from './parcel-hold';
-import { planBefore, planRoom, zoneBox, type RoomItem } from './room-plan';
+import { lookKeyOf, planBefore, planRoom, planVariant, zoneBox, type RoomItem } from './room-plan';
 
 /** Scenery is one owner; every zone is another. An owner is rebuilt when what it shows changes. */
 const SCENERY = 'scenery';
@@ -23,6 +23,10 @@ const APPEAR_DROP = 8;
 
 const HIGHLIGHT_PINK = 0xff4d7d;
 const HIGHLIGHT_BEAT_FROM = 0.55;
+/** The owner of the golden silhouette of the chosen empty zone (Р7). */
+const SILHOUETTE = 'silhouette';
+/** The gold of the silhouette: the parcel of a gift's (no art of its own, a tint). */
+const SILHOUETTE_GOLD = 0xffd35a;
 
 interface Node {
   item: RoomItem;
@@ -86,6 +90,8 @@ export class RoomWorld {
   private readonly held = new Map<ZoneId, HoldMode>();
   /** Old nodes of a zone whose new pattern is still to fade in (`swap`): they stay drawn until then. */
   private readonly retired = new Map<ZoneId, Node[]>();
+  /** Stops the shimmer of the silhouette on screen; null when there is none. */
+  private stopSilhouette: (() => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -127,13 +133,15 @@ export class RoomWorld {
       layer: 'after',
       items: dirty ? [] : fresh.filter((item) => item.zoneId === null),
     });
-    for (const zone of view.zones) {
+    for (const zone of [...view.zones, ...view.presetZones]) {
       wanted.set(zone.zoneId, {
         signature: zone.selectedVariantId ?? 'shell',
         layer: 'after',
         items: fresh.filter((item) => item.zoneId === zone.zoneId),
       });
     }
+    const silhouette = this.silhouetteOf(view, active);
+    if (silhouette) wanted.set(SILHOUETTE, silhouette);
     if (dirty) {
       const plan = planBefore(manifest, view, false);
       wanted.set(BEFORE_STATIC, {
@@ -169,15 +177,79 @@ export class RoomWorld {
       if (current?.signature === next.signature) continue;
       const hold = this.held.get(key as ZoneId);
       this.replaceNodes(key as ZoneId, current?.nodes ?? [], hold === 'swap');
-      const nodes = next.items.map((item) => this.make(item, animate && key !== SCENERY && !hold));
+      const ghost = key === SILHOUETTE;
+      const nodes = next.items.map((item) =>
+        this.make(item, animate && key !== SCENERY && !hold && !ghost),
+      );
       if (hold === 'hide') nodes.forEach((node) => node.display.setVisible(false));
       if (hold === 'swap') nodes.forEach((node) => node.display.setAlpha(0));
+      if (ghost) this.shimmer(nodes);
       this.owners.set(key, { signature: next.signature, layer: next.layer, nodes });
     }
+    if (!this.owners.has(SILHOUETTE)) this.stopShimmer();
     this.restack();
     this.fadeStatics(view, this.built);
     this.built = true;
     this.moveRing(view, active);
+  }
+
+  /**
+   * The golden silhouette (Р7): while the room is clean and the chosen zone is empty, the first look
+   * of its tray stands there, built from the same parts, gold and see-through. A surface (floor,
+   * walls, rug, curtains) is its whole area. Gone once the zone has a look or another zone is chosen.
+   */
+  private silhouetteOf(
+    view: RoomView,
+    active: ZoneId | null,
+  ): { signature: string; layer: Owner['layer']; items: RoomItem[] } | null {
+    if (!this.deps.feel.get('zoneSilhouette') || !view.isCleaned || active === null) return null;
+    const zone = view.zones.find((z) => z.zoneId === active);
+    if (!zone || zone.selectedVariantId !== null) return null;
+    // The first card of the tray that can be put in (a closed card is a lock, its look not loaded).
+    const first =
+      zone.options.find((o) => o.variantId !== null && (o.kind === 'open' || o.kind === 'trial'))
+        ?.variantId ?? null;
+    if (first === null) return null;
+    const { manifest, content } = this.deps;
+    let built: ReturnType<typeof planVariant>;
+    try {
+      built = planVariant(manifest, content, first, lookKeyOf(view));
+    } catch {
+      return null;
+    }
+    return {
+      signature: `${active}:${first}`,
+      layer: 'after',
+      items: [built.item, ...built.companions].map((plan) => ({ plan, zoneId: active })),
+    };
+  }
+
+  /** The silhouette's look: every part gold, the whole shimmering between the two alphas. */
+  private shimmer(nodes: readonly Node[]): void {
+    this.stopShimmer();
+    const { feel } = this.deps;
+    const paint = (object: Phaser.GameObjects.GameObject): void => {
+      if (object instanceof Phaser.GameObjects.Container) object.list.forEach(paint);
+      else if (object instanceof Phaser.GameObjects.Image) {
+        object.setTint(SILHOUETTE_GOLD).setTintMode(Phaser.TintModes.FILL);
+      }
+    };
+    const displays = nodes.map((node) => node.display);
+    displays.forEach(paint);
+    const low = feel.get('silhouetteAlphaMin');
+    displays.forEach((d) => d.setAlpha(low));
+    this.stopSilhouette = this.deps.animator.pulse(
+      () => feel.get('silhouettePulseMs'),
+      (v) => {
+        const alpha = low + (feel.get('silhouetteAlphaMax') - low) * v;
+        displays.forEach((d) => d.setAlpha(alpha));
+      },
+    );
+  }
+
+  private stopShimmer(): void {
+    this.stopSilhouette?.();
+    this.stopSilhouette = null;
   }
 
   /**
@@ -380,6 +452,7 @@ export class RoomWorld {
   destroy(): void {
     this.unsubscribe();
     this.stopRing();
+    this.stopShimmer();
     for (const owner of this.owners.values()) owner.nodes.forEach((node) => this.dispose(node));
     this.owners.clear();
     for (const nodes of this.retired.values()) nodes.forEach((node) => this.dispose(node));

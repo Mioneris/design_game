@@ -199,29 +199,41 @@ describe('furnitureCountFor (60–100% of the pieces, at least two)', () => {
   });
 });
 
-describe('layoutDirt: the tutorial order', () => {
-  const tutorialRules = {
-    ...rules,
-    tutorialCounts: { trash: { min: 1, max: 2 }, stain: { min: 1, max: 1 } },
-  };
+describe('layoutDirt: a fixed set with counts (Р7, the first order)', () => {
+  const fixed = {
+    furniture: 'none',
+    wallpaper: ['L', 'R'],
+    floor: true,
+    trash: 2,
+    stain: 1,
+  } as const;
 
-  it('has trash and stains only, in the tutorial counts, however the pool looks', () => {
+  it('has the given trash and stains, no old furniture, both walls and the floor', () => {
     for (let seed = 0; seed < 40; seed++) {
-      const tasks = layoutDirt(
-        room,
-        seed,
-        { ...tutorialRules, floorDamagedChance: 1 },
-        { tutorial: true },
-      );
-      expect(tasks.every((t) => t.kind === 'trash' || t.kind === 'stain')).toBe(true);
-      const trash = tasks.filter((t) => t.kind === 'trash').length;
-      expect(trash).toBeGreaterThanOrEqual(1);
-      expect(trash).toBeLessThanOrEqual(2);
+      const tasks = layoutDirt(room, seed, rules, { fixed });
+      expect(tasks.filter((t) => t.kind === 'trash')).toHaveLength(2);
       expect(tasks.filter((t) => t.kind === 'stain')).toHaveLength(1);
+      expect(tasks.filter((t) => t.kind === 'furniture')).toHaveLength(0);
+      expect(tasks.filter((t) => t.kind === 'wallpaper').map((t) => t.id)).toEqual([
+        'wallpaper:L',
+        'wallpaper:R',
+      ]);
+      expect(tasks.filter((t) => t.kind === 'floor')).toHaveLength(1);
     }
   });
 
-  it('the next orders have the new kinds again', () => {
+  it('a set without counts keeps the trash and stains of the seed (Р6a orders do not change)', () => {
+    const plain = { furniture: 'all', wallpaper: ['L'], floor: false } as const;
+    for (let seed = 0; seed < 20; seed++) {
+      const spots = (fixedSet?: typeof plain) =>
+        layoutDirt(room, seed, rules, fixedSet ? { fixed: fixedSet } : {})
+          .filter((t) => t.kind === 'trash' || t.kind === 'stain')
+          .map((t) => `${t.id}@${t.u},${t.v}`);
+      expect(spots(plain)).toEqual(spots());
+    }
+  });
+
+  it('every order has the new kinds again', () => {
     const kinds = new Set(
       Array.from({ length: 20 }, (_, seed) =>
         layoutDirt(room, seed, rules).map((t) => t.kind),

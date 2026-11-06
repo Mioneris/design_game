@@ -14,7 +14,8 @@ import { auditAutoClean } from './feel-audit/auto-clean-audit.mjs';
 
 const MAX_BLOCK_MS = 1200;
 /** Blocking that is not an animation of the game: the ad's own time, and the way out of the scene. */
-const ALLOWED_BLOCKS = /идёт реклама|уход из комнаты|пролёт первого запуска/;
+const ALLOWED_BLOCKS =
+  /идёт реклама|уход из комнаты|пролёт первого запуска|пролёт к следующему заказу/;
 const TIMING_TOLERANCE = 0.15;
 /** Known, decided-by-layout cases: reported, not failed. None since the catalog got 44 px rows (Ф12.14). */
 const EXCEPTIONS = [];
@@ -110,7 +111,7 @@ try {
     const allowed = ALLOWED_BLOCKS.test(b.flags);
     const ok = b.ms <= MAX_BLOCK_MS || allowed;
     say(
-      `| ${b.scene} | ${b.flags} | ${b.ms.toFixed(0)} | ${ok ? (allowed && b.ms > MAX_BLOCK_MS ? 'вне правила (реклама, выход из сцены, пролёт первого запуска по ТЗ)' : 'ок') : '**> 1,2 с**'} |`,
+      `| ${b.scene} | ${b.flags} | ${b.ms.toFixed(0)} | ${ok ? (allowed && b.ms > MAX_BLOCK_MS ? 'вне правила (реклама, выход из сцены, пролёт по ТЗ)' : 'ок') : '**> 1,2 с**'} |`,
     );
     if (!ok) problems.push(`[блокировка] ${b.scene}: ${b.flags} ${b.ms.toFixed(0)} мс`);
   }
@@ -129,7 +130,7 @@ try {
   say('## Области нажатия: размеры по экранам');
   say('| Экран | Цель | Размер, px | Замечания |');
   say('| --- | --- | --- | --- |');
-  for (const r of screens.rows)
+  for (const r of [...screens.rows, ...(mouse.resultTargets ?? []), ...(touch.resultTargets ?? [])])
     say(
       `| ${r.state} | ${r.label} | ${r.w.toFixed(0)}×${r.h.toFixed(0)} | ${r.issues.join('; ') || 'ок'} |`,
     );

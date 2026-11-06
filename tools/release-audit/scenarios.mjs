@@ -446,6 +446,16 @@ async function adRow(game, kind, item, label) {
   );
 }
 
+/** The hub has taken the tap: it is busy (the ad, the ride into the window) or the room is up. */
+const roomOpening = (game) =>
+  game.page.evaluate(() => {
+    const hub = window.__audit.game.scene.getScene('Hub');
+    return (
+      window.__audit.game.scene.getScene('Room').sys.isActive() ||
+      (hub.sys.isActive() && hub.busy === true)
+    );
+  });
+
 /** From the hub into the room of the next order: a tap on the order's mark, checked. */
 export async function enterRoom(game) {
   await S.waitScene(game, 'Hub', { settleMs: 2500 });
@@ -474,18 +484,57 @@ export async function enterRoom(game) {
   await tapUntil(
     async () => {
       const mark = await markAt();
+      // Р7: the tap may already be on its way (the interstitial, the ride, the room's atlas).
+      if (!mark && (await roomOpening(game))) return;
       if (!mark) throw new Error('order mark not found in the hub');
       await tapBase(game, mark.x, mark.y);
     },
     () => game.page.evaluate(() => window.__audit.game.scene.getScene('Room').sys.isActive()),
     'метка заказа',
-    { waitMs: 5000 },
+    { waitMs: 12000 },
   );
   await S.waitScene(game, 'Room', { settleMs: 3000 });
   await S.waitOrder(game);
 }
 
-/** The result of an order: rewarded ×2 and the interstitial after "Next". */
+/**
+ * Р7: from the result to the room of the next order. The main button is "Next order" (straight on)
+ * or, after the first order and when a house is done, "Next" to the hub, where the order's mark is
+ * tapped. Either way the interstitial is asked for on the tap that starts the order, before its
+ * room; it is waited for. Returns which way it went.
+ */
+export async function nextFromResult(game) {
+  const asked = await adsAsked(game, 'interstitial');
+  const straight = await game.page.evaluate(
+    () => window.__audit.game.scene.getScene('Room').result?.deps.nextOrder === true,
+  );
+  await tapUntil(
+    () => S.tapLabel(game, /btn-primary/, 0),
+    async () =>
+      (await adsAsked(game, 'interstitial')) > asked ||
+      (await game.page.evaluate(() => window.__audit.game.scene.getScene('Hub').sys.isActive())),
+    straight ? '«Следующий заказ»' : '«Дальше»',
+  );
+  if (straight) {
+    await waitAdClosed(game, 'interstitial', 15000);
+    await game.page.waitForFunction(
+      () =>
+        window.__audit.game.scene.getScene('Room').sys.isActive() &&
+        window.roomFlip.session.activeOrder !== null,
+      null,
+      { timeout: 60000 },
+    );
+    await S.waitScene(game, 'Room', { settleMs: 3000 });
+    await S.waitOrder(game);
+    return 'next_order';
+  }
+  await S.waitScene(game, 'Hub', { settleMs: 2000 });
+  await enterRoom(game);
+  await waitAdClosed(game, 'interstitial', 15000).catch(() => undefined);
+  return 'hub';
+}
+
+/** The result of an order: rewarded ×2, then the interstitial when the next order is started. */
 export async function adsOverGame(browser, url, shotDir) {
   const rows = [];
   const shots = [];
@@ -516,24 +565,51 @@ export async function adsOverGame(browser, url, shotDir) {
     ),
   );
   await waitResultButtons(game);
+  // Р7: the first order's result leads to the hub alone, and no ad comes on the way there.
   await tapUntil(
     () => S.tapLabel(game, /btn-primary/, 0),
-    async () => (await adsAsked(game, 'interstitial')) > 0,
+    () => game.page.evaluate(() => window.__audit.game.scene.getScene('Hub').sys.isActive()),
     '«Дальше»',
   );
-  rows.push(
-    await adRow(game, 'interstitial', '2.1.3 / 2.1.6 interstitial', 'interstitial после «Дальше»'),
-  );
   await S.waitScene(game, 'Hub', { settleMs: 2500 });
+  const beforeTap = (await counters(game)).ads.filter((a) => a.kind === 'interstitial').length;
+  // The interstitial is asked for when the next order is started, before its room.
+  const markTap = enterRoom(game);
+  rows.push(
+    await adRow(
+      game,
+      'interstitial',
+      '2.1.3 / 2.1.6 interstitial',
+      'interstitial по нажатию «начать заказ» в хабе',
+    ),
+  );
+  await markTap;
   const { ads } = await counters(game);
+  const asked = ads.filter((a) => a.kind === 'interstitial').length;
   rows.push(
     row(
       'S7 interstitial',
-      'interstitial запрашивается после каждого заказа (economy.json ads.interstitialEveryOrders = 1)',
-      ads.filter((a) => a.kind === 'interstitial').length === 1,
-      ads.map((a) => a.kind).join(', '),
+      'Р7: interstitial запрашивается, когда игрок начал следующий заказ (из итога или хаба), до комнаты; не после итога и не перед первым заказом; своего счётчика нет',
+      beforeTap === 0 && asked === 1,
+      `после итога и в хабе: ${beforeTap}; после нажатия на заказ: ${asked}; все: ${ads.map((a) => a.kind).join(', ')}`,
     ),
   );
+  await S.waitScene(game, 'Room', { settleMs: 2000 });
+  await S.waitScene(game, 'Room', { settleMs: 500 });
+  // The hub's settings are checked from the next result: back to the hub through it.
+  await playToResult(game);
+  await waitResultButtons(game);
+  const pairPath = `${shotDir}/result-next-order.png`;
+  await game.page.screenshot({ path: pairPath });
+  shots.push({ path: pairPath, caption: 'итог второго заказа: «Следующий заказ» и «В хаб»' });
+  // «В хаб» beside «Следующий заказ» (layout.ts RESULT_SCREEN.buttons.pair.hub, with the ×2).
+  await sleep(1500);
+  await tapUntil(
+    () => tapBase(game, 309, 611),
+    () => game.page.evaluate(() => window.__audit.game.scene.getScene('Hub').sys.isActive()),
+    '«В хаб»',
+  );
+  await S.waitScene(game, 'Hub', { settleMs: 2500 });
   // The settings of the hub: the same panel, in English.
   await tapUntil(
     () => tapBase(game, GEAR.x, GEAR.y),
@@ -688,11 +764,11 @@ export async function longSession(browser, url, orders, shotDir) {
   const timeline = [];
   const started = Date.now();
   let played = 0;
+  const ways = [];
   try {
     await S.waitOrder(game);
     await sleep(3000);
     for (let n = 1; n <= orders; n++) {
-      if (n > 1) await enterRoom(game);
       await playToResult(game);
       await waitResultButtons(game);
       if (n % 2 === 0) {
@@ -706,14 +782,7 @@ export async function longSession(browser, url, orders, shotDir) {
         await sleep(1500);
         await waitResultButtons(game);
       }
-      const asked = await adsAsked(game, 'interstitial');
-      await tapUntil(
-        () => S.tapLabel(game, /btn-primary/, 0),
-        async () => (await adsAsked(game, 'interstitial')) > asked,
-        '«Дальше»',
-      );
-      await waitAdClosed(game, 'interstitial', 15000);
-      await S.waitScene(game, 'Hub', { settleMs: 2000 });
+      if (n < orders) ways.push(await nextFromResult(game));
       // Between the orders: the platform pauses, or the page goes to the background, now and then.
       if (n % 3 === 0) {
         await game.page.evaluate(() => window.__audit.control.setPaused(true));
@@ -761,9 +830,10 @@ export async function longSession(browser, url, orders, shotDir) {
     rows.push(
       row(
         '1.6 длинная сессия',
-        `${orders} заказов подряд: итог, ×2 через раз, interstitial после каждого, пауза и сворачивание между ними`,
-        game.errors.length === 0,
-        `сыграно ${played} за ${Math.round((Date.now() - started) / 1000)} с; рекламы: interstitial ${ads.filter((a) => a.kind === 'interstitial').length}, rewarded ${ads.filter((a) => a.kind === 'rewarded').length}; storage.set ${calls.set}; сейв ${saved ? saved.length : 0} Б`,
+        `${orders} заказов подряд: итог, ×2 через раз, «Следующий заказ» или хаб, interstitial перед каждым новым заказом, пауза и сворачивание между ними`,
+        game.errors.length === 0 &&
+          ads.filter((a) => a.kind === 'interstitial').length === orders - 1,
+        `сыграно ${played} за ${Math.round((Date.now() - started) / 1000)} с; дальше: «Следующий заказ» ${ways.filter((w) => w === 'next_order').length}, через хаб ${ways.filter((w) => w === 'hub').length}; рекламы: interstitial ${ads.filter((a) => a.kind === 'interstitial').length}, rewarded ${ads.filter((a) => a.kind === 'rewarded').length}; storage.set ${calls.set}; сейв ${saved ? saved.length : 0} Б`,
       ),
     );
   }

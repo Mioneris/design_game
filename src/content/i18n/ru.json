@@ -49,7 +49,6 @@
   "client.elena.name": "Елена",
   "client.farid.name": "Фарид",
   "order.wish": "Оформи {rooms} в стиле «{style}»!",
-  "order.slice_1.wish": "Хочу светло и просторно. Сделай в стиле «{style}»!",
   "order.slice_2.wish": "Люблю кирпич и металл. Давай в стиле «{style}»!",
   "order.slice_3.wish": "Хочу уютно, мягко и чуточку дико: «{style}», пожалуйста!",
   "guest.name.1": "Алекс",
@@ -84,7 +83,6 @@
   "tutorial.pull": "Потяни верх стены вниз",
   "tutorial.break": "Води пальцем по полу или плитке, чтобы разбить",
   "tutorial.pick": "Выбери вариант для этой зоны",
-  "tutorial.done": "Всё готово? Жми «Готово»!",
   "settings.title": "Настройки",
   "settings.sound": "Звук",
   "settings.language": "Язык",
@@ -131,5 +129,11 @@
   "save.failed": "Прогресс не сохраняется на этом устройстве",
   "save.failedHint": "Играть можно, но при закрытии он может пропасть",
   "save.discarded": "Сохранение повреждено",
-  "save.discardedHint": "Начинаем с нуля"
+  "save.discardedHint": "Начинаем с нуля",
+  "order.first_bathroom.wish": "Старый кафель весь в трещинах. Разбей его и сделай в стиле «{style}»!",
+  "result.nextOrder": "Следующий заказ",
+  "result.hub": "В хаб",
+  "result.streak": "Серия {n}: +{coins}",
+  "result.gift.coins": "Подарок: +{coins}",
+  "result.gift.variant": "Подарок: {zone} · {style}"
 }

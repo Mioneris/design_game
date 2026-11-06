@@ -15,6 +15,7 @@ import {
   type ZoneId,
 } from '../../domain/ids';
 import type { Order } from '../../domain/order';
+import type { StyleMemory } from '../../domain/order-issuer';
 import type { OrderSessionSnapshot } from '../../domain/order-session';
 import type { RoomStateSnapshot } from '../../domain/room-state';
 import type { StreetSnapshot } from '../../domain/street';
@@ -23,7 +24,7 @@ import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
 import type { Settings } from '../settings';
 import type { TutorialSnapshot } from '../tutorial';
 
-export const CURRENT_SAVE_VERSION = 8;
+export const CURRENT_SAVE_VERSION = 9;
 
 /**
  * Save format (T3). Any change to this shape needs a new version and a migration. v2: the order
@@ -32,10 +33,12 @@ export const CURRENT_SAVE_VERSION = 8;
  * passed (Ф8a). v5: the settings of the player, sound and language (Ф8b). v6: the active order
  * remembers which of its rooms is being played; the rooms before it are closed (Ф10.4). v7: the active
  * order keeps the gifts a rewarded ad opened and not yet chosen from, and the save the premium looks
- * shown lately (Ф11c). v8: the catalog keeps the world themes bought and the one shown (Ф11d).
+ * shown lately (Ф11c). v8: the catalog keeps the world themes bought and the one shown (Ф11d). v9: each
+ * room of the order wants its own style (`rooms[].wishStyleId`), and the generator remembers the
+ * main styles of the latest orders and the boost of a style just bought (`styles`, Р7).
  */
 export interface SaveData {
-  readonly version: 8;
+  readonly version: 9;
   readonly wallet: WalletSnapshot;
   readonly catalog: CatalogSnapshot;
   readonly street: StreetSnapshot;
@@ -46,6 +49,8 @@ export interface SaveData {
   readonly settings: Settings;
   /** Premium looks offered lately, oldest first: the next gifts leave them out while others remain. */
   readonly premiumRecent: readonly VariantId[];
+  /** What the order generator remembers: main styles of the latest orders, the boost of a purchase. */
+  readonly styles: StyleMemory;
 }
 
 export class SaveFormatError extends Error {
@@ -147,9 +152,9 @@ function parseOrder(value: unknown, path: string): Order {
       return {
         id: slotId(text(s['id'], `${path}.rooms[${i}].id`)),
         roomTypeId: roomTypeId(text(s['roomTypeId'], `${path}.rooms[${i}].roomTypeId`)),
+        wishStyleId: styleId(text(s['wishStyleId'], `${path}.rooms[${i}].wishStyleId`)),
       };
     }),
-    wishStyleId: styleId(text(o['wishStyleId'], `${path}.wishStyleId`)),
     basePayout: count(o['basePayout'], `${path}.basePayout`),
     trialStyleId: trial === null ? null : styleId(text(trial, `${path}.trialStyleId`)),
     seed: count(o['seed'], `${path}.seed`),
@@ -165,6 +170,23 @@ function parseStreet(street: Json): StreetSnapshot {
     completedSlots: texts(street['completedSlots'], 'save.street.completedSlots', slotId),
     looks,
   };
+}
+
+function parseStyles(styles: Json): StyleMemory {
+  const boost = styles['boost'];
+  let parsed: StyleMemory['boost'] = null;
+  if (boost !== null) {
+    const b = record(boost, 'save.styles.boost');
+    if (typeof b['guaranteed'] !== 'boolean') {
+      throw new SaveFormatError('save.styles.boost.guaranteed: expected boolean');
+    }
+    parsed = {
+      styleId: styleId(text(b['styleId'], 'save.styles.boost.styleId')),
+      guaranteed: b['guaranteed'],
+      left: count(b['left'], 'save.styles.boost.left'),
+    };
+  }
+  return { history: texts(styles['history'], 'save.styles.history', styleId), boost: parsed };
 }
 
 function parseTutorial(tutorial: Json): TutorialSnapshot {
@@ -239,5 +261,6 @@ export function parseSave(value: unknown): SaveData {
     tutorial: parseTutorial(record(data['tutorial'], 'save.tutorial')),
     settings: parseSettings(record(data['settings'], 'save.settings')),
     premiumRecent: texts(data['premiumRecent'], 'save.premiumRecent', variantId),
+    styles: parseStyles(record(data['styles'], 'save.styles')),
   };
 }

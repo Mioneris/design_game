@@ -223,13 +223,11 @@ export function rawTestContent(): RawContent {
       scoring: { premium: 1.25, primary: 1, secondary: 0.5, other: 0 },
       emotion: { happyFrom: 0.75, doubtfulFrom: 0.25 },
       rewarded: { payoutMultiplier: 2, gift: { options: 3, minRecipes: 2, recentMemory: 6 } },
-      ads: { interstitialEveryOrders: 1 },
       cleaning: {
         stainDoneThreshold: 0.85,
         floorDamagedChance: 0.5,
         furnitureShare: { min: 0.6, max: 1 },
         furnitureMin: 2,
-        tutorialCounts: { trash: { min: 1, max: 2 }, stain: { min: 1, max: 1 } },
       },
       generator: {
         baseSeed: 42,
@@ -237,7 +235,14 @@ export function rawTestContent(): RawContent {
         namedClientChance: 0.5,
         twoRoomChance: 0.5,
         twoRoomBonus: 1.25,
+        mixedRoomsChance: 0.5,
+        maxSameStyleInRow: 2,
       },
+      // Р7. Off by default in the rule tests (payouts and wallets stay as they were); the tests of
+      // the streak and of the parcel switch them on.
+      styleBoost: { orders: 3, weight: 0.6 },
+      streak: { multipliers: [1] },
+      sessionGift: { every: 0, variantWeight: 1, coins: [{ amount: 50, weight: 1 }] },
       catalog: { stylePrices: { b: 100, c: 200 }, variantPrice: 30 },
       themes: { prices: { dusk: 50, dawn: 80 } },
       goal: { includeVariants: false, visible: true },

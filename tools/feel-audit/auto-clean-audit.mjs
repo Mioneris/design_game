@@ -1,4 +1,4 @@
-// The auto-clean button (Ф12.16): not in the tutorial order, not before `autoCleanShowMs`, a 44 × 44 target 8 px
+// The auto-clean button (Ф12.16): in every order (Р7: the first one too), not before `autoCleanShowMs`, a 44 × 44 target 8 px
 // below the client's bubble, a real tap runs the rewarded ad and cleans the room once; a closed ad changes nothing.
 import { sleep, tap, openGame, listTargets } from './browser.mjs';
 import * as S from './states.mjs';
@@ -37,11 +37,12 @@ export async function auditAutoClean(browser, url) {
     const feel = await game.page.evaluate(() =>
       window.roomFlip.game.scene.getScene('Room').context.feel.get('autoCleanShowMs'),
     );
-    // The tutorial order: the button never shows.
+    // Р7: the first order is a plain one: the button is there once its time has come.
     await game.page.evaluate(wait, feel + 5000);
+    await sleep(300);
     check(
-      !(await game.page.evaluate(state)).visible,
-      'в обучении кнопки нет, даже после времени показа',
+      (await game.page.evaluate(state)).visible,
+      'в первом заказе кнопка есть после времени показа (Р7: обычный заказ)',
     );
     await S.playOrders(game, 1);
     await S.reload(game);

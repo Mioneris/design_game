@@ -38,6 +38,18 @@ export function payoutFor(
 }
 
 /**
+ * What the streak of a run adds to an order's payout (Р7): the `streak`-th order in a row is paid
+ * times `multipliers[streak - 1]` (the last one past the end), the bonus being the part above 1,
+ * rounded down. It is counted before the rewarded ×2, which then doubles it too.
+ */
+export function streakBonus(payout: Coins, streak: number, multipliers: readonly number[]): Coins {
+  if (multipliers.length === 0) return 0;
+  const index = Math.min(Math.max(1, Math.floor(streak)), multipliers.length) - 1;
+  const multiplier = multipliers[index] ?? 1;
+  return Math.max(0, Math.floor(payout * multiplier + 1e-9) - payout);
+}
+
+/**
  * What the rewarded ad adds on top of the payout already paid: with a multiplier of 2 the extra
  * payout equals the payout. Rounded down; zero means nothing to pay.
  */

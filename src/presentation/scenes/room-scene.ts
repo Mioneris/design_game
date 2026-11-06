@@ -16,7 +16,6 @@ import type { SlotId, StyleId, VariantId, ZoneId } from '../../domain/ids';
 import { Animator } from '../animate';
 import { atlasFor, atlasTextureKey } from '../art-manifest';
 import { afterSnapshotKey, BeforeSnapshot, beforeSnapshotKey } from '../before-snapshot';
-import type { Point } from '../camera-math';
 import { AssetLoader } from '../asset-loader';
 import { DeliveryZone } from '../delivery-zone';
 import { DirtController } from '../dirt-controller';
@@ -48,7 +47,7 @@ import { Curtain } from '../curtain';
 import { CatalogSheet } from '../catalog-sheet';
 import { ResultView } from '../result-view';
 import { planResultWipes, type ResultWipe } from '../result-sequence';
-import { atlasKeysOf, lookKeyOf, planBefore, planRoom, planVariant, zoneBox } from '../room-plan';
+import { atlasKeysOf, lookKeyOf, planVariant, roomAtlasKeys, zoneBox } from '../room-plan';
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { themeColors } from '../hub-plan';
@@ -56,14 +55,14 @@ import { SceneKey } from '../scene-keys';
 import { untilSceneRuns } from '../scene-running';
 import { markLoad } from '../load-marks';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
+import type { SessionGift } from '../../domain/session-gift';
 import { TrayView } from '../tray-view';
 import { TutorialHint } from '../tutorial-hint';
 import { mechanicOf } from '../../application/dirt-mechanics';
-import { gestureStep, tutorialStep, type TutorialStep } from '../../application/tutorial';
+import { gestureStep, tutorialStep, type HintStep } from '../../application/tutorial';
 import { UiKit } from '../ui-kit';
 import { SettingsPanel } from '../settings-panel';
 import { ZoneStrip } from '../zone-strip';
-import { ZoomButtons } from '../zoom-buttons';
 import { AutoCleanButton } from '../auto-clean-button';
 import { autoCleanVisible } from '../../application/auto-clean';
 
@@ -113,7 +112,6 @@ export class RoomScene extends Phaser.Scene {
   private animator!: Animator;
   private world!: RoomWorld;
   private roomCamera!: RoomCamera;
-  private zoom!: ZoomButtons;
   private autoClean!: AutoCleanButton;
   /** Scene clock when this room's cleaning began: the button waits `autoCleanShowMs` from it. */
   private cleaningFrom = 0;
@@ -143,11 +141,11 @@ export class RoomScene extends Phaser.Scene {
   private readonly giftArrivals = new Set<VariantId>();
   /** The note about an ad that did not pay out. */
   private note!: Note;
-  /** The finger of the first order; null once the tutorial has been passed. */
+  /** The finger of a new action (Р7: each once, in any order). */
   private hint: TutorialHint | null = null;
   /** What `refresh` saw last, to tell a change from the first look (null/undefined: not seen yet). */
   private lastCanFinish: boolean | null = null;
-  private lastStep: TutorialStep | null = null;
+  private lastStep: HintStep | null = null;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Room);
@@ -246,6 +244,11 @@ export class RoomScene extends Phaser.Scene {
       audio: this.context.audio,
       zone: this.deliveryZone,
       passThrough: [this.roomCamera.surface],
+      onFirstBreak: () => {
+        if (session.learnedGestures.has('break')) return;
+        session.learnGesture('break');
+        this.refresh(false);
+      },
     });
     this.snapshot = new BeforeSnapshot(this, manifest, feel, this.context.content);
     this.portrait = new PortraitView(this, kit, manifest, feel);
@@ -276,17 +279,7 @@ export class RoomScene extends Phaser.Scene {
     this.syncTray(view);
     this.note = new Note(this, kit, BASE_WIDTH / 2, SCREEN.tray.top - 34);
     const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
-    this.zoom = new ZoomButtons(this, kit, {
-      onZoomIn: () => {
-        this.context.audio.play('zoomClick');
-        this.roomCamera.zoomIn(this.zoneCenter(this.activeZone));
-      },
-      onZoomOut: () => {
-        this.context.audio.play('zoomClick');
-        this.roomCamera.zoomOut();
-      },
-    });
-    // The tutorial order has the hint all the way; later it shows the first time of a new gesture.
+    // The finger shows each new action once (Р7): drag, wipe, pull, break, pick.
     this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
     this.autoClean = new AutoCleanButton(
       this,
@@ -297,8 +290,6 @@ export class RoomScene extends Phaser.Scene {
     // Its clock starts after the room's first drawn frame (`armAutoClean`): loading must not eat the caption's time.
     this.autoCleanTimer = null;
     this.autoCleanArmed = false;
-    const unsubscribeCamera = this.roomCamera.onChange((state) => this.zoom.update(state));
-    this.zoom.update(this.roomCamera.state);
 
     const unsubscribe = session.subscribe((event) => this.onEvent(event));
     // A new language rebuilds the room; once the order is finished there is no room to rebuild.
@@ -313,7 +304,6 @@ export class RoomScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribe();
       unsubscribeRuntime();
-      unsubscribeCamera();
       unsubscribeSaveAlert();
       this.catalogSheet?.destroy();
       this.giftSheet?.destroy();
@@ -327,7 +317,6 @@ export class RoomScene extends Phaser.Scene {
       this.fx.destroy();
       this.snapshot.destroy();
       this.roomCamera.destroy();
-      this.zoom.destroy();
       this.autoClean.destroy();
       this.autoCleanTimer?.remove();
       this.animator.destroy();
@@ -366,10 +355,7 @@ export class RoomScene extends Phaser.Scene {
   private async begin(view: RoomView): Promise<void> {
     const { manifest, content } = this.context;
     markLoad('room');
-    const keys = atlasKeysOf([
-      ...planRoom(manifest, content, view).map((i) => i.plan),
-      ...planBefore(manifest, view, true).map((i) => i.plan),
-    ]);
+    const keys = roomAtlasKeys(manifest, content, view);
     // Parcels arrive with the first item of a zone: their atlas is small and lazy too.
     const packaging = this.parcelArt.atlasKey;
     if (packaging) keys.add(packaging);
@@ -494,6 +480,7 @@ export class RoomScene extends Phaser.Scene {
           // A look chosen from a gift comes in a golden parcel, wherever in the zone it is put.
           const gift = this.giftArrivals.delete(event.variantId);
           const kind = first || gift ? this.parcelKindFor(event.zoneId, gift) : null;
+          this.context.session.learnGesture('pick');
           if (kind) {
             const surface = isSurfaceZone(this.context.parcels, event.zoneId);
             this.world.hold(event.zoneId, holdModeFor(surface, !first));
@@ -513,14 +500,29 @@ export class RoomScene extends Phaser.Scene {
         this.refresh(false);
         this.playCleanWave();
         return;
-      case 'CleaningTaskCompleted':
-        // A wall, the boards or the tile done once is a gesture learned: its hint is not shown again.
-        if (event.kind === 'wallpaper' || event.kind === 'floor') {
-          const { session } = this.context;
-          session.learnGesture(mechanicOf(event.kind, session.roomView(this.slot).tiled));
-        }
+      case 'CleaningProgressed': {
+        // Pulling and breaking are learned with the first piece that comes off (Р7: the finger of
+        // the tile goes once the player has struck it), not with the whole wall.
+        const { session } = this.context;
+        const learned = session.learnedGestures;
+        // A stroke reports often: nothing is built while both gestures are known.
+        if (learned.has('pull') && learned.has('break')) return;
+        const room = session.activeOrder?.room(this.slot);
+        const task = room?.task(event.taskId);
+        if (!room || !task || (task.kind !== 'wallpaper' && task.kind !== 'floor')) return;
+        const mechanic = mechanicOf(task.kind, room.roomType.tiled);
+        if (learned.has(mechanic)) return;
+        session.learnGesture(mechanic);
         this.refresh(false);
         return;
+      }
+      case 'CleaningTaskCompleted': {
+        // A task done once is its gesture learned: its finger is not shown again (Р7).
+        const { session } = this.context;
+        session.learnGesture(mechanicOf(event.kind, session.roomView(this.slot).tiled));
+        this.refresh(false);
+        return;
+      }
       case 'PremiumGiftOpened':
         // The card turns into a gift before the player's eyes (`TrayView`), not silently.
         this.revealGift = true;
@@ -606,11 +608,12 @@ export class RoomScene extends Phaser.Scene {
     this.hud.update(view, t);
     this.syncTray(view);
     this.syncAutoClean(view);
-    this.cueProgress(view);
-    // The funnel of the tutorial (Р6c): the step the hint shows; the tracker sends each once.
-    if (session.tutorialActive) this.context.progress.tutorialStep(tutorialStep(view));
+    const step = gestureStep(view, session.learnedGestures);
+    this.cueProgress(view, step);
+    // The funnel of the first order (Р6c, Р7): the step it is at; the tracker sends each once.
+    if (session.firstOrderActive) this.context.progress.tutorialStep(tutorialStep(view));
     this.hint?.set(
-      this.hintStep(view),
+      step,
       {
         view,
         pickIndex: zone?.options.findIndex((o) => o.kind === 'open' || o.kind === 'trial') ?? -1,
@@ -666,19 +669,12 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
-  /** The step the finger shows: the tutorial's in the first order, a new gesture's afterwards. */
-  private hintStep(view: RoomView): TutorialStep | null {
-    const { session } = this.context;
-    return session.tutorialActive ? tutorialStep(view) : gestureStep(view, session.learnedGestures);
-  }
-
-  /** "Done" waking up and a step of the tutorial being met have a sound each; the first look has none. */
-  private cueProgress(view: RoomView): void {
+  /** "Done" waking up and a shown action being done have a sound each; the first look has none. */
+  private cueProgress(view: RoomView, step: HintStep | null): void {
     const { audio } = this.context;
     if (this.lastCanFinish === false && view.canFinish) audio.play('ready');
     this.lastCanFinish = view.canFinish;
-    if (!this.hint || !this.context.session.tutorialActive) return;
-    const step = tutorialStep(view);
+    if (!this.hint) return;
     if (this.lastStep && step !== this.lastStep) audio.play('tutorialStep');
     this.lastStep = step;
   }
@@ -698,26 +694,15 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
-  /** The world point the camera rides to for a zone: the middle of its item (the highlight ring's). */
-  private zoneCenter(zone: ZoneId | null): Point | null {
-    if (!zone) return null;
-    const { manifest, content, session } = this.context;
-    const box = zoneBox(manifest, content, session.roomView(this.slot), zone);
-    return box ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : null;
-  }
-
-  /** The active zone changed: the camera follows it (nothing happens while the camera is fixed). */
-  private moveCameraTo(zone: ZoneId): void {
-    const center = this.zoneCenter(zone);
-    if (center) this.roomCamera.focusZone(center);
-  }
-
+  /**
+   * Another zone is chosen. The camera stays where it is (Р7: no auto-approach); the golden
+   * silhouette shows the zone instead (`RoomWorld`).
+   */
   private selectZone(zone: ZoneId): void {
     this.skipParcels();
     this.context.audio.play('tap');
     this.advance?.remove();
     this.activeZone = zone;
-    this.moveCameraTo(zone);
     // Not inside the tap that caused it: the tab being tapped is rebuilt.
     this.time.delayedCall(0, () => this.refresh(false));
   }
@@ -739,7 +724,6 @@ export class RoomScene extends Phaser.Scene {
       // The order was finished from outside the scene (a script, the dev panel): no room to move to.
       if (!this.context.session.activeOrder) return;
       this.activeZone = target;
-      this.moveCameraTo(target);
       this.refresh(false);
     });
   }
@@ -761,7 +745,7 @@ export class RoomScene extends Phaser.Scene {
         onBuyVariant: (id) => session.purchaseVariant(id),
         onChange: () => {
           if (this.result) this.result.refreshWallet(session.balance, session.styleOffer !== null);
-          else this.refresh(false);
+          else void this.refreshWithPictures();
         },
         onClose: () => {
           this.catalogSheet?.destroy();
@@ -770,6 +754,21 @@ export class RoomScene extends Phaser.Scene {
       },
       focus,
     );
+  }
+
+  /**
+   * A purchase over the room opened new cards: their style's atlas comes first (Р7: each style is
+   * an atlas of its own), then the tray is drawn.
+   */
+  private async refreshWithPictures(): Promise<void> {
+    const { manifest, content, session } = this.context;
+    if (this.finished || !session.activeOrder) return;
+    try {
+      await this.assets.ensure(roomAtlasKeys(manifest, content, session.roomView(this.slot)));
+    } catch (error) {
+      console.error(error);
+    }
+    if (!this.finished && this.scene.isActive()) this.refresh(false);
   }
 
   /** The premium card is an ad: where the platform cannot show one, the card is not offered. */
@@ -845,7 +844,6 @@ export class RoomScene extends Phaser.Scene {
     }
     const showMs = feel.get('autoCleanShowMs');
     const state = {
-      tutorial: session.tutorialActive,
       tasksLeft: view.tasksTotal - view.tasksDone,
       elapsedMs: this.time.now - this.cleaningFrom,
     };
@@ -860,7 +858,7 @@ export class RoomScene extends Phaser.Scene {
     // Not there yet: come back when the time is up.
     this.autoCleanTimer?.remove();
     this.autoCleanTimer = null;
-    if (!state.tutorial && state.tasksLeft > 0 && state.elapsedMs < showMs) {
+    if (state.tasksLeft > 0 && state.elapsedMs < showMs) {
       this.autoCleanTimer = this.time.delayedCall(showMs - state.elapsedMs, () => {
         if (!this.finished) this.syncAutoClean(this.context.session.roomView(this.slot));
       });
@@ -1035,7 +1033,7 @@ export class RoomScene extends Phaser.Scene {
     const alive = (): boolean => this.scene.isActive();
 
     this.faceTimer?.remove();
-    const away = [this.strip.root, this.tray.root, this.hud.root, this.zoom.root];
+    const away = [this.strip.root, this.tray.root, this.hud.root];
     this.tweens.add({ targets: away, alpha: 0, duration: feel.get('resultFadeMs') });
     // The camera is on its way back to the overview, which is the picture of "before".
     await wait(Math.max(feel.get('resultFadeMs'), feel.get('cameraTravelMs')) + 80);
@@ -1062,6 +1060,15 @@ export class RoomScene extends Phaser.Scene {
     holder?.destroy();
     if (!alive()) return;
 
+    const offerLabel = session.styleOffer
+      ? t('result.buyStyle', {
+          style: t(keyOf(`style.${session.styleOffer.styleId}`)),
+          price: session.styleOffer.price,
+        })
+      : null;
+    const exits = session.resultExits(offerLabel !== null);
+    const gift = session.takeSessionGift();
+    const { progress } = this.context;
     this.result = new ResultView({
       scene: this,
       kit,
@@ -1072,14 +1079,15 @@ export class RoomScene extends Phaser.Scene {
       result,
       portrait: this.portrait,
       view,
+      // The parcel's coins are in the wallet already: they fly into the counter when it opens.
       balanceBefore,
       bonusOffer: ads.isRewardedSupported() ? (session.rewardOffer?.bonus ?? null) : null,
-      offerLabel: session.styleOffer
-        ? t('result.buyStyle', {
-            style: t(keyOf(`style.${session.styleOffer.styleId}`)),
-            price: session.styleOffer.price,
-          })
-        : null,
+      offerLabel,
+      nextOrder: exits.nextOrder,
+      streakLine:
+        result.streak > 1 && result.streakBonus > 0
+          ? t('result.streak', { n: result.streak, coins: result.streakBonus })
+          : null,
       onOffer: () => this.openCatalog('result_offer', session.styleOffer?.styleId),
       onDouble: async () => {
         const shown = await showAd(() => ads.showRewarded('double_payout'));
@@ -1098,15 +1106,104 @@ export class RoomScene extends Phaser.Scene {
         }
       },
       onNext: async () => {
-        // Whatever becomes of the interstitial, the order is paid and saved: it only delays the hub.
+        if (!exits.nextOrder) {
+          progress.resultNext('hub');
+          this.leaveToResultHub(houseId, false);
+          return;
+        }
+        // Р7: the interstitial comes when the next order is asked for, before its room. Whatever
+        // becomes of it, the order just finished is paid and saved and the next one starts.
+        progress.resultNext('next_order');
+        progress.nextOrderTapped();
         if (session.interstitialDue) await showAd(() => ads.showInterstitial());
-        if (alive()) this.leaveToResultHub(houseId);
+        if (alive()) this.leaveToResultHub(houseId, true);
+      },
+      onHub: () => {
+        progress.resultNext('hub');
+        this.leaveToResultHub(houseId, false);
+        return Promise.resolve();
       },
     });
     // Dev: the frames of the result can be stepped by hand (`roomFlip.result.seek(ms)`).
     if (__DEV_PANEL__)
       Object.assign((window as unknown as { roomFlip: object }).roomFlip, { result: this.result });
-    await this.result.play();
+    const coins = this.result.play();
+    if (gift) await this.presentGift(gift, kit);
+    await coins;
+  }
+
+  /**
+   * The parcel of every 3rd order of the run (Р7): a golden parcel falls over the room once the stars
+   * are in, opens by itself and shows what it held; coins fly into the counter. The buttons wait for
+   * it (fall and opening, under 1.2 s, docs/FEEL.md). Without the packaging art only the label shows.
+   */
+  private async presentGift(gift: SessionGift, kit: UiKit): Promise<void> {
+    const result = this.result;
+    if (!result) return;
+    const { feel, audio, parcels, content } = this.context;
+    const t = this.context.translate();
+    const wait = (ms: number): Promise<void> =>
+      new Promise((resolve) => this.time.delayedCall(ms, resolve));
+    await wait(planResultSettleMs(feel));
+    if (!this.scene.isActive() || this.result !== result) return;
+    const at = RESULT_SCREEN.gift;
+    const label = (): void => {
+      const text =
+        gift.kind === 'coins'
+          ? t('result.gift.coins', { coins: gift.amount })
+          : giftVariantLabel(t, content, gift.variantId);
+      const chip = this.add
+        .container(at.x, at.labelY, [
+          kit.stretch('payout-plaque', 0, 0, at.labelW),
+          kit.text(0, -1, text, { fontSize: '13px', fontStyle: 'bold', color: '#ffffff' }),
+        ])
+        .setDepth(VEIL_DEPTH + 2)
+        .setAlpha(0);
+      this.tweens.add({ targets: chip, alpha: 1, duration: feel.get('resultInfoMs') });
+      // The label is a note: it goes after a banner's time, the room is seen whole again.
+      this.tweens.add({
+        targets: chip,
+        alpha: 0,
+        delay: feel.get('houseBannerMs') + feel.get('resultInfoMs'),
+        duration: feel.get('resultInfoMs'),
+        onComplete: () => chip.destroy(),
+      });
+      this.effects.burstOverUi(at.x, at.y - 20, SPARKS_OVER_CARD);
+      if (gift.kind === 'coins') void result.addCoins(gift.amount, { x: at.x, y: at.y - 20 });
+    };
+    const atlas = this.parcelArt.atlasKey;
+    if (!atlas || !this.assets.has(atlas)) {
+      audio.play('coin');
+      label();
+      return;
+    }
+    const layer = this.add.container(0, 0).setDepth(VEIL_DEPTH + 1);
+    const kind = parcels.styleKind;
+    const opened = new Promise<void>((resolve) => {
+      const parcel = new Parcel(this, layer, this.parcelArt, feel, audio, {
+        kind,
+        at: { x: at.x - this.parcelArt.packagingFrame(kind).centreX * at.scale, y: at.y },
+        scale: at.scale,
+        bubbles: parcels.bubbles,
+        gold: {
+          bursts: feel.get('giftSparkBursts'),
+          burst: (x: number, y: number) => this.effects.burstOverUi(x, y, SPARKS_OVER_CARD),
+        },
+      });
+      this.parcels.add(parcel);
+      parcel.start({
+        autoOpenMs: feel.get('parcelAutoOpenMs'),
+        onOpened: () => {
+          this.parcels.delete(parcel);
+          label();
+          resolve();
+        },
+      });
+      // However the frames go, the buttons never wait longer than the parcel's own timing.
+      this.time.delayedCall(giftHoldMs(feel), () => resolve());
+    });
+    await result.hold(opened);
+    this.time.delayedCall(feel.get('parcelStowMs'), () => layer.destroy());
   }
 
   /** One wipe of a curtain, 0 to 1, with its sound. */
@@ -1226,8 +1323,11 @@ export class RoomScene extends Phaser.Scene {
     );
   }
 
-  /** From the result to the hub: a fade to white, the hub shows the house just finished. */
-  private leaveToResultHub(houseId: HouseId | undefined): void {
+  /**
+   * From the result to the hub: a fade to white, the hub shows the house just finished. With
+   * `nextOrder` (Р7) the hub goes on into the window of the next order by itself.
+   */
+  private leaveToResultHub(houseId: HouseId | undefined, nextOrder: boolean): void {
     const camera = this.cameras.main;
     camera.fadeOut(300, 255, 255, 255);
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
@@ -1237,8 +1337,35 @@ export class RoomScene extends Phaser.Scene {
           if (this.textures.exists(key)) this.textures.remove(key);
         }
       }
-      const data: HubSceneData = { arrival: 'result', finishedHouse: houseId };
+      const data: HubSceneData = { arrival: 'result', finishedHouse: houseId, nextOrder };
       this.scene.start(SceneKey.Hub, data);
     });
   }
+}
+
+/** When the stars of the result are in (its buttons wake): the parcel of a run falls then. */
+function planResultSettleMs(feel: GameContext['feel']): number {
+  return feel.get('resultStarsAtMs') + 3 * feel.get('resultStarMs');
+}
+
+/** The longest the result's buttons wait for the parcel: its fall, bounce and opening. */
+function giftHoldMs(feel: GameContext['feel']): number {
+  return Math.min(
+    1200,
+    feel.get('parcelFallMs') + feel.get('parcelBounceMs') + feel.get('parcelAutoOpenMs'),
+  );
+}
+
+/** "Gift: Bath · Loft": the zone and the style of the variant the parcel held. */
+function giftVariantLabel(
+  t: ReturnType<GameContext['translate']>,
+  content: GameContext['content'],
+  id: VariantId,
+): string {
+  const variant = content.variants.get(id);
+  if (!variant) return t('result.gift.coins', { coins: 0 });
+  return t('result.gift.variant', {
+    zone: t(keyOf(`zone.${variant.zoneId}`)),
+    style: t(keyOf(`style.${variant.styleId}`)),
+  });
 }

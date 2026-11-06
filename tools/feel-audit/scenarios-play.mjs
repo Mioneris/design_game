@@ -116,6 +116,10 @@ export async function playKitchen(browser, url, { touch, feel, full }) {
   await sleep(2500);
   await S.tapLabel(game, /btn-done/, 0);
   await sleep(7000);
+  // Р7: the second order's result has three buttons in a row: ×2, «Следующий заказ», «В хаб».
+  const result = await auditTargets(game, `итог второго заказа (${input})`);
+  result.problems.forEach((p) => out.problems.push(p));
+  out.resultTargets = result.rows;
   await S.tapLabel(game, /btn-primary/, 0);
   await S.waitScene(game, 'Hub', { settleMs: 4000 });
   out.probes.push(await game.page.evaluate(readProbe));

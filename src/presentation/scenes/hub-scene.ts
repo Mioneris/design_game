@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { showAd } from '../../application/ad-outcome';
 import type { HubView } from '../../application/hub-view';
 import { keyOf } from '../../application/i18n';
 import type { SlotId } from '../../domain/ids';
@@ -25,7 +26,7 @@ import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../la
 import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { OrderCard } from '../order-card';
-import { atlasKeysOf, planBefore, planRoom } from '../room-plan';
+import { orderAtlasKeys, roomAtlasKeys } from '../room-plan';
 import { markLoad } from '../load-marks';
 import { SceneKey } from '../scene-keys';
 import { CatalogSheet } from '../catalog-sheet';
@@ -64,8 +65,14 @@ interface HubWorld {
 export class HubScene extends Phaser.Scene {
   private arrival: HubArrival = 'cold';
   private finishedHouse: HubSceneData['finishedHouse'];
+  /** Р7: "Next order" on the result: the hub rides on into the next order's window by itself. */
+  private nextOrder = false;
   private closedSlot: SlotId | undefined;
   private busy = false;
+  /** The interstitial before a new order is on (Р7): the hub waits for it (audits tell it apart). */
+  private adBusy = false;
+  /** The room of the card has been asked for (once per showing of the hub). */
+  private prefetched = false;
 
   private animator!: Animator;
   private effects!: Effects;
@@ -94,12 +101,15 @@ export class HubScene extends Phaser.Scene {
   init(data?: Partial<HubSceneData>): void {
     this.arrival = data?.arrival ?? 'cold';
     this.finishedHouse = data?.finishedHouse;
+    this.nextOrder = data?.nextOrder ?? false;
     this.closedSlot = data?.closedSlot;
     this.reopenSettings = data?.settingsOpen ?? false;
     this.fromLoading = data?.fromLoading ?? false;
     this.settingsPanel = null;
     this.catalogSheet = null;
     this.busy = false;
+    this.adBusy = false;
+    this.prefetched = false;
     this.themeBusy = false;
     this.gift = null;
   }
@@ -165,7 +175,7 @@ export class HubScene extends Phaser.Scene {
       t,
     );
     this.bar.update(this.view, t, session.goalView());
-    this.card = new OrderCard(this, kit, manifest, () => this.start());
+    this.card = new OrderCard(this, kit, manifest, () => void this.start());
     this.card.render(this.view, t);
     this.bindMark();
 
@@ -198,6 +208,12 @@ export class HubScene extends Phaser.Scene {
     this.enter(shown, next !== null);
     if (this.reopenSettings) this.openSettings();
     this.reportOpened();
+    // The room of the order on the card loads while the player looks at the hub (Р7: every room
+    // atlas is lazy), so the tap rides straight in: once the hub is idle (`settled`), so that the
+    // decoding does not stretch its own moves. On the way to the next order and between two rooms
+    // the ride itself loads it (`zoomIn`, `flyBetween`); the first launch's preload has it already.
+    // One loader (this scene's) for all of it: an atlas is never asked for twice at once.
+    if (this.arrival === 'cold') this.settled();
     // Same as the room: the platform learns the game can be tapped once the first frame is drawn.
     // The first launch flies on into the room, which says it itself.
     if (this.arrival !== 'intro') {
@@ -419,7 +435,8 @@ export class HubScene extends Phaser.Scene {
     );
     // A finished house says so before the street moves on to the next one (TZ, «Мир и уровни»).
     const houseDone = shown.windows.every((w) => w.state === 'done');
-    let hold = feel.get('hubFinishedHoldMs');
+    // On the way to the next order (Р7) the window is seen for as long as between two rooms.
+    let hold = feel.get(this.nextOrder && !panning ? 'roomFlightHoldMs' : 'hubFinishedHoldMs');
     if (houseDone) {
       const t = this.context.translate();
       const lines = [t(keyOf('hub.houseDone'), { n: shown.houseNumber })];
@@ -429,6 +446,7 @@ export class HubScene extends Phaser.Scene {
     }
     this.time.delayedCall(hold, () => {
       if (panning) this.pan();
+      else if (this.nextOrder) this.beginNextOrder();
       else this.fadeUiIn();
     });
   }
@@ -458,9 +476,12 @@ export class HubScene extends Phaser.Scene {
     const target = this.windowTransform();
     this.busy = true;
     this.context.audio.play('zoom');
+    // The room's atlases load during the ride (every room atlas is lazy since Р7).
+    const loading = this.prepareNextRoom();
     void this.tween(0, 1, feel.get('hubZoomMs'), 'Sine.easeInOut', (p) =>
       this.applyZoom(target, p, withUi),
-    ).then(() => {
+    ).then(async () => {
+      await loading;
       const data: RoomSceneData = { from: 'hub' };
       this.scene.start(SceneKey.Room, data);
     });
@@ -476,6 +497,7 @@ export class HubScene extends Phaser.Scene {
       this.applyZoom(target, p, true),
     ).then(() => {
       this.busy = false;
+      this.settled();
     });
   }
 
@@ -528,6 +550,26 @@ export class HubScene extends Phaser.Scene {
     this.scene.start(SceneKey.Room, data);
   }
 
+  /**
+   * The atlases of the room the card leads into: the order in progress (all it draws), or the next
+   * one (its room in the default palette and in each style it can show: open, or its trial). A
+   * failure is left to the room scene, which asks again.
+   */
+  private async prefetchNextRoom(): Promise<void> {
+    const { session, manifest, content, root } = this.context;
+    if (session.activeOrder) return this.prepareNextRoom();
+    const order = session.peekNextOrder();
+    if (!order) return;
+    const keys = orderAtlasKeys(manifest, content, order, (s) =>
+      session.catalog.isStyleUnlocked(s),
+    );
+    try {
+      await new AssetLoader(this, manifest, root).ensure(keys);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   /** Loads the atlases of the room to come; a failure is left to the room scene, which asks again. */
   private async prepareNextRoom(): Promise<void> {
     const { session, manifest, content, root } = this.context;
@@ -535,12 +577,7 @@ export class HubScene extends Phaser.Scene {
     if (!active) return;
     try {
       const view = session.roomView(active.activeSlot);
-      await new AssetLoader(this, manifest, root).ensure(
-        atlasKeysOf([
-          ...planRoom(manifest, content, view).map((i) => i.plan),
-          ...planBefore(manifest, view, true).map((i) => i.plan),
-        ]),
-      );
+      await new AssetLoader(this, manifest, root).ensure(roomAtlasKeys(manifest, content, view));
     } catch (error) {
       console.error(error);
     }
@@ -554,13 +591,8 @@ export class HubScene extends Phaser.Scene {
     const { feel, session, manifest, content } = this.context;
     const active = session.activeOrder;
     if (!feel.get('unloadClosedRoom') || !active || !this.closedSlot) return;
-    const keysOf = (slot: SlotId): Set<string> => {
-      const view = session.roomView(slot);
-      return atlasKeysOf([
-        ...planRoom(manifest, content, view).map((i) => i.plan),
-        ...planBefore(manifest, view, true).map((i) => i.plan),
-      ]);
-    };
+    const keysOf = (slot: SlotId): Set<string> =>
+      roomAtlasKeys(manifest, content, session.roomView(slot));
     const keep = keysOf(active.activeSlot);
     for (const key of keysOf(this.closedSlot)) {
       const texture = atlasTextureKey(key);
@@ -584,18 +616,42 @@ export class HubScene extends Phaser.Scene {
   /** Analytics (Р6c): the hub as a step of the funnel; restarts and the street's moves are not. */
   private reportOpened(): void {
     const { progress } = this.context;
-    if (this.arrival === 'result') progress.hubOpened('result');
+    // After "Next order" the hub is only passed through on the way to the next room (Р7).
+    if (this.arrival === 'result' && !this.nextOrder) progress.hubOpened('result');
     else if (this.arrival === 'room') progress.hubOpened('back');
     else if (this.fromLoading) progress.hubOpened('start');
   }
 
-  private start(): void {
+  /**
+   * The card or the mark was tapped: the order in progress goes on, or a new one starts. Before a new
+   * one an interstitial is asked for (Р7: when the player has tapped to start, before the room; no
+   * counter of ours, S7). The save is written before it (`SavingAds`); a failed ad changes nothing.
+   */
+  private async start(): Promise<void> {
     if (this.busy) return;
+    const { session, ads, progress } = this.context;
     // Before the order starts: the tracker reports a new order, not the one in progress.
-    this.context.progress.nextOrderTapped();
-    const order = this.context.session.startOrder();
+    progress.nextOrderTapped();
+    if (session.interstitialDue) {
+      this.busy = true;
+      this.adBusy = true;
+      await showAd(() => ads.showInterstitial());
+      this.adBusy = false;
+      this.busy = false;
+      if (!this.scene.isActive()) return;
+    }
+    const order = session.startOrder();
     if (!order) return;
     this.zoomIn(true);
+  }
+
+  /** After "Next order" on the result (its ad is over): the next order starts, the camera rides in. */
+  private beginNextOrder(): void {
+    if (!this.context.session.startOrder()) {
+      this.fadeUiIn();
+      return;
+    }
+    this.zoomIn(false);
   }
 
   private openSettings(): void {
@@ -655,7 +711,7 @@ export class HubScene extends Phaser.Scene {
 
   private bindMark(): void {
     const { mark } = this.current;
-    if (mark) onTap(mark, () => this.start());
+    if (mark) onTap(mark, () => void this.start());
   }
 
   private setUiAlpha(alpha: number): void {
@@ -667,7 +723,15 @@ export class HubScene extends Phaser.Scene {
     const ms = this.context.feel.get('hubUiFadeMs');
     this.tween(0, 1, ms, 'Sine.easeOut', (a) => this.setUiAlpha(a)).then(() => {
       this.busy = false;
+      this.settled();
     });
+  }
+
+  /** The hub waits for the player: the room of the card may load now (`prefetchNextRoom`). */
+  private settled(): void {
+    if (this.prefetched) return;
+    this.prefetched = true;
+    void this.prefetchNextRoom();
   }
 
   /** A counter tween as a promise: `apply` gets the value on the way from `from` to `to`. */

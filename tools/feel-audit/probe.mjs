@@ -97,7 +97,13 @@ export function installProbe() {
         if (scene.adBusy) flags.push('идёт реклама');
         if (scene.result?.busy) flags.push('итог занят');
       }
-      if (key === 'Hub' && scene.busy)
+      // Р7: the interstitial before a new order is asked for in the hub; it is the platform's ad.
+      if (key === 'Hub' && scene.adBusy) flags.push('идёт реклама');
+      // Р7: after «Следующий заказ» the hub is a flight: the window, then the next room (a scene
+      // change the player asked for, like the first launch's).
+      else if (key === 'Hub' && scene.busy && scene.arrival === 'result' && scene.nextOrder)
+        flags.push('пролёт к следующему заказу');
+      else if (key === 'Hub' && scene.busy)
         flags.push(scene.arrival === 'intro' ? 'пролёт первого запуска' : 'хаб занят');
       const veil = scene.veil;
       if (veil && veil.visible && veil.alpha > 0.02 && veil.input?.enabled)

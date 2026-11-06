@@ -26,12 +26,11 @@ describe('real content (src/content)', () => {
     expect(economy.catalog.stylePrices).toEqual({ loft: 600, boho: 1200 });
     expect(economy.catalog.variantPrice).toBe(60);
     expect(economy.rewarded.payoutMultiplier).toBe(2);
-    expect(economy.ads.interstitialEveryOrders).toBe(1);
     expect(economy.scoring.premium).toBe(1.25);
     const raw = JSON.parse(
       readFileSync(new URL('../src/content/economy.json', import.meta.url), 'utf8'),
     ) as Json;
-    for (const section of ['catalog', 'scoring', 'rewarded', 'ads']) {
+    for (const section of ['catalog', 'scoring', 'rewarded']) {
       expect(raw[section].todo, section).toBeUndefined();
     }
   });
@@ -236,10 +235,23 @@ describe('tools/validate-content catches broken content', () => {
       /repeats a wall/,
     ],
     [
-      'fixed cleaning on the tutorial order',
+      'a preset zone the room does not have',
       'orders.manual.json',
-      (j: Json) => (j[0].cleaning = { furniture: 'all', wallpaper: [], floor: false }),
-      /tutorial order/,
+      (j: Json) => (j[0].presetZones = ['sofa']),
+      /no zone "sofa"/,
+    ],
+    [
+      'preset zones that leave nothing to choose',
+      'orders.manual.json',
+      (j: Json) =>
+        (j[0].presetZones = ['floor', 'walls', 'bath', 'sink', 'curtains', 'light', 'plants']),
+      /leaves nothing to choose/,
+    ],
+    [
+      'more trash than the room has spots for',
+      'orders.manual.json',
+      (j: Json) => (j[0].cleaning.trash = 99),
+      /spots for 99 trash/,
     ],
     [
       'duplicate room slot',

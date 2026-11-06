@@ -1,6 +1,6 @@
 import type { GameContent, PremiumVariant } from './content';
 import { DomainError } from './errors';
-import type { SlotId, VariantId, ZoneId } from './ids';
+import type { SlotId, StyleId, VariantId, ZoneId } from './ids';
 import type { Order } from './order';
 import { deriveSeed, Rng } from './rng';
 
@@ -37,10 +37,11 @@ export interface GiftOffer {
  * of the client's main style, whether that style is open or not, `rules.options` of them (fewer when
  * the zone has fewer). Among them at least `rules.minRecipes` different recipes, so the choice is
  * between forms and not only colours. Looks among the `recent` ones are left out while enough others
- * remain. Pure in (order seed, room slot, zone, recent): the same ad shows the same three.
+ * remain. Pure in (order seed, room slot, zone, recent): the same ad shows the same three. The style
+ * is the one the client wants in that room (Р7).
  */
 export function offerGift(
-  order: Pick<Order, 'seed' | 'wishStyleId'>,
+  order: Pick<Order, 'seed'> & { readonly wishStyleId: StyleId },
   slot: SlotId,
   roomTypeId: PremiumVariant['roomTypeId'],
   zone: ZoneId,

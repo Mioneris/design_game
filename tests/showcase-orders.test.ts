@@ -17,16 +17,19 @@ function orderOf(m: ManualOrder, seed: number = m.seed): Order {
     id: m.id,
     clientId: m.clientId,
     guestSeed: null,
-    rooms: m.roomTypeIds.map((roomTypeId, i) => ({ id: slotId(`h/${i}`), roomTypeId })),
-    wishStyleId: m.wishStyleId,
+    rooms: m.roomTypeIds.map((roomTypeId, i) => ({
+      id: slotId(`h/${i}`),
+      roomTypeId,
+      wishStyleId: m.wishStyleId,
+    })),
     basePayout: m.basePayout,
     trialStyleId: null,
     seed: seed,
   };
 }
 
-const idsOf = (order: Order, tutorial = false): string[] =>
-  OrderSession.start(order, content, tutorial)
+const idsOf = (order: Order): string[] =>
+  OrderSession.start(order, content)
     .rooms[0]!.toSnapshot()
     .tasks.map((t) => t.id);
 const removals = (ids: string[]) => ids.filter((id) => !/^(trash|stain)_/.test(id)).sort();
@@ -96,15 +99,22 @@ describe('manual orders 2 and 3: a fixed set of cleaning (Р6a)', () => {
 });
 
 describe('what the fixed set leaves alone', () => {
-  it('slice_1 (Anna, the tutorial) has no fixed set and the same trash and stains', () => {
-    expect(manual('slice_1').cleaning).toBeUndefined();
-    expect(idsOf(orderOf(manual('slice_1')), true)).toEqual([
-      'trash_1',
-      'trash_2',
-      'trash_3',
-      'stain_1',
-      'stain_2',
-    ]);
+  it('first_bathroom (Anna, Р7): 2 trash, 1 stain, no furniture, tiled walls and floor, any seed', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const ids = idsOf(orderOf(manual('first_bathroom'), seed));
+      expect(count(ids, 'trash_')).toBe(2);
+      expect(count(ids, 'stain_')).toBe(1);
+      expect(removals(ids)).toEqual(['floor:main', 'wallpaper:L', 'wallpaper:R']);
+    }
+    expect(content.roomTypes.get(roomTypeId('bathroom'))!.tiled).toBe(true);
+  });
+
+  it('first_bathroom stands furnished in curtains, light and plants of its style', () => {
+    const session = OrderSession.start(orderOf(manual('first_bathroom')), content);
+    const chosen = session.rooms[0]!.selections();
+    expect([...chosen.keys()].sort()).toEqual(['curtains', 'light', 'plants']);
+    for (const id of chosen.values()) expect(content.variants.get(id)!.styleId).toBe('scandi');
+    expect(session.presetZones).toEqual(['curtains', 'light', 'plants']);
   });
 
   it('generated orders are laid out exactly as before Р6a', () => {
@@ -117,8 +127,9 @@ describe('what the fixed set leaves alone', () => {
           id: orderId(`gen_${seed}`),
           clientId: clientId('anna'),
           guestSeed: null,
-          rooms: [{ id: slotId('h/x'), roomTypeId: roomTypeId(id) }],
-          wishStyleId: styleId('scandi'),
+          rooms: [
+            { id: slotId('h/x'), roomTypeId: roomTypeId(id), wishStyleId: styleId('scandi') },
+          ],
           basePayout: 100,
           trialStyleId: null,
           seed: seed,

@@ -165,13 +165,16 @@ export interface OrderTemplate {
 
 /**
  * A fixed set of cleaning for a manual order (Р6a, «витрина»): instead of the part of the pool the
- * seed picks, the room has all its old furniture, exactly these walls and a floor as given. Trash
- * and stains still come by the room's usual ranges.
+ * seed picks, the room has all its old furniture (or none), exactly these walls and a floor as
+ * given. Trash and stains come by the room's usual ranges unless a count is given (Р7: the first
+ * order, two pieces of trash and one stain).
  */
 export interface FixedCleaning {
-  readonly furniture: 'all';
+  readonly furniture: 'all' | 'none';
   readonly wallpaper: readonly WallPlane[];
   readonly floor: boolean;
+  readonly trash?: number;
+  readonly stain?: number;
 }
 
 export interface ManualOrder {
@@ -185,6 +188,11 @@ export interface ManualOrder {
   readonly seed: Seed;
   /** Fixed set of cleaning; without it the seed picks from the pool as for any order. */
   readonly cleaning?: FixedCleaning;
+  /**
+   * Zones already furnished in the client's style when the room is clean (Р7: the first order has
+   * only floor, walls, bath and sink to choose). They are not chosen by the player and not scored.
+   */
+  readonly presetZones?: readonly ZoneId[];
 }
 
 export interface RoomSlot {
@@ -263,10 +271,6 @@ export interface Economy {
       readonly recentMemory: number;
     };
   };
-  readonly ads: {
-    /** An interstitial follows every N-th finished order; 0 turns it off. */
-    readonly interstitialEveryOrders: number;
-  };
   readonly cleaning: {
     /** Share of a stain that has to be wiped for the task to count as done. */
     readonly stainDoneThreshold: number;
@@ -276,8 +280,6 @@ export interface Economy {
     readonly furnitureShare: { readonly min: number; readonly max: number };
     /** At least this many pieces of furniture are tasks (a room with fewer has all of them). */
     readonly furnitureMin: number;
-    /** Counts of the first, tutorial order: trash and stains only, a few of them (TZ, «Обучение»). */
-    readonly tutorialCounts: Readonly<Record<SpotKind, Range>>;
   };
   readonly generator: {
     readonly baseSeed: Seed;
@@ -289,6 +291,29 @@ export interface Economy {
     readonly twoRoomChance: number;
     /** A two-room order pays the sum of the bases of its rooms times this. */
     readonly twoRoomBonus: number;
+    /** Chance that the second room of a pair wants another style, when 2+ styles are open (Р7). */
+    readonly mixedRoomsChance: number;
+    /** The same main style comes at most this many orders in a row while another is playable (Р7). */
+    readonly maxSameStyleInRow: number;
+  };
+  /**
+   * A style just bought (Р7): the next generated order is in it for sure, the `orders` after it
+   * choose it with probability `weight`.
+   */
+  readonly styleBoost: { readonly orders: number; readonly weight: number };
+  /**
+   * Orders in a row in one run of the game pay more (Р7): the n-th order of the run is paid times
+   * `multipliers[n - 1]`, the last one past the end. Not saved: a reload starts over.
+   */
+  readonly streak: { readonly multipliers: readonly number[] };
+  /**
+   * Every `every`-th order finished in a run brings a parcel (Р7): coins (`coins`, weighted
+   * amounts) or, with weight `variantWeight`, a closed variant of the catalog when there is one.
+   */
+  readonly sessionGift: {
+    readonly every: number;
+    readonly variantWeight: number;
+    readonly coins: readonly { readonly amount: Coins; readonly weight: number }[];
   };
   readonly catalog: {
     readonly stylePrices: Readonly<Record<string, Coins>>;

@@ -50,7 +50,6 @@
   "client.elena.name": "Elena",
   "client.farid.name": "Farid",
   "order.wish": "I would love a {style} look for my {rooms}!",
-  "order.slice_1.wish": "Light and airy, please. I would love a {style} look!",
   "order.slice_2.wish": "I like raw brick and metal. Make it {style}!",
   "order.slice_3.wish": "Cozy, soft and a little wild: {style}, please!",
   "guest.name.1": "Alex",
@@ -85,7 +84,6 @@
   "tutorial.pull": "Pull the top of the wall down",
   "tutorial.break": "Swipe over the floor or tiles to break them",
   "tutorial.pick": "Pick a look for this zone",
-  "tutorial.done": "All set? Tap Done!",
   "settings.title": "Settings",
   "settings.sound": "Sound",
   "settings.language": "Language",
@@ -132,5 +130,11 @@
   "save.failed": "Progress can't be saved on this device",
   "save.failedHint": "Keep playing, but it may be lost on close",
   "save.discarded": "Saved game was damaged",
-  "save.discardedHint": "Starting from scratch"
+  "save.discardedHint": "Starting from scratch",
+  "order.first_bathroom.wish": "The old tiles are all cracked. Smash them and make it {style}!",
+  "result.nextOrder": "Next order",
+  "result.hub": "Hub",
+  "result.streak": "Streak {n}: +{coins}",
+  "result.gift.coins": "Gift: +{coins}",
+  "result.gift.variant": "Gift: {zone} · {style}"
 }

@@ -88,6 +88,7 @@ export const KEYS = {
   resultPulsePeriodMs: ['Фоновый период', 'analog'],
   resultRaysSwayMs: ['Фоновый период', 'analog'],
   resultGlintPeriodMs: ['Фоновый период', 'analog'],
+  silhouettePulseMs: ['Фоновый период', 'analog'],
   swayAngle: ['Качание, градусы', 'named'],
   themeSwayDeg: ['Качание, градусы', 'named'],
   resultRaysSwayDeg: ['Качание, градусы', 'analog'],

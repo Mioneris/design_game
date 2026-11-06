@@ -60,7 +60,7 @@ export class OrderCard {
         })
         .setOrigin(0, 0.5),
     );
-    const wish = wishText(t, card.wishKey, card.wishStyleId, card.roomTypeIds);
+    const wish = wishText(t, card.wishKey, card.wishStyleId, card.wishRoomTypeIds);
     this.body.add(
       scene.add
         .text(at.wish.x, at.wish.y, wish, {

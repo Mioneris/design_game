@@ -1,12 +1,20 @@
 [
   {
-    "id": "slice_1",
+    "id": "first_bathroom",
     "clientId": "anna",
-    "roomTypeIds": ["living"],
+    "roomTypeIds": ["bathroom"],
     "wishStyleId": "scandi",
     "basePayout": 100,
     "seed": 1001,
-    "wishKey": "order.slice_1.wish"
+    "wishKey": "order.first_bathroom.wish",
+    "cleaning": {
+      "furniture": "none",
+      "wallpaper": ["L", "R"],
+      "floor": true,
+      "trash": 2,
+      "stain": 1
+    },
+    "presetZones": ["curtains", "light", "plants"]
   },
   {
     "id": "slice_2",
@@ -16,7 +24,11 @@
     "basePayout": 120,
     "seed": 1002,
     "wishKey": "order.slice_2.wish",
-    "cleaning": { "furniture": "all", "wallpaper": ["L"], "floor": false }
+    "cleaning": {
+      "furniture": "all",
+      "wallpaper": ["L"],
+      "floor": false
+    }
   },
   {
     "id": "slice_3",
@@ -26,6 +38,10 @@
     "basePayout": 150,
     "seed": 1003,
     "wishKey": "order.slice_3.wish",
-    "cleaning": { "furniture": "all", "wallpaper": ["L"], "floor": true }
+    "cleaning": {
+      "furniture": "all",
+      "wallpaper": ["L"],
+      "floor": true
+    }
   }
 ]

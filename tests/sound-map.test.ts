@@ -99,6 +99,8 @@ describe('cuesFor', () => {
         score: 1,
         stars: 3,
         payout: 10 as never,
+        streak: 1,
+        streakBonus: 0,
       }),
     ).toEqual(['confirm']);
   });
@@ -148,6 +150,8 @@ describe('the bank has a player for every sound', () => {
       score: 1,
       stars: 3,
       payout: 1 as never,
+      streak: 1,
+      streakBonus: 0,
     },
   ];
   for (const event of sampleEvents) for (const cue of cuesFor(event)) fromMap.add(cue.key);

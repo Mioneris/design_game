@@ -7,9 +7,10 @@ import {
   LocalStorageSaveStore,
   SAVE_STORAGE_KEY,
 } from '../src/infrastructure/local-storage-save-store';
+import { loadGameContent } from '../src/content';
 import { MemorySaveStore, testContent, V } from './helpers/content';
 
-const fixtureRaw = (version: number): string =>
+const fixtureRaw = (version: number | string): string =>
   readFileSync(new URL(`./fixtures/save-v${version}.json`, import.meta.url), 'utf8');
 
 /** A Storage that fails the way a full or blocked browser store does. */
@@ -40,6 +41,33 @@ function brokenStorage(failing: ('getItem' | 'setItem' | 'removeItem')[]): Stora
 }
 
 describe('old saves on a device (frozen fixtures v1..v8)', () => {
+  // Р7: a player of 0.1.3 in the middle of the old tutorial order (Anna, living room).
+  it('the old first order slice_1 in progress is read and played to its end', async () => {
+    const content = loadGameContent();
+    const game = await GameSession.create({
+      content,
+      store: new MemorySaveStore(fixtureRaw('8-slice1')),
+    });
+    expect(game.takeSaveAlert()).toBeNull();
+    const session = game.activeOrder!;
+    expect(session.order.id).toBe('slice_1');
+    expect(game.firstOrderActive).toBe(true);
+    const room = session.rooms[0]!;
+    expect(room.roomType.id).toBe('living');
+    const view = game.roomView(room.slotId);
+    expect(view.wishStyleId).toBe('scandi');
+    expect(view.wishKey).toBe('order.wish');
+    for (const task of room.tasks) game.reportCleaning(room.slotId, task.id, 1);
+    for (const zone of room.roomType.zones) {
+      game.selectVariant(room.slotId, V(`living/${zone.id}_scandi`));
+    }
+    const result = game.finishOrder();
+    expect(result).toMatchObject({ total: 7, matched: 7, stars: 3 });
+    expect(game.firstOrderActive).toBe(false);
+    // The next manual order is the kitchen of Р6a, as it was.
+    expect(game.peekNextOrder()?.id).toBe('slice_2');
+  });
+
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('v%i loads into the current format', async (version) => {
     const outcome = await new SaveService(new MemorySaveStore(fixtureRaw(version))).load();
     expect(outcome.kind).toBe('loaded');

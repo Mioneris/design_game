@@ -111,7 +111,16 @@ export interface RawContent {
     wishKey?: string | undefined;
     basePayout: number;
     seed: number;
-    cleaning?: { furniture: string; wallpaper: readonly string[]; floor: boolean } | undefined;
+    cleaning?:
+      | {
+          furniture: string;
+          wallpaper: readonly string[];
+          floor: boolean;
+          trash?: number | undefined;
+          stain?: number | undefined;
+        }
+      | undefined;
+    presetZones?: readonly string[] | undefined;
   }[];
   readonly houses: readonly {
     id: string;
@@ -212,11 +221,14 @@ export function buildContent(raw: RawContent): GameContent {
         ? {}
         : {
             cleaning: {
-              furniture: 'all',
+              furniture: o.cleaning.furniture === 'none' ? 'none' : 'all',
               wallpaper: o.cleaning.wallpaper as WallPlane[],
               floor: o.cleaning.floor,
+              ...(o.cleaning.trash === undefined ? {} : { trash: o.cleaning.trash }),
+              ...(o.cleaning.stain === undefined ? {} : { stain: o.cleaning.stain }),
             },
           }),
+      ...(o.presetZones === undefined ? {} : { presetZones: o.presetZones.map(zoneId) }),
     })),
     houses: checkUnique(
       raw.houses.map((h): House => ({

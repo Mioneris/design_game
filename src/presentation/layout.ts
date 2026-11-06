@@ -118,10 +118,27 @@ export const RESULT_SCREEN = {
   payout: { x: 180, xWithOffer: 96, y: 553, w: 112, coinDx: -34, coinScale: 1.15, textDx: -16 },
   offer: { x: 264, y: 553, w: 150 },
   buttons: {
-    y: 607,
+    /** Р7: 611 (was 607): 8 px under the offer button above it, with the streak line too (FEEL). */
+    y: 611,
     next: { x: 262, w: 150, xPlain: 180, wPlain: 210 },
     double: { x: 98, w: 128 },
+    /**
+     * Р7: "Next order" with the smaller "Hub" beside it; with the ×2 the three share the row
+     * (8 px between the targets, docs/FEEL.md).
+     */
+    pair: {
+      next: { x: 196, w: 136, xPlain: 128, wPlain: 180 },
+      hub: { x: 309, w: 74, xPlain: 274, wPlain: 96 },
+      double: { x: 67, w: 106 },
+    },
   },
+  /**
+   * Р7: the streak line. With it the zones line moves up to `zonesY`, the streak goes under it and
+   * the payout plaque (and the offer beside it) down to `payoutY`, above the buttons.
+   */
+  streak: { x: 180, y: 529, zonesY: 516, payoutY: 555 },
+  /** Р7: the parcel of every 3rd order lands over the room, its label comes above it. */
+  gift: { x: 180, y: 318, scale: 1.5, labelY: 250, labelW: 220 },
   /** The coin counter is the hub's own (the same place), so the coins land where the hub shows them. */
   counter: HUB_SCREEN.coins,
   /** The room label over a wipe of a two-room order. */

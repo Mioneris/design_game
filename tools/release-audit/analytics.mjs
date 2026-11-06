@@ -1,5 +1,6 @@
 // Р6c: the analytics of the shipped build on the mock Bridge. The first launch plays its order to the
-// result, «Дальше» (interstitial), the hub, the next order; the mock keeps every `analytics.send`.
+// result, «Дальше» to the hub, the tap on the next order (interstitial), its room; the mock keeps
+// every `analytics.send`. Р7: the first order is first_bathroom, the hub comes as `result_next`.
 // Checks: the version on Bridge, the stages of the start, the funnel of one order, the closed list
 // of names and flat data, the budget of an order, `performance_sample`, no request off the origin,
 // no storage write from analytics.
@@ -25,6 +26,8 @@ const NAMES = new Set([
   'item_bought',
   'ad_finished',
   'performance_sample',
+  'gift_opened',
+  'result_next',
 ]);
 const ORDER_EVENT_LIMIT = 15;
 const FUNNEL = new Set(['order_started', 'room_cleaned', 'room_closed', 'order_finished']);
@@ -50,7 +53,7 @@ const SNAKE = /^[a-z]+(_[a-z0-9]+)*$/;
 
 const sent = (game) => game.page.evaluate(() => window.__audit.bridge.analytics);
 const short = (e) =>
-  `${e.name}${e.data?.stage ? `:${e.data.stage}` : ''}${e.data?.step ? `:${e.data.step}` : ''}${e.data?.source ? `:${e.data.source}` : ''}${e.data?.placement ? `:${e.data.placement}/${e.data.result}` : ''}`;
+  `${e.name}${e.data?.stage ? `:${e.data.stage}` : ''}${e.data?.step ? `:${e.data.step}` : ''}${e.data?.source ? `:${e.data.source}` : ''}${e.data?.choice ? `:${e.data.choice}` : ''}${e.data?.placement ? `:${e.data.placement}/${e.data.result}` : ''}`;
 
 export async function analyticsRun(browser, url, shotDir) {
   const rows = [];
@@ -63,16 +66,19 @@ export async function analyticsRun(browser, url, shotDir) {
     const writesBefore = (await counters(game)).storage.set;
     await playToResult(game);
     await waitResultButtons(game);
-    const asked = await adsAsked(game, 'interstitial');
+    // Р7: the first order's result has one way on, to the hub; the ad comes with the next order.
     await tapUntil(
       () => S.tapLabel(game, /btn-primary/, 0),
-      async () => (await adsAsked(game, 'interstitial')) > asked,
+      () => game.page.evaluate(() => window.__audit.game.scene.getScene('Hub').sys.isActive()),
       '«Дальше»',
     );
-    await waitAdClosed(game, 'interstitial', 15000);
     await S.waitScene(game, 'Hub', { settleMs: 2000 });
     writesPerOrder = (await counters(game)).storage.set - writesBefore;
+    const asked = await adsAsked(game, 'interstitial');
     await enterRoom(game);
+    if ((await adsAsked(game, 'interstitial')) > asked) {
+      await waitAdClosed(game, 'interstitial', 15000);
+    }
     // performance_sample: about 30 s of active play after game_ready.
     for (let i = 0; i < 60; i++) {
       if ((await sent(game)).some((e) => e.name === 'performance_sample')) break;
@@ -140,7 +146,7 @@ export async function analyticsRun(browser, url, shotDir) {
     is_tutorial: e?.data.is_tutorial,
   });
   const expectedFirst = {
-    order_key: 'slice_1',
+    order_key: 'first_bathroom',
     order_index: 1,
     session_order_index: 1,
     is_tutorial: true,
@@ -155,19 +161,24 @@ export async function analyticsRun(browser, url, shotDir) {
     ) &&
     first.data.resumed === false &&
     first.data.rooms === 1 &&
-    cleaned.data.room === 'living' &&
+    cleaned.data.room === 'bathroom' &&
     cleaned.data.tasks > 0 &&
     cleaned.data.auto === false &&
     typeof cleaned.data.duration_sec === 'number' &&
     closed.data.zones > 0 &&
     finished.data.stars >= 1 &&
+    finished.data.streak === 1 &&
+    first.data.style_mixed === false &&
     finished.data.duration_sec >= cleaned.data.duration_sec &&
-    at('ad_finished', afterFinish) > afterFinish &&
-    product[at('ad_finished', afterFinish)].data.placement === 'interstitial' &&
-    at('hub_opened', afterFinish) > at('ad_finished', afterFinish) &&
+    at('result_next', afterFinish) > afterFinish &&
+    product[at('result_next', afterFinish)].data.choice === 'hub' &&
+    at('hub_opened', afterFinish) > at('result_next', afterFinish) &&
     product[at('hub_opened', afterFinish)].data.source === 'result' &&
     at('next_order_tapped', afterFinish) > at('hub_opened', afterFinish) &&
     product[at('next_order_tapped', afterFinish)].data.order_index === 2 &&
+    at('ad_finished', afterFinish) > at('next_order_tapped', afterFinish) &&
+    product[at('ad_finished', afterFinish)].data.placement === 'interstitial' &&
+    at('order_started', afterFinish) > at('ad_finished', afterFinish) &&
     JSON.stringify(common(second)) ===
       JSON.stringify({
         order_key: 'slice_2',
@@ -178,7 +189,7 @@ export async function analyticsRun(browser, url, shotDir) {
   rows.push(
     row(
       'Р6c заказ',
-      'один заказ: order_started → room_cleaned → room_closed → order_finished → ad_finished:interstitial → hub_opened:result → next_order_tapped → order_started (2-й)',
+      'один заказ: order_started → room_cleaned → room_closed → order_finished → result_next:hub → hub_opened:result → next_order_tapped → ad_finished:interstitial → order_started (2-й)',
       funnelOk,
       flow.slice(0, 16).join(' → '),
     ),
@@ -187,8 +198,8 @@ export async function analyticsRun(browser, url, shotDir) {
   rows.push(
     row(
       'Р6c обучение',
-      'tutorial_step: каждый шаг не больше раза, только в первом заказе',
-      steps.length > 0 && new Set(steps).size === steps.length,
+      'tutorial_step: каждый шаг не больше раза, только в первом заказе; Р7: есть break',
+      steps.length > 0 && new Set(steps).size === steps.length && steps.includes('break'),
       steps.join(', ') || 'нет',
     ),
   );

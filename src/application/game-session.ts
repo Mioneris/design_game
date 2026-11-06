@@ -5,8 +5,17 @@ import { drainEvents, type EventSource } from '../domain/events';
 import type { Coins, HouseId, SlotId, StyleId, ThemeId, VariantId, ZoneId } from '../domain/ids';
 import type { GiftOffer } from '../domain/premium';
 import type { Order } from '../domain/order';
-import { issueOrder } from '../domain/order-issuer';
+import {
+  boostAfterPurchase,
+  EMPTY_STYLE_MEMORY,
+  issueOrder,
+  rememberOrder,
+  type IssueContext,
+  type StyleMemory,
+} from '../domain/order-issuer';
 import { OrderSession, type OrderResult } from '../domain/order-session';
+import { deriveSeed } from '../domain/rng';
+import { grantGift, isGiftOrder, rollSessionGift, type SessionGift } from '../domain/session-gift';
 import { purchaseStyle, purchaseTheme, purchaseVariant } from '../domain/purchase';
 import { rewardBonus } from '../domain/rules';
 import { settleOrder } from '../domain/settlement';
@@ -23,14 +32,26 @@ import { CURRENT_SAVE_VERSION, type SaveData } from './save/save-data';
 import { isKeyMoment } from './save/save-urgency';
 import { SaveService, type LoadOutcome } from './save/save-service';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
-import type { Mechanic } from './dirt-mechanics';
-import type { TutorialSnapshot } from './tutorial';
+import { LEARNED_IN_FIRST_ORDER, type HintStep, type TutorialSnapshot } from './tutorial';
 
 /** The order the player has just finished, while the result screen can still offer the rewarded ×2. */
 interface Settlement {
   readonly orderId: OrderResult['orderId'];
   readonly payout: Coins;
   doubled: boolean;
+  /** The order finished the house it was in (the hub shows the house done). */
+  readonly houseDone: boolean;
+  /** It was the player's very first order: the hub is seen for the first time, as the reward. */
+  readonly firstOrder: boolean;
+}
+
+/**
+ * The ways on from the result screen (Р7, «Кнопка на итоге»): straight to the next order (with the
+ * hub as the second, smaller way), or only to the hub.
+ */
+export interface ResultExits {
+  /** "Next order" is the main button; false: the one button leads to the hub. */
+  readonly nextOrder: boolean;
 }
 
 /** The result screen invites the player to buy the style they have just tried for free. */
@@ -67,6 +88,10 @@ export class GameSession {
   private settlement: Settlement | null = null;
   /** Not saved either: the invitation to buy the style whose trial the last order spent. */
   private offer: StyleOffer | null = null;
+  /** Not saved: orders finished in this run of the game (the streak, the parcel of every 3rd, Р7). */
+  private runFinished = 0;
+  /** Not saved: the parcel the last order brought, until the result screen has shown it. */
+  private gift: SessionGift | null = null;
 
   private constructor(
     private readonly content: GameContent,
@@ -80,9 +105,13 @@ export class GameSession {
     private prefs: Settings,
     /** Premium looks offered lately, oldest first (saved): the next gifts leave them out. */
     private recent: VariantId[],
+    /** What the order generator remembers (saved, Р7): latest main styles, a purchase's boost. */
+    private styles: StyleMemory,
     /** Problems found while loading the save (discarded save, dropped order). */
     readonly startupNotices: readonly GameEvent[],
   ) {
+    // A player past the first order has dragged, wiped and picked: the finger does not show those.
+    if (tutorial.done) LEARNED_IN_FIRST_ORDER.forEach((step) => this.learned.add(step));
     if (startupNotices.some((e) => e.type === 'SaveFailed')) {
       this.saveFailing = true;
       this.saveAlert = 'failed';
@@ -128,6 +157,7 @@ export class GameSession {
       data.tutorial,
       data.settings,
       [...data.premiumRecent],
+      data.styles,
       notices,
     );
   }
@@ -148,6 +178,7 @@ export class GameSession {
       { done: false },
       DEFAULT_SETTINGS,
       [],
+      EMPTY_STYLE_MEMORY,
       notices,
     );
   }
@@ -184,20 +215,33 @@ export class GameSession {
     return this.active;
   }
 
-  /** Gestures the player has done in this session (not saved): their hint shows until then. */
-  private readonly learned = new Set<Mechanic>();
+  /**
+   * Actions the player has done (Р7: the finger shows each new one once): those of this run, and
+   * those of the first order once it is finished (not saved on their own).
+   */
+  private readonly learned = new Set<HintStep>();
 
-  get learnedGestures(): ReadonlySet<Mechanic> {
+  get learnedGestures(): ReadonlySet<HintStep> {
     return this.learned;
   }
 
-  learnGesture(mechanic: Mechanic): void {
-    this.learned.add(mechanic);
+  learnGesture(step: HintStep): void {
+    this.learned.add(step);
   }
 
-  /** The first order is still being played with the finger hint (it ends with that order). */
-  get tutorialActive(): boolean {
+  /** The player's first order has not been finished yet (analytics: `is_tutorial`). */
+  get firstOrderActive(): boolean {
     return !this.tutorial.done;
+  }
+
+  /** Orders finished in this run of the game (Р7: the streak; a reload starts over). */
+  get streak(): number {
+    return this.runFinished;
+  }
+
+  /** What the order generator remembers (Р7): the latest main styles and a purchase's boost. */
+  get styleMemory(): StyleMemory {
+    return this.styles;
   }
 
   /** The screen model of a room of the order in progress (what the room scene draws). */
@@ -254,9 +298,42 @@ export class GameSession {
     return bonus > 0 ? { orderId: last.orderId, bonus } : null;
   }
 
-  /** An interstitial follows the order just finished (frequency: economy.json → ads). */
+  /**
+   * An interstitial comes before the room when the player starts a new order now (Р7: on the
+   * result screen or in the hub; not before the first order, not for the one in progress).
+   */
   get interstitialDue(): boolean {
-    return shouldShowInterstitial(this.completed, this.content.economy.ads.interstitialEveryOrders);
+    return shouldShowInterstitial({
+      resuming: this.active !== null,
+      ordersCompleted: this.completed,
+      hasNext: this.peekNextOrder() !== null,
+    });
+  }
+
+  /**
+   * The ways on from the result of the order just finished (Р7): "Next order" with the hub beside
+   * it, or the hub alone after the player's first order (the hub is the reward then), when the order
+   * finished its house, when the street has no next order, or when the offer to buy the tried style
+   * cannot be shown on the result (`offerShown`: the screen shows it as a button).
+   */
+  resultExits(offerShown: boolean): ResultExits {
+    const last = this.settlement;
+    const offerLost = this.styleOffer !== null && !offerShown;
+    const nextOrder =
+      last !== null &&
+      !last.firstOrder &&
+      !last.houseDone &&
+      !offerLost &&
+      this.active === null &&
+      this.peekNextOrder() !== null;
+    return { nextOrder };
+  }
+
+  /** The parcel the last order brought (every `sessionGift.every`-th of the run), once; null otherwise. */
+  takeSessionGift(): SessionGift | null {
+    const gift = this.gift;
+    this.gift = null;
+    return gift;
   }
 
   // --- commands ---
@@ -265,9 +342,11 @@ export class GameSession {
   startOrder(): Order | null {
     if (this.active) return this.active.order;
     this.offer = null;
+    this.gift = null;
     const order = issueOrder(this.completed, this.issueContext());
     if (!order) return null;
-    this.active = OrderSession.start(order, this.content, !this.tutorial.done);
+    this.styles = rememberOrder(this.styles, order);
+    this.active = OrderSession.start(order, this.content);
     this.commit(this.active);
     return order;
   }
@@ -280,13 +359,9 @@ export class GameSession {
 
   /**
    * Call after the rewarded ad of the auto-clean button was watched (the Ads port is driven by the
-   * presentation): the room's open cleaning tasks are all done at once. Not in the tutorial order,
-   * where the player cleans by hand. Returns how many tasks it closed.
+   * presentation): the room's open cleaning tasks are all done at once. Returns how many it closed.
    */
   autoCleanRoom(slot: SlotId): number {
-    if (this.tutorial.done === false) {
-      throw new DomainError('REWARD_UNAVAILABLE', 'The tutorial order is cleaned by hand');
-    }
     const session = this.requireActive();
     const closed = session.autoClean(slot);
     this.commit(session);
@@ -335,15 +410,44 @@ export class GameSession {
     this.commit(session);
   }
 
-  /** "Done" in the last room (the only one of a single-room order): scores and pays the order. */
+  /**
+   * "Done" in the last room (the only one of a single-room order): scores and pays the order, with
+   * the streak of the run (Р7). Every `sessionGift.every`-th order of the run also brings a parcel:
+   * it is given (and saved) here, the result screen shows it (`takeSessionGift`).
+   */
   finishOrder(): OrderResult {
     const session = this.requireActive();
-    const result = settleOrder(session, this.wallet, this.catalogState, this.streetState);
+    const houseBefore = this.streetState.currentHouse()?.id ?? null;
+    const firstOrder = !this.tutorial.done;
+    const result = settleOrder(
+      session,
+      this.wallet,
+      this.catalogState,
+      this.streetState,
+      this.runFinished + 1,
+    );
+    this.runFinished++;
     this.completed++;
     this.active = null;
     this.tutorial = { done: true };
-    this.settlement = { orderId: result.orderId, payout: result.payout, doubled: false };
+    LEARNED_IN_FIRST_ORDER.forEach((step) => this.learned.add(step));
+    this.settlement = {
+      orderId: result.orderId,
+      payout: result.payout,
+      doubled: false,
+      houseDone: (this.streetState.currentHouse()?.id ?? null) !== houseBefore,
+      firstOrder,
+    };
+    this.gift = null;
+    const rules = this.content.economy.sessionGift;
+    if (isGiftOrder(this.runFinished, rules)) {
+      const seed = deriveSeed(this.content.economy.generator.baseSeed, `gift:${this.completed}`);
+      const rooms = session.order.rooms.map((r) => r.roomTypeId);
+      this.gift = rollSessionGift(seed, this.catalogState, this.content, rooms);
+      grantGift(this.gift, this.wallet, this.catalogState, this.content);
+    }
     this.commit(session, this.wallet, this.catalogState, this.streetState);
+    if (this.gift) this.publish({ type: 'SessionGiftGranted', gift: this.gift });
     return result;
   }
 
@@ -372,8 +476,10 @@ export class GameSession {
     this.persist('lazy');
   }
 
+  /** Buys a style; the next generated orders lean to it (Р7, `economy.styleBoost`). */
   purchaseStyle(id: StyleId): void {
     purchaseStyle(this.catalogState, this.wallet, id);
+    this.styles = boostAfterPurchase(this.styles, id, this.content.economy.styleBoost);
     this.commit(this.wallet, this.catalogState);
   }
 
@@ -442,6 +548,9 @@ export class GameSession {
     this.settlement = null;
     this.offer = null;
     this.recent = [];
+    this.styles = EMPTY_STYLE_MEMORY;
+    this.runFinished = 0;
+    this.gift = null;
   }
 
   /** Resolves when every save queued so far has been written (or has failed and been reported). */
@@ -462,13 +571,19 @@ export class GameSession {
       tutorial: this.tutorial,
       settings: this.prefs,
       premiumRecent: [...this.recent],
+      styles: this.styles,
     };
   }
 
   // --- internals ---
 
-  private issueContext() {
-    return { content: this.content, catalog: this.catalogState, street: this.streetState };
+  private issueContext(): IssueContext {
+    return {
+      content: this.content,
+      catalog: this.catalogState,
+      street: this.streetState,
+      styles: this.styles,
+    };
   }
 
   /** Slot -> palette of the curtains, for the rooms of the order in progress that are closed. */

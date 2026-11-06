@@ -1,23 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { shouldShowInterstitial } from '../src/application/ads-policy';
 
-describe('shouldShowInterstitial', () => {
-  it('shows an ad after every N-th order, never after the first with N = 2', () => {
-    const shown = [1, 2, 3, 4, 5, 6].map((n) => shouldShowInterstitial(n, 2));
-    expect(shown).toEqual([false, true, false, true, false, true]);
-  });
+const base = { resuming: false, ordersCompleted: 3, hasNext: true };
 
-  it('with N = 1 every order is followed by an ad', () => {
-    expect([1, 2, 3].map((n) => shouldShowInterstitial(n, 1))).toEqual([true, true, true]);
-  });
-
-  it('0 turns it off, and a bad setting never shows an ad', () => {
-    for (const every of [0, -1, 1.5, Number.NaN]) {
-      expect(shouldShowInterstitial(4, every)).toBe(false);
+describe('shouldShowInterstitial (Р7: before the room of a new order)', () => {
+  it('asks for an ad whenever the player starts a new order after the first', () => {
+    for (const ordersCompleted of [1, 2, 3, 10]) {
+      expect(shouldShowInterstitial({ ...base, ordersCompleted })).toBe(true);
     }
   });
 
-  it('before any finished order there is nothing to follow', () => {
-    expect(shouldShowInterstitial(0, 2)).toBe(false);
+  it('has no counter of its own (S7): every start asks, Bridge decides whether it shows', () => {
+    const asked = [1, 2, 3, 4, 5].map((n) =>
+      shouldShowInterstitial({ ...base, ordersCompleted: n }),
+    );
+    expect(asked.every(Boolean)).toBe(true);
+  });
+
+  it('never before the first order: there is no tap', () => {
+    expect(shouldShowInterstitial({ ...base, ordersCompleted: 0 })).toBe(false);
+  });
+
+  it('never for the order in progress, nor when the street has none left', () => {
+    expect(shouldShowInterstitial({ ...base, resuming: true })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, hasNext: false })).toBe(false);
   });
 });

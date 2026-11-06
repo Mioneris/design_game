@@ -20,7 +20,8 @@ export type DomainEvent =
       readonly type: 'OrderStarted';
       readonly orderId: OrderId;
       readonly slotIds: readonly SlotId[];
-      readonly wishStyleId: StyleId;
+      /** The style each room wants, in the order of `slotIds` (Р7). */
+      readonly wishStyleIds: readonly StyleId[];
       readonly trialStyleId: StyleId | null;
     }
   | {
@@ -76,6 +77,8 @@ export type DomainEvent =
       readonly score: number;
       readonly stars: Stars;
       readonly payout: Coins;
+      readonly streak: number;
+      readonly streakBonus: Coins;
     }
   | { readonly type: 'WalletCredited'; readonly amount: Coins; readonly balance: Coins }
   | { readonly type: 'WalletDebited'; readonly amount: Coins; readonly balance: Coins }
@@ -83,6 +86,8 @@ export type DomainEvent =
   | { readonly type: 'StylePurchaseOffered'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'StylePurchased'; readonly styleId: StyleId; readonly price: Coins }
   | { readonly type: 'VariantPurchased'; readonly variantId: VariantId; readonly price: Coins }
+  /** A variant came free with the parcel of a run (Р7, `sessionGift`). */
+  | { readonly type: 'VariantGranted'; readonly variantId: VariantId }
   | { readonly type: 'ThemePurchased'; readonly themeId: ThemeId; readonly price: Coins }
   | { readonly type: 'ThemeSelected'; readonly themeId: ThemeId }
   | {

@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { Translate } from '../application/i18n';
 import type { RoomView } from '../application/room-view';
-import type { TutorialStep } from '../application/tutorial';
+import type { HintStep } from '../application/tutorial';
 import type { Point } from './camera-math';
 import { ROOM_OUTLINE } from './iso';
 import { INK, SCREEN } from './layout';
@@ -32,8 +32,8 @@ const PULL_DEMO_PX = 70;
 const TAP_LIFT_Y = 8;
 
 /**
- * The tutorial of the first order (Ф8a): a caption and a finger that shows the step. The step is
- * the application's (`tutorialStep`); this only draws it. The finger steps aside while the player
+ * The finger of a new action (Ф8a, Р7): a caption and a finger that shows the step. The step is
+ * the application's (`gestureStep`); this only draws it. Input is never blocked. The finger steps aside while the player
  * touches the screen and comes back after a quiet moment, so it never lies on the real finger.
  */
 export class TutorialHint {
@@ -43,7 +43,7 @@ export class TutorialHint {
   private readonly finger: Phaser.GameObjects.Image;
   private readonly fingerScale: number;
   private readonly matrix = new Phaser.GameObjects.Components.TransformMatrix();
-  private step: TutorialStep | null = null;
+  private step: HintStep | null = null;
   private target: HintTarget | null = null;
   private loop: Phaser.Tweens.Tween | null = null;
   private showTimer: Phaser.Time.TimerEvent | null = null;
@@ -76,7 +76,7 @@ export class TutorialHint {
    * Call after every change of the room. A new step shows its caption at once and the finger after
    * `tutorialDelayMs`; the same step keeps running; null puts the hint away.
    */
-  set(step: TutorialStep | null, target: HintTarget, t: Translate): void {
+  set(step: HintStep | null, target: HintTarget, t: Translate): void {
     this.target = target;
     if (step === this.step) return;
     this.step = step;
@@ -165,8 +165,6 @@ export class TutorialHint {
         const left = cards.left + target.pickIndex * (cards.w + cards.gap);
         return { kind: 'tap', at: { x: left + cards.w / 2, y: cards.top + 37 - TAP_LIFT_Y } };
       }
-      case 'done':
-        return { kind: 'tap', at: { x: SCREEN.done.x, y: SCREEN.done.y - TAP_LIFT_Y } };
       case 'drag': {
         const from = this.dirtOnScreen('drag');
         if (!from) return null;

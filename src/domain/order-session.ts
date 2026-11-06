@@ -18,10 +18,11 @@ import {
   type RoomTypeId,
   type SlotId,
   type Stars,
+  type StyleId,
   type VariantId,
   type ZoneId,
 } from './ids';
-import type { Order } from './order';
+import { presetZonesOf, wishStyleOf, type Order } from './order';
 import { offerGift, type GiftOffer } from './premium';
 import { RoomState, type RoomStateSnapshot } from './room-state';
 import { deriveSeed } from './rng';
@@ -33,6 +34,7 @@ import {
   pointsFor,
   scoreOf,
   starsFor,
+  streakBonus,
   type StyleFit,
 } from './rules';
 
@@ -53,7 +55,11 @@ export interface OrderResult {
   readonly total: number;
   readonly score: number;
   readonly stars: Stars;
+  /** Paid for the order: the stars' payout and the bonus of the streak on top (`streakBonus`). */
   readonly payout: Coins;
+  /** Which order in a row of this run this was (1 for the first), and what the streak added (Р7). */
+  readonly streak: number;
+  readonly streakBonus: Coins;
 }
 
 export interface OrderSessionSnapshot {
@@ -86,23 +92,34 @@ export class OrderSession extends EventSource {
     super();
   }
 
-  /** `tutorial`: the first order of the game; its rooms are cleaned of trash and stains only. */
-  static start(order: Order, content: GameContent, tutorial = false): OrderSession {
+  /**
+   * A new order. Zones the manual order presets (`presetZones`, Р7) stand furnished at once with the
+   * first variant of the room's style.
+   */
+  static start(order: Order, content: GameContent): OrderSession {
+    const preset = presetZonesOf(order, content);
     const rooms = order.rooms.map((slot, index) => {
       const roomType = content.roomTypes.get(slot.roomTypeId);
       if (!roomType) throw new DomainError('UNKNOWN_REF', `Room type ${slot.roomTypeId}`);
-      const tasks = layoutDirt(roomType, deriveSeed(order.seed, index), content.economy.cleaning, {
-        tutorial,
-        ...fixedCleaningOf(order, content),
-      });
-      return new RoomState(slot.id, roomType, tasks);
+      const tasks = layoutDirt(
+        roomType,
+        deriveSeed(order.seed, index),
+        content.economy.cleaning,
+        fixedCleaningOf(order, content),
+      );
+      const selections = new Map<ZoneId, VariantId>();
+      for (const zone of preset) {
+        const variant = firstVariantOf(content, roomType.id, zone, slot.wishStyleId);
+        if (variant) selections.set(zone, variant.id);
+      }
+      return new RoomState(slot.id, roomType, tasks, selections);
     });
     const session = new OrderSession(order, rooms, content, new Set(), new Map());
     session.record({
       type: 'OrderStarted',
       orderId: order.id,
       slotIds: order.rooms.map((r) => r.id),
-      wishStyleId: order.wishStyleId,
+      wishStyleIds: order.rooms.map((r) => r.wishStyleId),
       trialStyleId: order.trialStyleId,
     });
     return session;
@@ -183,13 +200,27 @@ export class OrderSession extends EventSource {
     return this.isOnLastRoom && this.canFinishRoom(this.activeSlot);
   }
 
-  /** How the client looks right now, from the variants chosen in the room (neutral before the first). */
+  /**
+   * How the client looks right now, from the variants the player chose in the room (neutral before
+   * the first); the preset zones are not the player's choice and do not count.
+   */
   moodOf(slot: SlotId): Emotion {
     const { scoring, emotion } = this.content.economy;
-    const points = [...this.room(slot).selections().values()].map((id) =>
-      pointsFor(this.fitOf(this.variant(id)), scoring),
-    );
+    const preset = new Set(this.presetZones);
+    const points = [...this.room(slot).selections()]
+      .filter(([zone]) => !preset.has(zone))
+      .map(([, id]) => pointsFor(this.fitOf(slot, this.variant(id)), scoring));
     return moodFor(points, scoring, emotion);
+  }
+
+  /** The style the client wants in a room of the order (Р7: the rooms of a pair may differ). */
+  wishStyleOf(slot: SlotId): StyleId {
+    return wishStyleOf(this.order, slot);
+  }
+
+  /** Zones that stood furnished from the start (a manual order's `presetZones`): not chosen, not scored. */
+  get presetZones(): readonly ZoneId[] {
+    return presetZonesOf(this.order, this.content);
   }
 
   room(slot: SlotId): RoomState {
@@ -247,7 +278,14 @@ export class OrderSession extends EventSource {
     if (this.premiumGrantOf(room.roomType.id, zone)) {
       throw new DomainError('REWARD_UNAVAILABLE', `Zone ${zone} already has its premium look`);
     }
-    const options = offerGift(this.order, slot, room.roomType.id, zone, this.content, recent);
+    const options = offerGift(
+      { seed: this.order.seed, wishStyleId: this.wishStyleOf(slot) },
+      slot,
+      room.roomType.id,
+      zone,
+      this.content,
+      recent,
+    );
     const gift: GiftOffer = { slotId: slot, zoneId: zone, options: options.map((v) => v.id) };
     this.gifts.set(giftKey(slot, zone), gift);
     this.record({
@@ -298,10 +336,10 @@ export class OrderSession extends EventSource {
     if (variant.tier !== 'premium') {
       throw new DomainError('VARIANT_MISPLACED', `Variant ${id} is not premium`);
     }
-    if (
-      variant.styleId !== this.order.wishStyleId ||
-      !this.rooms.some((r) => r.roomType.id === variant.roomTypeId)
-    ) {
+    const fits = this.rooms.some(
+      (r) => r.roomType.id === variant.roomTypeId && this.wishStyleOf(r.slotId) === variant.styleId,
+    );
+    if (!fits) {
       throw new DomainError('VARIANT_MISPLACED', `Variant ${id} does not fit this order`);
     }
     if (this.premiumGrants.has(id)) return;
@@ -328,7 +366,7 @@ export class OrderSession extends EventSource {
     const previous = room.selection(variant.zoneId);
     if (previous === id) return;
     room.select(variant.zoneId, id);
-    const fit = this.fitOf(variant);
+    const fit = this.fitOf(slot, variant);
     this.record({
       type: 'VariantSelected',
       slotId: slot,
@@ -365,21 +403,26 @@ export class OrderSession extends EventSource {
     });
   }
 
-  /** Scores the final state. Payment, trial and street progress are settled by `settleOrder`. */
-  finish(): OrderResult {
+  /**
+   * Scores the final state; `streak` is which order in a row of this run it is (Р7: the payout grows
+   * by `economy.streak`). Payment, trial and street progress are settled by `settleOrder`.
+   */
+  finish(streak = 1): OrderResult {
     if (this.finished) throw new DomainError('ORDER_FINISHED', `Order ${this.order.id}`);
     if (!this.canFinish) throw new DomainError('ORDER_NOT_READY', `Order ${this.order.id}`);
     const { scoring } = this.content.economy;
+    const preset = new Set(this.presetZones);
     let matched = 0;
     let partial = 0;
     let points = 0;
     let total = 0;
     for (const room of this.rooms) {
       for (const zone of room.roomType.zones) {
+        if (preset.has(zone.id)) continue;
         total++;
         const chosen = room.selection(zone.id);
         if (!chosen) continue;
-        const fit = this.fitOf(this.variant(chosen));
+        const fit = this.fitOf(room.slotId, this.variant(chosen));
         if (fit === 'primary' || fit === 'premium') matched++;
         if (fit === 'secondary') partial++;
         points += pointsFor(fit, scoring);
@@ -388,7 +431,9 @@ export class OrderSession extends EventSource {
     const { thresholds, multipliers } = this.content.economy.stars;
     const score = scoreOf(points, total);
     const stars = starsFor(score, thresholds);
-    const payout = payoutFor(this.order.basePayout, stars, multipliers);
+    const earned = payoutFor(this.order.basePayout, stars, multipliers);
+    const bonus = streakBonus(earned, streak, this.content.economy.streak.multipliers);
+    const payout = earned + bonus;
     this.record({
       type: 'RoomClosed',
       slotId: this.activeSlot,
@@ -404,6 +449,8 @@ export class OrderSession extends EventSource {
       score,
       stars,
       payout,
+      streak: Math.max(1, Math.floor(streak)),
+      streakBonus: bonus,
     };
     this.record({ type: 'OrderFinished', ...result });
     return result;
@@ -450,8 +497,8 @@ export class OrderSession extends EventSource {
     return variant.tier === 'premium' ? PREMIUM_PALETTE : variant.palette;
   }
 
-  private fitOf(variant: Variant): StyleFit {
-    return fitOf(variant, this.order.wishStyleId, this.client().secondaryStyleId);
+  private fitOf(slot: SlotId, variant: Variant): StyleFit {
+    return fitOf(variant, this.wishStyleOf(slot), this.client().secondaryStyleId);
   }
 
   private client(): Client {
@@ -478,6 +525,26 @@ export class OrderSession extends EventSource {
       throw new DomainError('ROOM_LOCKED', `Room ${slot} is not the active room`);
     }
   }
+}
+
+/** The first standard variant of a zone in a style, in content order (the preset zones take it). */
+export function firstVariantOf(
+  content: GameContent,
+  roomTypeId: RoomTypeId,
+  zone: ZoneId,
+  style: StyleId,
+): Variant | null {
+  for (const variant of content.variants.values()) {
+    if (
+      variant.tier === 'standard' &&
+      variant.roomTypeId === roomTypeId &&
+      variant.zoneId === zone &&
+      variant.styleId === style
+    ) {
+      return variant;
+    }
+  }
+  return null;
 }
 
 /** The fixed set of cleaning of a manual order (Р6a); generated orders (`gen_*`) have none. */

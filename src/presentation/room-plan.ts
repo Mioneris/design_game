@@ -1,8 +1,9 @@
 import type { RoomView } from '../application/room-view';
 import type { GameContent, Variant } from '../domain/content';
 import { lookOf } from '../domain/look';
-import type { Seed, SlotId, VariantId, ZoneId } from '../domain/ids';
-import { compareDrawOrder, type ArtManifest } from './art-manifest';
+import type { Seed, SlotId, StyleId, VariantId, ZoneId } from '../domain/ids';
+import type { Order } from '../domain/order';
+import { atlasFor, compareDrawOrder, type ArtManifest } from './art-manifest';
 import {
   ArtPlanError,
   planCompanions,
@@ -82,7 +83,8 @@ export function planRoom(manifest: ArtManifest, content: GameContent, view: Room
     plan,
     zoneId: null,
   }));
-  for (const zone of view.zones) {
+  // The preset zones (Р7) stand in the room like any chosen one; they are only not offered.
+  for (const zone of [...view.zones, ...view.presetZones]) {
     const plans = zone.selectedVariantId
       ? (() => {
           const built = planVariant(manifest, content, zone.selectedVariantId, lookKeyOf(view));
@@ -122,6 +124,53 @@ export function planBefore(manifest: ArtManifest, view: RoomView, pristine = fal
 /** Atlas keys the plan draws from (premium frames live in a lazy atlas). */
 export function atlasKeysOf(plans: readonly ItemPlan[]): Set<string> {
   return new Set(plans.flatMap((plan) => plan.sprites.map((s) => s.atlas)));
+}
+
+/**
+ * The atlases of an order not started yet, to load ahead (Р7): its first room in the default palette
+ * and in every style its tray can show with a picture (open styles and its trial).
+ */
+export function orderAtlasKeys(
+  manifest: ArtManifest,
+  content: GameContent,
+  order: Order,
+  isOpen: (style: StyleId) => boolean,
+): string[] {
+  const room = order.rooms[0];
+  if (!room) return [];
+  const styles = [...content.styles.keys()].filter(
+    (style) => isOpen(style) || style === order.trialStyleId,
+  );
+  return [manifest.defaultPalette, ...styles].flatMap(
+    (palette) => atlasFor(manifest, room.roomTypeId, palette)?.key ?? [],
+  );
+}
+
+/** Tray cards that show the variant's picture (`TrayView`); a closed card is a lock. */
+const CARDS_WITH_PICTURES: ReadonlySet<string> = new Set(['open', 'trial', 'premium-ready']);
+
+/**
+ * Every atlas a room of an order draws from: the room as it stands, the old room, and the pictures
+ * of the tray cards (Р7: a style's looks are an atlas of their own, loaded when an order shows them).
+ */
+export function roomAtlasKeys(
+  manifest: ArtManifest,
+  content: GameContent,
+  view: RoomView,
+): Set<string> {
+  const look = lookKeyOf(view);
+  const cards = [...view.zones, ...view.presetZones].flatMap((zone) =>
+    zone.options.flatMap((option) =>
+      option.variantId !== null && CARDS_WITH_PICTURES.has(option.kind)
+        ? [planVariant(manifest, content, option.variantId, look).item]
+        : [],
+    ),
+  );
+  return atlasKeysOf([
+    ...planRoom(manifest, content, view).map((i) => i.plan),
+    ...planBefore(manifest, view, true).map((i) => i.plan),
+    ...cards,
+  ]);
 }
 
 /**

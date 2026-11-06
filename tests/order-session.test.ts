@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/domain/catalog';
-import type { GameContent } from '../src/domain/content';
+import type { GameContent, RoomSlot } from '../src/domain/content';
 import { DomainError } from '../src/domain/errors';
 import { orderId, roomTypeId, type StyleId } from '../src/domain/ids';
 import type { Order } from '../src/domain/order';
@@ -12,17 +12,26 @@ const PREM = premiumId('r1', 'z1', 'a');
 
 const content: GameContent = testContent();
 
-function order(patch: Partial<Order> = {}): Order {
+/** A test order; `wishStyleId` is the style of every room that does not name its own (Р7). */
+type OrderPatch = Omit<Partial<Order>, 'rooms'> & {
+  readonly rooms?: readonly (RoomSlot & { readonly wishStyleId?: StyleId })[];
+  readonly wishStyleId?: StyleId;
+};
+
+function order(patch: OrderPatch = {}): Order {
+  const { wishStyleId = S('a'), rooms, ...rest } = patch;
   return {
     id: orderId('o1'),
     clientId: C('ann'),
     guestSeed: null,
-    rooms: [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }],
-    wishStyleId: S('a'),
     basePayout: 100,
     trialStyleId: null,
     seed: 77,
-    ...patch,
+    ...rest,
+    rooms: (rooms ?? [{ id: SL('h1/r1'), roomTypeId: roomTypeId('r1') }]).map((r) => ({
+      ...r,
+      wishStyleId: r.wishStyleId ?? wishStyleId,
+    })),
   };
 }
 
@@ -90,7 +99,7 @@ describe('OrderSession: cleaning', () => {
         type: 'OrderStarted',
         orderId: 'o1',
         slotIds: ['h1/r1'],
-        wishStyleId: 'a',
+        wishStyleIds: ['a'],
         trialStyleId: null,
       },
     ]);
