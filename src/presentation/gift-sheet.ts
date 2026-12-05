@@ -5,7 +5,8 @@ import type { VariantId } from '../domain/ids';
 import type { ArtManifest } from './art-manifest';
 import { buildItem } from './assemble';
 import type { AudioService } from './audio';
-import { BASE_HEIGHT, BASE_WIDTH, INK, SCREEN } from './layout';
+import { BASE_WIDTH, INK, SCREEN } from './layout';
+import { bleedRect, touchInFrame } from './frame-bleed';
 import { fitInto, itemBox, planVariant, type LookKey } from './room-plan';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
@@ -52,10 +53,7 @@ export class GiftSheet {
 
   constructor(private readonly deps: GiftSheetDeps) {
     const { scene, kit, t, options } = deps;
-    const dim = scene.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, DIM_ALPHA)
-      .setOrigin(0, 0)
-      .setInteractive();
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
     const title = kit.text(BASE_WIDTH / 2, TITLE_Y, t(keyOf('gift.title')), {

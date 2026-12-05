@@ -234,6 +234,29 @@ const schemas = {
     }),
     mark: z.strictObject({ asset: PART_ID, dx: z.number(), dy: z.number() }),
   }),
+  /** Р8: the mode by the window's shape, the landscape frame and the screens ready in landscape. */
+  layout: z.strictObject({
+    todo: TODO,
+    mode: z.strictObject({
+      /** Landscape from this width / height up: a tablet in portrait (0.75) and a square stay portrait. */
+      landscapeAt: z.number().min(1).max(2),
+      hysteresis: z.number().min(0).max(0.2),
+    }),
+    /** The logical landscape frame (base px), wider than tall. */
+    landscapeFrame: z
+      .strictObject({
+        width: z.number().int().min(480).max(1600),
+        height: z.number().int().min(320).max(900),
+      })
+      .refine((f) => f.width > f.height, 'landscapeFrame: wider than tall'),
+    landscape: z.strictObject({
+      hub: z.boolean(),
+      room: z.boolean(),
+      result: z.boolean(),
+      catalog: z.boolean(),
+      settings: z.boolean(),
+    }),
+  }),
   worldThemes: z.strictObject({
     todo: TODO,
     free: ID,
@@ -577,6 +600,7 @@ const FILES = {
   feel: 'feel.json',
   parcels: 'parcels.json',
   worldThemes: 'world-themes.json',
+  layout: 'layout.json',
   sounds: 'sounds.json',
   'i18n.en': 'i18n/en.json',
   'i18n.ru': 'i18n/ru.json',

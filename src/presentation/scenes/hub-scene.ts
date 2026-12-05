@@ -22,12 +22,14 @@ import {
 } from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
 import type { ThemeId } from '../../domain/ids';
-import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING, RENDER_ZOOM } from '../layout';
+import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING } from '../layout';
 import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { OrderCard } from '../order-card';
 import { orderAtlasKeys, roomAtlasKeys } from '../room-plan';
 import { markLoad } from '../load-marks';
+import { FrameCamera } from '../frame-camera';
+import { FRAME_BLEED, bleedRect } from '../frame-bleed';
 import { SceneKey } from '../scene-keys';
 import { CatalogSheet } from '../catalog-sheet';
 import { catalogParcels } from '../parcel-art';
@@ -45,6 +47,16 @@ import { UiKit, onTap } from '../ui-kit';
 
 /** The next house stands one background tile to the right: the camera slides one tile along the street. */
 const PAN_DX = BACKGROUND_TILE_WIDTH;
+
+/**
+ * The background tiles to lay: the frame's own and enough on both sides to fill the bleed (Р8a: a
+ * wide window shows the street's sky and hills on), and the next house's when the street pans.
+ */
+function backdropTiles(panning: boolean): number[] {
+  const side = Math.ceil(FRAME_BLEED / BACKGROUND_TILE_WIDTH);
+  const last = side + (panning ? 1 : 0);
+  return Array.from({ length: side + last + 1 }, (_, i) => i - side);
+}
 const VEIL_DEPTH = 1000;
 
 const hex = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
@@ -93,6 +105,8 @@ export class HubScene extends Phaser.Scene {
   private fromLoading = false;
   private veil!: Phaser.GameObjects.Rectangle;
   private note!: Note;
+  /** The camera on the frame in the middle of the window (Р8a). */
+  private frameCamera!: FrameCamera;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Hub);
@@ -137,8 +151,10 @@ export class HubScene extends Phaser.Scene {
   create(): void {
     markLoad('hub');
     const { session, manifest, feel, runtime, hubLayout, platform } = this.context;
+    this.frameCamera = new FrameCamera(this, this.context.viewport, 'hub', () =>
+      this.scene.restart({ arrival: 'cold', settingsOpen: this.settingsPanel !== null }),
+    );
     const camera = this.cameras.main;
-    camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
     const colors = themeColors(manifest, hubLayout, session.theme);
     camera.setBackgroundColor(colors.field);
     // From the result the hub comes up out of a fade to white (the room's last picture was faded out).
@@ -181,11 +197,7 @@ export class HubScene extends Phaser.Scene {
 
     this.note = new Note(this, kit, BASE_WIDTH / 2, 96);
     const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
-    this.veil = this.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hex(colors.veil))
-      .setOrigin(0, 0)
-      .setAlpha(0)
-      .setDepth(VEIL_DEPTH);
+    this.veil = bleedRect(this, hex(colors.veil)).setAlpha(0).setDepth(VEIL_DEPTH);
 
     // A new language rebuilds the hub, with the settings panel still open if it was.
     let language = runtime.current.language;
@@ -238,18 +250,14 @@ export class HubScene extends Phaser.Scene {
     const { manifest, feel, hubLayout } = this.context;
     const display = (view: HubView) => ({ ...hubDisplayOf(view), theme });
     const planShown = planHub(manifest, hubLayout, display(shown));
-    const backdrop = new HubBackdrop(
-      this,
-      planShown.behind,
-      next ? [-1, 0, 1, 2] : [-1, 0, 1],
-      feel,
-    );
+    const backdrop = new HubBackdrop(this, planShown.behind, backdropTiles(next !== null), feel);
+    // The field under everything, out to the bleed on both sides and down (Р8a: the whole window).
     const ground = this.add
       .rectangle(
-        -BASE_WIDTH,
+        -FRAME_BLEED,
         0,
-        BASE_WIDTH * 4,
-        BASE_HEIGHT,
+        BASE_WIDTH + PAN_DX + 2 * FRAME_BLEED,
+        BASE_HEIGHT + FRAME_BLEED,
         hex(themeColors(manifest, hubLayout, theme).field),
       )
       .setOrigin(0, 0);
@@ -371,6 +379,7 @@ export class HubScene extends Phaser.Scene {
       this.overlay,
       giftPoint(hubLayout),
       hex(colors.veil),
+      this.frameCamera.visible,
     );
     wave.begin();
     audio.play('houseDone');

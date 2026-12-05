@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
 import type { Animator } from './animate';
 import { imageOf, type BuiltItem } from './assemble';
+import { FRAME_BLEED, bandOf } from './frame-bleed';
 import { atlasTextureKey } from './art-manifest';
 import { FONT_FAMILY, RENDER_ZOOM } from './layout';
 import {
@@ -78,7 +79,7 @@ function decorImage(
 export class HubBackdrop {
   readonly container: Phaser.GameObjects.Container;
   private readonly clouds: { image: Phaser.GameObjects.Image; factor: number }[] = [];
-  private readonly left = -CLOUD_MARGIN;
+  private readonly left: number;
   private readonly right: number;
   private readonly motion: DecorMotion;
 
@@ -92,7 +93,10 @@ export class HubBackdrop {
     this.container = scene.add.container(0, 0);
     this.motion = new DecorMotion(feel);
     const last = Math.max(...tiles);
+    this.left = Math.min(...tiles) * BACKGROUND_TILE_WIDTH - CLOUD_MARGIN;
     this.right = (last + 1) * BACKGROUND_TILE_WIDTH + CLOUD_MARGIN;
+    // The sky is the first tiled picture; above it its own top row goes on up (Р8a: tall windows).
+    const sky = behind.find((sprite) => sprite.tiled && !sprite.decor);
     for (const sprite of behind) {
       if (sprite.decor) {
         // A piece of the theme stays where it is on every tile of the street.
@@ -101,9 +105,15 @@ export class HubBackdrop {
         }
       } else if (sprite.tiled) {
         for (const tile of tiles) {
-          this.container.add(
-            imageOf(scene, sprite).setPosition(sprite.x + tile * BACKGROUND_TILE_WIDTH, sprite.y),
+          const image = imageOf(scene, sprite).setPosition(
+            sprite.x + tile * BACKGROUND_TILE_WIDTH,
+            sprite.y,
           );
+          // A hair wider than the tile: neighbours overlap, so no seam shows between them at a
+          // zoom that is not a whole number (Р8a: the side tiles are on screen now).
+          image.scaleX *= (BACKGROUND_TILE_WIDTH + TILE_OVERLAP) / BACKGROUND_TILE_WIDTH;
+          if (sprite === sky) this.container.add(skyAbove(scene, image));
+          this.container.add(image);
         }
       } else {
         const image = imageOf(scene, sprite).setPosition(sprite.x, sprite.y);
@@ -126,6 +136,16 @@ export class HubBackdrop {
     this.motion.clear();
     this.container.destroy();
   }
+}
+
+/** Base px a background tile reaches over its neighbour. */
+const TILE_OVERLAP = 1;
+
+/** The top row of a sky tile stretched up to the bleed: the sky goes on above the frame. */
+function skyAbove(scene: Phaser.Scene, sky: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
+  const top = sky.y - sky.displayHeight * sky.originY;
+  const band = bandOf(scene, sky, 0, 0.01);
+  return band.setY(-FRAME_BLEED).setDisplaySize(band.displayWidth, top + FRAME_BLEED + 1);
 }
 
 interface Butterfly {

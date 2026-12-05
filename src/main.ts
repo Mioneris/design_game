@@ -23,6 +23,7 @@ import type { DevAdapters } from './infrastructure/dev/dev-adapters';
 import { fetchManifest } from './presentation/art-manifest';
 import { AudioService } from './presentation/audio';
 import { createGame } from './presentation/create-game';
+import { Viewport, describeViewport } from './presentation/viewport';
 import { loadGameFont } from './presentation/font';
 import { markLoad, onLoadStage } from './presentation/load-marks';
 import { watchPageHidden, whenPageVisible } from './presentation/page-lifecycle';
@@ -97,6 +98,9 @@ const ads = new TrackedAds(
   },
 );
 
+/** The window's controller (Р8a): the mode and the canvas's pixels; the dev panel shows them. */
+const viewport = new Viewport();
+
 /** The game is built after the dev panel; the panel reads its textures through this. */
 const handle: { game?: ReturnType<typeof createGame> } = {};
 
@@ -113,6 +117,7 @@ if (__DEV_PANEL__) {
     sounds,
     audio,
     texturesMb: () => (handle.game ? textureMegabytes(handle.game.textures) : null),
+    viewportInfo: () => describeViewport(viewport.current),
   });
   // Handle for poking the running game from the browser console and for scripted checks.
   Object.assign(window, {
@@ -145,6 +150,7 @@ const game = createGame('game', {
   root,
   translate: () => createTranslator(dictionaries, runtime.current.language),
   gameReady: platform.ready,
+  viewport,
 });
 handle.game = game;
 markLoad('game');

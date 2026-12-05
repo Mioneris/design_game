@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { fullRadius, type WavePoint } from './light-wave-math';
+import { fullRadius, type WaveArea, type WavePoint } from './light-wave-math';
 
 /** Widths of the three circles of the ring (STYLE §17.1), outer to inner, and the opacity of each. */
 const RING = [
@@ -27,8 +27,10 @@ export class LightWave {
     private readonly overlay: Phaser.GameObjects.Container,
     private readonly center: WavePoint,
     private readonly color: number,
+    /** What the window shows around the frame (Р8a); the frame alone when not given. */
+    area?: WaveArea,
   ) {
-    this.reach = fullRadius(center);
+    this.reach = fullRadius(center, area);
   }
 
   get active(): boolean {

@@ -9,6 +9,7 @@ import { resultEmotion } from '../domain/rules';
 import type { AudioService } from './audio';
 import type { Effects } from './effects';
 import { INK, RESULT_SCREEN } from './layout';
+import { FRAME_BLEED } from './frame-bleed';
 import type { PortraitView } from './portrait-view';
 import {
   easeInCubic,
@@ -188,7 +189,22 @@ export class ResultView {
     children.push(this.counter);
 
     // The panel and the ribbon.
-    const panel = add(kit.stretch('result-panel', at.panel.x, at.panel.y, at.panel.w));
+    // Р8a: the panel goes on down past the frame (one part with it, so it moves and fades along),
+    // so a tall phone shows its cream under it, as under the card and the tray (decision 30.10.2026).
+    // Over the panel's rounded bottom and its ledge: the panel simply has no bottom on a tall phone.
+    const PANEL_OVERLAP = 26;
+    const panel = add(
+      scene.add.container(at.panel.x, at.panel.y, [
+        kit.stretch('result-panel', 0, 0, at.panel.w),
+        kit.stretchBelow(
+          'result-panel',
+          0,
+          at.panel.h / 2 - PANEL_OVERLAP,
+          at.panel.w,
+          FRAME_BLEED + PANEL_OVERLAP,
+        ),
+      ]),
+    );
     const ribbonArt = result.stars >= 2 ? 'result-ribbon' : 'result-ribbon-calm';
     const ribbon = add(
       scene.add.container(at.ribbon.x, at.ribbon.y, [

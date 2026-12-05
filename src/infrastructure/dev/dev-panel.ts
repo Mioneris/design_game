@@ -56,6 +56,8 @@ export interface DevPanelDeps {
   readonly audio: SoundPlayer;
   /** Pixels held by the loaded textures, MB (an estimate); unknown until the game exists. */
   readonly texturesMb?: () => number | null;
+  /** Р8a: the layout mode, the window and the canvas, one short line (from the composition root). */
+  readonly viewportInfo?: () => string;
 }
 
 /** DOM overlay with SDK/ads/save simulation controls and an FPS counter (T17). */
@@ -69,6 +71,7 @@ export function mountDevPanel({
   sounds,
   audio,
   texturesMb,
+  viewportInfo,
 }: DevPanelDeps): void {
   const style = document.createElement('style');
   style.textContent = PANEL_CSS;
@@ -358,7 +361,8 @@ export function mountDevPanel({
       fpsElement.textContent =
         `FPS ${fps}` +
         (tex == null ? '' : ` · tex ${Math.round(tex)} MB`) +
-        (heap ? ` · heap ${Math.round(heap.usedJSHeapSize / 1e6)} MB` : '');
+        (heap ? ` · heap ${Math.round(heap.usedJSHeapSize / 1e6)} MB` : '') +
+        (viewportInfo ? ` · ${viewportInfo()}` : '');
       toggle.textContent = `DEV ${fps}`;
       frames = 0;
       windowStart = now;

@@ -8,7 +8,8 @@ import {
 } from '../application/i18n';
 import type { Settings } from '../application/settings';
 import type { AudioService } from './audio';
-import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
+import { BASE_WIDTH, INK } from './layout';
+import { bleedRect, touchInFrame } from './frame-bleed';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
@@ -46,10 +47,7 @@ export class SettingsPanel {
 
   constructor(private readonly deps: SettingsPanelDeps) {
     const { scene, kit, t } = deps;
-    const dim = scene.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, DIM_ALPHA)
-      .setOrigin(0, 0)
-      .setInteractive();
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
     // A tap on the dimmed screen outside the panel closes it, like the Close button.
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();

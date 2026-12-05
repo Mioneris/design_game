@@ -4,7 +4,13 @@
 import sharp from 'sharp';
 import { sleep } from '../feel-audit/browser.mjs';
 import * as S from '../feel-audit/states.mjs';
-import { frame, frameProblems, sideProblems, tapBase, tapUntil } from '../release-audit/checks.mjs';
+import {
+  beyondProblems,
+  frame,
+  frameProblems,
+  tapBase,
+  tapUntil,
+} from '../release-audit/checks.mjs';
 import { ROOM_CROP } from './covers.mjs';
 import { openRelease, reloadRelease } from '../release-audit/harness.mjs';
 
@@ -76,35 +82,16 @@ async function showAs(game, format) {
   const f = await frame(game);
   const problems = frameProblems(f);
   if (problems.length) throw new Error(`${format.id}: ${problems.join('; ')}`);
-  let png = await game.page.screenshot();
+  const png = await game.page.screenshot();
   if (format === HOME) return png;
-  // The page follows the frame's edges softly (backdropFadeMs): shoot until the sides stop changing.
-  let strip = await sideStrip(png, f);
-  for (let i = 0; i < 10; i++) {
-    await sleep(700);
-    const next = await game.page.screenshot();
-    const nextStrip = await sideStrip(next, f);
-    png = next;
-    if (nextStrip.equals(strip)) break;
-    strip = nextStrip;
-  }
-  // Not black, a flat fill (YouTube Playables). Whether the fill continues the frame's edge is the
-  // release audit's check of the start screen; a room with its tray at the edge is not held to it.
-  const sides = (await sideProblems(png, f)).problems.filter((p) => !/continues the frame/.test(p));
-  if (sides.length) throw new Error(`${format.id}: sides ${sides.join('; ')}`);
-  return png;
-}
-
-/** The columns of the page next to the frame, left and right: what the sides show. */
-async function sideStrip(png, f) {
-  const left = Math.max(0, Math.floor(f.x) - 3);
-  const right = Math.min(f.vw - 1, Math.ceil(f.x + f.w) + 2);
-  const columns = await Promise.all(
-    [left, right].map((x) =>
-      sharp(png).extract({ left: x, top: 0, width: 1, height: f.vh }).raw().toBuffer(),
-    ),
+  // Р8a: the canvas draws the scene past the frame; not black, no gaps (YouTube Playables). Whether
+  // it continues the frame's edge is the release audit's check; a room with its tray at the edge is
+  // not held to it.
+  const beyond = (await beyondProblems(png, f)).problems.filter(
+    (p) => !/continues the frame/.test(p),
   );
-  return Buffer.concat(columns);
+  if (beyond.length) throw new Error(`${format.id}: past the frame ${beyond.join('; ')}`);
+  return png;
 }
 
 /** No dev panel on the page (the build is production; this checks the page itself). */
@@ -223,12 +210,8 @@ async function enterRoom(game) {
       const o = find(hub.children.list);
       if (!o) return null;
       const m = o.getWorldTransformMatrix();
-      const cam = hub.cameras.main;
-      // Camera to the 360 x 640 base: the canvas is drawn at RENDER_ZOOM 2.
-      return {
-        x: ((m.tx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2) / 2,
-        y: ((m.ty - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2) / 2,
-      };
+      // The hub's camera shows the 360 x 640 base as the frame (Р8a): world point = base point.
+      return { x: m.tx, y: m.ty };
     });
   await tapUntil(
     async () => {

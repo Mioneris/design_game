@@ -10,6 +10,7 @@ import type { GameContent } from '../domain/content';
 import type { PlatformSdk, ReloadLedger } from '../ports';
 import type { ArtManifest } from './art-manifest';
 import type { AudioService } from './audio';
+import type { Viewport } from './viewport';
 
 /** Dependencies handed to every scene by constructor (scenes create nothing themselves). */
 export interface GameContext {
@@ -38,6 +39,8 @@ export interface GameContext {
   readonly root: URL;
   /** Translator for the language active right now; call again after a language change. */
   readonly translate: () => Translate;
+  /** The window: the mode and the canvas's pixels (Р8a); scenes reach it through `FrameCamera`. */
+  readonly viewport: Viewport;
   /** Resolves once `game_ready` has been sent: the sound is loaded after it (Р6a). */
   readonly gameReady: Promise<void>;
 }

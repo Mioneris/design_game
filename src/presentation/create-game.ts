@@ -1,9 +1,7 @@
 import Phaser from 'phaser';
 import { guardGame } from './freeze-guard';
 import type { GameContext } from './game-context';
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from './layout';
 import { markLoad } from './load-marks';
-import { PageBackdrop } from './page-backdrop';
 import { bindPageLifecycle } from './page-lifecycle';
 import { bindRuntimeToGame } from './runtime-binding';
 import { BootScene } from './scenes/boot-scene';
@@ -28,14 +26,16 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: CANVAS_WIDTH,
-    height: CANVAS_HEIGHT,
+    // Р8a: the canvas covers the window (index.html stretches it to 100%); its pixels are planned
+    // by the viewport (DPR, the frame's zoom cap, the pixel budget), not by Phaser's Scale.FIT.
+    width: context.viewport.canvas.width,
+    height: context.viewport.canvas.height,
     backgroundColor: '#6fa86a',
     // Two touch pointers (the default is one): the pinch of the room camera needs two fingers.
     input: { activePointers: 2 },
     scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      mode: Phaser.Scale.NONE,
+      autoCenter: Phaser.Scale.NO_CENTER,
     },
     scene: [
       new BootScene(),
@@ -63,9 +63,8 @@ export function createGame(parent: string, context: GameContext): Phaser.Game {
     markLoad('first-frame');
     context.platform.firstFrameReady();
   });
+  context.viewport.bindCanvas(({ width, height }) => game.scale.resize(width, height));
   bindRuntimeToGame(game, context.runtime);
   bindPageLifecycle(context.session);
-  // Beside the 360 x 640 frame the page continues the scene's colours (Ф12 «Фон за кадром»).
-  new PageBackdrop(game, context.feel);
   return game;
 }

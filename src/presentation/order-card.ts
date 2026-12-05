@@ -6,6 +6,7 @@ import { buildPortrait } from './assemble';
 import type { ArtManifest } from './art-manifest';
 import { BASE_WIDTH, FONT_FAMILY, HUB_SCREEN, INK, RENDER_ZOOM } from './layout';
 import { planPortrait } from './portrait-plan';
+import { panelBelow } from './frame-bleed';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 /**
@@ -26,7 +27,12 @@ export class OrderCard {
     const background = kit.image('tray-bg', BASE_WIDTH / 2, card.top + card.h / 2);
     background.setDisplaySize(BASE_WIDTH, card.h);
     this.body = scene.add.container(0, 0);
-    this.root = scene.add.container(0, 0, [background, this.body]);
+    this.root = scene.add.container(0, 0, [
+      background,
+      // Over the panel's bottom outline: the cream goes on down a tall phone (Р8a).
+      panelBelow(scene, background, card.top + card.h),
+      this.body,
+    ]);
   }
 
   render(view: HubView, t: Translate): void {

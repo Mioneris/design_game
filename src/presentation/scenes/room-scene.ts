@@ -51,6 +51,8 @@ import { atlasKeysOf, lookKeyOf, planVariant, roomAtlasKeys, zoneBox } from '../
 import { RoomCamera } from '../room-camera';
 import { RoomWorld } from '../room-world';
 import { themeColors } from '../hub-plan';
+import { FrameCamera } from '../frame-camera';
+import { bleedRect, touchInFrame } from '../frame-bleed';
 import { SceneKey } from '../scene-keys';
 import { untilSceneRuns } from '../scene-running';
 import { markLoad } from '../load-marks';
@@ -83,6 +85,8 @@ const hexOf = (css: string): number => Phaser.Display.Color.HexStringToColor(css
  */
 export class RoomScene extends Phaser.Scene {
   private slot!: SlotId;
+  /** The camera on the frame in the middle of the window (Р8a). */
+  private frameCamera!: FrameCamera;
   private activeZone: ZoneId | null = null;
   /** Which face the client wears now: the held reaction or the mood (the rule is in application). */
   private face!: ClientFace;
@@ -177,8 +181,10 @@ export class RoomScene extends Phaser.Scene {
     this.lastCanFinish = null;
     this.lastStep = null;
 
+    // Р8a: the camera on the frame in the middle of the window. A change of mode that changes the
+    // room's layout rebuilds the scene from the session, like a change of language.
+    this.frameCamera = new FrameCamera(this, this.context.viewport, 'room', () => this.rebuild());
     const camera = this.cameras.main;
-    camera.setZoom(RENDER_ZOOM).centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2);
     // Beside the room the yard shows: the world theme's ground (the day keeps the loading green).
     const { hubLayout } = this.context;
     camera.setBackgroundColor(
@@ -297,9 +303,7 @@ export class RoomScene extends Phaser.Scene {
     const unsubscribeRuntime = runtime.subscribe((state) => {
       if (state.language === language) return;
       language = state.language;
-      if (!this.finished) return this.scene.restart();
-      const data: HubSceneData = { arrival: 'cold' };
-      this.scene.start(SceneKey.Hub, data);
+      this.rebuild();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribe();
@@ -406,11 +410,7 @@ export class RoomScene extends Phaser.Scene {
 
   /** The veil over the whole screen, in the colour of the lit window (hub.json). */
   private covered(alpha: number): Phaser.GameObjects.Rectangle {
-    this.veil ??= this.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.veilColor()))
-      .setOrigin(0, 0)
-      .setDepth(VEIL_DEPTH)
-      .setInteractive();
+    this.veil ??= touchInFrame(bleedRect(this, hexOf(this.veilColor()))).setDepth(VEIL_DEPTH);
     return this.veil.setAlpha(alpha);
   }
 
@@ -429,6 +429,20 @@ export class RoomScene extends Phaser.Scene {
         this.armAutoClean();
       },
     });
+  }
+
+  /**
+   * The room built again from the session (a new language, a new layout of the window): the order,
+   * its cleaning and its choices are in the session, so nothing is lost. Once the order is
+   * finished there is no room to rebuild: the hub comes up.
+   */
+  private rebuild(): void {
+    if (!this.finished) {
+      this.scene.restart();
+      return;
+    }
+    const data: HubSceneData = { arrival: 'cold' };
+    this.scene.start(SceneKey.Hub, data);
   }
 
   /** The back button: the veil comes over the room, then the hub's camera comes out of the window. */
@@ -1247,9 +1261,7 @@ export class RoomScene extends Phaser.Scene {
     if (wipe.dip) {
       // The finished room is seen for a moment before the veil takes it away.
       await wait(WIPE_LEAD_MS);
-      veil = this.add
-        .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, hexOf(this.veilColor()))
-        .setOrigin(0, 0)
+      veil = bleedRect(this, hexOf(this.veilColor()))
         .setDepth(VEIL_DEPTH - 1)
         .setAlpha(0);
       await this.fade(veil, 1, feel.get('resultSwapMs') / 2);

@@ -1,0 +1,18 @@
+{
+  "todo": "TODO(gate): Р8 hypotheses of HQ (05.12.2026): the mode by the window's shape (landscape at width / height >= landscapeAt, +-hysteresis against flicker around the threshold); the landscape frame is a stub (16:9) until the reference of Р8э; a screen goes landscape only when its flag is on (Р8b-Р8d).",
+  "mode": {
+    "landscapeAt": 1.2,
+    "hysteresis": 0.05
+  },
+  "landscapeFrame": {
+    "width": 800,
+    "height": 450
+  },
+  "landscape": {
+    "hub": false,
+    "room": false,
+    "result": false,
+    "catalog": false,
+    "settings": false
+  }
+}

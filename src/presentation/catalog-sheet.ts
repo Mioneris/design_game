@@ -6,7 +6,8 @@ import type { StyleId, ThemeId, VariantId } from '../domain/ids';
 import type { AudioService } from './audio';
 import type { Point } from './camera-math';
 import { catalogLayout, type CatalogLayout } from './catalog-layout';
-import { BASE_HEIGHT, BASE_WIDTH, INK } from './layout';
+import { BASE_WIDTH, INK } from './layout';
+import { bleedRect, touchInFrame } from './frame-bleed';
 import { Parcel } from './parcel';
 import type { CatalogParcels } from './parcel-art';
 import { onTap, sinkOnPress, type HitSpec, type UiKit } from './ui-kit';
@@ -87,10 +88,7 @@ export class CatalogSheet {
     this.focus = focus;
     this.at = catalogLayout(deps.world !== undefined);
     const PANEL = this.at.panel;
-    const dim = scene.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, DIM_ALPHA)
-      .setOrigin(0, 0)
-      .setInteractive();
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
     const title = kit.text(PANEL.x - 70, this.at.title, t(keyOf('catalog.title')), {
@@ -99,11 +97,7 @@ export class CatalogSheet {
     });
     this.rows = scene.add.container(0, 0);
     // Over the sheet while a parcel is open: it takes the touches and dims the rows under the parcel.
-    this.veil = scene.add
-      .rectangle(0, 0, BASE_WIDTH, BASE_HEIGHT, 0x000000, PARCEL.veil)
-      .setOrigin(0, 0)
-      .setInteractive()
-      .setVisible(false);
+    this.veil = touchInFrame(bleedRect(scene, 0x000000, PARCEL.veil)).setVisible(false);
     this.root = scene.add
       .container(0, 0, [dim, panel, title, this.rows, this.veil])
       .setDepth(DEPTH);

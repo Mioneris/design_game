@@ -7,6 +7,7 @@ import { buildItem } from './assemble';
 import type { ArtManifest } from './art-manifest';
 import { BASE_WIDTH, SCREEN } from './layout';
 import { fitInto, itemBox, lookKeyOf, planVariant, type LookKey } from './room-plan';
+import { panelBelow } from './frame-bleed';
 import { onTap, type UiKit } from './ui-kit';
 
 /** Which piece of the UI kit a card is drawn on. */
@@ -61,7 +62,12 @@ export class TrayView {
     const background = kit.image('tray-bg', BASE_WIDTH / 2, tray.top + tray.h / 2);
     background.setDisplaySize(BASE_WIDTH, tray.h);
     this.cards = scene.add.container(0, 0);
-    this.root = scene.add.container(0, 0, [background, this.cards]);
+    this.root = scene.add.container(0, 0, [
+      background,
+      // Over the panel's bottom outline: the cream goes on down a tall phone (Р8a).
+      panelBelow(scene, background, tray.top + tray.h),
+      this.cards,
+    ]);
   }
 
   /**

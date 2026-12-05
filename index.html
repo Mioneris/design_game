@@ -27,6 +27,12 @@
         display: block;
         touch-action: none;
       }
+      /* Р8a: the canvas covers the whole window, whatever its own pixels are (the viewport plans
+         them); the frame is in the middle of it and the scene's backdrop is drawn around it. */
+      #game canvas {
+        width: 100% !important;
+        height: 100% !important;
+      }
       /* The canvas lies over the colour blocks that the game paints around its frame. */
       #game {
         /* Its own formatting context: the margin Phaser centres the canvas with stays inside. */

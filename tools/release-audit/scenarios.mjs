@@ -9,7 +9,8 @@ import {
   frame,
   frameProblems,
   row,
-  sideProblems,
+  beyondProblems,
+  hitsOutsideFrame,
   tapBase,
   tapUntil,
   waitAdClosed,
@@ -474,12 +475,8 @@ export async function enterRoom(game) {
       const o = find(hub.children.list);
       if (!o) return null;
       const m = o.getWorldTransformMatrix();
-      const cam = hub.cameras.main;
-      // Camera to the 360 x 640 base: the canvas is drawn at RENDER_ZOOM 2.
-      return {
-        x: ((m.tx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2) / 2,
-        y: ((m.ty - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2) / 2,
-      };
+      // The hub's camera shows the 360 x 640 base as the frame (Р8a): world point = base point.
+      return { x: m.tx, y: m.ty };
     });
   await tapUntil(
     async () => {
@@ -710,30 +707,29 @@ export async function lateReward(browser, url, shotDir) {
   return { rows, shots };
 }
 
-/** Wide screens: the field up to the top and bottom, not wider than 1:2, painted sides. */
+/**
+ * Windows of every shape (Р8a): the canvas covers the page, the frame is whole and centred, the
+ * scene goes on past it to the page's edges (no black or white edges, no gaps), and taps past the
+ * frame reach nothing.
+ */
 export async function desktop(browser, url, shotDir, sizes) {
   const rows = [];
   const shots = [];
   for (const viewport of sizes) {
+    const size = `${viewport.width}×${viewport.height}`;
     const game = await openRelease(browser, url, { viewport });
     await settle(game);
     const f = await frame(game);
     const problems = frameProblems(f);
     const path = `${shotDir}/desktop-${viewport.width}x${viewport.height}.png`;
-    // The page follows the frame's edges softly (backdropFadeMs): a look that is still catching up
-    // is measured again a moment later.
-    let png = await game.page.screenshot({ path });
-    let sides = await sideProblems(png, f);
-    for (let i = 0; i < 4 && sides.problems.length; i++) {
-      await sleep(2500);
-      png = await game.page.screenshot({ path });
-      sides = await sideProblems(png, f);
-    }
-    shots.push({ path, caption: `десктоп ${viewport.width}×${viewport.height}` });
+    const png = await game.page.screenshot({ path });
+    const beyond = await beyondProblems(png, f);
+    const outside = await hitsOutsideFrame(game, f);
+    shots.push({ path, caption: `окно ${size}` });
     rows.push(
       row(
-        '1.4.2.1–3 десктоп',
-        `${viewport.width}×${viewport.height}: поле до края, без искажений, не шире 1:2, без прокрутки`,
+        '1.4.2.1–3 / 1.6.1 окно',
+        `${size}: холст на всё окно, кадр целый, по центру, без искажений и прокрутки`,
         problems.length === 0,
         `${describeFrame(f)}${problems.length ? `: ${problems.join('; ')}` : ''}`,
       ),
@@ -741,15 +737,84 @@ export async function desktop(browser, url, shotDir, sizes) {
     rows.push(
       row(
         'YouTube: боковины',
-        `${viewport.width}×${viewport.height}: боковины не чёрные, ровные (заливка, а не размытая картинка), продолжают край кадра`,
-        sides.problems.length === 0,
-        `${sides.stats.join('; ')}${sides.problems.length ? ` — ${sides.problems.join('; ')}` : ''}`,
+        `${size}: за кадром фон сцены до краёв окна: без полос, чёрных и белых краёв, продолжает кадр`,
+        beyond.problems.length === 0,
+        `${beyond.stats.join('; ')}${beyond.problems.length ? ` — ${beyond.problems.join('; ')}` : ''}`,
       ),
     );
-    rows.push(await gameReadyRows(game, `${viewport.width}×${viewport.height}`));
-    rows.push(...(await pageRows(game, `${viewport.width}×${viewport.height}`)));
+    rows.push(
+      row(
+        'Р8a: ввод в кадре',
+        `${size}: тап за кадром ничего не задевает`,
+        outside.hits.length === 0,
+        outside.points
+          ? `${outside.points} точек за кадром, попаданий ${outside.hits.length}${outside.hits.length ? `: ${outside.hits.slice(0, 5).join(', ')}` : ''}`
+          : 'кадр на всё окно, точек за кадром нет',
+      ),
+    );
+    rows.push(await gameReadyRows(game, size));
+    rows.push(...(await pageRows(game, size)));
     await game.context.close();
   }
+  return { rows, shots };
+}
+
+/**
+ * A turn of a big phone or a tablet in the middle of the cleaning (Р8a): 412×915 → 915×412 → 412×915.
+ * The mode changes with the window; the room is not rebuilt (no screen is landscape yet), the frame
+ * is refitted, the progress (a stain half rubbed off included) stays.
+ */
+export async function turnMidOrder(browser, url, shotDir) {
+  const rows = [];
+  const shots = [];
+  const portrait = { width: 412, height: 915 };
+  const game = await openRelease(browser, url, { viewport: portrait, touch: true });
+  await S.waitOrder(game);
+  await sleep(3000);
+  await game.page.evaluate(() => {
+    const s = window.roomFlip.session;
+    const slot = s.activeOrder.activeSlot;
+    const stain = s.roomView(slot).tasks.find((t) => t.kind === 'stain' && !t.done);
+    s.reportCleaning(slot, stain.id, 0.3);
+    window.__audit.game.scene.getScene('Room').__auditMark = 'before-turn';
+  });
+  const before = await progress(game);
+  const steps = [];
+  for (const size of [{ width: 915, height: 412 }, portrait]) {
+    await game.page.setViewportSize(size);
+    await sleep(1500);
+    const f = await frame(game);
+    const problems = frameProblems(f);
+    const path = `${shotDir}/turn-${size.width}x${size.height}-room.png`;
+    const png = await game.page.screenshot({ path });
+    const beyond = await beyondProblems(png, f);
+    shots.push({ path, caption: `поворот посреди уборки: ${size.width}×${size.height}` });
+    steps.push({ size, f, problems: [...problems, ...beyond.problems] });
+  }
+  const kept = await game.page.evaluate(
+    () => window.__audit.game.scene.getScene('Room').__auditMark === 'before-turn',
+  );
+  const after = await progress(game);
+  for (const { size, f, problems } of steps) {
+    rows.push(
+      row(
+        '1.4.1.3 / 1.6.1 поворот',
+        `412×915 ↔ 915×412: ${size.width}×${size.height}, режим по форме окна, кадр по центру, фон до краёв`,
+        problems.length === 0,
+        `${describeFrame(f)}${problems.length ? `: ${problems.join('; ')}` : ''}`,
+      ),
+    );
+  }
+  rows.push(
+    row(
+      '1.4.1.4 / 3.2.3 поворот',
+      '412×915 → 915×412 → 412×915 посреди уборки: сцена не пересобрана, прогресс (и полстёртое пятно) на месте',
+      kept && same(before, after),
+      `${kept ? 'та же сцена' : 'сцена пересобрана'}; ${same(before, after) ? 'прогресс тот же' : `было ${JSON.stringify(before)}, стало ${JSON.stringify(after)}`}`,
+    ),
+  );
+  rows.push(...(await pageRows(game, '412×915 после поворота')));
+  await game.context.close();
   return { rows, shots };
 }
 

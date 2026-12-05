@@ -6,6 +6,7 @@ import { PACKAGING_ROOM } from '../parcel-art';
 import type { GameContext } from '../game-context';
 import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM } from '../layout';
 import { markLoad } from '../load-marks';
+import { FrameCamera } from '../frame-camera';
 import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 
@@ -60,10 +61,9 @@ export class PreloadScene extends Phaser.Scene {
 
   /** The title and a bar that fills as the files come in; it takes over from the page's splash. */
   private showProgress(): void {
-    this.cameras.main
-      .setZoom(RENDER_ZOOM)
-      .centerOn(BASE_WIDTH / 2, BASE_HEIGHT / 2)
-      .setBackgroundColor(LOADING.color);
+    // The loading screen is one colour: the camera's background is the backdrop beyond the frame.
+    new FrameCamera(this, this.context.viewport, 'loading', () => undefined);
+    this.cameras.main.setBackgroundColor(LOADING.color);
     this.add
       .text(BASE_WIDTH / 2, TITLE_Y, this.context.translate()('game.title'), {
         fontFamily: FONT_FAMILY,

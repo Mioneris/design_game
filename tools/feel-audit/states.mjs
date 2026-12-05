@@ -100,7 +100,9 @@ export async function enterRoomFromHub(game) {
     if (!o) return null;
     const m = o.getWorldTransformMatrix();
     const cam = hub.cameras.main;
-    const k = 0.5;
+    // Canvas pixels to CSS px (Р8a: the canvas's pixels follow the window and its DPR).
+    const canvas = window.roomFlip.game.canvas;
+    const k = canvas.getBoundingClientRect().width / canvas.width;
     return {
       x: ((m.tx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2) * k,
       y: ((m.ty - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2) * k,

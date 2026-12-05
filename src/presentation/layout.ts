@@ -3,8 +3,10 @@ export const BASE_WIDTH = 360;
 export const BASE_HEIGHT = 640;
 
 /**
- * T9: the canvas is the base times this and the camera zooms by it, so world coordinates stay in
- * the 360 x 640 base. 2 gives 720 x 1280; 1.5 (540 x 960) is the fallback if FPS drops on a phone.
+ * T9: canvas pixels per base unit of the frame at most, and the resolution of the textures the game
+ * draws itself (texts, the curtain, the snapshot of "before"). 2 is the 720 x 1280 frame of before;
+ * 1.5 (540 x 960) is the fallback if FPS drops on a phone. Since Р8a the canvas covers the window
+ * and the camera's zoom follows it (`viewport-math.ts`), up to this.
  */
 export const RENDER_ZOOM = renderZoom();
 
@@ -19,8 +21,6 @@ function renderZoom(): number {
   const asked = Number(new URLSearchParams(location.search).get('zoom'));
   return asked >= 1 && asked <= 2 ? asked : 2;
 }
-export const CANVAS_WIDTH = BASE_WIDTH * RENDER_ZOOM;
-export const CANVAS_HEIGHT = BASE_HEIGHT * RENDER_ZOOM;
 
 /**
  * Room screen grid in base px (prototypes/ui.html, STYLE §12): top bar 0-48, portrait and bubble

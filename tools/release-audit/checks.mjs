@@ -6,7 +6,7 @@ import { loudness } from './harness.mjs';
 /** Below this RMS the speakers are silent; above SOUND they play (music alone is about 0.02). */
 export const SILENCE = 1e-4;
 export const SOUND = 2e-3;
-/** The field may be at most twice as long as it is wide (1.4.2.2). */
+/** The frame may be at most twice as long as it is wide (Р0 1.4.2.2). */
 const MAX_RATIO = 2;
 
 /** One result line of the report: matrix item, what was checked, what came out. */
@@ -14,19 +14,31 @@ export function row(item, check, ok, result) {
   return { item, check, ok: Boolean(ok), result };
 }
 
-/** Where the canvas is on the page and whether the page scrolls. */
+/** The logical frame's shape (base units): 360 × 640 until a screen goes landscape (Р8b–Р8d). */
+const FRAME_RATIO = 360 / 640;
+
+/**
+ * Where the canvas and the game's frame are on the page, and whether the page scrolls. Since Р8a
+ * the canvas covers the whole page and the frame (the 360 × 640 base) is in its middle; the game
+ * writes the frame's place, CSS px, on the canvas (`data-frame`, `frame-camera.ts`). `x, y, w, h`
+ * are the frame's, so a point of the base maps to the page as before.
+ */
 export function frame(game) {
   return game.page.evaluate(() => {
     const canvas = window.__audit.game.canvas;
     const r = canvas.getBoundingClientRect();
     const doc = document.documentElement;
+    const [fx, fy, fw, fh] = (canvas.dataset.frame ?? '').split(',').map(Number);
+    const known = Number.isFinite(fw) && fw > 0;
     return {
       vw: window.innerWidth,
       vh: window.innerHeight,
-      x: r.left,
-      y: r.top,
-      w: r.width,
-      h: r.height,
+      canvas: { x: r.left, y: r.top, w: r.width, h: r.height },
+      x: known ? r.left + fx : r.left,
+      y: known ? r.top + fy : r.top,
+      w: known ? fw : r.width,
+      h: known ? fh : r.height,
+      mode: canvas.dataset.mode ?? null,
       bufferRatio: canvas.width / canvas.height,
       scrollW: Math.max(doc.scrollWidth, document.body.scrollWidth),
       scrollH: Math.max(doc.scrollHeight, document.body.scrollHeight),
@@ -35,27 +47,45 @@ export function frame(game) {
 }
 
 /**
- * The frame on a page of this size: not distorted, not longer than 1:2, inside the page and up to
- * its edge on one side (1.4.1.1, 1.4.1.3, 1.4.2.1–3, 1.5.1), no scroll bars (1.5.2).
+ * The page of this size (1.4.1.1, 1.4.1.3, 1.6.1, 1.5.1–2, YouTube «боковины»): the canvas covers
+ * all of it and is not distorted; the frame is whole, undistorted, centred and reaches an edge;
+ * nothing scrolls.
  */
 export function frameProblems(f) {
   const problems = [];
-  const shown = f.w / f.h;
-  if (Math.abs(shown / f.bufferRatio - 1) > 0.01)
-    problems.push(`distorted: shown ${shown.toFixed(3)}, drawn ${f.bufferRatio.toFixed(3)}`);
+  const c = f.canvas;
+  if (
+    Math.abs(c.x) > 0.5 ||
+    Math.abs(c.y) > 0.5 ||
+    Math.abs(c.w - f.vw) > 1 ||
+    Math.abs(c.h - f.vh) > 1
+  )
+    problems.push(
+      `canvas ${Math.round(c.w)}×${Math.round(c.h)} at ${Math.round(c.x)},${Math.round(c.y)} does not cover the page`,
+    );
+  if (Math.abs(c.w / c.h / f.bufferRatio - 1) > 0.01)
+    problems.push(
+      `canvas distorted: shown ${(c.w / c.h).toFixed(3)}, drawn ${f.bufferRatio.toFixed(3)}`,
+    );
+  if (Math.abs(f.w / f.h / FRAME_RATIO - 1) > 0.01)
+    problems.push(
+      `frame distorted: ${(f.w / f.h).toFixed(3)} instead of ${FRAME_RATIO.toFixed(3)}`,
+    );
   const long = Math.max(f.w, f.h) / Math.min(f.w, f.h);
-  if (long > MAX_RATIO) problems.push(`field 1:${long.toFixed(2)}, wider than 1:2`);
+  if (long > MAX_RATIO) problems.push(`frame 1:${long.toFixed(2)}, longer than 1:2`);
   if (f.x < -0.5 || f.y < -0.5 || f.x + f.w > f.vw + 0.5 || f.y + f.h > f.vh + 0.5)
-    problems.push('the field goes past the page');
+    problems.push('the frame goes past the page');
+  if (Math.abs(f.x - (f.vw - f.w) / 2) > 1 || Math.abs(f.y - (f.vh - f.h) / 2) > 1)
+    problems.push('the frame is not centred');
   if (Math.abs(f.w - f.vw) > 1 && Math.abs(f.h - f.vh) > 1)
-    problems.push('the field reaches no edge of the page');
+    problems.push('the frame reaches no edge of the page');
   if (f.scrollW > f.vw || f.scrollH > f.vh)
     problems.push(`page scrolls (${f.scrollW}×${f.scrollH} in ${f.vw}×${f.vh})`);
   return problems;
 }
 
 export const describeFrame = (f) =>
-  `кадр ${Math.round(f.w)}×${Math.round(f.h)} в ${f.vw}×${f.vh} (1:${(Math.max(f.w, f.h) / Math.min(f.w, f.h)).toFixed(2)})`;
+  `холст ${Math.round(f.canvas.w)}×${Math.round(f.canvas.h)}, кадр ${Math.round(f.w)}×${Math.round(f.h)} в ${f.vw}×${f.vh}${f.mode ? ` (${f.mode})` : ''}`;
 
 /** A real tap on a point of the 360 × 640 base (the game's own coordinates). */
 export async function tapBase(game, x, y) {
@@ -98,55 +128,131 @@ export async function waitAdClosed(game, kind, ms = 8000) {
 }
 
 /**
- * The sides of the frame on a wide page (YouTube Playables: no black and no blurred side bars).
- * Rows down the page: the strip next to the frame must not be black, must be flat across (a fill,
- * not a blurred picture) and must continue the colour at the frame's edge on most rows.
+ * Past the frame on the page (Р8a, YouTube Playables: no black and no blurred side bars). The canvas
+ * draws the scene's backdrop out to the page's edges, so every band past the frame (the sides of a
+ * wide page, the top and bottom of a tall one) is checked along its outer edge and next to the
+ * frame: no black and no white edge (a gap where the canvas does not reach), and the band next to
+ * the frame continues the colour at the frame's edge on most lines.
  */
-export async function sideProblems(png, f) {
+export async function beyondProblems(png, f) {
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const k = info.width / f.vw;
   const at = (x, y) => {
-    const i = (Math.round(y) * info.width + Math.round(x)) * 3;
+    const px = Math.min(info.width - 1, Math.max(0, Math.round(x * k)));
+    const py = Math.min(info.height - 1, Math.max(0, Math.round(y * k)));
+    const i = (py * info.width + px) * 3;
     return [data[i], data[i + 1], data[i + 2]];
   };
   const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const white = ([r, g, b]) => r > 245 && g > 245 && b > 245;
   const diff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   const problems = [];
-  const sides = [
-    { name: 'left', near: f.x - 3, far: 2, edge: f.x + 2, width: f.x },
+  const stats = [];
+  // Each band: its size, and for a step along it the outer point, the point next to the frame and
+  // the point on the frame's edge.
+  const across = (len, fn) =>
+    Array.from({ length: Math.floor((len - 8) / 16) }, (_, i) => fn(4 + i * 16));
+  const bands = [
+    {
+      name: 'left',
+      size: f.x,
+      lines: across(f.vh, (y) => [
+        [1, y],
+        [f.x - 3, y],
+        [f.x + 2, y],
+      ]),
+    },
     {
       name: 'right',
-      near: f.x + f.w + 2,
-      far: f.vw - 3,
-      edge: f.x + f.w - 3,
-      width: f.vw - f.x - f.w,
+      size: f.vw - f.x - f.w,
+      lines: across(f.vh, (y) => [
+        [f.vw - 2, y],
+        [f.x + f.w + 2, y],
+        [f.x + f.w - 3, y],
+      ]),
+    },
+    {
+      name: 'top',
+      size: f.y,
+      lines: across(f.vw, (x) => [
+        [x, 1],
+        [x, f.y - 3],
+        [x, f.y + 2],
+      ]),
+    },
+    {
+      name: 'bottom',
+      size: f.vh - f.y - f.h,
+      lines: across(f.vw, (x) => [
+        [x, f.vh - 2],
+        [x, f.y + f.h + 2],
+        [x, f.y + f.h - 3],
+      ]),
     },
   ];
-  const stats = [];
-  for (const side of sides) {
-    if (side.width < 8) {
-      stats.push(`${side.name}: нет боковины`);
-      continue;
-    }
+  for (const band of bands) {
+    if (band.size < 8) continue;
     let black = 0;
-    let uneven = 0;
+    let whiteEdge = 0;
     let continued = 0;
-    let rows = 0;
-    for (let y = 4; y < f.vh - 4; y += 16) {
-      rows++;
-      const near = at(side.near, y);
-      if (luma(near) < 24) black++;
-      if (diff(near, at(side.far, y)) > 6) uneven++;
-      if (diff(near, at(side.edge, y)) <= 40) continued++;
+    for (const [outer, near, edge] of band.lines) {
+      const o = at(...outer);
+      if (luma(o) < 24 || luma(at(...near)) < 24) black++;
+      if (white(o)) whiteEdge++;
+      if (diff(at(...near), at(...edge)) <= 40) continued++;
     }
-    const share = continued / rows;
+    const n = band.lines.length;
+    const share = continued / n;
     stats.push(
-      `${side.name}: ${rows} строк, чёрных ${black}, неровных ${uneven}, продолжают край ${(share * 100).toFixed(0)}%`,
+      `${band.name} ${Math.round(band.size)} px: ${n} линий, чёрных ${black}, белый край ${whiteEdge}, продолжают кадр ${(share * 100).toFixed(0)}%`,
     );
-    if (black > 0) problems.push(`${side.name}: ${black} black rows`);
-    if (uneven > 0) problems.push(`${side.name}: ${uneven} rows not flat (a picture, not a fill)`);
-    if (share < 0.6) problems.push(`${side.name}: continues the frame on ${share * 100}% of rows`);
+    if (black > 0) problems.push(`${band.name}: ${black} black lines`);
+    // A white cloud may touch the edge; a white band along it is a gap.
+    if (whiteEdge > n * 0.25)
+      problems.push(`${band.name}: white edge on ${whiteEdge} of ${n} lines`);
+    if (share < 0.6)
+      problems.push(`${band.name}: continues the frame on ${(share * 100).toFixed(0)}% of lines`);
   }
+  if (!stats.length) stats.push('кадр на всю страницу, за кадром ничего нет');
   return { problems, stats };
+}
+
+/**
+ * Taps past the frame reach nothing (Р8a: interactive only inside the frame): a grid of page
+ * points outside the frame, hit-tested by each active scene's input as a real press would be.
+ */
+export function hitsOutsideFrame(game, f) {
+  const points = [];
+  for (let i = 0; i <= 8; i++) {
+    for (let j = 0; j <= 8; j++) {
+      const x = 2 + ((f.vw - 4) * i) / 8;
+      const y = 2 + ((f.vh - 4) * j) / 8;
+      const inside = x >= f.x - 1 && x <= f.x + f.w + 1 && y >= f.y - 1 && y <= f.y + f.h + 1;
+      if (!inside) points.push([x, y]);
+    }
+  }
+  return game.page.evaluate((pts) => {
+    const g = window.__audit.game;
+    const r = g.canvas.getBoundingClientRect();
+    const kx = g.canvas.width / r.width;
+    const ky = g.canvas.height / r.height;
+    const hits = [];
+    for (const [x, y] of pts) {
+      for (const scene of g.scene.scenes) {
+        if (!scene.sys.isActive()) continue;
+        const pointer = scene.input.activePointer;
+        const saved = [pointer.x, pointer.y];
+        pointer.x = (x - r.left) * kx;
+        pointer.y = (y - r.top) * ky;
+        const found = scene.input.hitTestPointer(pointer);
+        pointer.x = saved[0];
+        pointer.y = saved[1];
+        for (const o of found)
+          hits.push(`${scene.sys.settings.key}:${o.type}@${Math.round(x)},${Math.round(y)}`);
+      }
+    }
+    return { points: pts.length, hits };
+  }, points);
 }
 
 /**

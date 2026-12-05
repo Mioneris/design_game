@@ -9,6 +9,7 @@ import {
   type ArtManifest,
 } from './art-manifest';
 import { FONT_FAMILY, INK, RENDER_ZOOM } from './layout';
+import { bandFrame } from './frame-bleed';
 
 const UI_ROOM = 'ui';
 /** A tap is a short touch that stays put: longer or further is a drag (the zone strip scrolls). */
@@ -164,6 +165,27 @@ export class UiKit {
         three ? 0 : bottom * k,
       )
       .setScale(1 / k);
+  }
+
+  /**
+   * Р8a: the middle band of a 3-slice piece, `width` wide, stretched down `height` from (x, top):
+   * the piece going on past the frame's bottom (its outlines on the sides, its fill in between).
+   */
+  stretchBelow(
+    id: string,
+    x: number,
+    top: number,
+    width: number,
+    height: number,
+  ): Phaser.GameObjects.NineSlice {
+    const [left, , right] = this.asset(id).nineSlice ?? [0, 0, 0, 0];
+    const { texture, frame } = this.frameOf(id);
+    const band = bandFrame(this.scene.textures.getFrame(texture, frame), 0.5, 0.52);
+    const k = this.textureScale;
+    return this.scene.add
+      .nineslice(x, top, texture, band.name, width * k, undefined, left * k, right * k, 0, 0)
+      .setOrigin(0.5, 0)
+      .setScale(1 / k, height / band.cutHeight);
   }
 
   text(

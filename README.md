@@ -60,6 +60,8 @@ npm run pack     # production-сборка и scrub-and-style-<версия>.zip
 | `http://<IP>:5173/spike/?theme=night`     | спайк Ф11d: два мира сразу (день и тема), кольцо света через Mask, FPS и видеопамять атласов; `&canvas=360` — без ×2                                                                                                                                                                                                                                                | только dev                    |
 | `http://<IP>:5173/prototypes/living.html` | утверждённый эталон гостиной от штаба (другие комнаты — `<room>.html`)                                                                                                                                                                                                                                                                                              | только dev                    |
 
+Параметры игры в адресе (только dev и `build:preview`, production их не читает): `?mode=landscape` или `?mode=portrait` — режим раскладки независимо от формы окна (Р8a; по умолчанию режим по форме окна, порог в `src/content/layout.json`); `?zoom=1.5` — запасной масштаб холста (1–2). Можно вместе: `http://<IP>:5173/?mode=landscape&zoom=1.5`. Режим, окно и пиксели холста видны в строке FPS dev-панели.
+
 Галерея запоминает настройки в адресе: `/gallery/?tab=assets&palette=loft&state=before&bg=dark&scale=2&grid=0`; вкладки — `tab=recipes` (с `palette=`, `rc=a|b`, `fm=1|2`, `mode=premium`), `tab=clients` (с `style=`, `emotion=`, `seed=`) `tab=houses` (с `hs=<seed улицы>`) и `tab=sounds` (с `snd=all|new|old`). Упаковки — вкладка «Ассеты», комната `packaging`.
 
 ## Арт-пайплайн
