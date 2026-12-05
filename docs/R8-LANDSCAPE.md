@@ -84,7 +84,7 @@
 
 1. Проверка отчёта и diff, `npm ci && npm run check`, `npm run release-audit`.
 2. Загрузка архива в Playgama (архив, проверка Bridge), `get_archive_status`.
-3. **`publish_for_qualification` и любое обновление каталога — только после явного «да» Ильясa** (нельзя отменить).
+3. **`publish_for_qualification` и любое обновление каталога — только после явного «да» Ильяса** (нельзя отменить).
 4. Матрица YouTube: пункт «десктоп без чёрных и размытых боковин» → ✅, `docs/PLAYABLES.md`, `docs/tz/ui-ux.md`, T9 в плане и `CLAUDE.md` обновляются.
 
 ## Риски
