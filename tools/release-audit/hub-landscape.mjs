@@ -195,31 +195,61 @@ async function hubPlayed(browser, url, shotDir) {
     ),
   );
 
-  // Catalog: until Р8d the portrait sheet fitted into the frame; closed by a tap on the dim.
-  await sleep(600);
-  await tapUntil(
-    () => tapBase(game, grid.catalog.x, grid.catalog.y),
-    () => game.page.evaluate(() => Boolean(window.__audit.game.scene.getScene('Hub').catalogSheet)),
-    '«Каталог»',
-  );
-  await sleep(600);
+  // Catalog (Р8d, STYLE §21.8): the landscape sheet in place over the frame, two columns; «Мир» by a
+  // real tap, «Закрыть» (162, 376) closes; opened again, a tap on the dim closes it too.
+  const openCatalog = async () => {
+    await sleep(600);
+    await tapUntil(
+      () => tapBase(game, grid.catalog.x, grid.catalog.y),
+      () =>
+        game.page.evaluate(() => Boolean(window.__audit.game.scene.getScene('Hub').catalogSheet)),
+      '«Каталог»',
+    );
+    await sleep(600);
+  };
+  const catalogState = () =>
+    game.page.evaluate(() => {
+      const c = window.__audit.game.scene.getScene('Hub').catalogSheet;
+      return c ? { open: true, section: c.section } : { open: false, section: null };
+    });
+  await openCatalog();
   const sheet = await game.page.evaluate(() => {
-    const r = window.__audit.game.scene.getScene('Hub').catalogSheet.root;
-    const b = r.getBounds();
-    return { scale: r.scaleX, left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    const c = window.__audit.game.scene.getScene('Hub').catalogSheet;
+    const p = c.at.panel;
+    return { scale: c.root.scaleX, x: c.root.x, y: c.root.y, panel: p };
   });
-  await shot('catalog', 'хаб 1280×720: каталог (портретная колонка до Р8d)');
+  await shot('catalog', 'хаб 1280×720: каталог, вкладка «Стили» (§21.8)');
+  await tapUntil(
+    () => tapBase(game, 224, 104),
+    async () => (await catalogState()).section === 'world',
+    'вкладка «Мир»',
+  );
+  await sleep(500);
+  await shot('catalog-world', 'хаб 1280×720: каталог, вкладка «Мир» (§21.8)');
+  await tapUntil(
+    () => tapBase(game, 162, 376),
+    async () => !(await catalogState()).open,
+    '«Закрыть» каталога',
+  );
+  await openCatalog();
   await tapUntil(
     () => tapBase(game, 790, 440),
-    () => game.page.evaluate(() => !window.__audit.game.scene.getScene('Hub').catalogSheet),
+    async () => !(await catalogState()).open,
     'затемнение каталога',
   );
+  const p = sheet.panel;
   rows.push(
     row(
-      'Р8b: каталог',
-      '1280×720: «Каталог» открывает лист в кадре 800×450 (портретная колонка ×0,70 до Р8d), тап по затемнению закрывает',
-      Math.abs(sheet.scale - 450 / 640) < 0.01,
-      `масштаб ${sheet.scale.toFixed(3)}`,
+      'Р8d: каталог',
+      '1280×720: «Каталог» открывает лист 744×386 в (400, 225) без масштаба (§21.8), «Мир» (224, 104) переключает, «Закрыть» (162, 376) и тап по затемнению закрывают',
+      sheet.scale === 1 &&
+        sheet.x === 0 &&
+        sheet.y === 0 &&
+        p.x === 400 &&
+        p.y === 225 &&
+        p.w === 744 &&
+        p.h === 386,
+      `масштаб ${sheet.scale}, сдвиг (${sheet.x}, ${sheet.y}), панель ${p.w}×${p.h} в (${p.x}, ${p.y})`,
     ),
   );
 

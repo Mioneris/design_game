@@ -103,7 +103,8 @@ export const PACK_OPTIONS = {
   width: 2048,
   height: 2048,
   padding: 2,
-  // Extrude keeps edges clean when Scale.FIT samples the atlas at a non-integer ratio.
+  // Extrude keeps edges clean when the camera samples the atlas at a non-integer ratio; the border
+  // itself is drawn by atlas.mjs (`extrudeFrames`), the packer draws it wrong.
   extrude: 1,
   allowRotation: false,
   allowTrim: true,

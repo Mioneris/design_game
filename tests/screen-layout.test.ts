@@ -18,14 +18,35 @@ const allOn: LayoutConfig = {
   landscape: { hub: true, room: true, result: true, catalog: true, settings: true },
 };
 
-const NOT_YET: FlaggedScreen[] = ['catalog', 'settings'];
+/** Overlays over the hub and the room, not scenes of their own: no frame or grid of their own. */
+const OVERLAYS: FlaggedScreen[] = ['catalog', 'settings'];
 
 describe('screen layout (Р8a-Р8c)', () => {
-  it('layout.json: the hub (Р8b), the room and the result (Р8c) are on, the rest not yet', () => {
-    expect(LAYOUT_CONFIG.landscape.hub).toBe(true);
-    expect(LAYOUT_CONFIG.landscape.room).toBe(true);
-    expect(LAYOUT_CONFIG.landscape.result).toBe(true);
-    for (const screen of NOT_YET) expect(LAYOUT_CONFIG.landscape[screen]).toBe(false);
+  it('layout.json: every screen is on after Р8d', () => {
+    expect(LAYOUT_CONFIG.landscape).toEqual(allOn.landscape);
+  });
+
+  it('the settings and the catalog over a landscape screen follow their own flags', () => {
+    const fitted = { x: (800 - 360 * (450 / 640)) / 2, y: 0, scale: 450 / 640 };
+    const on = screenLayout('hub', 'landscape', allOn);
+    expect(on.hub.catalogLandscape).toBe(true);
+    expect(on.hub.catalogPlace).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(on.hub.settingsPlace).toEqual({ x: 220, y: -75, scale: 1 });
+    const offConfig: LayoutConfig = {
+      ...allOn,
+      landscape: { ...allOn.landscape, catalog: false, settings: false },
+    };
+    for (const screen of ['hub', 'room'] as const) {
+      const off = screenLayout(screen, 'landscape', offConfig);
+      const grid = screen === 'hub' ? off.hub : off.room;
+      expect(grid.catalogLandscape).toBe(false);
+      expect(grid.catalogPlace.scale).toBeCloseTo(fitted.scale);
+      expect(grid.catalogPlace.x).toBeCloseTo(fitted.x);
+      expect(grid.settingsPlace.x).toBeCloseTo(fitted.x);
+    }
+    const room = screenLayout('room', 'landscape', allOn).room;
+    expect(room.catalogLandscape).toBe(true);
+    expect(room.settingsPlace).toEqual({ x: 220, y: -75, scale: 1 });
   });
 
   it('the room: portrait grid in portrait, the 800 × 450 frame and its own grid in landscape', () => {
@@ -35,7 +56,7 @@ describe('screen layout (Р8a-Р8c)', () => {
     const landscape = screenLayout('room', 'landscape');
     expect(landscape.kind).toBe('landscape');
     expect(landscape.frame).toEqual(LANDSCAPE_FRAME);
-    expect(landscape.room).toBe(ROOM_LANDSCAPE);
+    expect(landscape.room).toEqual(ROOM_LANDSCAPE);
     expect(landscape.room.frame).toEqual(LANDSCAPE_FRAME);
   });
 
@@ -57,11 +78,11 @@ describe('screen layout (Р8a-Р8c)', () => {
     expect(landscape.kind).toBe('landscape');
     expect(landscape.frame).toEqual({ width: 800, height: 450 });
     expect(landscape.frame).toEqual(LANDSCAPE_FRAME);
-    expect(landscape.hub).toBe(HUB_LANDSCAPE);
+    expect(landscape.hub).toEqual(HUB_LANDSCAPE);
   });
 
-  it('with the flags off a screen gets the portrait set and the 360 × 640 frame in both modes', () => {
-    for (const screen of NOT_YET) {
+  it('the overlays have no frame of their own: the portrait set in both modes', () => {
+    for (const screen of OVERLAYS) {
       for (const mode of ['portrait', 'landscape'] as const) {
         const layout = screenLayout(screen, mode);
         expect(layout.kind).toBe('portrait');
@@ -82,7 +103,7 @@ describe('screen layout (Р8a-Р8c)', () => {
   });
 
   it('a turn rebuilds a scene only when its layout changes', () => {
-    for (const screen of NOT_YET) {
+    for (const screen of OVERLAYS) {
       expect(layoutChanges(screen, 'portrait', 'landscape')).toBe(false);
     }
     expect(layoutChanges('hub', 'portrait', 'landscape')).toBe(true);

@@ -184,12 +184,14 @@ describe('overlays over the landscape hub', () => {
     expect(HUB_PORTRAIT.settingsPlace).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
-  it('catalog until Р8d: the portrait column fitted into the frame, centred', () => {
+  it('catalog: the landscape sheet in place (Р8d); fitColumn centres the portrait one', () => {
+    expect(HUB_LANDSCAPE.catalogPlace).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(HUB_LANDSCAPE.catalogLandscape).toBe(true);
+    expect(HUB_PORTRAIT.catalogLandscape).toBe(false);
     const p = fitColumn({ width: 360, height: 640 }, { width: 800, height: 450 });
     expect(p.scale).toBeCloseTo(450 / 640);
     expect(p.y).toBeCloseTo(0);
     expect(p.x + (360 * p.scale) / 2).toBeCloseTo(400);
-    expect(HUB_LANDSCAPE.catalogPlace).toEqual(p);
     expect(fitColumn({ width: 360, height: 640 }, { width: 360, height: 640 })).toEqual({
       x: 0,
       y: 0,

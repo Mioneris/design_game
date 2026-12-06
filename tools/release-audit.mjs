@@ -26,7 +26,10 @@ import { roomLandscape } from './release-audit/room-landscape.mjs';
 const OUT_DIR = '.cache/release-audit';
 const SHOT_DIR = `${OUT_DIR}/shots`;
 const PORT = 5193;
-/** Р8a: desktops, a square, a tablet both ways (the mode is by the window's shape). */
+/**
+ * Р8a: desktops, squares, a tablet both ways (the mode is by the window's shape); Р8d: the windows of
+ * the release 0.3.0 all in one list — two phones, a small square, the tablet, three landscapes.
+ */
 const DESKTOPS = [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
@@ -34,6 +37,9 @@ const DESKTOPS = [
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
   { width: 1000, height: 1000 },
+  { width: 640, height: 640 },
+  { width: 360, height: 640 },
+  { width: 412, height: 915 },
 ];
 
 /** Р8b: the hub on the windows of the phase (three landscape shapes, the iPad, two phones). */

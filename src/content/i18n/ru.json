@@ -121,6 +121,8 @@
   "catalog.select": "Выбрать",
   "catalog.selected": "Включена",
   "catalog.buyTheme": "Купить · {price}",
+  "catalog.buy": "Купить",
+  "catalog.worldCaption": "Тема фона хаба и двора",
   "hub.goal": "До следующей покупки: {n}",
   "hub.goalReady": "можно купить: {name}",
   "goal.style": "{name}",

@@ -7,6 +7,8 @@ export interface ArtPalette {
   recipe: boolean;
   /** Base colour of the `glow` material: the lamp's glow is drawn by the game (STYLE §13.3). */
   glow: string;
+  /** Base colours of the floor, the walls and the main fabric (the catalog's samples, Р8d). */
+  swatches?: string[];
 }
 
 export interface ArtPage {

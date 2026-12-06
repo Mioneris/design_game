@@ -33,7 +33,9 @@ export async function auditScreens(browser, url) {
   await S.tapLabel(game, /card-lock/, 0);
   await sleep(2500);
   await check('каталог (шторка)', true);
-  await S.tapLabel(game, /btn-primary/, 0);
+  // «Закрыть»: the main button of the portrait sheet, the secondary one of the landscape sheet (Р8d,
+  // where the rows' «Купить» are the main buttons).
+  await S.tapLabel(game, where ? /btn-secondary/ : /btn-primary/, 0);
   await sleep(1500);
 
   // Ad card → gift card → the sheet of three.

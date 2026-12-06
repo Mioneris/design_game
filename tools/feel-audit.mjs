@@ -18,15 +18,10 @@ const ALLOWED_BLOCKS =
   /идёт реклама|уход из комнаты|пролёт первого запуска|пролёт к следующему заказу/;
 const TIMING_TOLERANCE = 0.15;
 /**
- * Known, decided-by-layout cases: reported, not failed. The catalog in the landscape window is still
- * the portrait sheet at ×0.70 (Р8b); its own landscape layout is Р8d.
+ * Known, decided-by-layout cases: reported, not failed ({ match, reason }). None since Р8d: the
+ * catalog in the landscape window is its own sheet (STYLE §21.8) and passes like the rest.
  */
-const EXCEPTIONS = [
-  {
-    match: /^\[цели\] каталог \(шторка\) \(ландшафт /,
-    reason: 'каталог в ландшафте — портретная шторка ×0.70 до Р8d (Р8b)',
-  },
-];
+const EXCEPTIONS = [];
 
 const feel = readFeel();
 const table = rangeTable(feel);

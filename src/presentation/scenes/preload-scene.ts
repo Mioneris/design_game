@@ -4,14 +4,18 @@ import { queueAtlas, startupAtlases } from '../asset-loader';
 import { FX_ATLAS_ROOMS } from '../clean-fx';
 import { PACKAGING_ROOM } from '../parcel-art';
 import type { GameContext } from '../game-context';
-import { BASE_HEIGHT, BASE_WIDTH, FONT_FAMILY, LOADING, RENDER_ZOOM } from '../layout';
+import { FONT_FAMILY, LOADING, RENDER_ZOOM } from '../layout';
 import { markLoad } from '../load-marks';
 import { FrameCamera } from '../frame-camera';
 import { SceneKey } from '../scene-keys';
 import type { HubSceneData, RoomSceneData } from '../scene-data';
 
-const BAR = { x: BASE_WIDTH / 2, y: BASE_HEIGHT / 2 + 34, w: 160, h: 10 };
-const TITLE_Y = BASE_HEIGHT / 2 - 14;
+/**
+ * The title and the bar against the middle of the frame, the same in both modes (STYLE §21.10:
+ * −14 and +34); index.html's splash puts its own at the same places, so the handover does not jump.
+ */
+const BAR = { dy: 34, w: 160, h: 10 };
+const TITLE_DY = -14;
 
 /**
  * Loads the atlases of the startup rooms (ui, portraits, hub) and, when the game opens into a room,
@@ -62,10 +66,21 @@ export class PreloadScene extends Phaser.Scene {
   /** The title and a bar that fills as the files come in; it takes over from the page's splash. */
   private showProgress(): void {
     // The loading screen is one colour: the camera's background is the backdrop beyond the frame.
-    new FrameCamera(this, this.context.viewport, 'loading', () => undefined);
+    // A turn of the window moves the title and the bar to the middle of the new frame (no restart:
+    // the loader is running).
+    const camera: FrameCamera = new FrameCamera(this, this.context.viewport, 'loading', () => {
+      camera.adopt();
+      centre();
+    });
+    const pieces = this.add.container(0, 0);
+    const centre = () => {
+      const { frame } = camera.layout;
+      pieces.setPosition(frame.width / 2, frame.height / 2);
+    };
+    centre();
     this.cameras.main.setBackgroundColor(LOADING.color);
-    this.add
-      .text(BASE_WIDTH / 2, TITLE_Y, this.context.translate()('game.title'), {
+    const title = this.add
+      .text(0, TITLE_DY, this.context.translate()('game.title'), {
         fontFamily: FONT_FAMILY,
         fontSize: '30px',
         fontStyle: 'bold',
@@ -74,17 +89,24 @@ export class PreloadScene extends Phaser.Scene {
         resolution: RENDER_ZOOM,
       })
       .setOrigin(0.5);
-    const left = BAR.x - BAR.w / 2;
+    const left = -BAR.w / 2;
     const track = this.add.graphics();
     track
       .fillStyle(0x2f1f4d, 0.28)
-      .fillRoundedRect(left, BAR.y - BAR.h / 2, BAR.w, BAR.h, BAR.h / 2);
+      .fillRoundedRect(left, BAR.dy - BAR.h / 2, BAR.w, BAR.h, BAR.h / 2);
     const fill = this.add.graphics();
+    pieces.add([title, track, fill]);
     this.load.on(Phaser.Loader.Events.PROGRESS, (share: number) => {
       fill.clear();
       fill
         .fillStyle(0xffffff, 1)
-        .fillRoundedRect(left, BAR.y - BAR.h / 2, Math.max(BAR.h, BAR.w * share), BAR.h, BAR.h / 2);
+        .fillRoundedRect(
+          left,
+          BAR.dy - BAR.h / 2,
+          Math.max(BAR.h, BAR.w * share),
+          BAR.h,
+          BAR.h / 2,
+        );
     });
     // The page's own splash goes once this scene has been drawn: no blank frame in between.
     this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {

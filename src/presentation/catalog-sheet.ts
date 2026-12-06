@@ -5,8 +5,8 @@ import type { CatalogView } from '../application/catalog-view';
 import type { StyleId, ThemeId, VariantId } from '../domain/ids';
 import type { AudioService } from './audio';
 import type { Point } from './camera-math';
-import { catalogLayout, type CatalogLayout } from './catalog-layout';
-import { BASE_WIDTH, INK } from './layout';
+import { catalogGrid, type CatalogGrid } from './catalog-layout';
+import { INK } from './layout';
 import { bleedRect, touchInFrame } from './frame-bleed';
 import { IN_PLACE, type OverlayPlace } from './overlay-place';
 import type { Size } from './viewport-math';
@@ -15,10 +15,6 @@ import type { CatalogParcels } from './parcel-art';
 import { onTap, sinkOnPress, type HitSpec, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
-/** The middle of the panel across: the rows hang off it. */
-const MID_X = BASE_WIDTH / 2;
-/** The themes of the «Мир» tab: a main button 50 tall per row and 6 px between them. */
-const THEME_ROWS = { top: 176, step: 56 };
 /** Tabs and rows: the touch area is 44 tall (docs/FEEL.md); `trimX` keeps 8 px between neighbours. */
 const TAB_HIT = { minH: 44, maxH: 44 } as const;
 /** The buy button of a variant's row, drawn at 0.88 (≈ 40 px tall): 4 px of air between rows. */
@@ -31,8 +27,15 @@ interface PackSpec {
   readonly band: string | null;
 }
 
-/** A parcel in the sheet: where it lands, how big, and how much the panel is dimmed while it is open. */
-const PARCEL = { x: MID_X, y: 340, scale: 1.7, veil: 0.4 };
+/** A parcel in the sheet: how big, and how much the panel is dimmed while it is open (where: the grid). */
+const PARCEL = { scale: 1.7, veil: 0.4 };
+/** Landscape rows (STYLE §21.8): code-drawn bands, every other one darker, and three colour samples. */
+const ROW_BAND = { h: 42, radius: 12, alpha: [0.085, 0.045] } as const;
+const SWATCH = { size: 22, gap: 4, radius: 6, line: 1.5, lineAlpha: 0.35 } as const;
+const BOUGHT_COLOR = '#2f9e6b';
+/** The coin by a row's price is drawn at 0.9 of its size (prototypes/landscape.html). */
+const PRICE_COIN_SCALE = 0.9;
+const CAPTION_COLOR = '#7e6f84';
 
 export interface CatalogSheetDeps {
   readonly scene: Phaser.Scene;
@@ -55,6 +58,10 @@ export interface CatalogSheetDeps {
    */
   readonly frame?: Size;
   readonly place?: OverlayPlace;
+  /** Р8d: the landscape sheet of STYLE §21.8 over a landscape frame (then `place` is in place). */
+  readonly landscape?: boolean;
+  /** The colour samples of a style on the rows of the landscape sheet. */
+  readonly swatches?: (style: StyleId) => readonly number[];
   /**
    * The «Мир» tab (Ф11d, only where the world can change: the hub): buy and put on a theme. The
    * sheet closes itself after either and then says which theme came and how, so the hub can play it.
@@ -85,8 +92,8 @@ export class CatalogSheet {
   private busy = false;
   private parcel: Parcel | null = null;
   private readonly veil: Phaser.GameObjects.Rectangle;
-  /** Where the rows stand: the «Мир» tab (only in the hub) takes a row of its own. */
-  private readonly at: CatalogLayout;
+  /** Where everything stands: the mode, and the «Мир» tab (only in the hub). */
+  private readonly at: CatalogGrid;
 
   constructor(
     private readonly deps: CatalogSheetDeps,
@@ -94,12 +101,12 @@ export class CatalogSheet {
   ) {
     const { scene, kit, t } = deps;
     this.focus = focus;
-    this.at = catalogLayout(deps.world !== undefined);
+    this.at = catalogGrid(deps.landscape === true, deps.world !== undefined);
     const PANEL = this.at.panel;
     const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA, deps.frame, deps.place));
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
-    const title = kit.text(PANEL.x - 70, this.at.title, t(keyOf('catalog.title')), {
+    const title = kit.text(this.at.title.x, this.at.title.y, t(keyOf('catalog.title')), {
       fontSize: '18px',
       fontStyle: 'bold',
     });
@@ -238,8 +245,8 @@ export class CatalogSheet {
       band: pack.band,
       // The anchor is a corner of the footprint: the middle of the picture is put on the sheet's middle.
       at: {
-        x: PARCEL.x - parcels.art.packagingFrame(pack.kind).centreX * PARCEL.scale,
-        y: PARCEL.y,
+        x: this.at.parcel.x - parcels.art.packagingFrame(pack.kind).centreX * PARCEL.scale,
+        y: this.at.parcel.y,
       },
       scale: PARCEL.scale,
       bubbles: parcels.config.bubbles,
@@ -266,32 +273,33 @@ export class CatalogSheet {
     const { scene, kit, t, view: describe, audio, world } = this.deps;
     const view = describe(this.focus);
     const at = this.at;
-    const PANEL = at.panel;
     const { selected } = view;
     this.focus = selected.styleId;
     this.rows.removeAll(true);
     const items: Phaser.GameObjects.GameObject[] = [];
 
     items.push(
-      kit.image('coin', PANEL.x + 46, at.title),
+      kit.image('coin', at.coin.x, at.coin.y),
       kit
-        .text(PANEL.x + 62, at.title - 1, String(view.coins), {
+        .text(at.coinsText.x, at.coinsText.y, String(view.coins), {
           fontSize: '15px',
           fontStyle: 'bold',
         })
         .setOrigin(0, 0.5),
     );
 
-    if (world) {
+    if (world && at.sections) {
       (['styles', 'world'] as const).forEach((section, i) => {
         const on = this.section === section;
+        const place = at.sections?.[i];
+        if (!place) return;
         const tab = kit.button({
           id: on ? 'tab-on' : 'tab-off',
-          x: PANEL.x + (i - 0.5) * 108,
-          y: at.section ?? 0,
-          width: 102,
+          x: place.x,
+          y: place.y,
+          width: place.w,
           label: t(keyOf(section === 'styles' ? 'catalog.tabStyles' : 'catalog.tabWorld')),
-          fontSize: 13,
+          fontSize: at.sectionFont,
           color: on ? '#ffffff' : INK,
           hit: { ...TAB_HIT, trimX: 1 },
         });
@@ -306,15 +314,36 @@ export class CatalogSheet {
       });
     }
 
+    const close = this.button(
+      at.close.x,
+      at.close.y,
+      at.close.w,
+      t(keyOf('catalog.close')),
+      { primary: at.close.primary, enabled: true, fontSize: 14 },
+      () => this.close(),
+    );
+
     if (world && this.section === 'world') {
+      const th = at.themes;
+      if (th.caption) {
+        items.push(
+          kit.text(th.caption.x, th.caption.y, t(keyOf('catalog.worldCaption')), {
+            fontSize: '12px',
+            color: CAPTION_COLOR,
+            align: 'center',
+            wordWrap: { width: at.style(0, 1).w },
+          }),
+        );
+      }
       view.themes.forEach((theme, i) => {
-        const y = THEME_ROWS.top + i * THEME_ROWS.step;
+        const y = th.first + i * th.step;
+        if (th.bands) items.push(this.band(th.bands.left, th.bands.right, y, th.bands.h, i));
         items.push(
           scene.add
-            .circle(PANEL.x - 128, y, 13, world.swatch(theme.themeId))
+            .circle(th.circle, y, 13, world.swatch(theme.themeId))
             .setStrokeStyle(2, 0x3a2f55),
           kit
-            .text(PANEL.x - 104, y, t(keyOf(`theme.${theme.themeId}`)), {
+            .text(th.name, y, t(keyOf(`theme.${theme.themeId}`)), {
               fontSize: '15px',
               fontStyle: 'bold',
             })
@@ -323,15 +352,15 @@ export class CatalogSheet {
         if (theme.selected) {
           items.push(
             kit
-              .text(PANEL.x + 100, y, t(keyOf('catalog.selected')), { fontSize: '12px' })
+              .text(th.button.x, y, t(keyOf('catalog.selected')), { fontSize: '12px' })
               .setOrigin(0.5),
           );
         } else if (theme.owned) {
           items.push(
             this.button(
-              PANEL.x + 100,
+              th.button.x,
               y,
-              104,
+              th.button.w,
               t(keyOf('catalog.select')),
               { primary: false, enabled: true },
               () => this.selectTheme(theme.themeId),
@@ -340,9 +369,9 @@ export class CatalogSheet {
         } else {
           items.push(
             this.button(
-              PANEL.x + 100,
+              th.button.x,
               y,
-              104,
+              th.button.w,
               t(keyOf('catalog.buyTheme'), { price: theme.price }),
               { primary: true, enabled: theme.affordable },
               () => this.buyTheme(theme.themeId),
@@ -350,30 +379,21 @@ export class CatalogSheet {
           );
         }
       });
-      items.push(
-        this.button(
-          PANEL.x,
-          at.close,
-          120,
-          t(keyOf('catalog.close')),
-          { primary: true, enabled: true, fontSize: 14 },
-          () => this.close(),
-        ),
-      );
+      items.push(close);
       this.rows.add(items);
       return;
     }
 
-    const tabW = 96;
     view.styles.forEach((style, i) => {
       const on = style.styleId === selected.styleId;
+      const place = at.style(i, view.styles.length);
       const tab = kit.button({
         id: on ? 'tab-on' : 'tab-off',
-        x: PANEL.x + (i - (view.styles.length - 1) / 2) * (tabW + 6),
-        y: at.styles,
-        width: tabW,
+        x: place.x,
+        y: place.y,
+        width: place.w,
         label: t(keyOf(`style.${style.styleId}`)),
-        fontSize: 13,
+        fontSize: at.styleFont,
         color: on ? '#ffffff' : INK,
         hit: { ...TAB_HIT, trimX: 1 },
       });
@@ -390,19 +410,22 @@ export class CatalogSheet {
 
     if (!selected.canBuy) {
       items.push(
-        kit.text(PANEL.x, at.status, t(keyOf('catalog.owned')), {
+        kit.text(at.owned.x, at.owned.y, t(keyOf('catalog.owned')), {
           fontSize: '14px',
           fontStyle: 'bold',
         }),
       );
     } else {
       const hint = selected.state === 'trial' ? 'catalog.trial' : 'catalog.closed';
+      const buy = at.buyStyle;
       items.push(
-        kit.text(PANEL.x - 150, at.status, t(keyOf(hint)), { fontSize: '11px' }).setOrigin(0, 0.5),
+        kit
+          .text(at.hint.x, at.hint.y, t(keyOf(hint)), { fontSize: '11px' })
+          .setOrigin(at.hintAlign === 'left' ? 0 : 0.5, 0.5),
         this.button(
-          PANEL.x + 80,
-          at.status,
-          140,
+          buy.x,
+          buy.y,
+          buy.w,
           t(keyOf('catalog.buyStyle'), { price: selected.price }),
           // A main button: its picture (50 px) is the touch area, 8 px off the tabs above and below.
           { primary: true, enabled: selected.affordable },
@@ -410,7 +433,7 @@ export class CatalogSheet {
             this.buy(
               () => this.deps.onBuyStyle(selected.styleId),
               { kind: this.deps.parcels.config.styleKind, band: null },
-              { x: PANEL.x + 80, y: at.status },
+              { x: buy.x, y: buy.y },
             ),
         ),
       );
@@ -418,18 +441,18 @@ export class CatalogSheet {
 
     const room = view.rooms[Math.min(this.roomIndex, view.rooms.length - 1)];
     if (room) {
-      const roomW = 76;
       view.rooms.forEach((entry, i) => {
         const on = entry === room;
+        const place = at.room(i, view.rooms.length);
         const tab = kit.button({
           id: on ? 'tab-on' : 'tab-off',
-          x: PANEL.x + (i - (view.rooms.length - 1) / 2) * (roomW + 4),
-          y: at.rooms,
-          width: roomW,
+          x: place.x,
+          y: place.y,
+          width: place.w,
           label: t(keyOf(`room.${entry.roomTypeId}`)),
-          fontSize: 11,
+          fontSize: at.roomFont,
           color: on ? '#ffffff' : INK,
-          hit: { ...TAB_HIT, trimX: 2 },
+          hit: { ...TAB_HIT, trimX: at.roomTrim },
         });
         tab.setEnabled(true);
         onTap(tab.background, () => {
@@ -440,70 +463,116 @@ export class CatalogSheet {
         });
         items.push(tab.container);
       });
+      const rows = at.rows;
+      const swatches = rows.swatches === null ? [] : (this.deps.swatches?.(selected.styleId) ?? []);
       room.variants.forEach((variant, i) => {
-        const y = at.list + i * at.listStep;
+        const y = rows.first + i * rows.step;
+        if (rows.bands) items.push(this.band(rows.left, rows.right, y, ROW_BAND.h, i));
         items.push(
           kit
-            .text(PANEL.x - 140, y, t(keyOf(`zone.${variant.zoneId}`)), {
+            .text(rows.name, y, t(keyOf(`zone.${variant.zoneId}`)), {
               fontSize: '13px',
               fontStyle: 'bold',
             })
             .setOrigin(0, 0.5),
         );
+        if (rows.swatches !== null && swatches.length > 0)
+          items.push(this.swatches(rows.swatches, y, swatches));
         if (variant.owned || selected.state === 'owned') {
+          const right = rows.bought.align === 'right';
           items.push(
             kit
-              .text(PANEL.x + 110, y, t(keyOf('catalog.bought')), { fontSize: '12px' })
-              .setOrigin(0.5),
+              .text(rows.bought.x, y, t(keyOf('catalog.bought')), {
+                fontSize: '12px',
+                ...(right ? { color: BOUGHT_COLOR, fontStyle: 'bold' } : {}),
+              })
+              .setOrigin(right ? 1 : 0.5, 0.5),
           );
-        } else {
+          return;
+        }
+        const button = rows.button;
+        if (rows.price) {
           items.push(
-            this.button(
-              PANEL.x + 110,
-              y,
-              80,
-              t(keyOf('catalog.buyVariant'), { price: variant.price }),
-              // The whole row (the zone's name and the button) is the target, 44 tall: rows touch.
-              {
-                primary: false,
-                enabled: variant.affordable,
-                // 46 px of picture on a 44 px row: drawn a little smaller, so the buttons do not touch.
-                scale: ROW_BUTTON_SCALE,
-                hit: {
-                  minW: at.rowRight - at.rowLeft,
-                  ...TAB_HIT,
-                  shiftX: (at.rowLeft + at.rowRight) / 2 - (PANEL.x + 110),
-                },
-              },
-              () =>
-                this.buy(
-                  () => this.deps.onBuyVariant(variant.variantId),
-                  {
-                    // Floor and walls have no item of their own: in the catalog they come in the
-                    // long box too (STYLE §19.1), as a gift does; the rest by their zone.
-                    kind:
-                      parcelKindOf(this.deps.parcels.config, variant.zoneId, true) ??
-                      this.deps.parcels.config.styleKind,
-                    band: bandOf(this.deps.parcels.config, variant.zoneId),
-                  },
-                  { x: PANEL.x + 110, y },
-                ),
-            ),
+            this.scaled(kit.image('coin', rows.price.coin, y), PRICE_COIN_SCALE),
+            kit
+              .text(rows.price.text, y, String(variant.price), {
+                fontSize: '13px',
+                fontStyle: 'bold',
+              })
+              .setOrigin(0, 0.5),
           );
         }
+        const label = rows.price
+          ? t(keyOf('catalog.buy'))
+          : t(keyOf('catalog.buyVariant'), { price: variant.price });
+        items.push(
+          this.button(
+            button.x,
+            y,
+            button.w,
+            label,
+            // The whole row (the zone's name and the button) is the target, 44 tall: rows touch.
+            {
+              primary: button.primary,
+              enabled: variant.affordable,
+              // 46 px of picture on a 44 px row: drawn a little smaller, so the buttons do not touch.
+              scale: ROW_BUTTON_SCALE,
+              hit: {
+                minW: rows.right - rows.left,
+                ...TAB_HIT,
+                shiftX: (rows.left + rows.right) / 2 - button.x,
+              },
+            },
+            () =>
+              this.buy(
+                () => this.deps.onBuyVariant(variant.variantId),
+                {
+                  // Floor and walls have no item of their own: in the catalog they come in the
+                  // long box too (STYLE §19.1), as a gift does; the rest by their zone.
+                  kind:
+                    parcelKindOf(this.deps.parcels.config, variant.zoneId, true) ??
+                    this.deps.parcels.config.styleKind,
+                  band: bandOf(this.deps.parcels.config, variant.zoneId),
+                },
+                { x: button.x, y },
+              ),
+          ),
+        );
       });
     }
 
-    items.push(
-      this.button(
-        PANEL.x,
-        at.close,
-        120,
-        t(keyOf('catalog.close')),
-        { primary: true, enabled: true, fontSize: 14 },
-        () => this.close(),
-      ),
-    );
+    items.push(close);
     this.rows.add(items);
+  }
+
+  /** `image` drawn at `k` of its own size (the kit already scales it to base px). */
+  private scaled(image: Phaser.GameObjects.Image, k: number): Phaser.GameObjects.Image {
+    return image.setScale(image.scaleX * k, image.scaleY * k);
+  }
+
+  /** A code-drawn band under a row (landscape, STYLE §21.8): every other one a little darker. */
+  private band(left: number, right: number, y: number, h: number, index: number) {
+    return this.deps.scene.add
+      .graphics()
+      .fillStyle(0x2f1f4d, ROW_BAND.alpha[index % 2] ?? 0)
+      .fillRoundedRect(left, y - h / 2, right - left, h, ROW_BAND.radius);
+  }
+
+  /** Three colour samples of the style (STYLE §21.8), from `left`. */
+  private swatches(left: number, y: number, colours: readonly number[]) {
+    const g = this.deps.scene.add.graphics();
+    colours.slice(0, 3).forEach((colour, i) => {
+      const x = left + i * (SWATCH.size + SWATCH.gap);
+      const top = y - SWATCH.size / 2;
+      g.fillStyle(colour, 1).fillRoundedRect(x, top, SWATCH.size, SWATCH.size, SWATCH.radius);
+      g.lineStyle(SWATCH.line, 0x2f1f4d, SWATCH.lineAlpha).strokeRoundedRect(
+        x,
+        top,
+        SWATCH.size,
+        SWATCH.size,
+        SWATCH.radius,
+      );
+    });
+    return g;
   }
 }

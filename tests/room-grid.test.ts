@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import layout from '../src/content/layout.json';
 import { ROOM_OUTLINE } from '../src/presentation/iso';
 import { RESULT_SCREEN, ROOM_ANCHOR, SCREEN } from '../src/presentation/layout';
-import { fitColumn } from '../src/presentation/overlay-place';
 import {
   cardCentre,
   columnTabCentre,
@@ -247,11 +246,10 @@ describe('room grid (Р8c)', () => {
     expect(resultClient.bubble.text.x).toBe(536);
   });
 
-  it('landscape overlays: settings moved by (220, −75), catalog fitted, gift centred', () => {
+  it('landscape overlays: settings moved by (220, −75), catalog sheet in place, gift centred', () => {
     expect(ROOM_LANDSCAPE.settingsPlace).toEqual({ x: 220, y: -75, scale: 1 });
-    expect(ROOM_LANDSCAPE.catalogPlace).toEqual(
-      fitColumn({ width: 360, height: 640 }, { width: 800, height: 450 }),
-    );
+    expect(ROOM_LANDSCAPE.catalogPlace).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(ROOM_LANDSCAPE.catalogLandscape).toBe(true);
     // The gift's panel (centre 180, 384 in portrait) lands in the frame's middle.
     const g = ROOM_LANDSCAPE.giftPlace;
     expect({ x: 180 + g.x, y: 384 + g.y }).toEqual({ x: 400, y: 225 });

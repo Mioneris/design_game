@@ -29,7 +29,12 @@ function gameTitlePlugin(): Plugin {
         ];
         if (!title) throw new Error('src/content/i18n/en.json: "game.title" is missing');
         const escaped = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        return html.replaceAll('%GAME_TITLE%', escaped);
+        // Р8d: the splash takes the frame of the mode the game will open in (layout.json).
+        const layout = JSON.parse(
+          readFileSync(resolve(import.meta.dirname, 'src/content/layout.json'), 'utf8'),
+        ) as { mode: { landscapeAt: number } };
+        const at = Math.round(layout.mode.landscapeAt * 1000);
+        return html.replaceAll('%GAME_TITLE%', escaped).replaceAll('%LANDSCAPE_AT%', `${at}/1000`);
       },
     },
   };

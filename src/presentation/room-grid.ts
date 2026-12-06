@@ -9,7 +9,7 @@ import {
   ROOM_LANDSCAPE_SCREEN,
   SCREEN,
 } from './layout';
-import { fitColumn, IN_PLACE, type OverlayPlace } from './overlay-place';
+import { IN_PLACE, type OverlayPlace } from './overlay-place';
 import type { Size } from './viewport-math';
 
 /**
@@ -125,6 +125,8 @@ export interface RoomGrid {
   /** Overlays drawn on the portrait grid: the settings, the catalog, the gift's choice. */
   readonly settingsPlace: OverlayPlace;
   readonly catalogPlace: OverlayPlace;
+  /** The catalog is the landscape sheet (STYLE §21.8, Р8d). */
+  readonly catalogLandscape: boolean;
   readonly giftPlace: OverlayPlace;
   readonly result: ResultGrid;
   /** The client on the result (portrait: where it stood in the room). */
@@ -183,6 +185,7 @@ export const ROOM_PORTRAIT: RoomGrid = {
   note: { x: BASE_WIDTH / 2, y: SCREEN.tray.top - 34 },
   settingsPlace: IN_PLACE,
   catalogPlace: IN_PLACE,
+  catalogLandscape: false,
   giftPlace: IN_PLACE,
   result: { ...RESULT_SCREEN, panelBelow: true },
   resultClient: PORTRAIT_CLIENT,
@@ -287,8 +290,9 @@ export const ROOM_LANDSCAPE: RoomGrid = {
   hint: L.hint,
   note: L.note,
   settingsPlace: { ...L.settingsShift, scale: 1 },
-  // Until the catalog's own landscape grid (Р8d, STYLE §21.8): the portrait sheet, fitted.
-  catalogPlace: fitColumn(PORTRAIT_FRAME, L.frame),
+  // STYLE §21.8 (screen-layout.ts falls back to the fitted portrait sheet while the flag is off).
+  catalogPlace: IN_PLACE,
+  catalogLandscape: true,
   giftPlace: { ...L.giftShift, scale: 1 },
   result: {
     ...shiftResult(ROOM_PORTRAIT.result, L.resultShift.x, L.resultShift.y),

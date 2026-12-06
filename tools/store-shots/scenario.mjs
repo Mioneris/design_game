@@ -22,6 +22,17 @@ export const FORMATS = [
 ];
 /** Taps go to the game with the page in this format: the canvas then fills the page from (0, 0). */
 const HOME = FORMATS[0];
+/**
+ * Р8d: the scenario is played twice, each time in the page size of its formats, so that every
+ * screen is in the layout of its window from the start: the portrait pass (1080 × 1920 and the
+ * square, both portrait windows; the covers' bare frames), and the landscape pass (1920 × 1080,
+ * STYLE §21). A screen built in one mode is not shot in the other (the result is not rebuilt
+ * while it plays, Р8c).
+ */
+const PASSES = [
+  { home: HOME, formats: FORMATS.filter((f) => f.width <= f.height), bare: true },
+  { home: FORMATS[1], formats: FORMATS.filter((f) => f.width > f.height), bare: false },
+];
 
 /**
  * The scenario. A new save on the mock Bridge: the orders come in their fixed order (manual orders,
@@ -76,14 +87,14 @@ const roomScene = (game, expression) =>
   );
 
 /** The page in this format, settled: the frame fits it, and the painted sides have caught up. */
-async function showAs(game, format) {
+async function showAs(game, format, home = HOME) {
   await game.page.setViewportSize({ width: format.width, height: format.height });
   await sleep(1500);
   const f = await frame(game);
   const problems = frameProblems(f);
   if (problems.length) throw new Error(`${format.id}: ${problems.join('; ')}`);
   const png = await game.page.screenshot();
-  if (format === HOME) return png;
+  if (format === home) return png;
   // Р8a: the canvas draws the scene past the frame; not black, no gaps (YouTube Playables). Whether
   // it continues the frame's edge is the release audit's check; a room with its tray at the edge is
   // not held to it.
@@ -165,7 +176,8 @@ async function bareProblems(bare, withUi) {
 }
 
 /** A moment for the covers only: the room alone, no UI, in the portrait format (the covers cut it from there). */
-async function captureBare(game, moment, frames) {
+async function captureBare(game, moment, frames, pass) {
+  if (!pass.bare) return;
   await assertNoDevPanel(game);
   const withUi = await showAs(game, HOME);
   const left = await hideUi(game);
@@ -184,13 +196,13 @@ async function captureBare(game, moment, frames) {
   }
 }
 
-/** One moment in every format; the page goes back to the home format for the next taps. */
-async function capture(game, moment, frames) {
+/** One moment in every format of the pass; the page goes back to its home format for the next taps. */
+async function capture(game, moment, frames, pass) {
   await assertNoDevPanel(game);
-  for (const format of FORMATS) {
-    frames.push({ moment, format, png: await showAs(game, format) });
+  for (const format of pass.formats) {
+    frames.push({ moment, format, png: await showAs(game, format, pass.home) });
   }
-  await game.page.setViewportSize({ width: HOME.width, height: HOME.height });
+  await game.page.setViewportSize({ width: pass.home.width, height: pass.home.height });
   await sleep(1000);
 }
 
@@ -288,9 +300,26 @@ async function waitResultButtons(game) {
  * page saw (console errors, requests outside the origin) and the order shot.
  */
 export async function playAndShoot(browser, url) {
+  const runs = [];
+  for (const pass of PASSES) runs.push(await playPass(browser, url, pass));
+  const [first] = runs;
+  // The same save on the same mock: both passes play the same order, or the shots do not match.
+  if (runs.some((r) => r.order !== first.order))
+    throw new Error(`the passes played different orders: ${runs.map((r) => r.order).join(' / ')}`);
+  return {
+    frames: runs.flatMap((r) => r.frames),
+    order: first.order,
+    orders: runs.map((r) => r.order),
+    errors: runs.flatMap((r) => r.errors),
+    outside: runs.flatMap((r) => r.outside),
+  };
+}
+
+/** One pass of the scenario in the page size of `pass.home`. */
+async function playPass(browser, url, pass) {
   const frames = [];
   const game = await openRelease(browser, url, {
-    viewport: { width: HOME.width, height: HOME.height },
+    viewport: { width: pass.home.width, height: pass.home.height },
     // A short ad: the interstitial after "Next" is not shot, only waited for.
     bridge: { adMs: 400 },
   });
@@ -300,7 +329,7 @@ export async function playAndShoot(browser, url) {
     await S.playOrders(game, SCENARIO.ordersBefore);
     await reloadRelease(game);
     await S.waitScene(game, 'Hub', { settleMs: 4000 });
-    await capture(game, 'hub', frames);
+    await capture(game, 'hub', frames, pass);
 
     await enterRoom(game);
     const order = await game.page.evaluate(() => {
@@ -308,22 +337,22 @@ export async function playAndShoot(browser, url) {
       const v = s.roomView(s.activeOrder.activeSlot);
       return `${v.clientNameKey}, ${v.roomTypeId}, стиль ${v.wishStyleId}, seed ${v.orderSeed}`;
     });
-    await captureBare(game, 'before', frames);
+    await captureBare(game, 'before', frames, pass);
     const missing = await clean(game, SCENARIO.cleanedForShot);
     if (missing) throw new Error(missing);
     await sleep(3000);
-    await capture(game, 'cleaning', frames);
+    await capture(game, 'cleaning', frames, pass);
 
     await clean(game, null);
     await sleep(4000);
     await furnish(game, SCENARIO.zonesForShot);
     // The camera has come close to the next zone: "−" back to the whole room, the tray stays.
     await zoomOutFully(game);
-    await capture(game, 'furnishing', frames);
+    await capture(game, 'furnishing', frames, pass);
 
     await furnish(game, 99);
     await zoomOutFully(game);
-    await captureBare(game, 'after', frames);
+    await captureBare(game, 'after', frames, pass);
 
     await tapUntil(
       () => S.tapLabel(game, /btn-done/, 0),
@@ -334,7 +363,7 @@ export async function playAndShoot(browser, url) {
     await waitResultButtons(game);
     // The coins have flown to the counter and the stars have landed.
     await sleep(3000);
-    await capture(game, 'result', frames);
+    await capture(game, 'result', frames, pass);
     return { frames, order, errors: [...game.errors], outside: [...game.outside] };
   } finally {
     await game.context.close();

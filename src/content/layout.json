@@ -12,8 +12,8 @@
     "hub": true,
     "room": true,
     "result": true,
-    "catalog": false,
-    "settings": false
+    "catalog": true,
+    "settings": true
   },
   "landscapeRoom": {
     "deliveryWindow": {

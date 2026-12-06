@@ -34,6 +34,7 @@ import { FrameCamera } from '../frame-camera';
 import { FRAME_BLEED, bleedRect } from '../frame-bleed';
 import { SceneKey } from '../scene-keys';
 import { CatalogSheet } from '../catalog-sheet';
+import { styleSwatches } from '../style-swatches';
 import { catalogParcels } from '../parcel-art';
 import { SettingsPanel } from '../settings-panel';
 import type { HubArrival, HubSceneData, RoomSceneData } from '../scene-data';
@@ -727,6 +728,8 @@ export class HubScene extends Phaser.Scene {
       },
       frame: this.frame,
       place: this.grid.catalogPlace,
+      landscape: this.grid.catalogLandscape,
+      swatches: (style) => styleSwatches(this.context.manifest, style),
     });
   }
 

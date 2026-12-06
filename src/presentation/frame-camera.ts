@@ -45,6 +45,15 @@ export class FrameCamera {
     return screenLayout(this.screen, this.viewport.current.mode).kind !== this.screenLayout.kind;
   }
 
+  /**
+   * Takes the layout the window's mode asks for now, for a scene that moves its own few pieces
+   * instead of being rebuilt (the loading screen, Р8d), and fits the camera to it.
+   */
+  adopt(): void {
+    this.screenLayout = screenLayout(this.screen, this.viewport.current.mode);
+    this.apply(this.viewport.current);
+  }
+
   destroy(): void {
     this.unsubscribe();
   }

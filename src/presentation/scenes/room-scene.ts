@@ -38,6 +38,7 @@ import type { RoomGrid } from '../room-grid';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { CatalogSheet } from '../catalog-sheet';
+import { styleSwatches } from '../style-swatches';
 import { ResultView } from '../result-view';
 import { planResultWipes, type ResultWipe } from '../result-sequence';
 import { atlasKeysOf, lookKeyOf, planVariant, roomAtlasKeys, zoneBox } from '../room-plan';
@@ -825,6 +826,8 @@ export class RoomScene extends Phaser.Scene {
         },
         frame: this.grid.frame,
         place: this.grid.catalogPlace,
+        landscape: this.grid.catalogLandscape,
+        swatches: (style) => styleSwatches(this.context.manifest, style),
       },
       focus,
     );

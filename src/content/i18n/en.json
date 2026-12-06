@@ -122,6 +122,8 @@
   "catalog.select": "Choose",
   "catalog.selected": "Selected",
   "catalog.buyTheme": "Buy · {price}",
+  "catalog.buy": "Buy",
+  "catalog.worldCaption": "Backdrop of the hub and the yard",
   "hub.goal": "Until the next purchase: {n}",
   "hub.goalReady": "you can buy: {name}",
   "goal.style": "{name}",

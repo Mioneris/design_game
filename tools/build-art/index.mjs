@@ -17,7 +17,10 @@ import {
 } from './config.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { packAtlas } from './atlas.mjs';
+import { ATLAS_FORMAT, packAtlas } from './atlas.mjs';
+
+/** Materials whose base colours stand for a style in the catalog: its floor, walls and main fabric. */
+const SWATCH_MATERIALS = ['floor', 'wall', 'sofa'];
 import { Cache, sha1 } from './cache.mjs';
 import { applyPalette } from './palette.mjs';
 import { rasterize } from './raster.mjs';
@@ -288,6 +291,7 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
       const atlasKey = sha1(
         JSON.stringify([
           PIPELINE_VERSION,
+          ATLAS_FORMAT,
           packOptionsFor(plan.key),
           WEBP_OPTIONS,
           frames.map((f) => [f.name, rasterKeys.get(f.name)]),
@@ -348,6 +352,8 @@ export async function buildArt({ gallery = false, cache = new Cache() } = {}) {
       ad,
       recipe: recipe === true,
       glow: materials.glow.base,
+      // Р8d: the colour samples of the style on the landscape catalog's rows (STYLE §21.8).
+      swatches: SWATCH_MATERIALS.flatMap((m) => (materials[m] ? [materials[m].base] : [])),
     })),
     defaultPalette: defaultPalette.id,
     rooms: Object.fromEntries(

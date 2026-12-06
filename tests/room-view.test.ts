@@ -232,8 +232,6 @@ describe('FeelSettings', () => {
     cameraFocusY: 290,
     cameraTravelMs: 450,
     trayRevealMs: 250,
-    backdropSampleMs: 250,
-    backdropFadeMs: 350,
     cameraFrictionPerSec: 6,
     cameraPinchGain: 1,
     cameraWheelStep: 0.15,

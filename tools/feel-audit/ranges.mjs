@@ -43,7 +43,6 @@ export const KEYS = {
   hubVeilMs: ['Появление и исчезновение', 'analog'],
   surfaceSwapMs: ['Кроссфейд', 'named'],
   resultSwapMs: ['Кроссфейд', 'named'],
-  backdropFadeMs: ['Кроссфейд', 'analog'],
   cameraTravelMs: ['Сдвиг камеры или элемента', 'named'],
   themeLidFlyMs: ['Сдвиг камеры или элемента', 'named'],
   flyMs: ['Сдвиг камеры или элемента', 'named'],

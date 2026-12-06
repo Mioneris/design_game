@@ -3,6 +3,7 @@ import { HUB_LANDSCAPE, HUB_PORTRAIT, type HubGrid } from './hub-grid';
 import { BASE_HEIGHT, BASE_WIDTH } from './layout';
 import type { LayoutMode, ModeConfig } from './layout-mode';
 import { ROOM_LANDSCAPE, ROOM_PORTRAIT, type RoomGrid } from './room-grid';
+import { fitColumn, type OverlayPlace } from './overlay-place';
 import type { Size } from './viewport-math';
 
 /**
@@ -14,7 +15,10 @@ import type { Size } from './viewport-math';
 
 /** Screens with a flag in layout.json ("ready in landscape"). */
 export type FlaggedScreen = 'hub' | 'room' | 'result' | 'catalog' | 'settings';
-/** The loading screen has no flag yet (Р8d): a centred title and bar over one colour. */
+/**
+ * The loading screen has no flag (Р8d): a title and a bar in the middle of one colour, in the
+ * frame of the window's mode (STYLE §21.10), so that its size matches the screens after it.
+ */
 export type ScreenId = FlaggedScreen | 'loading';
 
 export interface LayoutConfig {
@@ -58,6 +62,7 @@ const PORTRAIT: ScreenLayout = {
 const LANDSCAPE: Partial<Record<ScreenId, ScreenLayout>> = {
   hub: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME, hub: HUB_LANDSCAPE },
   room: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME, room: ROOM_LANDSCAPE },
+  loading: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME },
 };
 
 /**
@@ -88,8 +93,30 @@ export function screenKind(
   built: ReadonlySet<ScreenId> = LANDSCAPE_BUILT,
 ): LayoutMode {
   const flag =
-    screen === 'loading' ? false : FLAGS_OF[screen].every((name) => config.landscape[name]);
+    screen === 'loading' ? true : FLAGS_OF[screen].every((name) => config.landscape[name]);
   return mode === 'landscape' && flag && built.has(screen) ? 'landscape' : 'portrait';
+}
+
+/** The overlays a landscape grid carries: where the settings panel and the catalog sheet go. */
+interface OverlayGrid {
+  readonly settingsPlace: OverlayPlace;
+  readonly catalogPlace: OverlayPlace;
+  readonly catalogLandscape: boolean;
+}
+
+/**
+ * The settings and the catalog over a landscape screen by their own flags (Р8d): with the flag on,
+ * as the landscape grid puts them (STYLE §21.8, §21.9); with it off, the portrait panel fitted into
+ * the middle of the frame, as before their landscape layouts.
+ */
+export function withOverlays<G extends OverlayGrid>(grid: G, frame: Size, config: LayoutConfig): G {
+  const fitted = fitColumn(PORTRAIT_FRAME, frame);
+  return {
+    ...grid,
+    settingsPlace: config.landscape.settings ? grid.settingsPlace : fitted,
+    catalogPlace: config.landscape.catalog ? grid.catalogPlace : fitted,
+    catalogLandscape: config.landscape.catalog && grid.catalogLandscape,
+  };
 }
 
 /** The frame and the grid of `screen` in `mode`. */
@@ -99,7 +126,14 @@ export function screenLayout(
   config: LayoutConfig = LAYOUT_CONFIG,
 ): ScreenLayout {
   if (screenKind(screen, mode, config) === 'portrait') return PORTRAIT;
-  return LANDSCAPE[screen] ?? PORTRAIT;
+  const layout = LANDSCAPE[screen];
+  if (!layout) return PORTRAIT;
+  if (screen === 'loading') return layout;
+  return {
+    ...layout,
+    hub: withOverlays(layout.hub, layout.frame, config),
+    room: withOverlays(layout.room, layout.frame, config),
+  };
 }
 
 /**

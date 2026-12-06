@@ -1,5 +1,5 @@
-import { BASE_HEIGHT, BASE_WIDTH, HUB_LANDSCAPE_SCREEN, HUB_SCREEN } from './layout';
-import { fitColumn, IN_PLACE, type OverlayPlace } from './overlay-place';
+import { HUB_LANDSCAPE_SCREEN, HUB_SCREEN } from './layout';
+import { IN_PLACE, type OverlayPlace } from './overlay-place';
 import type { Size } from './viewport-math';
 
 /**
@@ -68,11 +68,10 @@ export interface HubGrid {
   readonly goalStrip: boolean;
   /** Where the settings panel (drawn on the portrait grid) is put: moved, and scaled. */
   readonly settingsPlace: OverlayPlace;
-  /** Where the catalog sheet (drawn on the portrait grid) is put. */
+  /** Where the catalog sheet is put, and whether it is the landscape sheet (STYLE §21.8, Р8d). */
   readonly catalogPlace: OverlayPlace;
+  readonly catalogLandscape: boolean;
 }
-
-const PORTRAIT_COLUMN: Size = { width: BASE_WIDTH, height: BASE_HEIGHT };
 
 /** The portrait hub: HUB_SCREEN as it was before Р8b. */
 export const HUB_PORTRAIT: HubGrid = {
@@ -103,6 +102,7 @@ export const HUB_PORTRAIT: HubGrid = {
   goalStrip: true,
   settingsPlace: IN_PLACE,
   catalogPlace: IN_PLACE,
+  catalogLandscape: false,
 };
 
 /** The landscape hub (STYLE §21.2). */
@@ -128,8 +128,10 @@ export const HUB_LANDSCAPE: HubGrid = {
   goalStrip: false,
   // STYLE §21.9: the settings panel of portrait, every coordinate + (220, -75).
   settingsPlace: { ...HUB_LANDSCAPE_SCREEN.settingsShift, scale: 1 },
-  // Until the catalog's own landscape grid (Р8d, STYLE §21.8): the portrait sheet, fitted.
-  catalogPlace: fitColumn(PORTRAIT_COLUMN, HUB_LANDSCAPE_SCREEN.frame),
+  // STYLE §21.8: the landscape sheet over the frame (screen-layout.ts falls back to the fitted
+  // portrait sheet while the flag `landscape.catalog` is off).
+  catalogPlace: IN_PLACE,
+  catalogLandscape: true,
 };
 
 /** The left edges of the chips of a row of `widths`: from the grid's `left`, or centred on its `centerX`. */
