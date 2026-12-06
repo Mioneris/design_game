@@ -7,6 +7,8 @@ import { buildItem } from './assemble';
 import type { AudioService } from './audio';
 import { BASE_WIDTH, INK, SCREEN } from './layout';
 import { bleedRect, touchInFrame } from './frame-bleed';
+import { IN_PLACE, type OverlayPlace } from './overlay-place';
+import type { Size } from './viewport-math';
 import { fitInto, itemBox, planVariant, type LookKey } from './room-plan';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
@@ -39,6 +41,12 @@ export interface GiftSheetDeps {
   readonly onPick: (variant: VariantId) => void;
   /** The sheet was put away without a choice: the gift stays in the tray. */
   readonly onClose: () => void;
+  /**
+   * Р8c: the scene's frame and where the sheet (drawn on the portrait grid) is put in it; by
+   * default the portrait frame, in place. The dim under it still covers the whole window.
+   */
+  readonly frame?: Size;
+  readonly place?: OverlayPlace;
 }
 
 /**
@@ -53,7 +61,7 @@ export class GiftSheet {
 
   constructor(private readonly deps: GiftSheetDeps) {
     const { scene, kit, t, options } = deps;
-    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA, deps.frame, deps.place));
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
     const title = kit.text(BASE_WIDTH / 2, TITLE_Y, t(keyOf('gift.title')), {
@@ -90,7 +98,12 @@ export class GiftSheet {
     onTap(close.background, () => this.close(), sinkOnPress(close.container));
     children.push(close.container);
 
-    this.root = scene.add.container(0, 0, children).setDepth(DEPTH).setAlpha(0);
+    const place = deps.place ?? IN_PLACE;
+    this.root = scene.add
+      .container(place.x, place.y, children)
+      .setScale(place.scale)
+      .setDepth(DEPTH)
+      .setAlpha(0);
     scene.tweens.add({ targets: this.root, alpha: 1, duration: Math.max(1, deps.appearMs) });
   }
 

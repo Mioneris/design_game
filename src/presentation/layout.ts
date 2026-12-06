@@ -195,6 +195,81 @@ export const RESULT_SCREEN = {
   confettiY: 396,
 } as const;
 
+/**
+ * Р8c: the room and the result in the landscape frame 800 × 450 (STYLE §21.4-§21.7,
+ * prototypes/landscape.html, screens «Комната · уборка», «Комната · обстановка», «Итог»; base px,
+ * centres). The room is drawn as in portrait, at scale 1; only where its focus point is shown moves.
+ */
+export const ROOM_LANDSCAPE_SCREEN = {
+  frame: { width: 800, height: 450 },
+  back: { x: 30, y: 29 },
+  settings: { x: 778, y: 26, hit: 44 },
+  roomTabs: { left: 58, gap: 8, y: 30, widthOn: 84, widthOff: 72 },
+  /** The client's column (x 0-200): portrait, the bubble under it with its tail pointing up. */
+  portrait: { x: 44, y: 94, scale: 0.62 },
+  bubble: {
+    x: 100,
+    y: 190,
+    w: 184,
+    h: 80,
+    tail: { x: 40, y: 146, angle: 180 },
+    pad: 14,
+    textW: 156,
+  },
+  /**
+   * Where the camera's focus point is shown (§21.4: the room moved by `x - 180`, -52 against
+   * portrait): x 400 while the room is cleaned, 365 once the tray is in, 230 for the result (§21.7).
+   */
+  anchor: { clean: { x: 400, y: 187 }, furnish: { x: 365, y: 187 }, result: { x: 230, y: 187 } },
+  /**
+   * The window the zoomed room is seen through: between the client's column and the tray's panel,
+   * under the top bar. The camera's drag, pinch and wheel work here (not in §21, decided by Claude).
+   */
+  roomWindow: { left: 200, top: 48, right: 530, bottom: 450 },
+  /** The tray's panel (`wish-bubble`, 9-slice): x 530-792, y 56-442. It slides in from the right. */
+  tray: { x: 661, y: 249, w: 262, h: 386, slideX: 280 },
+  /** Seven zone tabs in a column: step 52 = target 44 + gap 8, no scroll. */
+  zoneTabs: { x: 586, w: 88, first: 92, step: 52 },
+  /** Four cards 2 × 2 (§21.6): their centres; the window of the miniature is portrait's. */
+  cards: {
+    w: 66,
+    centres: [
+      { x: 673, y: 107 },
+      { x: 747, y: 107 },
+      { x: 673, y: 191 },
+      { x: 747, y: 191 },
+    ],
+  },
+  counter: { x: 710, y: 270, w: 72 },
+  done: { x: 710, y: 380, w: 140 },
+  cleanCounter: { x: 52, y: 258, w: 72 },
+  /** The auto-clean button in the column's "+" slot, its caption to the right of it (§21.5). */
+  autoClean: { x: 44, y: 352, label: { gap: 8, w: 118 } },
+  hint: { x: 400, y: 432, h: 28, pad: 14, fingerScale: 0.85, depth: 500 },
+  /** Notes (an ad not paid out, a save that failed): over the room, above the hint (decided by Claude). */
+  note: { x: 400, y: 396 },
+  /** STYLE §21.9: the settings panel is portrait's, every coordinate plus this. */
+  settingsShift: { x: 220, y: -75 },
+  /** The gift's choice (portrait panel centred on y 384): to the frame's middle (decided by Claude). */
+  giftShift: { x: 220, y: -159 },
+  /** §21.7: the result's panel is RESULT_SCREEN moved by this; the room stays left (anchor.result). */
+  resultShift: { x: 440, y: -210 },
+  resultPortrait: { x: 484, y: 94, scale: 0.62 },
+  resultBubble: {
+    x: 655,
+    y: 92,
+    w: 262,
+    h: 60,
+    tail: { x: 521, y: 93, angle: 90 },
+    pad: 12,
+    textW: 238,
+  },
+  /** The parcel of every 3rd order falls on the room (portrait's spot moved with the room: +50, -52). */
+  gift: { x: 230, y: 266, scale: 1.5, labelY: 198, labelW: 220 },
+  /** The room label over a wipe of a two-room order. */
+  chip: { x: 230, y: 66, w: 150 },
+} as const;
+
 /** Where the room camera's focus point is shown: the middle of the room window. */
 export const ROOM_ANCHOR = {
   x: (SCREEN.roomWindow.left + SCREEN.roomWindow.right) / 2,

@@ -236,6 +236,7 @@ describe('FeelSettings', () => {
     backdropFadeMs: 350,
     cameraFrictionPerSec: 6,
     cameraPinchGain: 1,
+    cameraWheelStep: 0.15,
     dirtFadeMs: 300,
     dirtStepFade: 0.75,
     cleanWaveMs: 1000,

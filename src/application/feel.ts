@@ -49,6 +49,11 @@ export interface FeelValues {
   readonly cameraFrictionPerSec: number;
   /** Pinch sensitivity: the scale follows the spread of the fingers to this power (1 = one to one). */
   readonly cameraPinchGain: number;
+  /**
+   * Р8c: one notch of the mouse wheel zooms the room camera by this share of scale (`(1 + step) ^
+   * notches`), between the pinch's limits; a desktop's stand-in for the pinch.
+   */
+  readonly cameraWheelStep: number;
   /** The old room thinning a step with each finished task (Ф10.6.5). */
   readonly dirtFadeMs: number;
   /** How much of the old room that no task owns has faded by the time the last task is done, 0..1. */
@@ -329,6 +334,12 @@ export const FEEL_RANGES: Readonly<Record<NumericFeelKey, FeelRange>> = {
   backdropFadeMs: { label: 'page colour: fade, ms', min: 0, max: 800, step: 10 },
   cameraFrictionPerSec: { label: 'camera drag friction, 1/s', min: 1, max: 20, step: 0.5 },
   cameraPinchGain: { label: 'camera pinch gain', min: 0.5, max: 2, step: 0.05 },
+  cameraWheelStep: {
+    label: 'camera wheel step (scale per notch)',
+    min: 0.05,
+    max: 0.4,
+    step: 0.01,
+  },
   dirtFadeMs: { label: 'dirty layer step fade, ms', min: 0, max: 1500, step: 50 },
   dirtStepFade: { label: 'dirty layer faded by the last task', min: 0, max: 1, step: 0.05 },
   cleanWaveMs: { label: 'clean wave, ms', min: 200, max: 3000, step: 100 },

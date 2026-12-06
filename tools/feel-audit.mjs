@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Feel audit (rule 13 of CLAUDE.md, docs/FEEL.md "Автоматическая проверка"): headless Chromium at 360 × 640 with real
-// pointer events (mouse and CDP touch). Checks the touch targets, the gestures, the durations of the animations
+// pointer events (mouse and CDP touch); Р8c: the screens and the kitchen again in the landscape window 800 × 450. Checks the touch targets, the gestures, the durations of the animations
 // by frames and the time input is blocked. `npm run feel-audit`; `--table` prints only feel.json against FEEL.md.
 // A dev server is started unless FEEL_AUDIT_URL points to one. Playwright: the package, or PLAYWRIGHT_NODE_PATH.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { launch } from './feel-audit/browser.mjs';
+import { LANDSCAPE, launch, PORTRAIT, useViewport } from './feel-audit/browser.mjs';
 import { readFeel, rangeTable } from './feel-audit/report.mjs';
 import { auditScreens } from './feel-audit/scenarios-ui.mjs';
 import { playKitchen } from './feel-audit/scenarios-play.mjs';
@@ -17,8 +17,16 @@ const MAX_BLOCK_MS = 1200;
 const ALLOWED_BLOCKS =
   /идёт реклама|уход из комнаты|пролёт первого запуска|пролёт к следующему заказу/;
 const TIMING_TOLERANCE = 0.15;
-/** Known, decided-by-layout cases: reported, not failed. None since the catalog got 44 px rows (Ф12.14). */
-const EXCEPTIONS = [];
+/**
+ * Known, decided-by-layout cases: reported, not failed. The catalog in the landscape window is still
+ * the portrait sheet at ×0.70 (Р8b); its own landscape layout is Р8d.
+ */
+const EXCEPTIONS = [
+  {
+    match: /^\[цели\] каталог \(шторка\) \(ландшафт /,
+    reason: 'каталог в ландшафте — портретная шторка ×0.70 до Р8d (Р8b)',
+  },
+];
 
 const feel = readFeel();
 const table = rangeTable(feel);
@@ -65,19 +73,34 @@ const excused = [];
 const lines = [];
 const say = (text = '') => lines.push(text);
 try {
+  const takeScreens = (run) => {
+    for (const p of run.problems.map((p) => `[цели] ${p}`)) {
+      const known = EXCEPTIONS.find((e) => e.match.test(p));
+      if (known) excused.push(`${p} — ${known.reason}`);
+      else problems.push(p);
+    }
+    problems.push(...run.errors.map((e) => `[консоль] ${e}`));
+  };
   console.error('1/4 экраны (мышь)…');
   const screens = await auditScreens(browser, server.url);
-  for (const p of screens.problems.map((p) => `[цели] ${p}`)) {
-    const known = EXCEPTIONS.find((e) => e.match.test(p));
-    if (known) excused.push(`${p} — ${known.reason}`);
-    else problems.push(p);
-  }
-  problems.push(...screens.errors.map((e) => `[консоль] ${e}`));
+  takeScreens(screens);
   console.error('2/4 кухня (мышь)…');
   const mouse = await playKitchen(browser, server.url, { touch: false, feel, full: true });
   console.error('3/4 кухня (тач)…');
   const touch = await playKitchen(browser, server.url, { touch: true, feel, full: false });
-  for (const run of [mouse, touch]) {
+  // Р8c: the room and the result in landscape: the same screens, the kitchen with the mouse and with
+  // a finger (a landscape tablet), in the frame at scale 1.
+  useViewport(LANDSCAPE);
+  console.error('3a/4 экраны в ландшафте 800×450 (мышь)…');
+  const screensWide = await auditScreens(browser, server.url);
+  takeScreens(screensWide);
+  console.error('3b/4 кухня в ландшафте (мышь)…');
+  const mouseWide = await playKitchen(browser, server.url, { touch: false, feel, full: false });
+  console.error('3c/4 кухня в ландшафте (тач)…');
+  const touchWide = await playKitchen(browser, server.url, { touch: true, feel, full: false });
+  useViewport(PORTRAIT);
+  const runs = [mouse, touch, mouseWide, touchWide];
+  for (const run of runs) {
     problems.push(
       ...run.problems.map((p) => `[ввод] ${p}`),
       ...run.errors.map((e) => `[консоль] ${run.input}: ${e}`),
@@ -85,7 +108,11 @@ try {
   }
 
   console.error('4/4 длительности и блокировка ввода…');
-  const timing = summarize([screens.probe, ...mouse.probes, ...touch.probes]);
+  const timing = summarize([
+    screens.probe,
+    screensWide.probe,
+    ...runs.flatMap((run) => run.probes),
+  ]);
   const frame = timing.frameMs;
   say('## Длительности по кадрам');
   say(
@@ -127,10 +154,21 @@ try {
   for (const row of autoClean.rows) say(row);
 
   say();
+  say('## Колесо мыши (Р8c)');
+  say('| Проверка | Итог | Вердикт |');
+  say('| --- | --- | --- |');
+  for (const w of [...screens.wheel, ...screensWide.wheel])
+    say(`| ${w.what} | ${w.result} | ${w.ok ? 'ок' : '**нет**'} |`);
+
+  say();
   say('## Области нажатия: размеры по экранам');
   say('| Экран | Цель | Размер, px | Замечания |');
   say('| --- | --- | --- | --- |');
-  for (const r of [...screens.rows, ...(mouse.resultTargets ?? []), ...(touch.resultTargets ?? [])])
+  for (const r of [
+    ...screens.rows,
+    ...screensWide.rows,
+    ...runs.flatMap((run) => run.resultTargets ?? []),
+  ])
     say(
       `| ${r.state} | ${r.label} | ${r.w.toFixed(0)}×${r.h.toFixed(0)} | ${r.issues.join('; ') || 'ок'} |`,
     );
@@ -138,7 +176,7 @@ try {
   say('## Предметы уборки (область, за которую берут)');
   say('| Ввод | Предмет | Картинка, px | Область нажатия, px | Замечания |');
   say('| --- | --- | --- | --- | --- |');
-  for (const run of [mouse, touch])
+  for (const run of runs)
     for (const r of run.pieces)
       say(
         `| ${run.input} | ${r.task} | ${r.picture} | ${r.w.toFixed(0)}×${r.h.toFixed(0)} | ${r.issues.join('; ') || 'ок'} |`,
@@ -147,7 +185,7 @@ try {
   say('## Жесты');
   say('| Ввод | Жест | Итог |');
   say('| --- | --- | --- |');
-  for (const run of [mouse, touch]) {
+  for (const run of runs) {
     for (const g of run.gestures) say(`| ${g.input} | ${g.what} | ${g.result} |`);
     for (const p of run.parcels)
       say(

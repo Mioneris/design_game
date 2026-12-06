@@ -182,3 +182,28 @@ export function inertiaStep(
   const left = speed * decay;
   return { distance: (speed * (1 - decay)) / k, speed: Math.abs(left) < STOP_SPEED ? 0 : left };
 }
+
+/** `deltaY` of one notch of a mouse wheel (browsers give 100 per line-sized step). */
+export const WHEEL_NOTCH = 100;
+
+/**
+ * Р8c: one turn of the mouse wheel as a pinch around the cursor: the world point under `at` stays
+ * under it, the scale goes up (wheel away from the player, `deltaY` < 0) or down by `step` of scale
+ * per notch (`(1 + step) ^ notches`), within the pinch's limits; the room's bounds apply as for the
+ * drag.
+ */
+export function wheelFrame(
+  frame: CameraFrame,
+  at: Point,
+  deltaY: number,
+  step: number,
+  limits: PinchLimits,
+  space: CameraSpace,
+  home: CameraFrame,
+): CameraFrame {
+  const notches = -deltaY / WHEEL_NOTCH;
+  const ratio = Math.pow(1 + Math.max(0, step), notches);
+  const from: Pinch = { center: at, distance: WHEEL_NOTCH };
+  const to: Pinch = { center: at, distance: WHEEL_NOTCH * ratio };
+  return pinchFrame(frame, from, to, limits, space, home);
+}

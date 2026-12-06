@@ -31,8 +31,10 @@ export class Curtain {
   begin(slot: string): boolean {
     const key = beforeSnapshotKey(slot);
     if (!this.scene.textures.exists(key)) return false;
+    // Р8c: the room may be shown away from where portrait has it (the landscape result keeps it on
+    // the left): the picture and the wipe follow the container, which rests at the overview (scale 1).
     this.before = this.scene.add
-      .image(ROOM_BOUNDS.left, ROOM_BOUNDS.top, key)
+      .image(this.stage.x + ROOM_BOUNDS.left, this.stage.y + ROOM_BOUNDS.top, key)
       .setOrigin(0, 0)
       .setScale(1 / RENDER_ZOOM)
       .setDepth(BEFORE_DEPTH);
@@ -49,14 +51,17 @@ export class Curtain {
     const g = this.shape;
     if (!g) return;
     const p = Phaser.Math.Clamp(progress, 0, 1);
-    const edge = Phaser.Math.Linear(-SLANT, BASE_WIDTH + SLANT, p);
+    // The wipe runs over the portrait column the room is drawn in, wherever the container puts it.
+    const ox = this.stage.x;
+    const oy = this.stage.y;
+    const edge = ox + Phaser.Math.Linear(-SLANT, BASE_WIDTH + SLANT, p);
     g.clear();
     g.fillStyle(0xffffff, 1);
     g.beginPath();
-    g.moveTo(-SHAPE_PAD, -SHAPE_PAD);
-    g.lineTo(edge + SLANT / 2, -SHAPE_PAD);
-    g.lineTo(edge - SLANT / 2, BASE_HEIGHT + SHAPE_PAD);
-    g.lineTo(-SHAPE_PAD, BASE_HEIGHT + SHAPE_PAD);
+    g.moveTo(ox - SHAPE_PAD, oy - SHAPE_PAD);
+    g.lineTo(edge + SLANT / 2, oy - SHAPE_PAD);
+    g.lineTo(edge - SLANT / 2, oy + BASE_HEIGHT + SHAPE_PAD);
+    g.lineTo(ox - SHAPE_PAD, oy + BASE_HEIGHT + SHAPE_PAD);
     g.closePath();
     g.fillPath();
   }

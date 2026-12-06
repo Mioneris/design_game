@@ -21,6 +21,7 @@ import {
 import { tutorial } from './release-audit/tutorial.mjs';
 import { analyticsRun } from './release-audit/analytics.mjs';
 import { hubLandscape } from './release-audit/hub-landscape.mjs';
+import { roomLandscape } from './release-audit/room-landscape.mjs';
 
 const OUT_DIR = '.cache/release-audit';
 const SHOT_DIR = `${OUT_DIR}/shots`;
@@ -43,6 +44,15 @@ const HUB_WINDOWS = [
   { width: 1024, height: 768 },
   { width: 360, height: 640 },
   { width: 412, height: 915 },
+];
+
+/** Р8c: the room and the result on three landscape shapes, the iPad on its side, a phone. */
+const ROOM_WINDOWS = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1080 },
+  { width: 1024, height: 768 },
+  { width: 360, height: 640 },
 ];
 
 const args = process.argv.slice(2);
@@ -119,6 +129,11 @@ const scenarios = [
     'hub',
     'хаб в ландшафте и портрете: окна, цели, мышь, настройки, каталог, смена режима, пролёты, заказы (Р8b)',
     () => hubLandscape(browser, server.url, SHOT_DIR, HUB_WINDOWS),
+  ],
+  [
+    'room',
+    'комната и итог в ландшафте и портрете: окна, цели, мышь, колесо, смена режима, две комнаты (Р8c)',
+    () => roomLandscape(browser, server.url, SHOT_DIR, ROOM_WINDOWS),
   ],
   ['tutorial', 'обучение жестами', () => tutorial(browser, server.url, SHOT_DIR)],
   [

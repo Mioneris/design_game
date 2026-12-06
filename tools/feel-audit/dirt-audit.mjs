@@ -137,13 +137,17 @@ export function deliveryPoint() {
   const zone = scene.deliveryZone;
   // The area knows the room's outline only while a piece is held: show it for the search.
   zone.show(scene.dirt.plateOnScreen());
-  const w = { left: 0, top: 122, right: 360, bottom: 428 };
+  // Р8c: the room grid's delivery area and where the room stands (portrait: 0-360 × 122-428, the
+  // room's middle at 180, 300; landscape: 200-800 × 48-450, the room moved with its anchor).
+  const w = scene.grid.deliveryWindow;
+  const anchor = scene.grid.anchor.clean;
+  const middle = { x: anchor.x, y: anchor.y + 61 };
   let best = null;
   for (let y = w.top + 20; y < w.bottom - 10; y += 8) {
-    for (let x = 12; x < 348; x += 8) {
+    for (let x = w.left + 12; x < w.right - 12; x += 8) {
       if (zone.contains({ x, y })) {
         // The farthest from the room's middle first: a clear spot.
-        const d = Math.hypot(x - 180, y - 300);
+        const d = Math.hypot(x - middle.x, y - middle.y);
         if (!best || d > best.d) best = { x, y, d };
       }
     }

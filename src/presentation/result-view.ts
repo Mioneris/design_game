@@ -8,7 +8,8 @@ import { mulberry32 } from '../domain/rng';
 import { resultEmotion } from '../domain/rules';
 import type { AudioService } from './audio';
 import type { Effects } from './effects';
-import { INK, RESULT_SCREEN } from './layout';
+import { INK } from './layout';
+import type { ResultGrid } from './room-grid';
 import { FRAME_BLEED } from './frame-bleed';
 import type { PortraitView } from './portrait-view';
 import {
@@ -81,6 +82,8 @@ export interface ResultDeps {
   readonly onHub: () => Promise<void>;
   /** The streak line (Р7: which order in a row and what it added); null for the first of a run. */
   readonly streakLine: string | null;
+  /** Where the panel and everything on it stand (STYLE §18.2; landscape §21.7). */
+  readonly grid: ResultGrid;
 }
 
 /** A game object with a rest place and size; the frame moves it from there (`put`). */
@@ -150,7 +153,7 @@ export class ResultView {
 
   constructor(private readonly deps: ResultDeps) {
     const { scene, kit, t, result, feel } = deps;
-    const at = RESULT_SCREEN;
+    const at = this.deps.grid;
     this.shown = deps.balanceBefore;
     this.timeline = planResultTimeline(result.stars, result.payout, {
       starsAtMs: feel.get('resultStarsAtMs'),
@@ -192,17 +195,22 @@ export class ResultView {
     // Р8a: the panel goes on down past the frame (one part with it, so it moves and fades along),
     // so a tall phone shows its cream under it, as under the card and the tray (decision 30.10.2026).
     // Over the panel's rounded bottom and its ledge: the panel simply has no bottom on a tall phone.
+    // Р8c: the landscape panel ends inside the frame (STYLE §21.7), whole, with its bottom.
     const PANEL_OVERLAP = 26;
     const panel = add(
       scene.add.container(at.panel.x, at.panel.y, [
         kit.stretch('result-panel', 0, 0, at.panel.w),
-        kit.stretchBelow(
-          'result-panel',
-          0,
-          at.panel.h / 2 - PANEL_OVERLAP,
-          at.panel.w,
-          FRAME_BLEED + PANEL_OVERLAP,
-        ),
+        ...(at.panelBelow
+          ? [
+              kit.stretchBelow(
+                'result-panel',
+                0,
+                at.panel.h / 2 - PANEL_OVERLAP,
+                at.panel.w,
+                FRAME_BLEED + PANEL_OVERLAP,
+              ),
+            ]
+          : []),
       ]),
     );
     const ribbonArt = result.stars >= 2 ? 'result-ribbon' : 'result-ribbon-calm';
@@ -550,7 +558,7 @@ export class ResultView {
     place: { readonly x: number; readonly w: number },
   ): Slot {
     const { kit, t, feel } = this.deps;
-    const at = RESULT_SCREEN;
+    const at = this.deps.grid;
     const button = kit.button({
       id: 'btn-gold',
       x: 0,
@@ -602,7 +610,7 @@ export class ResultView {
   /** Sockets, rays, stars, rings and sparks (STYLE §18.2 and §18.4). */
   private addStars(add: <T extends Part['obj']>(obj: T) => Part): void {
     const { kit, feel, audio } = this.deps;
-    const at = RESULT_SCREEN;
+    const at = this.deps.grid;
     const line = this.timeline;
     // The rays lie under every socket (STYLE §18.2: light behind the stars).
     const rays = at.stars.map((s, i) =>
@@ -710,7 +718,8 @@ export class ResultView {
       const piece = kit.image(CONFETTI[i % CONFETTI.length]!, 0, 0);
       children.push(piece);
       const unit = piece.scaleX;
-      const x0 = 24 + rnd() * 312;
+      // Over the panel, 16 px in from its sides (portrait: 24-336 across the screen).
+      const x0 = this.deps.grid.panel.left + 16 + rnd() * (this.deps.grid.panel.w - 32);
       const start = fromMs + rnd() * feel.get('resultConfettiSpreadMs');
       const fall = 130 + rnd() * 90;
       const spin = (rnd() - 0.5) * 720;
@@ -722,7 +731,7 @@ export class ResultView {
           return;
         }
         const y =
-          RESULT_SCREEN.confettiY -
+          this.deps.grid.confettiY -
           30 +
           (1 - (1 - u) ** 1.6) * fall -
           30 * Math.sin(Math.PI * Math.min(1, u * 3));
@@ -745,14 +754,14 @@ export class ResultView {
   }
 
   private plaqueCoinPoint(): { x: number; y: number } {
-    const at = RESULT_SCREEN.payout;
+    const at = this.deps.grid.payout;
     const px = this.deps.offerLabel !== null ? at.xWithOffer : at.x;
     return { x: px + at.coinDx, y: this.payoutY() - 1 };
   }
 
   /** The plaque's row: lower when the streak line takes the place under the zones (Р7). */
   private payoutY(): number {
-    return this.deps.streakLine ? RESULT_SCREEN.streak.payoutY : RESULT_SCREEN.payout.y;
+    return this.deps.streakLine ? this.deps.grid.streak.payoutY : this.deps.grid.payout.y;
   }
 
   /** Coins that will fly from `from` into the counter, the first at clock `atMs`; resolves when the last lands. */

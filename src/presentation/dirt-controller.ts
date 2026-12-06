@@ -7,7 +7,7 @@ import { insidePolygon } from '../domain/erase-grid';
 import { StripPeel } from '../domain/strip-peel';
 import type { SlotId } from '../domain/ids';
 import { BrushGesture } from './brush-gesture';
-import type { Point } from './camera-math';
+import type { Point, Rect } from './camera-math';
 import type { DeliveryZone } from './delivery-zone';
 import { DragGesture } from './drag-gesture';
 import type { Effects } from './effects';
@@ -15,7 +15,7 @@ import type { CleanFx } from './clean-fx';
 import { directionBetween, exitPoint, type Velocity } from './fling-math';
 import { BoardZone } from './floor-break';
 import { onFloor, ROOM_OUTLINE, unproject } from './iso';
-import { BASE_HEIGHT, BASE_WIDTH, SCREEN } from './layout';
+import type { Size } from './viewport-math';
 import { alongOf as foldAlong } from './peel-curl';
 import { PeelSheet, type SheetFeel, type SheetStrip } from './peel-sheet';
 import type { PeelStripPlan } from './dirt-plan';
@@ -41,7 +41,6 @@ const GRAB_SHARE = 0.5;
 const MIN_GRAB = 44;
 /** The sheet is heard tearing once it has lifted this far off the wall, px. */
 const TEAR_HEARD_AT = 3;
-const BASE_FRAME = { left: 0, top: 0, right: BASE_WIDTH, bottom: BASE_HEIGHT };
 
 const stripKey = (handle: DirtHandle): string => `${handle.taskId}#${handle.strip?.index ?? 0}`;
 
@@ -86,6 +85,10 @@ export interface DirtControllerDeps {
   readonly fx: CleanFx;
   readonly audio: AudioService;
   readonly zone: DeliveryZone;
+  /** Where a piece can be held and delivered (the room grid's `deliveryWindow`). */
+  readonly window: Rect;
+  /** The screen's frame: a flicked piece flies out past its edge. */
+  readonly frame: Size;
   /** Interactive objects that may lie under a press without blocking it (the camera's surface). */
   readonly passThrough: readonly Phaser.GameObjects.GameObject[];
   /** The first piece of tile or boards has broken (Р7: the finger of breaking has done its job). */
@@ -137,7 +140,7 @@ export class DirtController {
   private readonly loose = new Set<string>();
 
   constructor(private readonly deps: DirtControllerDeps) {
-    this.drag = new DragGesture<Held>(SCREEN.deliveryWindow, {
+    this.drag = new DragGesture<Held>(deps.window, {
       move: (held, point) => this.moveHeld(held, point),
       release: (held, point, velocity) => this.releaseHeld(held, point, velocity),
     });
@@ -223,7 +226,7 @@ export class DirtController {
 
   /** A press starts a gesture inside the delivery window, and only when no UI element lies under it. */
   private accepts(pointer: Phaser.Input.Pointer): boolean {
-    const w = SCREEN.deliveryWindow;
+    const w = this.deps.window;
     const inside =
       pointer.worldX >= w.left &&
       pointer.worldX <= w.right &&
@@ -299,7 +302,14 @@ export class DirtController {
     const heading = flick
       ? { x: flick.x / flick.speed, y: flick.y / flick.speed }
       : directionBetween(zone.plateCenter, point);
-    const to = this.toLocal(exitPoint(from, heading, BASE_FRAME, EXIT_MARGIN));
+    const to = this.toLocal(
+      exitPoint(
+        from,
+        heading,
+        { left: 0, top: 0, right: this.deps.frame.width, bottom: this.deps.frame.height },
+        EXIT_MARGIN,
+      ),
+    );
 
     effects.burst(from.x, from.y);
     this.report(handle.taskId, 1);

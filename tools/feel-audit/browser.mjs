@@ -3,7 +3,18 @@
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 
+/**
+ * The window of the run. 360 × 640 is the portrait frame at scale 1; Р8c: 800 × 450 is the landscape
+ * frame at scale 1, so CSS px are base px in both and the rules of docs/FEEL.md read the same.
+ */
 export const VIEWPORT = { width: 360, height: 640 };
+export const PORTRAIT = { width: 360, height: 640 };
+export const LANDSCAPE = { width: 800, height: 450 };
+
+/** Runs the audit in another window from here on (the modules read `VIEWPORT` at each call). */
+export function useViewport(size) {
+  Object.assign(VIEWPORT, size);
+}
 
 /** Playwright is a dev tool; the path may be given by PLAYWRIGHT_NODE_PATH (a node_modules folder). */
 export function loadPlaywright() {
@@ -40,7 +51,7 @@ export async function launch() {
 /** A page at a fresh first launch. `touch` makes a touch-only context (isMobile). */
 export async function openGame(browser, url, { touch = false } = {}) {
   const context = await browser.newContext({
-    viewport: VIEWPORT,
+    viewport: { ...VIEWPORT },
     deviceScaleFactor: 1,
     hasTouch: touch,
     isMobile: touch,

@@ -5,13 +5,21 @@ import type { RoomView } from '../application/room-view';
 import type { Emotion } from '../domain/ids';
 import { buildPortrait } from './assemble';
 import type { ArtManifest } from './art-manifest';
-import { FONT_FAMILY, INK, RENDER_ZOOM, SCREEN } from './layout';
+import { FONT_FAMILY, INK, RENDER_ZOOM } from './layout';
 import { planPortrait } from './portrait-plan';
+import type { ClientSpot } from './room-grid';
 import type { UiKit } from './ui-kit';
 
-/** The client: portrait with an emotion, a wish bubble beside it (STYLE §12). */
+/**
+ * The client: portrait with an emotion, a wish bubble beside it (STYLE §12), where the room grid's
+ * `ClientSpot` puts them. Р8c: in landscape the result shows them elsewhere (`moveTo`).
+ */
 export class PortraitView {
+  /** Everything of the client: the bubble, its tail and text, the portrait. */
+  readonly root: Phaser.GameObjects.Container;
   private readonly holder: Phaser.GameObjects.Container;
+  private bubble: Phaser.GameObjects.NineSlice;
+  private readonly tail: Phaser.GameObjects.Image;
   private readonly text: Phaser.GameObjects.Text;
   private inner: Phaser.GameObjects.Container | null = null;
   private pop: Phaser.Tweens.Tween | null = null;
@@ -21,14 +29,15 @@ export class PortraitView {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    kit: UiKit,
+    private readonly kit: UiKit,
     private readonly manifest: ArtManifest,
     private readonly feel: FeelSettings,
+    private spot: ClientSpot,
   ) {
-    const { portrait, bubble } = SCREEN;
+    const { portrait, bubble } = spot;
     this.holder = scene.add.container(portrait.x, portrait.y).setScale(portrait.scale);
-    kit.stretch('wish-bubble', bubble.x, bubble.y, bubble.w, bubble.h);
-    kit.image('wish-tail', bubble.tail.x, bubble.tail.y).setAngle(90);
+    this.bubble = kit.stretch('wish-bubble', bubble.x, bubble.y, bubble.w, bubble.h);
+    this.tail = kit.image('wish-tail', bubble.tail.x, bubble.tail.y).setAngle(bubble.tail.angle);
     this.text = scene.add
       .text(bubble.text.x, bubble.y, '', {
         fontFamily: FONT_FAMILY,
@@ -39,6 +48,27 @@ export class PortraitView {
         lineSpacing: 1,
       })
       .setOrigin(0, 0.5);
+    this.root = scene.add.container(0, 0, [this.bubble, this.tail, this.text, this.holder]);
+  }
+
+  /**
+   * Р8c: the client stands at another spot (the landscape result: the portrait and the reply above
+   * the panel). Only where things are changes; what is shown stays.
+   */
+  moveTo(spot: ClientSpot): void {
+    this.spot = spot;
+    const { portrait, bubble } = spot;
+    this.pop?.stop();
+    this.hopTween?.stop();
+    this.holder.setPosition(portrait.x, portrait.y).setScale(portrait.scale);
+    // A 9-slice of another size is a new one, in the old one's place under the text.
+    const next = this.kit.stretch('wish-bubble', bubble.x, bubble.y, bubble.w, bubble.h);
+    const index = this.root.getIndex(this.bubble);
+    this.bubble.destroy();
+    this.root.addAt(next, index);
+    this.bubble = next;
+    this.tail.setPosition(bubble.tail.x, bubble.tail.y).setAngle(bubble.tail.angle);
+    this.text.setPosition(bubble.text.x, bubble.y).setWordWrapWidth(bubble.text.w);
   }
 
   /** Shows the client with `emotion`; `react` plays the pop (a reaction to a pick). */
@@ -68,7 +98,7 @@ export class PortraitView {
     fadeMs: number,
   ): void {
     this.render(view, emotion, t, false);
-    const { bubble } = SCREEN;
+    const { bubble } = this.spot;
     this.replyText?.destroy();
     const text = this.scene.add
       .text(
@@ -87,6 +117,7 @@ export class PortraitView {
       )
       .setOrigin(0, 0.5)
       .setAlpha(0);
+    this.root.add(text);
     this.replyText = text;
     this.scene.tweens.add({ targets: this.text, alpha: 0, delay: delayMs, duration: fadeMs });
     this.scene.tweens.add({ targets: text, alpha: 1, delay: delayMs, duration: fadeMs });
@@ -94,7 +125,7 @@ export class PortraitView {
 
   /** The portrait jumps up by `px` and comes back (a lit star of the result). */
   hop(px: number, ms: number): void {
-    const rest = SCREEN.portrait.y;
+    const rest = this.spot.portrait.y;
     this.hopTween?.stop();
     this.holder.setY(rest);
     this.hopTween = this.scene.tweens.add({
@@ -108,7 +139,7 @@ export class PortraitView {
   }
 
   private react(): void {
-    const rest = SCREEN.portrait.scale;
+    const rest = this.spot.portrait.scale;
     this.pop?.stop();
     this.holder.setScale(rest);
     this.pop = this.scene.tweens.add({

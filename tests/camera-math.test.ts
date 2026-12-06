@@ -10,6 +10,8 @@ import {
   measurePinch,
   nextLevelScale,
   pinchFrame,
+  WHEEL_NOTCH,
+  wheelFrame,
   zoomLevels,
   type CameraFrame,
   type CameraSpace,
@@ -269,5 +271,56 @@ describe('clampFocusNearHome', () => {
   it('adds nothing when the overview focus is legal anyway', () => {
     const tuned: CameraFrame = { scale: 1.6, focus: { x: 180, y: 290 } };
     expect(clampFocusNearHome({ x: 100, y: 300 }, 1.7, space, tuned)).toEqual(clamp(100, 300, 1.7));
+  });
+});
+
+describe('wheelFrame (Р8c: the mouse wheel zooms like a pinch)', () => {
+  const space: CameraSpace = {
+    anchor: { x: 365, y: 187 },
+    window: { left: 200, top: 48, right: 530, bottom: 450 },
+    bounds: ROOM_BOUNDS,
+  };
+  const home: CameraFrame = { scale: 1, focus: { x: 180, y: 239 } };
+  const limits = { minScale: 1, maxScale: 2, gain: 1 };
+
+  it('a notch away from the player zooms in by the step, one towards the player zooms out', () => {
+    const inFrame = wheelFrame(home, { x: 365, y: 187 }, -WHEEL_NOTCH, 0.15, limits, space, home);
+    expect(inFrame.scale).toBeCloseTo(1.15, 6);
+    const back = wheelFrame(inFrame, { x: 365, y: 187 }, WHEEL_NOTCH, 0.15, limits, space, home);
+    expect(back.scale).toBeCloseTo(1, 6);
+  });
+
+  it('the world point under the cursor stays under it', () => {
+    const frame: CameraFrame = { scale: 1.4, focus: { x: 180, y: 260 } };
+    const at = { x: 330, y: 220 };
+    const next = wheelFrame(frame, at, -WHEEL_NOTCH, 0.15, limits, space, home);
+    const worldBefore = {
+      x: frame.focus.x + (at.x - space.anchor.x) / frame.scale,
+      y: frame.focus.y + (at.y - space.anchor.y) / frame.scale,
+    };
+    const worldAfter = {
+      x: next.focus.x + (at.x - space.anchor.x) / next.scale,
+      y: next.focus.y + (at.y - space.anchor.y) / next.scale,
+    };
+    expect(worldAfter.x).toBeCloseTo(worldBefore.x, 4);
+    expect(worldAfter.y).toBeCloseTo(worldBefore.y, 4);
+  });
+
+  it('stays between the pinch limits however far the wheel turns', () => {
+    expect(wheelFrame(home, { x: 365, y: 187 }, -5000, 0.15, limits, space, home).scale).toBe(2);
+    expect(wheelFrame(home, { x: 365, y: 187 }, 5000, 0.15, limits, space, home).scale).toBe(1);
+    // 1.0 to 2.0 in about five notches of 0.15.
+    let frame = home;
+    let notches = 0;
+    while (frame.scale < 2 && notches < 20) {
+      frame = wheelFrame(frame, { x: 365, y: 187 }, -WHEEL_NOTCH, 0.15, limits, space, home);
+      notches++;
+    }
+    expect(notches).toBe(5);
+  });
+
+  it('a touchpad gives small deltas: a share of a notch', () => {
+    const next = wheelFrame(home, { x: 365, y: 187 }, -10, 0.15, limits, space, home);
+    expect(next.scale).toBeCloseTo(Math.pow(1.15, 0.1), 6);
   });
 });

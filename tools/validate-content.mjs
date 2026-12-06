@@ -256,6 +256,17 @@ const schemas = {
       catalog: z.boolean(),
       settings: z.boolean(),
     }),
+    /** Р8c: the landscape room (STYLE §21.5): the delivery area of trash, inside the frame. */
+    landscapeRoom: z.strictObject({
+      deliveryWindow: z
+        .strictObject({
+          left: z.number().min(0),
+          top: z.number().min(0),
+          right: z.number(),
+          bottom: z.number(),
+        })
+        .refine((w) => w.right > w.left && w.bottom > w.top, 'deliveryWindow: not empty'),
+    }),
   }),
   worldThemes: z.strictObject({
     todo: TODO,
@@ -401,6 +412,7 @@ const schemas = {
     backdropFadeMs: z.number().min(0).max(800),
     cameraFrictionPerSec: z.number().min(1).max(20),
     cameraPinchGain: z.number().min(0.5).max(2),
+    cameraWheelStep: z.number().min(0.05).max(0.4),
     dirtFadeMs: z.number().min(0).max(1500),
     dirtStepFade: z.number().min(0).max(1),
     cleanWaveMs: z.number().min(200).max(3000),

@@ -6,7 +6,8 @@ import type { RoomView } from '../application/room-view';
 import type { HintStep } from '../application/tutorial';
 import type { Point } from './camera-math';
 import { ROOM_OUTLINE } from './iso';
-import { INK, SCREEN } from './layout';
+import { INK } from './layout';
+import { cardCentre, type RoomGrid } from './room-grid';
 import type { RoomWorld } from './room-world';
 import { deliveryTarget, fingerPose, type Gesture } from './tutorial-geometry';
 import type { UiKit } from './ui-kit';
@@ -16,6 +17,8 @@ export interface TutorialHintDeps {
   /** The world container: dirt lives in its coordinates. */
   readonly stage: Phaser.GameObjects.Container;
   readonly world: RoomWorld;
+  /** Where the caption, the cards and the delivery area are (the room grid's). */
+  readonly grid: RoomGrid;
 }
 
 /** What the scene knows that the hint needs to aim: the room and which tray card is the first to pick. */
@@ -53,7 +56,7 @@ export class TutorialHint {
     private readonly kit: UiKit,
     private readonly deps: TutorialHintDeps,
   ) {
-    const { hint } = SCREEN;
+    const { hint } = deps.grid;
     this.caption = kit.text(hint.x, hint.y - 1, '', {
       fontSize: `${CAPTION_FONT_PX}px`,
       fontStyle: 'bold',
@@ -161,9 +164,9 @@ export class TutorialHint {
     switch (step) {
       case 'pick': {
         if (target.pickIndex < 0) return null;
-        const { cards } = SCREEN;
-        const left = cards.left + target.pickIndex * (cards.w + cards.gap);
-        return { kind: 'tap', at: { x: left + cards.w / 2, y: cards.top + 37 - TAP_LIFT_Y } };
+        // The card's picture is 74 high: its middle is 37 under its top, as the tray draws it.
+        const at = cardCentre(this.deps.grid.cards, target.pickIndex, 74);
+        return at ? { kind: 'tap', at: { x: at.x, y: at.y - TAP_LIFT_Y } } : null;
       }
       case 'drag': {
         const from = this.dirtOnScreen('drag');
@@ -172,7 +175,7 @@ export class TutorialHint {
         const to = deliveryTarget(
           from,
           plate,
-          SCREEN.deliveryWindow,
+          this.deps.grid.deliveryWindow,
           this.deps.feel.get('deliveryInset'),
         );
         return to ? { kind: 'drag', from, to } : { kind: 'tap', at: from };
@@ -260,7 +263,7 @@ export class TutorialHint {
   }
 
   private setCaption(text: string): void {
-    const { hint } = SCREEN;
+    const { hint } = this.deps.grid;
     this.caption.setText(text);
     this.pill?.destroy();
     const width = Math.ceil(this.caption.width) + hint.pad * 2;

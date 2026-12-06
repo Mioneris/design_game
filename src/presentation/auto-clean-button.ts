@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { FeelSettings } from '../application/feel';
-import { SCREEN } from './layout';
+import type { RoomGrid } from './room-grid';
 import { growHit, onTap, type UiKit } from './ui-kit';
 
 /** The resting pulse is one ring this long; how often it comes is `autoCleanPulseMs`. */
@@ -18,6 +18,8 @@ const LABEL_FONT_PX = 13;
 export interface AutoCleanDeps {
   readonly feel: FeelSettings;
   readonly onTap: () => void;
+  /** Where the button stands and on which side its caption shows (the room grid's). */
+  readonly spot: RoomGrid['autoClean'];
 }
 
 /**
@@ -39,7 +41,7 @@ export class AutoCleanButton {
     private readonly deps: AutoCleanDeps,
     labelText: string,
   ) {
-    const spec = SCREEN.autoClean;
+    const spec = deps.spot;
     const broom = kit.image('btn-clean', 0, 0);
     const badge = kit.image('icon-ad', BADGE.x, BADGE.y);
     badge.setScale(badge.scaleX * BADGE.scale);
@@ -58,7 +60,9 @@ export class AutoCleanButton {
       color: '#2f1f4d',
     });
     this.label = pill.container;
-    this.label.setPosition(-(22 + spec.label.gap + spec.label.w / 2), 0).setAlpha(0);
+    // Portrait: the caption to the left of the button; landscape (the client's column): to the right.
+    const side = spec.label.side === 'left' ? -1 : 1;
+    this.label.setPosition(side * (22 + spec.label.gap + spec.label.w / 2), 0).setAlpha(0);
     this.root = scene.add.container(spec.x, spec.y, [this.label, this.body]);
     this.root.setVisible(false);
     // The target is the button's picture (44 × 47), grown to 44 × 44 at least.

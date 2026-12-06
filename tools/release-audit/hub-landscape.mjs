@@ -282,7 +282,7 @@ async function hubPlayed(browser, url, shotDir) {
   await enterRoom(game);
   await waitAdClosed(game, 'interstitial', 15000).catch(() => undefined);
   const roomBase = (await frame(game)).base;
-  await shot('room', 'комната после пролёта из ландшафтного хаба (комната портретная до Р8c)');
+  await shot('room', 'комната после пролёта из ландшафтного хаба (ландшафтная с Р8c)');
   await tapUntil(
     () => tapBase(game, 30, 29),
     () => hubActive(game),
@@ -295,8 +295,8 @@ async function hubPlayed(browser, url, shotDir) {
   rows.push(
     row(
       'Р8b: пролёты',
-      '1280×720: метка на окне → зум в окно → комната; «назад» → выезд из окна в ландшафтный хаб',
-      back.kind === 'landscape' && roomBase?.w === 360,
+      '1280×720: метка на окне → зум в окно → ландшафтная комната (Р8c); «назад» → выезд из окна в ландшафтный хаб',
+      back.kind === 'landscape' && roomBase?.w === 800,
       `комната: кадр ${roomBase?.w}×${roomBase?.h}; обратно: хаб ${back.kind} ${back.frame.width}×${back.frame.height}`,
     ),
   );

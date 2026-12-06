@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { keyOf, type Translate } from '../application/i18n';
 import type { RoomView } from '../application/room-view';
 import type { ZoneId } from '../domain/ids';
-import { BASE_WIDTH, INK, SCREEN } from './layout';
+import { INK } from './layout';
+import { columnTabCentre, type ZoneTabsGrid } from './room-grid';
 import { clampScroll, revealScroll } from './strip-math';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
@@ -15,6 +16,8 @@ const TAB_HEIGHT = 34;
 /**
  * The zone tabs above the tray: the active one lit, the ones with a variant dimmed. Seven tabs do not
  * fit 360 px, so the strip scrolls sideways with a drag; a short touch on a tab selects its zone.
+ * Р8c: in landscape the tabs stand in a column on the tray's panel (STYLE §21.6), all seven at once,
+ * and nothing scrolls.
  */
 export class ZoneStrip {
   readonly root: Phaser.GameObjects.Container;
@@ -30,6 +33,9 @@ export class ZoneStrip {
     private readonly scene: Phaser.Scene,
     private readonly kit: UiKit,
     private readonly onSelect: (zone: ZoneId) => void,
+    private readonly grid: ZoneTabsGrid,
+    /** The width the row scrolls in (the frame's). */
+    private readonly viewWidth: number,
   ) {
     this.root = scene.add.container(0, 0);
     this.tabs = scene.add.container(0, 0);
@@ -47,7 +53,11 @@ export class ZoneStrip {
       this.drag = null;
       return;
     }
-    const { top, left, gap, widthMin, pad } = SCREEN.zoneStrip;
+    if (this.grid.kind === 'column') {
+      this.renderColumn(this.grid, view, active, t);
+      return;
+    }
+    const { top, left, gap, widthMin, pad } = this.grid;
     let x = left;
     const spans: { zone: ZoneId; left: number; width: number }[] = [];
     for (const zone of view.zones) {
@@ -86,12 +96,43 @@ export class ZoneStrip {
         target.left,
         target.width,
         this.contentWidth,
-        BASE_WIDTH,
+        this.viewWidth,
       );
     }
     this.lastActive = active;
-    this.offset = clampScroll(this.offset, this.contentWidth, BASE_WIDTH);
+    this.offset = clampScroll(this.offset, this.contentWidth, this.viewWidth);
     this.tabs.setX(this.offset);
+  }
+
+  /** Landscape: one tab under another, the same width, a finger-high target each (88 × 44). */
+  private renderColumn(
+    grid: Extract<ZoneTabsGrid, { kind: 'column' }>,
+    view: RoomView,
+    active: ZoneId | null,
+    t: Translate,
+  ): void {
+    view.zones.forEach((zone, index) => {
+      const at = columnTabCentre(grid, index);
+      const on = zone.zoneId === active;
+      const button = this.kit.button({
+        id: on ? 'tab-on' : 'tab-off',
+        x: at.x,
+        y: at.y,
+        width: grid.w,
+        label: t(keyOf(`zone.${zone.zoneId}`)),
+        fontSize: 12,
+        color: on ? '#ffffff' : INK,
+        shadow: on,
+        ledge: on ? 0 : 3,
+        hit: { minH: 44, bias: 'centre' },
+      });
+      button.setEnabled(true);
+      if (!on && zone.selectedVariantId) button.background.setTint(DONE_TINT);
+      const id = zone.zoneId;
+      onTap(button.background, () => this.onSelect(id), sinkOnPress(button.container));
+      this.tabs.add(button.container);
+    });
+    this.lastActive = active;
   }
 
   destroy(): void {
@@ -102,8 +143,8 @@ export class ZoneStrip {
   }
 
   private grab(pointer: Phaser.Input.Pointer): void {
-    if (!this.enabled) return;
-    const { top } = SCREEN.zoneStrip;
+    if (!this.enabled || this.grid.kind !== 'row') return;
+    const { top } = this.grid;
     if (pointer.worldY < top - GRAB_MARGIN || pointer.worldY > top + TAB_HEIGHT + GRAB_MARGIN)
       return;
     this.drag = { startX: pointer.worldX, startOffset: this.offset };
@@ -114,7 +155,7 @@ export class ZoneStrip {
     this.offset = clampScroll(
       this.drag.startOffset + pointer.worldX - this.drag.startX,
       this.contentWidth,
-      BASE_WIDTH,
+      this.viewWidth,
     );
     this.tabs.setX(this.offset);
   }

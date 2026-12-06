@@ -5,7 +5,7 @@ import type { OptionKind, OptionView, RoomView, ZoneView } from '../application/
 import type { GameContent } from '../domain/content';
 import { buildItem } from './assemble';
 import type { ArtManifest } from './art-manifest';
-import { BASE_WIDTH, SCREEN } from './layout';
+import { cardCentre, type CardsGrid, type TrayGrid } from './room-grid';
 import { fitInto, itemBox, lookKeyOf, planVariant, type LookKey } from './room-plan';
 import { panelBelow } from './frame-bleed';
 import { onTap, type UiKit } from './ui-kit';
@@ -41,6 +41,9 @@ export interface TrayDeps {
   readonly feel: FeelSettings;
   /** Sparks over the cards at a point (base px). */
   readonly sparkle: (x: number, y: number) => void;
+  /** Where the tray and its cards stand (the room grid's). */
+  readonly tray: TrayGrid;
+  readonly cards: CardsGrid;
 }
 
 /**
@@ -58,14 +61,20 @@ export class TrayView {
     private readonly kit: UiKit,
     private readonly deps: TrayDeps,
   ) {
-    const { tray } = SCREEN;
-    const background = kit.image('tray-bg', BASE_WIDTH / 2, tray.top + tray.h / 2);
-    background.setDisplaySize(BASE_WIDTH, tray.h);
+    const { panel } = deps.tray;
     this.cards = scene.add.container(0, 0);
+    if (deps.tray.kind === 'panel') {
+      // Р8c: the landscape tray is a panel on the right (STYLE §21.6), clear of the frame's edges.
+      const background = kit.stretch('wish-bubble', panel.x, panel.y, panel.w, panel.h);
+      this.root = scene.add.container(0, 0, [background, this.cards]);
+      return;
+    }
+    const background = kit.image('tray-bg', panel.x, panel.y);
+    background.setDisplaySize(panel.w, panel.h);
     this.root = scene.add.container(0, 0, [
       background,
       // Over the panel's bottom outline: the cream goes on down a tall phone (Р8a).
-      panelBelow(scene, background, tray.top + tray.h),
+      panelBelow(scene, background, panel.y + panel.h / 2),
       this.cards,
     ]);
   }
@@ -81,10 +90,9 @@ export class TrayView {
     // While the room is being cleaned the tray is hidden by the scene and holds no cards.
     if (!view.trayVisible) return;
     if (!zone) return;
-    const { cards } = SCREEN;
     zone.options.forEach((option, index) => {
-      const left = cards.left + index * (cards.w + cards.gap);
-      this.cards.add(this.card(option, left, t));
+      const card = this.card(option, index, t);
+      if (card) this.cards.add(card);
     });
   }
 
@@ -95,12 +103,18 @@ export class TrayView {
   private look: LookKey | null = null;
   private reveal = false;
 
-  private card(option: OptionView, left: number, t: Translate): Phaser.GameObjects.Container {
-    const { cards } = SCREEN;
+  /** The card of `option` in slot `index`; null past the grid's last slot (a zone offers 4 at most). */
+  private card(
+    option: OptionView,
+    index: number,
+    t: Translate,
+  ): Phaser.GameObjects.Container | null {
     const piece = CARD_PIECE[option.kind];
     const asset = this.kit.asset(piece);
-    const cx = left + cards.w / 2;
-    const cy = cards.top + asset.size[1] / 2;
+    const centre = cardCentre(this.deps.cards, index, asset.size[1]);
+    if (!centre) return null;
+    const cx = centre.x;
+    const cy = centre.y;
     const holder = this.scene.add.container(cx, cy);
     const face = this.kit.image(piece, 0, 0);
     holder.add(face);
@@ -232,7 +246,7 @@ export class TrayView {
 
   /** The variant's own pictures, fitted into the card's window; the lamp glow is left out. */
   private miniature(option: OptionView): Phaser.GameObjects.Container {
-    const { window } = SCREEN.cards;
+    const { window } = this.deps.cards;
     const look = this.look;
     if (option.variantId === null || look === null) throw new Error('tray: card without a look');
     const plan = {

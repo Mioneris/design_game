@@ -83,6 +83,7 @@ export function loadFeelDefaults(): FeelValues {
     backdropFadeMs: feel.backdropFadeMs,
     cameraFrictionPerSec: feel.cameraFrictionPerSec,
     cameraPinchGain: feel.cameraPinchGain,
+    cameraWheelStep: feel.cameraWheelStep,
     dirtFadeMs: feel.dirtFadeMs,
     dirtStepFade: feel.dirtStepFade,
     cleanWaveMs: feel.cleanWaveMs,

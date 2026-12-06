@@ -1,6 +1,6 @@
 // The kitchen (the second order: trash, stains, furniture, wallpaper, floor): cleaning by real input,
 // parcels, the result and the hub, with the probes of the frames running.
-import { openGame, sleep } from './browser.mjs';
+import { openGame, sleep, VIEWPORT } from './browser.mjs';
 import { installProbe, readProbe } from './probe.mjs';
 import * as S from './states.mjs';
 import * as D from './dirt-audit.mjs';
@@ -19,7 +19,8 @@ const DIRECTIONS = [
  * `full` runs every piece and stain; otherwise one of each kind (the second pass, with the other input).
  */
 export async function playKitchen(browser, url, { touch, feel, full }) {
-  const input = touch ? 'тач' : 'мышь';
+  // Р8c: a run in the landscape window says so in every row.
+  const input = `${touch ? 'тач' : 'мышь'}${VIEWPORT.width > VIEWPORT.height ? ', ландшафт' : ''}`;
   const game = await openGame(browser, url, { touch });
   const out = {
     input,

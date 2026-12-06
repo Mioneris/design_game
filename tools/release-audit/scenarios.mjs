@@ -761,8 +761,8 @@ export async function desktop(browser, url, shotDir, sizes) {
 
 /**
  * A turn of a big phone or a tablet in the middle of the cleaning (Р8a): 412×915 → 915×412 → 412×915.
- * The mode changes with the window; the room is not rebuilt (no screen is landscape yet), the frame
- * is refitted, the progress (a stain half rubbed off included) stays.
+ * The mode changes with the window; since Р8c the room is landscape in 915×412, so it is rebuilt
+ * from the session each way, and the progress (a stain half rubbed off included) stays.
  */
 export async function turnMidOrder(browser, url, shotDir) {
   const rows = [];
@@ -776,7 +776,8 @@ export async function turnMidOrder(browser, url, shotDir) {
     const slot = s.activeOrder.activeSlot;
     const stain = s.roomView(slot).tasks.find((t) => t.kind === 'stain' && !t.done);
     s.reportCleaning(slot, stain.id, 0.3);
-    window.__audit.game.scene.getScene('Room').__auditMark = 'before-turn';
+    // A restart keeps the Scene object but builds a new stage: the mark sits on the stage.
+    window.__audit.game.scene.getScene('Room').stage.__auditMark = 'before-turn';
   });
   const before = await progress(game);
   const steps = [];
@@ -784,7 +785,12 @@ export async function turnMidOrder(browser, url, shotDir) {
     await game.page.setViewportSize(size);
     await sleep(1500);
     const f = await frame(game);
+    const kind = await game.page.evaluate(
+      () => window.__audit.game.scene.getScene('Room').frameCamera.layout.kind,
+    );
+    const want = size.width > size.height ? 'landscape' : 'portrait';
     const problems = frameProblems(f);
+    if (kind !== want) problems.push(`раскладка комнаты ${kind}, ждали ${want}`);
     const path = `${shotDir}/turn-${size.width}x${size.height}-room.png`;
     const png = await game.page.screenshot({ path });
     const beyond = await beyondProblems(png, f);
@@ -792,7 +798,7 @@ export async function turnMidOrder(browser, url, shotDir) {
     steps.push({ size, f, problems: [...problems, ...beyond.problems] });
   }
   const kept = await game.page.evaluate(
-    () => window.__audit.game.scene.getScene('Room').__auditMark === 'before-turn',
+    () => window.__audit.game.scene.getScene('Room').stage.__auditMark === 'before-turn',
   );
   const after = await progress(game);
   for (const { size, f, problems } of steps) {
@@ -808,9 +814,9 @@ export async function turnMidOrder(browser, url, shotDir) {
   rows.push(
     row(
       '1.4.1.4 / 3.2.3 поворот',
-      '412×915 → 915×412 → 412×915 посреди уборки: сцена не пересобрана, прогресс (и полстёртое пятно) на месте',
-      kept && same(before, after),
-      `${kept ? 'та же сцена' : 'сцена пересобрана'}; ${same(before, after) ? 'прогресс тот же' : `было ${JSON.stringify(before)}, стало ${JSON.stringify(after)}`}`,
+      '412×915 → 915×412 → 412×915 посреди уборки: комната пересобрана в ландшафте и обратно (Р8c), прогресс (и полстёртое пятно) на месте',
+      !kept && same(before, after),
+      `${kept ? 'сцена не пересобрана' : 'сцена пересобрана'}; ${same(before, after) ? 'прогресс тот же' : `было ${JSON.stringify(before)}, стало ${JSON.stringify(after)}`}`,
     ),
   );
   rows.push(...(await pageRows(game, '412×915 после поворота')));

@@ -4,6 +4,7 @@ import type { CameraMode } from '../application/room-view';
 import {
   LEVEL_EPS,
   clampFocusNearHome,
+  wheelFrame,
   containerPosition,
   inertiaStep,
   nextLevelScale,
@@ -12,16 +13,10 @@ import {
   type CameraFrame,
   type CameraSpace,
   type Point,
+  type Rect,
 } from './camera-math';
 import { ROOM_BOUNDS } from './iso';
-import { ROOM_ANCHOR, SCREEN } from './layout';
 import { PinchGesture, type PinchStep } from './pinch-gesture';
-
-const SPACE: CameraSpace = {
-  anchor: ROOM_ANCHOR,
-  window: SCREEN.roomWindow,
-  bounds: ROOM_BOUNDS,
-};
 /** A finger that rested this long before letting go throws nothing. */
 const HOLD_BEFORE_RELEASE_MS = 80;
 /** Weight of the newest sample in the speed of the finger. */
@@ -61,18 +56,28 @@ export class RoomCamera {
   private readonly listeners = new Set<(state: CameraState) => void>();
   private readonly unsubscribe: () => void;
   private readonly hit: Phaser.GameObjects.Zone;
+  /** Where the focus point is shown (Р8c: it moves with the stage of the room in landscape). */
+  private anchor: Point;
+  private anchorTravel: Phaser.Tweens.Tween | null = null;
 
+  /**
+   * `window`: where the camera works and the zoomed room is kept inside; `anchor`: where the focus
+   * point is shown at first (the room grid's, `room-grid.ts`).
+   */
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly stage: Phaser.GameObjects.Container,
     private readonly feel: FeelSettings,
+    private readonly window: Rect,
+    anchor: Point,
   ) {
+    this.anchor = anchor;
     this.frame = this.home();
     this.goal = this.frame.scale;
     this.apply(this.frame);
 
     // Created before the UI, so the UI's own buttons take their taps first.
-    const { left, top, right, bottom } = SCREEN.roomWindow;
+    const { left, top, right, bottom } = window;
     this.hit = scene.add
       .zone(left, top, right - left, bottom - top)
       .setOrigin(0)
@@ -86,8 +91,14 @@ export class RoomCamera {
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.onMove, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onRelease, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onRelease, this);
+    scene.input.on(Phaser.Input.Events.POINTER_WHEEL, this.onWheel, this);
     this.unsubscribe = feel.subscribe((key) => {
-      if (key.startsWith('camera') && key !== 'cameraTravelMs' && key !== 'cameraPinchGain') {
+      if (
+        key.startsWith('camera') &&
+        key !== 'cameraTravelMs' &&
+        key !== 'cameraPinchGain' &&
+        key !== 'cameraWheelStep'
+      ) {
         this.retune();
       }
     });
@@ -135,6 +146,42 @@ export class RoomCamera {
     this.goTo(Math.max(this.goal, levels[levels.length - 1] ?? this.goal), center);
   }
 
+  /**
+   * Р8c: the focus point is shown somewhere else (the landscape room moves left when the tray comes
+   * in, and again for the result): the room rides there over `cameraTravelMs`, or jumps.
+   */
+  setAnchor(anchor: Point, ride: boolean): void {
+    if (anchor.x === this.anchor.x && anchor.y === this.anchor.y) return;
+    this.anchorTravel?.stop();
+    this.anchorTravel = null;
+    const from = this.anchor;
+    const duration = this.feel.get('cameraTravelMs');
+    if (!ride || duration <= 0) {
+      this.anchor = anchor;
+      this.apply(this.frame);
+      return;
+    }
+    const progress = { t: 0 };
+    this.anchorTravel = this.scene.tweens.add({
+      targets: progress,
+      t: 1,
+      duration,
+      ease: TRAVEL_EASE,
+      onUpdate: () => {
+        this.anchor = {
+          x: from.x + (anchor.x - from.x) * progress.t,
+          y: from.y + (anchor.y - from.y) * progress.t,
+        };
+        this.apply(this.frame);
+      },
+      onComplete: () => {
+        this.anchorTravel = null;
+        this.anchor = anchor;
+        this.apply(this.frame);
+      },
+    });
+  }
+
   /** "+": the nearest level above the current scale; from the overview it goes to `center` (the active zone). */
   zoomIn(center: Point | null): void {
     if (this.mode !== 'free') return;
@@ -169,6 +216,8 @@ export class RoomCamera {
 
   destroy(): void {
     this.travel?.stop();
+    this.anchorTravel?.stop();
+    this.scene.input.off(Phaser.Input.Events.POINTER_WHEEL, this.onWheel, this);
     this.unsubscribe();
     this.touches.clear();
     this.scene.input.off(Phaser.Input.Events.POINTER_MOVE, this.onMove, this);
@@ -198,8 +247,13 @@ export class RoomCamera {
     return scale <= this.feel.get('cameraOverviewScale') + LEVEL_EPS;
   }
 
+  /** Where the camera sits on the screen now: the anchor (it may be riding), the window, the room. */
+  private get space(): CameraSpace {
+    return { anchor: this.anchor, window: this.window, bounds: ROOM_BOUNDS };
+  }
+
   private clamp(focus: Point, scale: number): Point {
-    return clampFocusNearHome(focus, scale, SPACE, this.home());
+    return clampFocusNearHome(focus, scale, this.space, this.home());
   }
 
   /** The frame of a scale: the overview is as tuned, the closer ones stay inside the room. */
@@ -272,7 +326,7 @@ export class RoomCamera {
   }
 
   private apply(frame: CameraFrame): void {
-    const at = containerPosition(frame, ROOM_ANCHOR);
+    const at = containerPosition(frame, this.anchor);
     this.stage.setScale(frame.scale).setPosition(at.x, at.y);
   }
 
@@ -331,12 +385,41 @@ export class RoomCamera {
         maxScale: CAMERA_SCALE_CAP,
         gain: this.feel.get('cameraPinchGain'),
       },
-      SPACE,
+      this.space,
       this.home(),
     );
     this.level = null;
     this.goal = frame.scale;
     this.show(frame);
+    this.emit();
+  }
+
+  /**
+   * Р8c: the mouse wheel zooms like a pinch, around the cursor, between the same limits: one notch
+   * (100 px of `deltaY`) is `cameraWheelStep` of scale, up or down. Only over the room's window,
+   * only while the camera takes part (furnishing), never while a drag or a pinch is going on.
+   */
+  private onWheel(pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void {
+    if (this.mode !== 'free' || this.pointerId !== null || this.touches.pinching) return;
+    const at = { x: pointer.worldX, y: pointer.worldY };
+    const w = this.window;
+    // Outside the window (over the tray, the client's column, the top bar) the wheel is not the room's.
+    if (at.x < w.left || at.x > w.right || at.y < w.top || at.y > w.bottom) return;
+    this.stopMoving();
+    const frame = wheelFrame(
+      this.frame,
+      at,
+      dy,
+      this.feel.get('cameraWheelStep'),
+      { minScale: this.feel.get('cameraOverviewScale'), maxScale: CAMERA_SCALE_CAP, gain: 1 },
+      this.space,
+      this.home(),
+    );
+    // Down to the overview the room goes back to its own frame, as "-" would bring it.
+    const settled = this.atOverview(frame.scale) ? this.home() : frame;
+    this.level = this.levelOf(settled.scale);
+    this.goal = settled.scale;
+    this.show(settled);
     this.emit();
   }
 

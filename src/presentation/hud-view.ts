@@ -3,7 +3,8 @@ import type { FeelSettings } from '../application/feel';
 import { keyOf, type Translate } from '../application/i18n';
 import type { RoomTabState, RoomView } from '../application/room-view';
 import type { Animator } from './animate';
-import { INK, SCREEN } from './layout';
+import { INK } from './layout';
+import type { RoomGrid } from './room-grid';
 import { roomMark } from './room-mark';
 import { growHit, onTap, sinkOnPress, type Button, type UiKit } from './ui-kit';
 
@@ -20,6 +21,8 @@ export interface HudDeps {
   readonly onBack: () => void;
   /** The gear: the settings over the room (sound, language). */
   readonly onSettings: () => void;
+  /** Where everything stands (the room grid's). */
+  readonly grid: RoomGrid;
 }
 
 /**
@@ -44,21 +47,22 @@ export class HudView {
     t: Translate,
   ) {
     this.root = scene.add.container(0, 0);
-    const back = kit.image('btn-back', SCREEN.back.x, SCREEN.back.y);
+    const { grid } = deps;
+    const back = kit.image('btn-back', grid.back.x, grid.back.y);
     back.setInteractive({ useHandCursor: true });
     growHit(back, { minW: 48, minH: 48 });
     onTap(back, deps.onBack);
     this.root.add(back);
 
     // The picture is 30 px; the touch area is a finger wide, as the hub's gear.
-    const { settings } = SCREEN;
+    const { settings } = grid;
     const gearHit = scene.add
       .zone(settings.x, settings.y, settings.hit, settings.hit)
       .setInteractive({ useHandCursor: true });
     onTap(gearHit, deps.onSettings);
     this.root.add([kit.image('gear', settings.x, settings.y), gearHit]);
 
-    const tabs = SCREEN.roomTabs;
+    const tabs = grid.roomTabs;
     let left = tabs.left;
     deps.rooms.forEach((roomTypeId, index) => {
       const state = deps.tabs[index] ?? 'next';
@@ -84,9 +88,9 @@ export class HudView {
 
     const pill = kit.button({
       id: 'counter-pill',
-      x: SCREEN.counter.x,
-      y: SCREEN.counter.y,
-      width: SCREEN.counter.w,
+      x: grid.counter.x,
+      y: grid.counter.y,
+      width: grid.counter.w,
       label: '',
       color: INK,
       ledge: 2,
@@ -95,9 +99,9 @@ export class HudView {
 
     this.cleanPill = kit.button({
       id: 'counter-pill',
-      x: SCREEN.cleanCounter.x,
-      y: SCREEN.cleanCounter.y,
-      width: SCREEN.cleanCounter.w,
+      x: grid.cleanCounter.x,
+      y: grid.cleanCounter.y,
+      width: grid.cleanCounter.w,
       label: '',
       color: INK,
       ledge: 2,
@@ -108,9 +112,9 @@ export class HudView {
 
     this.done = kit.button({
       id: 'btn-done',
-      x: SCREEN.done.x,
-      y: SCREEN.done.y,
-      width: SCREEN.done.w,
+      x: grid.done.x,
+      y: grid.done.y,
+      width: grid.done.w,
       label: t('room.done'),
       fontSize: 15,
       shadow: true,

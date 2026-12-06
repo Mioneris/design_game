@@ -33,15 +33,8 @@ import { parcelAnchor, parcelScale } from '../parcel-math';
 import type { GameContext } from '../game-context';
 import { HudView } from '../hud-view';
 import { project, ROOM_BOUNDS } from '../iso';
-import {
-  BASE_HEIGHT,
-  BASE_WIDTH,
-  FONT_FAMILY,
-  LOADING,
-  RENDER_ZOOM,
-  RESULT_SCREEN,
-  SCREEN,
-} from '../layout';
+import { FONT_FAMILY, LOADING, RENDER_ZOOM } from '../layout';
+import type { RoomGrid } from '../room-grid';
 import { PortraitView } from '../portrait-view';
 import { Curtain } from '../curtain';
 import { CatalogSheet } from '../catalog-sheet';
@@ -87,6 +80,10 @@ export class RoomScene extends Phaser.Scene {
   private slot!: SlotId;
   /** The camera on the frame in the middle of the window (Р8a). */
   private frameCamera!: FrameCamera;
+  /** Where everything of the room and its result stands in the current mode (Р8c). */
+  private grid!: RoomGrid;
+  /** The window's mode asked for another layout while an ad or the gift's choice was open (Р8c). */
+  private rebuildPending = false;
   private activeZone: ZoneId | null = null;
   /** Which face the client wears now: the held reaction or the mood (the rule is in application). */
   private face!: ClientFace;
@@ -183,7 +180,12 @@ export class RoomScene extends Phaser.Scene {
 
     // Р8a: the camera on the frame in the middle of the window. A change of mode that changes the
     // room's layout rebuilds the scene from the session, like a change of language.
-    this.frameCamera = new FrameCamera(this, this.context.viewport, 'room', () => this.rebuild());
+    this.rebuildPending = false;
+    this.frameCamera = new FrameCamera(this, this.context.viewport, 'room', () =>
+      this.onLayoutChange(),
+    );
+    this.grid = this.frameCamera.layout.room;
+    const { grid } = this;
     const camera = this.cameras.main;
     // Beside the room the yard shows: the world theme's ground (the day keeps the loading green).
     const { hubLayout } = this.context;
@@ -199,12 +201,17 @@ export class RoomScene extends Phaser.Scene {
     const active = session.activeOrder;
     if (!order || !active) {
       this.add
-        .text(BASE_WIDTH / 2, BASE_HEIGHT / 2, this.context.translate()('room.noOrder'), {
-          fontFamily: FONT_FAMILY,
-          fontSize: '16px',
-          color: '#ffffff',
-          resolution: RENDER_ZOOM,
-        })
+        .text(
+          grid.frame.width / 2,
+          grid.frame.height / 2,
+          this.context.translate()('room.noOrder'),
+          {
+            fontFamily: FONT_FAMILY,
+            fontSize: '16px',
+            color: '#ffffff',
+            resolution: RENDER_ZOOM,
+          },
+        )
         .setOrigin(0.5);
       return;
     }
@@ -231,13 +238,19 @@ export class RoomScene extends Phaser.Scene {
       feel,
       stage,
     });
-    this.roomCamera = new RoomCamera(this, stage, feel);
+    this.roomCamera = new RoomCamera(
+      this,
+      stage,
+      feel,
+      grid.roomWindow,
+      view.trayVisible ? grid.anchor.furnish : grid.anchor.clean,
+    );
     // The hands of the cleaning lie over the room and under the UI: the delivery area, the sparks.
     this.effects = new Effects(this, feel);
     // The drawn effects of the tearing fly over the room, inside the stage so the camera moves them.
     this.fx = new CleanFx(this, manifest, feel);
     stage.add(this.fx.root);
-    this.deliveryZone = new DeliveryZone(this, SCREEN.deliveryWindow, feel, this.animator);
+    this.deliveryZone = new DeliveryZone(this, grid.deliveryWindow, feel, this.animator);
     this.dirt = new DirtController({
       scene: this,
       stage,
@@ -249,6 +262,8 @@ export class RoomScene extends Phaser.Scene {
       fx: this.fx,
       audio: this.context.audio,
       zone: this.deliveryZone,
+      window: grid.deliveryWindow,
+      frame: grid.frame,
       passThrough: [this.roomCamera.surface],
       onFirstBreak: () => {
         if (session.learnedGestures.has('break')) return;
@@ -257,7 +272,7 @@ export class RoomScene extends Phaser.Scene {
       },
     });
     this.snapshot = new BeforeSnapshot(this, manifest, feel, this.context.content);
-    this.portrait = new PortraitView(this, kit, manifest, feel);
+    this.portrait = new PortraitView(this, kit, manifest, feel, grid.client);
     // The tray's backdrop first: the zone tabs stand on it.
     this.tray = new TrayView(this, kit, {
       manifest,
@@ -265,8 +280,16 @@ export class RoomScene extends Phaser.Scene {
       onPick: (option) => this.pick(option),
       feel,
       sparkle: (x, y) => this.effects.burstOverUi(x, y, SPARKS_OVER_CARD),
+      tray: grid.tray,
+      cards: grid.cards,
     });
-    this.strip = new ZoneStrip(this, kit, (zone) => this.selectZone(zone));
+    this.strip = new ZoneStrip(
+      this,
+      kit,
+      (zone) => this.selectZone(zone),
+      grid.zoneTabs,
+      grid.frame.width,
+    );
     this.hud = new HudView(
       this,
       kit,
@@ -278,19 +301,20 @@ export class RoomScene extends Phaser.Scene {
         onDone: () => this.finish(),
         onBack: () => this.leaveToHub(),
         onSettings: () => this.openSettings(),
+        grid,
       },
       t,
     );
 
     this.syncTray(view);
-    this.note = new Note(this, kit, BASE_WIDTH / 2, SCREEN.tray.top - 34);
+    this.note = new Note(this, kit, grid.note.x, grid.note.y);
     const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
     // The finger shows each new action once (Р7): drag, wipe, pull, break, pick.
-    this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world });
+    this.hint = new TutorialHint(this, kit, { feel, stage, world: this.world, grid });
     this.autoClean = new AutoCleanButton(
       this,
       kit,
-      { feel, onTap: () => void this.watchForAutoClean() },
+      { feel, onTap: () => void this.watchForAutoClean(), spot: grid.autoClean },
       t('room.autoClean'),
     );
     // Its clock starts after the room's first drawn frame (`armAutoClean`): loading must not eat the caption's time.
@@ -410,7 +434,9 @@ export class RoomScene extends Phaser.Scene {
 
   /** The veil over the whole screen, in the colour of the lit window (hub.json). */
   private covered(alpha: number): Phaser.GameObjects.Rectangle {
-    this.veil ??= touchInFrame(bleedRect(this, hexOf(this.veilColor()))).setDepth(VEIL_DEPTH);
+    this.veil ??= touchInFrame(
+      bleedRect(this, hexOf(this.veilColor()), 1, this.grid.frame),
+    ).setDepth(VEIL_DEPTH);
     return this.veil.setAlpha(alpha);
   }
 
@@ -445,6 +471,28 @@ export class RoomScene extends Phaser.Scene {
     this.scene.start(SceneKey.Hub, data);
   }
 
+  /**
+   * Р8c: the window's mode asks for another layout of the room. The room is rebuilt from the session
+   * (its cleaning and choices are there) at once, or once an ad or the gift's choice is over. The
+   * result and a way out stay as they are, their frame fitted into the window: the hub that comes
+   * next is built in the new mode (the result's ×2 is not lost to a turn).
+   */
+  private onLayoutChange(): void {
+    if (this.finished || this.leaving) return;
+    if (this.adBusy || this.giftSheet) {
+      this.rebuildPending = true;
+      return;
+    }
+    this.rebuild();
+  }
+
+  /** An ad or the gift's choice is over: a rebuild the window asked for meanwhile is due now. */
+  private settleLayout(): void {
+    if (!this.rebuildPending || this.adBusy || this.giftSheet) return;
+    this.rebuildPending = false;
+    if (this.frameCamera.stale) this.onLayoutChange();
+  }
+
   /** The back button: the veil comes over the room, then the hub's camera comes out of the window. */
   private openSettings(): void {
     if (this.leaving || this.finished || this.adBusy) return;
@@ -463,6 +511,8 @@ export class RoomScene extends Phaser.Scene {
         this.settingsPanel?.destroy();
         this.settingsPanel = null;
       },
+      frame: this.grid.frame,
+      place: this.grid.settingsPlace,
     });
   }
 
@@ -615,6 +665,12 @@ export class RoomScene extends Phaser.Scene {
     const zone = this.withoutRewardedCard(view.zones.find((z) => z.zoneId === this.activeZone));
     this.world.sync(view, this.activeZone);
     this.roomCamera.setMode(view.cameraMode);
+    // Р8c: in landscape the room moves left to make way for the tray (STYLE §21.4); in portrait the
+    // anchors are one point and nothing moves.
+    this.roomCamera.setAnchor(
+      view.trayVisible ? this.grid.anchor.furnish : this.grid.anchor.clean,
+      this.ready,
+    );
     this.showFace(view, react);
     this.strip.render(view, this.activeZone, t);
     this.tray.render(view, zone, t, this.revealGift);
@@ -656,8 +712,10 @@ export class RoomScene extends Phaser.Scene {
     const slide = this.trayWasHidden && ms > 0;
     this.trayWasHidden = false;
     if (!slide) return;
-    parts.forEach((part) => part.setY(SCREEN.tray.h));
-    this.tweens.add({ targets: parts, y: 0, duration: ms, ease: 'Cubic.easeOut' });
+    // From below in portrait, from the right in landscape (the tray's panel stands on the right).
+    const { dx, dy } = this.grid.tray.reveal;
+    parts.forEach((part) => part.setPosition(dx, dy));
+    this.tweens.add({ targets: parts, x: 0, y: 0, duration: ms, ease: 'Cubic.easeOut' });
   }
 
   /**
@@ -765,6 +823,8 @@ export class RoomScene extends Phaser.Scene {
           this.catalogSheet?.destroy();
           this.catalogSheet = null;
         },
+        frame: this.grid.frame,
+        place: this.grid.catalogPlace,
       },
       focus,
     );
@@ -842,6 +902,7 @@ export class RoomScene extends Phaser.Scene {
       console.warn(`[room] gift refused: ${error.code} ${error.message}`);
     } finally {
       this.adBusy = false;
+      this.settleLayout();
     }
   }
 
@@ -908,6 +969,7 @@ export class RoomScene extends Phaser.Scene {
       console.warn(`[room] auto-clean refused: ${error.code} ${error.message}`);
     } finally {
       this.adBusy = false;
+      this.settleLayout();
     }
   }
 
@@ -952,17 +1014,21 @@ export class RoomScene extends Phaser.Scene {
           }
         },
         onClose: () => this.closeGiftSheet(),
+        frame: this.grid.frame,
+        place: this.grid.giftPlace,
       });
     } catch (error) {
       console.error(error);
     } finally {
       this.adBusy = false;
+      this.settleLayout();
     }
   }
 
   private closeGiftSheet(): void {
     this.giftSheet?.destroy();
     this.giftSheet = null;
+    this.settleLayout();
   }
 
   /**
@@ -1048,10 +1114,18 @@ export class RoomScene extends Phaser.Scene {
 
     this.faceTimer?.remove();
     const away = [this.strip.root, this.tray.root, this.hud.root];
+    // Р8c: the landscape result shows the client above its panel, not in the room's column: the
+    // client steps aside with the rest and comes back there with the panel.
+    const { grid } = this;
+    const clientMoves = grid.resultClient !== grid.client;
+    if (clientMoves) away.push(this.portrait.root);
     this.tweens.add({ targets: away, alpha: 0, duration: feel.get('resultFadeMs') });
-    // The camera is on its way back to the overview, which is the picture of "before".
+    // The camera is on its way back to the overview, which is the picture of "before"; in landscape
+    // the room rides left, to where the result keeps it (STYLE §21.7).
+    this.roomCamera.setAnchor(grid.anchor.result, true);
     await wait(Math.max(feel.get('resultFadeMs'), feel.get('cameraTravelMs')) + 80);
     if (!alive()) return;
+    if (clientMoves) this.portrait.moveTo(grid.resultClient);
 
     // A two-room order: the room closed first is wiped in first, then the one just finished.
     this.closedBefore = closed;
@@ -1073,6 +1147,13 @@ export class RoomScene extends Phaser.Scene {
     }
     holder?.destroy();
     if (!alive()) return;
+    if (clientMoves) {
+      this.tweens.add({
+        targets: this.portrait.root,
+        alpha: 1,
+        duration: feel.get('resultPanelMs'),
+      });
+    }
 
     const offerLabel = session.styleOffer
       ? t('result.buyStyle', {
@@ -1098,6 +1179,7 @@ export class RoomScene extends Phaser.Scene {
       bonusOffer: ads.isRewardedSupported() ? (session.rewardOffer?.bonus ?? null) : null,
       offerLabel,
       nextOrder: exits.nextOrder,
+      grid: grid.result,
       streakLine:
         result.streak > 1 && result.streakBonus > 0
           ? t('result.streak', { n: result.streak, coins: result.streakBonus })
@@ -1160,7 +1242,7 @@ export class RoomScene extends Phaser.Scene {
       new Promise((resolve) => this.time.delayedCall(ms, resolve));
     await wait(planResultSettleMs(feel));
     if (!this.scene.isActive() || this.result !== result) return;
-    const at = RESULT_SCREEN.gift;
+    const at = this.grid.result.gift;
     const label = (): void => {
       const text =
         gift.kind === 'coins'
@@ -1261,7 +1343,7 @@ export class RoomScene extends Phaser.Scene {
     if (wipe.dip) {
       // The finished room is seen for a moment before the veil takes it away.
       await wait(WIPE_LEAD_MS);
-      veil = bleedRect(this, hexOf(this.veilColor()))
+      veil = bleedRect(this, hexOf(this.veilColor()), 1, this.grid.frame)
         .setDepth(VEIL_DEPTH - 1)
         .setAlpha(0);
       await this.fade(veil, 1, feel.get('resultSwapMs') / 2);
@@ -1276,7 +1358,8 @@ export class RoomScene extends Phaser.Scene {
       curtain = new Curtain(this, this.stage);
     } else {
       this.stage.setVisible(false);
-      holder = this.add.container(0, 0);
+      // Where the live room rests on the result (the landscape result keeps it on the left).
+      holder = this.add.container(this.stage.x, this.stage.y);
       holder.add(
         this.add
           .image(ROOM_BOUNDS.left, ROOM_BOUNDS.top, afterSnapshotKey(wipe.slot))
@@ -1313,7 +1396,7 @@ export class RoomScene extends Phaser.Scene {
 
   /** The room's name over a wipe of a several-room order (STYLE §18.2): fades in at once. */
   private roomChip(kit: UiKit, label: string): Phaser.GameObjects.Container {
-    const at = RESULT_SCREEN.chip;
+    const at = this.grid.result.chip;
     const chip = this.add
       .container(at.x, at.y, [
         kit.stretch('payout-plaque', 0, 0, at.w),

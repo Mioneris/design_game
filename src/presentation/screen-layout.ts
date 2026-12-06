@@ -1,7 +1,8 @@
 import layout from '../content/layout.json';
 import { HUB_LANDSCAPE, HUB_PORTRAIT, type HubGrid } from './hub-grid';
-import { BASE_HEIGHT, BASE_WIDTH, RESULT_SCREEN, SCREEN } from './layout';
+import { BASE_HEIGHT, BASE_WIDTH } from './layout';
 import type { LayoutMode, ModeConfig } from './layout-mode';
+import { ROOM_LANDSCAPE, ROOM_PORTRAIT, type RoomGrid } from './room-grid';
 import type { Size } from './viewport-math';
 
 /**
@@ -41,22 +42,34 @@ export const LANDSCAPE_FRAME: Size = LAYOUT_CONFIG.landscapeFrame;
 export interface ScreenLayout {
   readonly kind: LayoutMode;
   readonly frame: Size;
-  readonly room: typeof SCREEN;
   readonly hub: HubGrid;
-  readonly result: typeof RESULT_SCREEN;
+  /** The room and its result (one scene: the result is played over the finished room). */
+  readonly room: RoomGrid;
 }
 
 const PORTRAIT: ScreenLayout = {
   kind: 'portrait',
   frame: PORTRAIT_FRAME,
-  room: SCREEN,
   hub: HUB_PORTRAIT,
-  result: RESULT_SCREEN,
+  room: ROOM_PORTRAIT,
 };
 
-/** The landscape layouts by screen: Р8b the hub. */
+/** The landscape layouts by screen: Р8b the hub, Р8c the room with its result. */
 const LANDSCAPE: Partial<Record<ScreenId, ScreenLayout>> = {
   hub: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME, hub: HUB_LANDSCAPE },
+  room: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME, room: ROOM_LANDSCAPE },
+};
+
+/**
+ * The flags a screen needs on to be landscape. The result is played in the room's scene over the
+ * finished room, so the room is landscape only with both its own flag and the result's on.
+ */
+const FLAGS_OF: Readonly<Record<FlaggedScreen, readonly FlaggedScreen[]>> = {
+  hub: ['hub'],
+  room: ['room', 'result'],
+  result: ['room', 'result'],
+  catalog: ['catalog'],
+  settings: ['settings'],
 };
 
 /**
@@ -74,7 +87,8 @@ export function screenKind(
   config: LayoutConfig = LAYOUT_CONFIG,
   built: ReadonlySet<ScreenId> = LANDSCAPE_BUILT,
 ): LayoutMode {
-  const flag = screen === 'loading' ? false : config.landscape[screen];
+  const flag =
+    screen === 'loading' ? false : FLAGS_OF[screen].every((name) => config.landscape[name]);
   return mode === 'landscape' && flag && built.has(screen) ? 'landscape' : 'portrait';
 }
 

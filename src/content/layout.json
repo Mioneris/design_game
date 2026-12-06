@@ -1,5 +1,5 @@
 {
-  "todo": "TODO(gate): Р8 hypotheses of HQ (05.12.2026): the mode by the window's shape (landscape at width / height >= landscapeAt, +-hysteresis against flicker around the threshold); the landscape frame is a stub (16:9) until the reference of Р8э; a screen goes landscape only when its flag is on (Р8b-Р8d).",
+  "todo": "TODO(gate): Р8 hypotheses of HQ (05.12.2026): the mode by the window's shape (landscape at width / height >= landscapeAt, +-hysteresis against flicker around the threshold); the landscape frame is a stub (16:9) until the reference of Р8э; a screen goes landscape only when its flag is on (Р8b-Р8d). Р8c: landscapeRoom.deliveryWindow (STYLE §21.5): where trash is held and delivered in the landscape room, minus the room's silhouette.",
   "mode": {
     "landscapeAt": 1.2,
     "hysteresis": 0.05
@@ -10,9 +10,17 @@
   },
   "landscape": {
     "hub": true,
-    "room": false,
-    "result": false,
+    "room": true,
+    "result": true,
     "catalog": false,
     "settings": false
+  },
+  "landscapeRoom": {
+    "deliveryWindow": {
+      "left": 200,
+      "top": 48,
+      "right": 800,
+      "bottom": 450
+    }
   }
 }
