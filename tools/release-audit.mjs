@@ -20,6 +20,7 @@ import {
 } from './release-audit/scenarios.mjs';
 import { tutorial } from './release-audit/tutorial.mjs';
 import { analyticsRun } from './release-audit/analytics.mjs';
+import { hubLandscape } from './release-audit/hub-landscape.mjs';
 
 const OUT_DIR = '.cache/release-audit';
 const SHOT_DIR = `${OUT_DIR}/shots`;
@@ -32,6 +33,16 @@ const DESKTOPS = [
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
   { width: 1000, height: 1000 },
+];
+
+/** Р8b: the hub on the windows of the phase (three landscape shapes, the iPad, two phones). */
+const HUB_WINDOWS = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1080 },
+  { width: 1024, height: 768 },
+  { width: 360, height: 640 },
+  { width: 412, height: 915 },
 ];
 
 const args = process.argv.slice(2);
@@ -103,6 +114,11 @@ const scenarios = [
     'turn',
     'поворот 412×915 ↔ 915×412 посреди уборки (Р8a)',
     () => turnMidOrder(browser, server.url, SHOT_DIR),
+  ],
+  [
+    'hub',
+    'хаб в ландшафте и портрете: окна, цели, мышь, настройки, каталог, смена режима, пролёты, заказы (Р8b)',
+    () => hubLandscape(browser, server.url, SHOT_DIR, HUB_WINDOWS),
   ],
   ['tutorial', 'обучение жестами', () => tutorial(browser, server.url, SHOT_DIR)],
   [

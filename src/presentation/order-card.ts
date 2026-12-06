@@ -4,14 +4,16 @@ import { keyOf, wishText, type Translate } from '../application/i18n';
 import type { HubView } from '../application/hub-view';
 import { buildPortrait } from './assemble';
 import type { ArtManifest } from './art-manifest';
-import { BASE_WIDTH, FONT_FAMILY, HUB_SCREEN, INK, RENDER_ZOOM } from './layout';
+import { chipLefts, type HubGrid } from './hub-grid';
+import { FONT_FAMILY, INK, RENDER_ZOOM } from './layout';
 import { planPortrait } from './portrait-plan';
 import { panelBelow } from './frame-bleed';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 /**
- * The order card at the bottom of the hub (TZ, «UI/UX → Хаб»): the client, what they wish, the
- * rooms, the reward and the button. At the end of the street it only says so.
+ * The order card of the hub (TZ, «UI/UX → Хаб»): the client, what they wish, the rooms, the reward
+ * and the button. At the end of the street it only says so. Portrait: the bottom panel across the
+ * frame; landscape (Р8b, STYLE §21.2): a panel on the right, its lines centred.
  */
 export class OrderCard {
   readonly root: Phaser.GameObjects.Container;
@@ -22,22 +24,28 @@ export class OrderCard {
     private readonly kit: UiKit,
     private readonly manifest: ArtManifest,
     private readonly onStart: () => void,
+    private readonly grid: HubGrid,
   ) {
-    const { card } = HUB_SCREEN;
-    const background = kit.image('tray-bg', BASE_WIDTH / 2, card.top + card.h / 2);
-    background.setDisplaySize(BASE_WIDTH, card.h);
+    const { panel } = grid.card;
     this.body = scene.add.container(0, 0);
+    if (panel.kind === 'bubble') {
+      const background = kit.stretch('wish-bubble', panel.x, panel.y, panel.w, panel.h);
+      this.root = scene.add.container(0, 0, [background, this.body]);
+      return;
+    }
+    const background = kit.image('tray-bg', panel.x, panel.y);
+    background.setDisplaySize(panel.w, panel.h);
     this.root = scene.add.container(0, 0, [
       background,
       // Over the panel's bottom outline: the cream goes on down a tall phone (Р8a).
-      panelBelow(scene, background, card.top + card.h),
+      panelBelow(scene, background, panel.y + panel.h / 2),
       this.body,
     ]);
   }
 
   render(view: HubView, t: Translate): void {
     this.body.removeAll(true);
-    const { card: at } = HUB_SCREEN;
+    const at = this.grid.card;
     const { card } = view;
     if (!card) {
       this.body.add(
@@ -64,7 +72,7 @@ export class OrderCard {
           fontSize: '15px',
           fontStyle: 'bold',
         })
-        .setOrigin(0, 0.5),
+        .setOrigin(at.name.align === 'left' ? 0 : 0.5, 0.5),
     );
     const wish = wishText(t, card.wishKey, card.wishStyleId, card.wishRoomTypeIds);
     this.body.add(
@@ -76,12 +84,18 @@ export class OrderCard {
           resolution: RENDER_ZOOM,
           wordWrap: { width: at.wish.w },
           lineSpacing: 1,
+          align: at.wish.align,
         })
-        .setOrigin(0, 0.5),
+        .setOrigin(at.wish.align === 'left' ? 0 : 0.5, 0.5),
     );
 
-    let left = at.chips.left;
+    const widths = [
+      ...card.roomTypeIds.map(() => at.chips.roomW),
+      ...(card.trial ? [at.chips.trialW] : []),
+    ];
+    const lefts = chipLefts(at.chips, widths);
     for (const [index, roomTypeId] of card.roomTypeIds.entries()) {
+      const left = lefts[index] ?? 0;
       const state = card.roomStates[index] ?? 'next';
       const chip = kit.button({
         id: 'tab-off',
@@ -100,9 +114,9 @@ export class OrderCard {
       } else {
         this.body.add(chip.container);
       }
-      left += at.chips.roomW + at.chips.gap;
     }
     if (card.trial) {
+      const left = lefts[card.roomTypeIds.length] ?? 0;
       const chip = kit.button({
         id: 'tab-on',
         x: left + at.chips.trialW / 2,

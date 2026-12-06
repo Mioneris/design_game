@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { layoutChanges, screenLayout, type ScreenId, type ScreenLayout } from './screen-layout';
+import { screenLayout, type ScreenId, type ScreenLayout } from './screen-layout';
 import type { Viewport, ViewportState } from './viewport';
 import { fitFrame, type FrameFit, type Rect } from './viewport-math';
 
@@ -24,7 +24,7 @@ export class FrameCamera {
   ) {
     this.screenLayout = screenLayout(screen, viewport.current.mode);
     this.apply(viewport.current);
-    this.unsubscribe = viewport.subscribe((state, previous) => this.onChange(state, previous));
+    this.unsubscribe = viewport.subscribe((state) => this.onChange(state));
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
   }
 
@@ -37,17 +37,23 @@ export class FrameCamera {
     return this.fit.visible;
   }
 
+  /**
+   * The window's mode now asks for another layout than the scene was built with: the scene owes a
+   * rebuild (Р8b: the hub puts it off while it is busy riding or unwrapping).
+   */
+  get stale(): boolean {
+    return screenLayout(this.screen, this.viewport.current.mode).kind !== this.screenLayout.kind;
+  }
+
   destroy(): void {
     this.unsubscribe();
   }
 
-  private onChange(state: ViewportState, previous: ViewportState): void {
-    if (layoutChanges(this.screen, previous.mode, state.mode)) {
-      this.destroy();
-      this.rebuild();
-      return;
-    }
+  private onChange(state: ViewportState): void {
+    // The camera follows the window at once, also when the scene is to be rebuilt: a rebuild that
+    // waits (a ride in progress) still shows its frame whole and centred meanwhile.
     this.apply(state);
+    if (this.stale) this.rebuild();
   }
 
   private apply(state: ViewportState): void {
@@ -60,5 +66,7 @@ export class FrameCamera {
     const { x, y, width, height } = this.fit.frameOnPage;
     this.scene.game.canvas.dataset.frame = [x, y, width, height].map((v) => v.toFixed(1)).join(',');
     this.scene.game.canvas.dataset.mode = state.mode;
+    // The size of the frame in base units: 360 × 640, or 800 × 450 for a landscape screen (Р8b).
+    this.scene.game.canvas.dataset.base = `${frame.width},${frame.height}`;
   }
 }

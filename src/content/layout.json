@@ -9,7 +9,7 @@
     "height": 450
   },
   "landscape": {
-    "hub": false,
+    "hub": true,
     "room": false,
     "result": false,
     "catalog": false,

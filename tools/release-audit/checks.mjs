@@ -14,8 +14,9 @@ export function row(item, check, ok, result) {
   return { item, check, ok: Boolean(ok), result };
 }
 
-/** The logical frame's shape (base units): 360 × 640 until a screen goes landscape (Р8b–Р8d). */
-const FRAME_RATIO = 360 / 640;
+/** The logical frame (base units) when the canvas does not say: the portrait 360 × 640 (Р8b: the
+ * landscape hub's is 800 × 450, `data-base` of the canvas). */
+const PORTRAIT_BASE = { w: 360, h: 640 };
 
 /**
  * Where the canvas and the game's frame are on the page, and whether the page scrolls. Since Р8a
@@ -29,6 +30,7 @@ export function frame(game) {
     const r = canvas.getBoundingClientRect();
     const doc = document.documentElement;
     const [fx, fy, fw, fh] = (canvas.dataset.frame ?? '').split(',').map(Number);
+    const [bw, bh] = (canvas.dataset.base ?? '').split(',').map(Number);
     const known = Number.isFinite(fw) && fw > 0;
     return {
       vw: window.innerWidth,
@@ -39,6 +41,7 @@ export function frame(game) {
       w: known ? fw : r.width,
       h: known ? fh : r.height,
       mode: canvas.dataset.mode ?? null,
+      base: Number.isFinite(bw) && bw > 0 ? { w: bw, h: bh } : null,
       bufferRatio: canvas.width / canvas.height,
       scrollW: Math.max(doc.scrollWidth, document.body.scrollWidth),
       scrollH: Math.max(doc.scrollHeight, document.body.scrollHeight),
@@ -67,10 +70,10 @@ export function frameProblems(f) {
     problems.push(
       `canvas distorted: shown ${(c.w / c.h).toFixed(3)}, drawn ${f.bufferRatio.toFixed(3)}`,
     );
-  if (Math.abs(f.w / f.h / FRAME_RATIO - 1) > 0.01)
-    problems.push(
-      `frame distorted: ${(f.w / f.h).toFixed(3)} instead of ${FRAME_RATIO.toFixed(3)}`,
-    );
+  const base = f.base ?? PORTRAIT_BASE;
+  const ratio = base.w / base.h;
+  if (Math.abs(f.w / f.h / ratio - 1) > 0.01)
+    problems.push(`frame distorted: ${(f.w / f.h).toFixed(3)} instead of ${ratio.toFixed(3)}`);
   const long = Math.max(f.w, f.h) / Math.min(f.w, f.h);
   if (long > MAX_RATIO) problems.push(`frame 1:${long.toFixed(2)}, longer than 1:2`);
   if (f.x < -0.5 || f.y < -0.5 || f.x + f.w > f.vw + 0.5 || f.y + f.h > f.vh + 0.5)
@@ -87,10 +90,10 @@ export function frameProblems(f) {
 export const describeFrame = (f) =>
   `холст ${Math.round(f.canvas.w)}×${Math.round(f.canvas.h)}, кадр ${Math.round(f.w)}×${Math.round(f.h)} в ${f.vw}×${f.vh}${f.mode ? ` (${f.mode})` : ''}`;
 
-/** A real tap on a point of the 360 × 640 base (the game's own coordinates). */
+/** A real tap on a point of the base frame (the game's own coordinates; Р8b: 360 × 640 or 800 × 450). */
 export async function tapBase(game, x, y) {
   const f = await frame(game);
-  const k = f.w / 360;
+  const k = f.w / (f.base ?? PORTRAIT_BASE).w;
   await tap(game, f.x + x * k, f.y + y * k);
 }
 

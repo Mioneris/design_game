@@ -10,6 +10,8 @@ import type { Settings } from '../application/settings';
 import type { AudioService } from './audio';
 import { BASE_WIDTH, INK } from './layout';
 import { bleedRect, touchInFrame } from './frame-bleed';
+import { IN_PLACE, type OverlayPlace } from './overlay-place';
+import type { Size } from './viewport-math';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
 const DEPTH = 1000;
@@ -32,6 +34,12 @@ export interface SettingsPanelDeps {
   readonly language: () => Language;
   readonly onChange: (patch: Partial<Settings>) => void;
   readonly onClose: () => void;
+  /**
+   * Р8b: the scene's frame and where this panel (drawn on the portrait grid) is put in it; by
+   * default the portrait frame, in place. The dim under it still covers the whole window.
+   */
+  readonly frame?: Size;
+  readonly place?: OverlayPlace;
 }
 
 /**
@@ -47,7 +55,7 @@ export class SettingsPanel {
 
   constructor(private readonly deps: SettingsPanelDeps) {
     const { scene, kit, t } = deps;
-    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA, deps.frame, deps.place));
     // A tap on the dimmed screen outside the panel closes it, like the Close button.
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
@@ -57,6 +65,8 @@ export class SettingsPanel {
     });
     this.rows = scene.add.container(0, 0);
     this.root = scene.add.container(0, 0, [dim, panel, title, this.rows]).setDepth(DEPTH);
+    const place = deps.place ?? IN_PLACE;
+    this.root.setPosition(place.x, place.y).setScale(place.scale);
     this.render();
     this.root.setAlpha(0);
     scene.tweens.add({ targets: this.root, alpha: 1, duration: FADE_MS });

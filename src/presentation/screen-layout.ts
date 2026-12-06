@@ -1,5 +1,6 @@
 import layout from '../content/layout.json';
-import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, RESULT_SCREEN, SCREEN } from './layout';
+import { HUB_LANDSCAPE, HUB_PORTRAIT, type HubGrid } from './hub-grid';
+import { BASE_HEIGHT, BASE_WIDTH, RESULT_SCREEN, SCREEN } from './layout';
 import type { LayoutMode, ModeConfig } from './layout-mode';
 import type { Size } from './viewport-math';
 
@@ -29,34 +30,42 @@ export const LAYOUT_CONFIG: LayoutConfig = {
 };
 
 export const PORTRAIT_FRAME: Size = { width: BASE_WIDTH, height: BASE_HEIGHT };
-/** The logical landscape frame (a stub of 16:9 until the reference of Р8э). */
+/** The logical landscape frame (STYLE §21.1: 800 × 450). */
 export const LANDSCAPE_FRAME: Size = LAYOUT_CONFIG.landscapeFrame;
 
-/** The portrait grids (prototypes/ui.html, STYLE §12, §18): the same set as before Р8. */
-export interface PortraitLayout {
-  readonly kind: 'portrait';
+/**
+ * The frame and the grids of a screen. Portrait: prototypes/ui.html, STYLE §12, §18, the same set
+ * as before Р8. Landscape (Р8b-Р8d, one screen at a time): the 800 × 450 frame and the grid of the
+ * screen that is landscape (STYLE §21); the grids of the other screens stay portrait's, unused.
+ */
+export interface ScreenLayout {
+  readonly kind: LayoutMode;
   readonly frame: Size;
   readonly room: typeof SCREEN;
-  readonly hub: typeof HUB_SCREEN;
+  readonly hub: HubGrid;
   readonly result: typeof RESULT_SCREEN;
 }
 
-/** Р8b-Р8d add the landscape grids here, one screen at a time. */
-export type ScreenLayout = PortraitLayout;
-
-const PORTRAIT: PortraitLayout = {
+const PORTRAIT: ScreenLayout = {
   kind: 'portrait',
   frame: PORTRAIT_FRAME,
   room: SCREEN,
-  hub: HUB_SCREEN,
+  hub: HUB_PORTRAIT,
   result: RESULT_SCREEN,
+};
+
+/** The landscape layouts by screen: Р8b the hub. */
+const LANDSCAPE: Partial<Record<ScreenId, ScreenLayout>> = {
+  hub: { ...PORTRAIT, kind: 'landscape', frame: LANDSCAPE_FRAME, hub: HUB_LANDSCAPE },
 };
 
 /**
  * Screens that have a landscape grid in code. A flag of layout.json turned on for a screen that is
  * not here yet keeps it portrait: the flag says "approved", this set says "built".
  */
-const LANDSCAPE_BUILT: ReadonlySet<ScreenId> = new Set<ScreenId>();
+const LANDSCAPE_BUILT: ReadonlySet<ScreenId> = new Set<ScreenId>(
+  Object.keys(LANDSCAPE) as ScreenId[],
+);
 
 /** How `screen` is laid out in `mode`. */
 export function screenKind(
@@ -75,9 +84,8 @@ export function screenLayout(
   mode: LayoutMode,
   config: LayoutConfig = LAYOUT_CONFIG,
 ): ScreenLayout {
-  // Until Р8b no screen has a landscape grid: every mode gets the portrait set.
-  void screenKind(screen, mode, config);
-  return PORTRAIT;
+  if (screenKind(screen, mode, config) === 'portrait') return PORTRAIT;
+  return LANDSCAPE[screen] ?? PORTRAIT;
 }
 
 /**

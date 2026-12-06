@@ -8,6 +8,8 @@ import type { Point } from './camera-math';
 import { catalogLayout, type CatalogLayout } from './catalog-layout';
 import { BASE_WIDTH, INK } from './layout';
 import { bleedRect, touchInFrame } from './frame-bleed';
+import { IN_PLACE, type OverlayPlace } from './overlay-place';
+import type { Size } from './viewport-math';
 import { Parcel } from './parcel';
 import type { CatalogParcels } from './parcel-art';
 import { onTap, sinkOnPress, type HitSpec, type UiKit } from './ui-kit';
@@ -47,6 +49,12 @@ export interface CatalogSheetDeps {
   /** Something was bought: the caller refreshes what shows coins, locks or the offer. */
   readonly onChange: () => void;
   readonly onClose: () => void;
+  /**
+   * Р8b: the scene's frame and where this panel (drawn on the portrait grid) is put in it; by
+   * default the portrait frame, in place. The dim under it still covers the whole window.
+   */
+  readonly frame?: Size;
+  readonly place?: OverlayPlace;
   /**
    * The «Мир» tab (Ф11d, only where the world can change: the hub): buy and put on a theme. The
    * sheet closes itself after either and then says which theme came and how, so the hub can play it.
@@ -88,7 +96,7 @@ export class CatalogSheet {
     this.focus = focus;
     this.at = catalogLayout(deps.world !== undefined);
     const PANEL = this.at.panel;
-    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA));
+    const dim = touchInFrame(bleedRect(scene, 0x000000, DIM_ALPHA, deps.frame, deps.place));
     onTap(dim, () => this.close());
     const panel = kit.stretch('wish-bubble', PANEL.x, PANEL.y, PANEL.w, PANEL.h).setInteractive();
     const title = kit.text(PANEL.x - 70, this.at.title, t(keyOf('catalog.title')), {
@@ -97,10 +105,14 @@ export class CatalogSheet {
     });
     this.rows = scene.add.container(0, 0);
     // Over the sheet while a parcel is open: it takes the touches and dims the rows under the parcel.
-    this.veil = touchInFrame(bleedRect(scene, 0x000000, PARCEL.veil)).setVisible(false);
+    this.veil = touchInFrame(
+      bleedRect(scene, 0x000000, PARCEL.veil, deps.frame, deps.place),
+    ).setVisible(false);
     this.root = scene.add
       .container(0, 0, [dim, panel, title, this.rows, this.veil])
       .setDepth(DEPTH);
+    const place = deps.place ?? IN_PLACE;
+    this.root.setPosition(place.x, place.y).setScale(place.scale);
     this.render();
     this.root.setAlpha(0);
     scene.tweens.add({ targets: this.root, alpha: 1, duration: FADE_MS });

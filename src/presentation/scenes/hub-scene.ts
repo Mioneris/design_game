@@ -22,7 +22,9 @@ import {
 } from '../hub-plan';
 import { HubBackdrop, HubHouse } from '../hub-world';
 import type { ThemeId } from '../../domain/ids';
-import { BASE_HEIGHT, BASE_WIDTH, HUB_SCREEN, LOADING } from '../layout';
+import { LOADING } from '../layout';
+import { hubBackdropTiles, worldToFrame, type HubGrid } from '../hub-grid';
+import type { Size } from '../viewport-math';
 import { Note } from '../note';
 import { bindSaveAlert } from '../save-alert';
 import { OrderCard } from '../order-card';
@@ -48,15 +50,6 @@ import { UiKit, onTap } from '../ui-kit';
 /** The next house stands one background tile to the right: the camera slides one tile along the street. */
 const PAN_DX = BACKGROUND_TILE_WIDTH;
 
-/**
- * The background tiles to lay: the frame's own and enough on both sides to fill the bleed (Р8a: a
- * wide window shows the street's sky and hills on), and the next house's when the street pans.
- */
-function backdropTiles(panning: boolean): number[] {
-  const side = Math.ceil(FRAME_BLEED / BACKGROUND_TILE_WIDTH);
-  const last = side + (panning ? 1 : 0);
-  return Array.from({ length: side + last + 1 }, (_, i) => i - side);
-}
 const VEIL_DEPTH = 1000;
 
 const hex = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
@@ -107,6 +100,11 @@ export class HubScene extends Phaser.Scene {
   private note!: Note;
   /** The camera on the frame in the middle of the window (Р8a). */
   private frameCamera!: FrameCamera;
+  /** The hub's grid and frame in the screen's mode (Р8b). */
+  private grid!: HubGrid;
+  private frame!: Size;
+  /** The window changed mode while the hub was busy: it is rebuilt once it is idle (Р8b). */
+  private rebuildPending = false;
 
   constructor(private readonly context: GameContext) {
     super(SceneKey.Hub);
@@ -126,6 +124,7 @@ export class HubScene extends Phaser.Scene {
     this.prefetched = false;
     this.themeBusy = false;
     this.gift = null;
+    this.rebuildPending = false;
   }
 
   /**
@@ -152,8 +151,10 @@ export class HubScene extends Phaser.Scene {
     markLoad('hub');
     const { session, manifest, feel, runtime, hubLayout, platform } = this.context;
     this.frameCamera = new FrameCamera(this, this.context.viewport, 'hub', () =>
-      this.scene.restart({ arrival: 'cold', settingsOpen: this.settingsPanel !== null }),
+      this.requestRebuild(),
     );
+    this.grid = this.frameCamera.layout.hub;
+    this.frame = this.frameCamera.layout.frame;
     const camera = this.cameras.main;
     const colors = themeColors(manifest, hubLayout, session.theme);
     camera.setBackgroundColor(colors.field);
@@ -189,15 +190,16 @@ export class HubScene extends Phaser.Scene {
       () => this.openSettings(),
       () => this.openCatalog(),
       t,
+      this.grid,
     );
     this.bar.update(this.view, t, session.goalView());
-    this.card = new OrderCard(this, kit, manifest, () => void this.start());
+    this.card = new OrderCard(this, kit, manifest, () => void this.start(), this.grid);
     this.card.render(this.view, t);
     this.bindMark();
 
-    this.note = new Note(this, kit, BASE_WIDTH / 2, 96);
+    this.note = new Note(this, kit, this.grid.note.x, this.grid.note.y);
     const unsubscribeSaveAlert = bindSaveAlert(session, this.note, this.context.translate);
-    this.veil = bleedRect(this, hex(colors.veil)).setAlpha(0).setDepth(VEIL_DEPTH);
+    this.veil = bleedRect(this, hex(colors.veil), 1, this.frame).setAlpha(0).setDepth(VEIL_DEPTH);
 
     // A new language rebuilds the hub, with the settings panel still open if it was.
     let language = runtime.current.language;
@@ -235,6 +237,11 @@ export class HubScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (!this.world) return;
+    if (this.rebuildPending && !this.busy && !this.themeBusy) {
+      this.rebuildPending = false;
+      if (this.frameCamera.stale) this.rebuild();
+      return;
+    }
     this.world.backdrop.update(delta);
     for (const house of this.world.houses) house.update(delta);
   }
@@ -250,14 +257,22 @@ export class HubScene extends Phaser.Scene {
     const { manifest, feel, hubLayout } = this.context;
     const display = (view: HubView) => ({ ...hubDisplayOf(view), theme });
     const planShown = planHub(manifest, hubLayout, display(shown));
-    const backdrop = new HubBackdrop(this, planShown.behind, backdropTiles(next !== null), feel);
+    const { dx, dy } = this.grid.world;
+    const tiles = hubBackdropTiles(
+      this.frame,
+      dx,
+      BACKGROUND_TILE_WIDTH,
+      FRAME_BLEED,
+      next !== null,
+    );
+    const backdrop = new HubBackdrop(this, planShown.behind, tiles, feel);
     // The field under everything, out to the bleed on both sides and down (Р8a: the whole window).
     const ground = this.add
       .rectangle(
-        -FRAME_BLEED,
+        -FRAME_BLEED - dx,
         0,
-        BASE_WIDTH + PAN_DX + 2 * FRAME_BLEED,
-        BASE_HEIGHT + FRAME_BLEED,
+        this.frame.width + PAN_DX + 2 * FRAME_BLEED,
+        this.frame.height - dy + FRAME_BLEED,
         hex(themeColors(manifest, hubLayout, theme).field),
       )
       .setOrigin(0, 0);
@@ -273,7 +288,8 @@ export class HubScene extends Phaser.Scene {
         ),
       );
     }
-    const root = this.add.container(0, 0, [
+    // The world is drawn on portrait's plan and moved as a whole by the grid (Р8b: +84, +8).
+    const root = this.add.container(dx, dy, [
       ground,
       backdrop.container,
       ...houses.map((h) => h.container),
@@ -345,7 +361,7 @@ export class HubScene extends Phaser.Scene {
         palette,
         feel,
         audio,
-        at: giftPoint(hubLayout),
+        at: this.toFrame(giftPoint(hubLayout)),
         burst: (x, y) => this.effects.burst(x, y),
       });
       this.gift = gift;
@@ -377,7 +393,7 @@ export class HubScene extends Phaser.Scene {
       this,
       next.root,
       this.overlay,
-      giftPoint(hubLayout),
+      this.toFrame(giftPoint(hubLayout)),
       hex(colors.veil),
       this.frameCamera.visible,
     );
@@ -438,7 +454,7 @@ export class HubScene extends Phaser.Scene {
     done.forEach((slot, index) =>
       this.time.delayedCall(index * 120, () => {
         const at = house.windowCenters[slot];
-        if (at) this.effects.burst(at.x, at.y);
+        if (at) this.burstAt(at);
         house.popWindow(slot);
       }),
     );
@@ -471,11 +487,11 @@ export class HubScene extends Phaser.Scene {
 
   /** Where the camera ends up when the window of a room fills the middle of the screen (default: the room being played). */
   private windowTransform(slot = this.view.markSlot ?? 0): Transform {
-    const center = this.current.windowCenters[slot] ?? {
-      x: BASE_WIDTH / 2,
-      y: BASE_HEIGHT / 2,
-    };
-    return focusTransform(center, HUB_SCREEN.focus, this.context.feel.get('hubZoomScale'));
+    const glass = this.current.windowCenters[slot];
+    const center = glass
+      ? this.toFrame(glass)
+      : { x: this.frame.width / 2, y: this.frame.height / 2 };
+    return focusTransform(center, this.grid.focus, this.context.feel.get('hubZoomScale'));
   }
 
   /** Rides into the window; `withUi` says whether there is a card to fade out. */
@@ -543,7 +559,7 @@ export class HubScene extends Phaser.Scene {
 
     if (finishedSprite) house.setWindow(closed, finishedSprite);
     const at = house.windowCenters[closed];
-    if (at) this.effects.burst(at.x, at.y);
+    if (at) this.burstAt(at);
     house.popWindow(closed);
     audio.play('coin');
     this.freeClosedRoom();
@@ -679,6 +695,8 @@ export class HubScene extends Phaser.Scene {
         this.settingsPanel?.destroy();
         this.settingsPanel = null;
       },
+      frame: this.frame,
+      place: this.grid.settingsPlace,
     });
   }
 
@@ -707,6 +725,8 @@ export class HubScene extends Phaser.Scene {
         this.catalogSheet?.destroy();
         this.catalogSheet = null;
       },
+      frame: this.frame,
+      place: this.grid.catalogPlace,
     });
   }
 
@@ -718,9 +738,39 @@ export class HubScene extends Phaser.Scene {
     this.card.render(this.view, t);
   }
 
+  /** A point of the world's plan on the screen: the world is moved by the grid (Р8b). */
+  private toFrame(point: { x: number; y: number }): { x: number; y: number } {
+    return worldToFrame(this.grid, point);
+  }
+
+  private burstAt(point: { x: number; y: number }): void {
+    const at = this.toFrame(point);
+    this.effects.burst(at.x, at.y);
+  }
+
+  /**
+   * The window changed mode so that the hub's layout changes: the hub is rebuilt from the session
+   * (like a change of language), with the settings still open if they were. Not in the middle of a
+   * ride, a gift or an ad: then once the hub is idle again (`update`).
+   */
+  private requestRebuild(): void {
+    if (this.busy || this.themeBusy) {
+      this.rebuildPending = true;
+      return;
+    }
+    this.rebuild();
+  }
+
+  private rebuild(): void {
+    this.scene.restart({ arrival: 'cold', settingsOpen: this.settingsPanel !== null });
+  }
+
   private bindMark(): void {
     const { mark } = this.current;
-    if (mark) onTap(mark, () => void this.start());
+    if (!mark) return;
+    // A mouse sees the badge as a button too (Р8b).
+    if (mark.input) mark.input.cursor = 'pointer';
+    onTap(mark, () => void this.start());
   }
 
   private setUiAlpha(alpha: number): void {

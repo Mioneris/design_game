@@ -79,6 +79,11 @@ export const HUB_SCREEN = {
   street: { x: 266, y: 26, w: 92 },
   /** The gear that opens the settings; its touch area is wider than the picture. */
   settings: { x: 338, y: 26, hit: 44 },
+  /** The catalog button hangs under the coin counter; the rooms' dots under the street counter. */
+  catalog: { x: 58, y: 64, w: 92 },
+  pips: { x: 266, y: 51 },
+  /** The note «house N done» over the scene. */
+  note: { x: 180, y: 96 },
   /** The point a window is brought to by the zoom: the middle of the scene above the card. */
   focus: { x: 180, y: 240 },
   /** Order card: portrait, name, wish, chips, reward and the button. */
@@ -92,6 +97,49 @@ export const HUB_SCREEN = {
     reward: { x: 300, y: 532 },
     start: { x: 180, y: 592, w: 220 },
     message: { x: 180, y: 534 },
+  },
+} as const;
+
+/**
+ * Р8b: the hub in the landscape frame 800 × 450 (STYLE §21.2, prototypes/landscape.html, screen
+ * «Хаб»; base px, centres). The house and its lot are drawn as in portrait, at scale 1, moved by
+ * `world`; the top bar is split to the frame's corners; the order card is a panel on the right.
+ */
+export const HUB_LANDSCAPE_SCREEN = {
+  /** The landscape frame (STYLE §21.1); layout.json's `landscapeFrame` must agree (a test checks). */
+  frame: { width: 800, height: 450 },
+  /** STYLE §21.9: the settings panel is portrait's, every coordinate plus this. */
+  settingsShift: { x: 220, y: -75 },
+  /** The house with its lot, moved against portrait: the house's centre at x 264, the lot ends at y 432. */
+  world: { dx: 84, dy: 8 },
+  coins: { x: 58, y: 26, w: 92 },
+  catalog: { x: 58, y: 64, w: 92 },
+  street: { x: 686, y: 26, w: 92 },
+  /** The dots of the house's rooms under the street counter (4 of them: 58 × 10). */
+  pips: { x: 686, y: 51 },
+  settings: { x: 778, y: 26, hit: 44 },
+  /**
+   * The zoom brings a window here: the middle of the scene left of the card (x 0-516) and under the
+   * top bar (y 48-450). Not in §21 (decided by Claude, R8b report).
+   */
+  focus: { x: 258, y: 249 },
+  /** The note «house N done»: over the house (not in §21, decided by Claude). */
+  note: { x: 264, y: 104 },
+  card: {
+    /** The panel (`wish-bubble`, 9-slice): x 516-792, y 64-442. */
+    panel: { x: 654, y: 253, w: 276, h: 378 },
+    portrait: { x: 654, y: 140, scale: 0.9 },
+    name: { x: 654, y: 224 },
+    wish: { x: 654, y: 258, w: 244 },
+    /** Room chips and «Trial» in one row centred on the panel. */
+    chips: { centerX: 654, y: 308, gap: 6, roomW: 80, trialW: 62 },
+    /**
+     * The coin at x - 16 and the number from x + 4. §21.2's table gives 656 for the number's
+     * place; the reference's own numbers put x at 652 (its number starts at 656): we follow them.
+     */
+    reward: { x: 652, y: 346 },
+    start: { x: 654, y: 398, w: 236 },
+    message: { x: 654, y: 253 },
   },
 } as const;
 

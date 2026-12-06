@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH } from './layout';
+import { IN_PLACE, overlayRect, type OverlayPlace } from './overlay-place';
+import type { Size } from './viewport-math';
 
 /**
  * Р8a: how far past the frame a scene's backdrop reaches, base units. The canvas covers the whole
@@ -9,32 +11,37 @@ import { BASE_HEIGHT, BASE_WIDTH } from './layout';
  */
 export const FRAME_BLEED = 1200;
 
-/** The frame and the bleed around it, base units (for a veil or a dim over everything). */
-export const BLEED_BOX = {
-  x: -FRAME_BLEED,
-  y: -FRAME_BLEED,
-  width: BASE_WIDTH + 2 * FRAME_BLEED,
-  height: BASE_HEIGHT + 2 * FRAME_BLEED,
-} as const;
+const PORTRAIT: Size = { width: BASE_WIDTH, height: BASE_HEIGHT };
 
-/** A rectangle over the frame and its bleed: a veil or a dim that covers the whole window. */
+/**
+ * A rectangle over the frame and its bleed: a veil or a dim that covers the whole window. `frame` is
+ * the scene's frame (Р8b: the landscape hub's is 800 × 450); `place` says how the container the
+ * rectangle goes into is moved and scaled (a portrait panel put into a landscape frame).
+ */
 export function bleedRect(
   scene: Phaser.Scene,
   color: number,
   alpha = 1,
+  frame: Size = PORTRAIT,
+  place: OverlayPlace = IN_PLACE,
 ): Phaser.GameObjects.Rectangle {
-  return scene.add
-    .rectangle(BLEED_BOX.x, BLEED_BOX.y, BLEED_BOX.width, BLEED_BOX.height, color, alpha)
-    .setOrigin(0, 0);
+  const r = overlayRect(frame, FRAME_BLEED, place);
+  const rect = scene.add.rectangle(r.x, r.y, r.width, r.height, color, alpha).setOrigin(0, 0);
+  return rect.setData(TOUCH_KEY, r.touch);
 }
+
+const TOUCH_KEY = 'frameTouch';
 
 /**
  * Makes a bleed rectangle take touches inside the frame only: the dim of a panel is drawn over the
  * whole window, but outside the frame nothing reacts, as before Р8a (the page there was not the game).
  */
 export function touchInFrame(rect: Phaser.GameObjects.Rectangle): Phaser.GameObjects.Rectangle {
+  const touch = rect.getData(TOUCH_KEY) as
+    { x: number; y: number; width: number; height: number } | undefined;
+  const area = touch ?? { x: FRAME_BLEED, y: FRAME_BLEED, width: BASE_WIDTH, height: BASE_HEIGHT };
   return rect.setInteractive(
-    new Phaser.Geom.Rectangle(-BLEED_BOX.x, -BLEED_BOX.y, BASE_WIDTH, BASE_HEIGHT),
+    new Phaser.Geom.Rectangle(area.x, area.y, area.width, area.height),
     Phaser.Geom.Rectangle.Contains,
   );
 }

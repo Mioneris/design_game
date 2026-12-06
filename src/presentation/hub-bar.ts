@@ -6,13 +6,10 @@ import { defaultPaletteOf, type ArtManifest } from './art-manifest';
 import { imageOf } from './assemble';
 import { HUB_ROOM } from './hub-plan';
 import { spriteOf } from './item-plan';
-import { HUB_SCREEN, INK } from './layout';
+import { pipCenters, type HubGrid } from './hub-grid';
+import { INK } from './layout';
 import { onTap, sinkOnPress, type UiKit } from './ui-kit';
 
-/** The catalog button hangs under the coin counter. */
-const CATALOG_DY = 38;
-/** The rooms of the house, one dot each, hang under the street counter. */
-const PIPS_DY = 25;
 const PIP_RADIUS = 5;
 const PIP_GAP = 6;
 const PIP_DONE = 0xffc93c;
@@ -43,8 +40,10 @@ export class HubBar {
     onSettings: () => void,
     onCatalog: () => void,
     t: Translate,
+    /** The hub's grid in the screen's mode (Р8b). */
+    private readonly grid: HubGrid,
   ) {
-    const { coins, street, settings } = HUB_SCREEN;
+    const { coins, street, settings, catalog: catalogAt } = grid;
     const pill = (x: number, y: number, width: number) =>
       kit.button({ id: 'counter-pill', x, y, width, label: '', color: INK, ledge: 2 });
     const label = (x: number, y: number) =>
@@ -62,14 +61,16 @@ export class HubBar {
     scene.add.existing(iconImage);
 
     // The picture is 30 px; the touch area is a finger wide.
-    const hit = scene.add.zone(settings.x, settings.y, settings.hit, settings.hit).setInteractive();
+    const hit = scene.add
+      .zone(settings.x, settings.y, settings.hit, settings.hit)
+      .setInteractive({ useHandCursor: true });
     onTap(hit, onSettings);
 
     const catalog = kit.button({
       id: 'btn-secondary',
-      x: coins.x,
-      y: coins.y + CATALOG_DY,
-      width: coins.w,
+      x: catalogAt.x,
+      y: catalogAt.y,
+      width: catalogAt.w,
       label: t(keyOf('hub.catalog')),
       fontSize: 12,
       color: INK,
@@ -104,13 +105,8 @@ export class HubBar {
 
   /** One dot per room of the shown house, gold for the rooms that are done. */
   private drawPips(done: number, total: number): void {
-    const { street } = HUB_SCREEN;
-    const width = total * 2 * PIP_RADIUS + (total - 1) * PIP_GAP;
-    const left = street.x - width / 2 + PIP_RADIUS;
     this.pips.clear();
-    for (let i = 0; i < total; i++) {
-      const x = left + i * (2 * PIP_RADIUS + PIP_GAP);
-      const y = street.y + PIPS_DY;
+    for (const [i, { x, y }] of pipCenters(this.grid.pips, total, PIP_RADIUS, PIP_GAP).entries()) {
       this.pips
         .fillStyle(i < done ? PIP_DONE : PIP_OPEN, 1)
         .fillCircle(x, y, PIP_RADIUS)
@@ -159,7 +155,7 @@ export class HubBar {
   }
 
   update(view: HubView, t: Translate, goal: GoalView | null = null): void {
-    this.drawGoal(goal, t);
+    this.drawGoal(this.grid.goalStrip ? goal : null, t);
     this.drawPips(view.roomsDone, view.roomsTotal);
     this.coins.setText(String(view.coins));
     // A street with no end counts houses; a finite one shows how far along it the player is.
