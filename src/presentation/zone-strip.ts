@@ -12,6 +12,8 @@ const DONE_TINT = 0xb8b0cc;
 /** The strip is grabbed within this band around its tabs (base px). */
 const GRAB_MARGIN = 6;
 const TAB_HEIGHT = 34;
+/** Room above and below the tabs in the clip: their ledge, shadow and the lit tab's glow. */
+const CLIP_PAD = 16;
 
 /**
  * The zone tabs above the tray: the active one lit, the ones with a variant dimmed. Seven tabs do not
@@ -40,9 +42,24 @@ export class ZoneStrip {
     this.root = scene.add.container(0, 0);
     this.tabs = scene.add.container(0, 0);
     this.root.add(this.tabs);
+    if (grid.kind === 'row') this.clipToFrame(grid.top);
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.grab, this);
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.move, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.release, this);
+  }
+
+  /**
+   * Р8d: the canvas covers the whole window, so on a window wider than the portrait column the row
+   * that scrolls past the frame's edge would show beside it (the tray is only the frame wide). The
+   * row is cut at the frame: a mask over the band of the tabs, the frame wide, the root's x being 0.
+   */
+  private clipToFrame(top: number): void {
+    const shape = this.scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff, 1);
+    shape.fillRect(0, top - CLIP_PAD, this.viewWidth, TAB_HEIGHT + 2 * CLIP_PAD);
+    this.root.enableFilters();
+    (this.root as unknown as { renderFilters: boolean }).renderFilters = true;
+    this.root.filters?.internal.addMask(shape);
   }
 
   render(view: RoomView, active: ZoneId | null, t: Translate): void {
